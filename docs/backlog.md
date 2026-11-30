@@ -549,13 +549,14 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     `self-wrap` or `pick` sentinel, `/sdlc loop on` and a new launcher
     exit at once until `sentinel.json` is deleted; the design fixes it in
     sb1. The engineer seat signed r4 (r5), 0 OPEN, 0 findings.
-34. Grade the loop's restart by `plan.md` (branch
+34. [x] Grade the loop's restart by `plan.md` (branch
     `session-182-loop-goes-on`): the user-global `/resume-session` now
-    says to start Next while a loop is on. Read the launcher's pane and
-    this session's own transcript, write
-    `RECEIPT_loop-goes-on_2026-11-30/manual.md`, mark this item, take
-    `plan.md` out, push, open the PR on PR #187's branch, then wrap by
-    the loop's rules.
+    says to start Next while a loop is on. Session 183 graded restart 1
+    PASS: the launcher typed `/clear` and `/resume-session`, and the
+    restarted turn began this item's work with no message from the user
+    (`RECEIPT_loop-goes-on_2026-11-30/manual.md`). This item names the
+    trial, so restart 2, into Next 35, is the grade that counts; its row
+    in the receipt is open.
 35. Take session-loop-sidebar in: `/sdlc intake
     docs/features/session-loop-sidebar.md`, which writes the contract;
     then build `sb1-sidebar-tokens` and `sb2-sidebar-waiting` by
