@@ -566,10 +566,16 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     three terms were ratified, and
     `specs/session-loop-sidebar/contract.yaml` validates ready-green and
     lang-green (`Ready:` rows r5 and r10).
-36. Pass G1 for session-loop-sidebar: `/sdlc g1 session-loop-sidebar`
-    (G1.1 and G1.2 read done; G1.3's 11 items are the user's); then build
-    `sb1-sidebar-tokens`, `sb2-sidebar-stops` and `sb3-sidebar-waiting` by
-    `/sdlc execute` and release 0.24.0.
+36. [x] Pass G1 for session-loop-sidebar: `/sdlc g1
+    session-loop-sidebar`. Session 185: G1.1 and G1.2 have nothing in
+    scope; the user answered item 1, then took Claude's listed readings
+    of items 2 to 11 as their own answers and signed all 11 checked on
+    requirements r3 and design r8 (`.sdlc/g1/session-loop-sidebar.yaml`);
+    items 8 and 9 were checked with their gaps in Next actions 28.
+37. Build `sb1-sidebar-tokens`, `sb2-sidebar-stops` and
+    `sb3-sidebar-waiting` by `/sdlc execute session-loop-sidebar {unit}`,
+    one unit at a time from sb1, and release 0.24.0. The test lists take
+    up Next actions 28.
 
 ## Next actions
 
@@ -928,6 +934,17 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
 27. The checks before a design's signature hold none for a unit of more
     than three sketch entries; intake has found one five times (the
     latest in session 184, sb1's six).
+28. session-loop-sidebar's G1.3 gaps (session 185), checked by the user
+    with each gap recorded here. Item 8: the design states a failed herdr
+    report (one line, 5 seconds, a retry), a `due` in the past
+    (`waiting 0m left`) and a half-written `waiting.json` (keeps the last
+    value for one poll), and no check id covers them; a whole
+    `waiting.json` with a bad `due` is stated nowhere. Pin the failed
+    report at sb1's approve-tests and the `waiting.json` cases at sb3's;
+    the bad `due` needs a ruling there. Item 9: no property spec. At
+    sb1's approve-tests: a token is reported only when its value changes
+    or its last report failed. At sb3's: for any `due` and clock, the
+    minutes are the whole minutes left, never below 0.
 
 ## Open questions
 
