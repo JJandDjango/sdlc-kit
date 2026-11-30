@@ -121,12 +121,11 @@ OPEN: Ready check 15: case 4 has no answer.
 5. Decided: the release is kit 0.24.0.
 6. Decided: `sb2-sidebar-waiting` is the release unit.
 7. OPEN: sb2's row does not yet name the release paths (`docs/usage/session-loop.md`, `CHANGELOG.md`, `pyproject.toml`, `skills/sdlc/init.py`).
-8. OPEN: does a pane whose Claude exited keep an entry in the agents panel? If not, `stopped: session exited` (SC3.1) cannot show there. Not measured.
-9. OPEN: does a token survive the launcher's `/clear`? Not measured.
-10. OPEN: a `self-wrap` or `pick` sentinel stays in place and `loop.py on` does not remove it, so the next launcher reads it at start and exits 0 (SC3.3 fails). Read in the code of 0.23.0, not run.
-11. OPEN: the launcher's `run` has no timeout, so a herdr call that hangs holds the loop, against constraint 2.
-12. OPEN: that `sidebar_width = 30` leaves 25 characters (constraint 6) is inferred, not measured.
-13. OPEN: the `loop.json` removal and the sentinel write are two steps, so a poll between them reads loop off and shows no reason.
+8. OPEN: a pane whose Claude exited keeps no entry in the agents panel (measured 2026-11-30), so `stopped: session exited` (SC3.1) cannot show there until Claude runs in that pane again.
+9. OPEN: a `self-wrap` or `pick` sentinel stays in place and `loop.py on` does not remove it, so the next launcher reads it at start and exits 0 (SC3.3 fails). Run on 0.23.0, 2026-11-30.
+10. OPEN: the launcher's `run` has no timeout, so a herdr call that hangs holds the loop, against constraint 2.
+11. OPEN: constraint 6 reads 25 characters at `sidebar_width = 30`; measured 2026-11-30 it is 26, and the default width, 26, leaves 22.
+12. OPEN: the `loop.json` removal and the sentinel write are two steps, so a poll between them reads loop off and shows no reason.
 
 ## Traceability
 
@@ -153,6 +152,13 @@ OPEN: Ready check 15: case 4 has no answer.
 
 - Measured 2026-11-24 on herdr 0.9.5 (Windows): a `$token` row under `rows_by_agent` `claude` shows on a Claude pane's entry; with no `sidebar_width` set the value was cut at about 21 characters (the sidebar's own width was not read); a token outlives the process that reported it; `--clear-token` removes it; with `--ttl-ms 3000` it was gone at the next read (the time was not measured); a row whose token is absent takes no line. `herdr server reload-config` applies a config change without a restart.
 - The existing tests' `reports()` counts only `report-agent` and `release-agent`, and both fakes accept an unknown herdr call (`tests/test_herdr_loop.py:179`, `tests/test_herdr_loop_stops.py:217`). Read, not run: `test_herdr_loop_stops.py` from line 290 on was searched, not read.
+- Measured 2026-11-30 on herdr 0.9.5 (Windows), in a named herdr test session with its own config, its sidebar read as text from a second test session: a token survives `/clear` (the pane's session id changed, all three tokens stayed and showed); after `/exit` the pane keeps its tokens and loses its agents-panel entry; a second Claude started in that pane shows the old tokens again.
+- Measured 2026-11-30: on a pane at its shell, `report-agent` in any state lapses within 0.5 s and adds no entry; on a pane running a program it holds, and the entry shows the pane's tokens; `report-metadata` with `--agent`, `--display-agent` and `--title` adds no entry.
+- Measured 2026-11-30: a token from `herdr workspace report-metadata` shows on the space's row, under `[ui.sidebar.spaces] rows`, while its pane is at its shell, and `--clear-token` removes it.
+- Measured 2026-11-30: a token row holds `sidebar_width` less 4 characters: 22 at 26 (the default), 26 at 30, 32 at 36 (the maximum); a longer value is cut with an ellipsis in the last column.
+- Measured 2026-11-30: the pane id comes before `--source` (after it, herdr exits 2, `unknown option`); one call takes several `--token` or `--clear-token`; an unknown pane exits 1, `pane_not_found`; one report took 0.04 s.
+- Run 2026-11-30 on 0.23.0's code: after a real `loop.py wrap --self`, `loop.py on` left `sentinel.json` in place, and the next launcher printed `herdr-loop: the loop stopped: self-wrap` and exited 0 in 0.2 s with `loop.json` still there; a `pick` sentinel did the same.
+- Read 2026-11-30: no test of the two launcher test files starts a launcher with a sentinel already in place, and `tests/test_herdr_loop.py:119`'s fake `run` takes an argument list alone, so a keyword argument at a report call would break it.
 
 ## Appendix
 
