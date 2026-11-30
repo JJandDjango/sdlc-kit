@@ -1,0 +1,163 @@
+| Revision Date | Revised By | Changes Made |
+| :-: | :-: | :-- |
+| 2026-11-24 | Johnathan Hyden | r1: Created through /sdlc:product-specification-interview. The design, in progress, against requirements r3. Engineer seat: Johnathan Hyden |
+| 2026-11-30 | Johnathan Hyden | r2: Measured: the checks before signing, on the solution half: 9 findings (CL006 7, CL008 2); Scope against the release unit's paths: covered; ready checks 11 to 15: 6 OPEN |
+
+# session-loop-sidebar - Each loop's state shows in herdr's sidebar
+
+`sdlc_development_kit` · seat: engineer Johnathan Hyden · requirements: `docs/features/session-loop-sidebar.md` · contract: `session-loop-sidebar`, draft · PR: none · merge SHA: none
+
+## Proposed solution
+
+`[Engineer seat · authored]`
+
+### Scope
+
+- `herdr/herdr_loop.py`: reports the loop's tokens on the pane, clears them at start and at loop off.
+- `herdr/README.md`: the sidebar row the user adds to the herdr config (the kit never writes it).
+- `tests/test_herdr_loop_sidebar.py` (new): the sidebar checks, beside the launcher's two test files.
+- `docs/usage/session-loop.md`, `CHANGELOG.md`, `pyproject.toml`, `skills/sdlc/init.py`: kit 0.24.0.
+
+### Out of scope
+
+- `workflows/tools/loop.py`, `hooks/`, `skills/sdlc/flows/loop.md`: the kit's core, unchanged (ADR 0043; the PO seat's refusal, a place we will not touch). So loop off clears the entry through the launcher, and a stop reason clears only when a launcher starts (SC3.3).
+- `herdr/herdr_seat.py`: unchanged (SC1.3).
+- The user's herdr config: never written; `herdr/README.md` names the row.
+- The launcher's stops: the issue, the toast, the `loop.json` removal and the exit codes, unchanged (SC3.1).
+
+### Interfaces
+
+The loop's state shows in herdr's existing agents panel, as extra rows on the loop pane's own entry; no new panel, and the spaces panel is unchanged. The launcher reports three tokens on the pane it watches, source `sdlc-loop`, one row each; a row whose token is absent takes no line.
+
+```
+running              waiting              stopped
+◌ sdlc_development   ◌ sdlc_development   ◌ sdlc_development
+  claude               claude               claude
+  plan step 3, task 2  plan step 3, task 2  stopped: two strikes
+  strikes 1            strikes 1
+                       waiting 34m left
+```
+
+- `$sdlc_position`: the `continue` sentinel's position text, verbatim (`plan step 3, task 2`).
+- `$sdlc_strikes`: `strikes 0` or `strikes 1`, reported with the position at each `continue` sentinel.
+- `$sdlc_status`: `waiting {N}m left` while `waiting.json` exists, N the whole minutes before its `due`, reported again when N changes; or one of the five stop reasons (`stopped: two strikes`, `stopped: session exited`, `stopped: no change 60m`, `stopped: self-wrap`, `stopped: Next empty`). A stop clears `$sdlc_position` and `$sdlc_strikes`, and its reason outlives the launcher.
+- The launcher clears all three tokens when it starts (SC3.3), and when `loop.json` is gone, also while it waits for the pane to go idle; it then exits 0 without restarting the pane (SC4).
+- `herdr/README.md` names the row to add to the herdr config, under `[ui.sidebar.agents.rows_by_agent]`: `claude = [["state_icon", "machine", "workspace", "tab"], ["agent"], ["$sdlc_position"], ["$sdlc_strikes"], ["$sdlc_status"]]`, and `sidebar_width = 30` under `[ui]` so the 23-character reasons fit.
+- A failed report prints one line to the launcher's pane, `herdr-loop: sidebar not updated (herdr exit {N})`, once per run of failures; the loop never waits on a report.
+
+No endpoint table.
+
+OPEN: Ready check 12: the drawn example shows neither `waiting 0m left` past the due time nor the entry after loop off.
+
+### Sources
+
+| Fact | Read from | When two disagree |
+| :-- | :-- | :-- |
+| The loop is on | `loop.json` | It wins over every row below: gone clears all three tokens |
+| Position | The `continue` sentinel's `position`, held by the launcher | One source |
+| Strikes | The launcher's memory, counted across sentinels | One source |
+| Waiting, minutes left | `waiting.json` exists; its `due` against the launcher's local clock, whole minutes rounded down, never below 0 | `loop.json` gone wins (SC4.2); a `waiting.json` not yet whole keeps the last value for one poll |
+| Stop reason | The launcher's own stop path, or the sentinel's `kind` | One source |
+| What the sidebar shows | The pane's herdr tokens | The launcher's memory wins; a failed report is tried again at the next 2-second poll |
+
+OPEN: Ready check 11: the `loop.json` row is wrong: `loop.py:204-208` removes `loop.json` before it writes a `self-wrap` or `pick` sentinel, so "gone clears all three" would erase the reason SC3.2 wants.
+OPEN: Ready check 11: the tree pane's flag (SC1.3) has no row.
+
+### Constraints
+
+1. ADR 0043: herdr calls stay in `herdr/`; the kit's core imports nothing from herdr.
+2. Display only: a report never delays the loop or changes a restart, a stop or an exit code.
+3. Standard library only, through the launcher's existing `run`, `sleep` and `clock` seams, so tests inject them and never call a real herdr.
+4. A token is reported only when its value changes, so a waiting stop costs at most one call a minute.
+5. No `--ttl-ms` on any token: a stop reason must outlive the launcher.
+6. Each text the launcher writes (strikes, waiting, the five reasons) fits 25 characters, the width `sidebar_width = 30` leaves; the position is the sentinel's own text, and the sidebar cuts it when longer.
+
+### Units
+
+| Unit | Checks | Done means | Tests by check id and kind | Retirements |
+| :-- | :-- | :-- | :-- | :-- |
+| `sb1-sidebar-tokens` | SC1.1+SC1.2, SC1.3, SC3.1, SC3.2, SC3.3, SC4.1 | The launcher reports a loop pane's position and strike count at each `continue` sentinel and the stop reason at each of the five ends, and clears all three tokens at start and when `loop.json` goes. | All automated, through a fake `run` and clock in `tests/test_herdr_loop_sidebar.py`; SC1.3 pins that every `report-metadata` call names only the launcher's own pane and source `sdlc-loop`, and that no `report-agent` is sent | none |
+| `sb2-sidebar-waiting` | SC2.1, SC2.2, SC4.2 | While `waiting.json` exists the loop pane's entry shows the whole minutes left before its `due`, the reply or loop off clears it, and `herdr/README.md` names the sidebar row. | SC2.1, SC2.2 and SC4.2 automated; a manual receipt: a live herdr run with the README row, one screenshot each of running, waiting and stopped | none |
+
+OPEN: Ready check 14: the draft check's 9 findings on the two done means stand unanswered.
+
+### Order
+
+`sb1-sidebar-tokens`, then `sb2-sidebar-waiting`. sb1 lays down the token reporter, its change-only rule and the paths that clear the tokens; sb2 reuses all three for the waiting token, and its manual receipt needs sb1's running and stopped states.
+
+## Risks and cost
+
+`[Engineer seat · authored]`
+
+- A killed launcher (Ctrl-C, its pane closed) leaves its last tokens showing, since none expires (constraint 5). The next launcher start clears them (SC3.3), and `herdr/README.md` says so.
+- The row never added: the tokens are reported but nothing shows, silently. The README and the usage page carry the row; sb2's manual receipt proves it on a live sidebar.
+- A herdr update renames `rows_by_agent` or the `$token` form: the README names 0.9.5 as the version measured, and the manual receipt catches it at release.
+- Loop off while the launcher waits for the pane to go idle now exits without the one restart it gave before: a small change in the launcher's behavior, in line with loop off's intent, pinned by an SC4.1 test.
+- `waiting.json`'s `due` has no time zone: `loop.py` and the launcher share a machine and its clock; a daylight-saving shift during a 55-minute wait is accepted.
+- Cost: two units by `/sdlc execute`, about 300K to 360K agent tokens each, from the launcher units `l3-loop-stops` (315K, sessions 172 and 173) and l4's stop-entry fix (357K, session 178) in `docs/session-metrics.md`: about 700K in all, plus a 15-minute live sitting for sb2's screenshots.
+
+## Consult cases
+
+`[Engineer seat · authored]`
+
+| Case | Answer | Who was asked | What was decided |
+| :-- | :-: | :-- | :-- |
+| 1. An ambiguity in the requirements | yes | herdr 0.9.5, measured 2026-11-24, and the engineer seat on the live sidebar | A token row shows on a Claude pane's entry; the design uses `rows_by_agent` for Claude panes (the requirements' open note) |
+| 2. More than one solution | yes | The engineer seat: the three tokens at S3, the alternatives first shown at case 2 | Three tokens, one row each, on herdr's existing agents panel, over one combined token, the pane's `--title` or `--display-agent` text, or a herdr plugin pane |
+| 3. A solution unconventional to the codebase | | | |
+| 4. A change to a public contract: routes, a gateway definition, events, a schema | | | |
+
+OPEN: Ready check 15: case 3 has no answer.
+OPEN: Ready check 15: case 4 has no answer.
+
+## Decisions and open questions
+
+`[Engineer seat · authored]`
+
+1. Decided: the loop's state shows in herdr's existing agents panel, on the loop pane's own entry; no new panel (the engineer seat's question at S3).
+2. Decided: three tokens with no expiry; the launcher clears them at start and at loop off.
+3. Decided: a failed herdr report prints one line once per run of failures and never delays or stops the loop (the open item of `docs/backlog.md` Next 31).
+4. Decided: loop off while the launcher waits for the pane to go idle exits without restarting the pane.
+5. Decided: the release is kit 0.24.0.
+6. Decided: `sb2-sidebar-waiting` is the release unit.
+7. OPEN: sb2's row does not yet name the release paths (`docs/usage/session-loop.md`, `CHANGELOG.md`, `pyproject.toml`, `skills/sdlc/init.py`).
+8. OPEN: does a pane whose Claude exited keep an entry in the agents panel? If not, `stopped: session exited` (SC3.1) cannot show there. Not measured.
+9. OPEN: does a token survive the launcher's `/clear`? Not measured.
+10. OPEN: a `self-wrap` or `pick` sentinel stays in place and `loop.py on` does not remove it, so the next launcher reads it at start and exits 0 (SC3.3 fails). Read in the code of 0.23.0, not run.
+11. OPEN: the launcher's `run` has no timeout, so a herdr call that hangs holds the loop, against constraint 2.
+12. OPEN: that `sidebar_width = 30` leaves 25 characters (constraint 6) is inferred, not measured.
+13. OPEN: the `loop.json` removal and the sentinel write are two steps, so a poll between them reads loop off and shows no reason.
+
+## Traceability
+
+### Links out
+
+`[Engineer seat · authored]`
+
+- `docs/features/session-loop-sidebar.md`: the requirements, signed at r3 (PR #186).
+- `docs/features/session-loop.design.md`: the launcher's and `waiting.json`'s design.
+- `decisions/0043-the-herdr-tools-ship-in-the-kits-opt-in-herdr-folder.md` and `decisions/0031-the-work-is-one-derived-tree.md`: herdr code stays in `herdr/`.
+- `herdr/herdr_loop.py`: the launcher this changes.
+- `herdr --default-config`, its `[ui.sidebar.agents]` block: the `$token` rows and `rows_by_agent`.
+- `docs/backlog.md` Next 31 and Next 33.
+
+### Record
+
+`[Intake · derived]`
+
+(none: intake writes the record)
+
+## Notes
+
+`[Engineer seat · authored]`
+
+- Measured 2026-11-24 on herdr 0.9.5 (Windows): a `$token` row under `rows_by_agent` `claude` shows on a Claude pane's entry; with no `sidebar_width` set the value was cut at about 21 characters (the sidebar's own width was not read); a token outlives the process that reported it; `--clear-token` removes it; with `--ttl-ms 3000` it was gone at the next read (the time was not measured); a row whose token is absent takes no line. `herdr server reload-config` applies a config change without a restart.
+- The existing tests' `reports()` counts only `report-agent` and `release-agent`, and both fakes accept an unknown herdr call (`tests/test_herdr_loop.py:179`, `tests/test_herdr_loop_stops.py:217`). Read, not run: `test_herdr_loop_stops.py` from line 290 on was searched, not read.
+
+## Appendix
+
+### Contract
+
+`[Intake · derived]`
+
+(none: intake writes `specs/session-loop-sidebar/contract.yaml`)

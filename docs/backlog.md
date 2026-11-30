@@ -544,6 +544,11 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     seat): `/sdlc:product-specification-interview session-loop-sidebar
     design` on requirements r3, then intake. Measure first whether a
     `report-metadata` token row shows on a Claude pane's sidebar entry.
+    Session 180: it shows (herdr 0.9.5). The design stands unsigned at
+    E6 on branch `session-180-loop-sidebar-design`, 13 OPEN. Measure
+    next, in a scratch pane: whether a token survives `/clear`, and
+    whether a pane whose Claude exited keeps its entry. Confirm by a run:
+    an old self-wrap sentinel ends the next launcher at its start.
 
 ## Next actions
 
