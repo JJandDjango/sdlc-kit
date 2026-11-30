@@ -3,6 +3,8 @@
 | 2026-11-24 | Johnathan Hyden | r1: Created through /sdlc:product-specification-interview. The design, in progress, against requirements r3. Engineer seat: Johnathan Hyden |
 | 2026-11-30 | Johnathan Hyden | r2: Measured: the checks before signing, on the solution half: 9 findings (CL006 7, CL008 2); Scope against the release unit's paths: covered; ready checks 11 to 15: 6 OPEN |
 | 2026-11-30 | Johnathan Hyden | r3: Measured: the checks before signing, on the solution half: 0 findings; Scope against the release unit's paths: covered; ready checks 11 to 15: 0 OPEN |
+| 2026-11-30 | Johnathan Hyden | r4: The solution half finished: 12 sections written, 0 OPEN |
+| 2026-11-30 | Johnathan Hyden | r5: Signed: solution half. The engineer seat signs r4 |
 
 # session-loop-sidebar - Each loop's state shows in herdr's sidebar
 

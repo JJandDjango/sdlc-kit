@@ -1,8 +1,8 @@
 schema: spec-interview-state/2
 id: session-loop-sidebar
 started: 2026-11-24
-phase: solution
-next: E6
+phase: complete
+next: null
 requirements_revision: r3
 origin: feature
 title: Each loop's state shows in herdr's sidebar
@@ -105,3 +105,5 @@ history:
   - {at: "2026-11-30", event: "checks E1 to E5 run, r2 measured, unsigned; sb2 named the release unit"}
   - {at: "2026-11-30", event: "session 181: the herdr facts measured, one OPEN closed (a token survives /clear)"}
   - {at: "2026-11-30", event: "session 181: Interfaces, Sources, Constraints, Units and cases 3 and 4 answered; checks E1 to E5 run, r3 measured, 0 OPEN"}
+  - {at: "2026-11-30", event: "solution half signed"}
+  - {at: "2026-11-30", event: "output complete; the Google Docs form was not offered (no Docs server connected)"}

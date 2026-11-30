@@ -540,15 +540,19 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     contract's scope to `herdr/`; the 109 tests pass in the kit. Left
     open: a test pinning ADR 0043's line, and deleting `E:\herdr-sdlc`
     (the user's call).
-33. Write session-loop-sidebar's design document (the user, engineer
+33. [x] Write session-loop-sidebar's design document (the user, engineer
     seat): `/sdlc:product-specification-interview session-loop-sidebar
-    design` on requirements r3, then intake. Measure first whether a
-    `report-metadata` token row shows on a Claude pane's sidebar entry.
-    Session 180: it shows (herdr 0.9.5). The design stands unsigned at
-    E6 on branch `session-180-loop-sidebar-design`, 13 OPEN. Measure
-    next, in a scratch pane: whether a token survives `/clear`, and
-    whether a pane whose Claude exited keeps its entry. Confirm by a run:
-    an old self-wrap sentinel ends the next launcher at its start.
+    design` on requirements r3. Session 180 wrote it to r2, unsigned,
+    13 OPEN. Session 181 measured herdr 0.9.5: a token survives `/clear`,
+    and a pane whose Claude exited keeps no entry, so that stop's reason
+    shows on the space's row too. Run on 0.23.0's code: after a
+    `self-wrap` or `pick` sentinel, `/sdlc loop on` and a new launcher
+    exit at once until `sentinel.json` is deleted; the design fixes it in
+    sb1. The engineer seat signed r4 (r5), 0 OPEN, 0 findings.
+34. Take session-loop-sidebar in: `/sdlc intake
+    docs/features/session-loop-sidebar.md`, which writes the contract;
+    then build `sb1-sidebar-tokens` and `sb2-sidebar-waiting` by
+    `/sdlc execute` and release 0.24.0.
 
 ## Next actions
 
