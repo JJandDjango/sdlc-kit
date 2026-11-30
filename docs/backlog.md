@@ -575,8 +575,10 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
 37. Build `sb1-sidebar-tokens`, `sb2-sidebar-stops` and
     `sb3-sidebar-waiting` by `/sdlc execute session-loop-sidebar {unit}`,
     one unit at a time from sb1, and release 0.24.0. The test lists take
-    up Next actions 28. sb1's test list is approved (session 186), so it
-    goes on at E5 on branch `session-186-sb1-sidebar-tokens`, by
+    up Next actions 28. sb1 is stopped at E6 on a question (session 187):
+    a one-line amendment of its approved test list waits for the user
+    (issue #199). It goes on from there on branch
+    `session-186-sb1-sidebar-tokens`, by
     `RECEIPT_session-loop-sidebar-sb1_2026-11-30/handoff.md`.
 
 ## Next actions

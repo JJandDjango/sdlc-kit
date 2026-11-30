@@ -18,7 +18,7 @@ Backlog Next 37, its first of three units. G1 passed in session 185 (PR #195, st
 1. Check the contract (ready-green), the execution row (Sonnet, high) and the stop record (none). Done before the first stop.
 2. Ask for the word to run the workflows.
 3. Run `/sdlc execute session-loop-sidebar sb1-sidebar-tokens`: QA's test list, its approval, the red proof, the Developer's code, the receipts, the commit, Two-Key. QA gets Next actions 28's sb1 part as its pins: the failed report (one line once per run of failures, 5 seconds counts as exit 124, retried at the next poll), and the property that a token is reported only when its value changes or its last report failed.
-   Split at the test list: session 186 ran E1 to E4 (QA 2 rounds, 21 tests, 86 red); session 187 goes on at E5 by `RECEIPT_session-loop-sidebar-sb1_2026-11-30/handoff.md`, with its own word to run the workflows.
+   Split at the test list: session 186 ran E1 to E4 (QA 2 rounds, 21 tests, 86 red); session 187 ran E5 (PASS) and the Developer's round 1 (84 of 86 cases green, not committed). It stopped at E6 on a question: two cases compare two folders' paths, and the one-line amendment waits for the user (issue #199). The next session goes on by `RECEIPT_session-loop-sidebar-sb1_2026-11-30/handoff.md`, with its own word to run the workflows.
 4. Read the draft PR's CI, record the session's metrics row, take `plan.md` out in the last commit.
 
 ## 4. Where Claude stops for the user
