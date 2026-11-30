@@ -44,24 +44,29 @@ answers:
     - "each text the launcher writes (strikes, waiting, the five reasons) fits 26 characters, the width sidebar_width = 30 leaves; the position is the sentinel's own text, and the sidebar cuts it when longer"
   units:
     - id: sb1-sidebar-tokens
-      checks: [SC1.1+SC1.2, SC1.3, SC3.1, SC3.2, SC3.3, SC4.1]
-      done_means: "The launcher reports `$sdlc_position`, `$sdlc_strikes` and each stop in `$sdlc_status`, and removes them at start and at loop off."
-      tests: "All automated, through a fake `run` and clock in `tests/test_herdr_loop_sidebar.py`; SC1.3 pins that every report names only the launcher's own pane or that pane's space, source sdlc-loop, and that no `report-agent` is sent; SC3.1 adds the space's `$sdlc_loop` at the session-exited stop; SC3.2 adds the poll after `loop.json` goes; SC3.3 adds an old `self-wrap` or `pick` sentinel set aside at start"
+      checks: [SC1.1+SC1.2, SC1.3, SC4.1]
+      done_means: "The launcher reports `$sdlc_position` and `$sdlc_strikes`, and removes the loop's tokens at loop off."
+      tests: "All automated, through a fake `run` and clock in `tests/test_herdr_loop_sidebar.py`; SC1.3 pins that every report names only the launcher's own pane or that pane's space, source sdlc-loop, and that no `report-agent` is sent"
       retirements: none
-    - id: sb2-sidebar-waiting
+    - id: sb2-sidebar-stops
+      checks: [SC3.1, SC3.2, SC3.3]
+      done_means: "The launcher reports each stop in `$sdlc_status`, and removes the loop's tokens at start."
+      tests: "All automated, in the same file; SC3.1 adds the space's `$sdlc_loop` at the session-exited stop; SC3.2 adds the poll after `loop.json` goes; SC3.3 adds an old `self-wrap` or `pick` sentinel set aside at start"
+      retirements: none
+    - id: sb3-sidebar-waiting
       checks: [SC2.1, SC2.2, SC4.2]
       done_means: "The launcher reports the time before `due` in `$sdlc_status` while `waiting.json` exists, and removes it at the reply."
       tests: "SC2.1, SC2.2 and SC4.2 automated; a manual receipt: a live herdr run with the README rows, one screenshot each of running, waiting, stopped, and session exited on the space's row. The release unit: `herdr/README.md`, `docs/usage/session-loop.md`, `CHANGELOG.md`, `pyproject.toml`, `skills/sdlc/init.py`"
       retirements: none
-  order: "sb1-sidebar-tokens, then sb2-sidebar-waiting. sb1 lays down the token reporter, its change-only rule and the paths that clear the tokens; sb2 reuses all three for the waiting token, and its manual receipt needs sb1's running and stopped states."
+  order: "sb1-sidebar-tokens, sb2-sidebar-stops, then sb3-sidebar-waiting. sb1 lays down the token reporter, its change-only rule and loop off's clear; sb2 adds the stops and the clear at start; sb3 reuses all of it for the waiting token, and its manual receipt needs sb1's running and sb2's stopped states."
   risks_and_cost:
     - "a killed launcher (Ctrl-C, its pane closed) leaves its last tokens showing, since none expires (constraint 5); the next launcher start clears them (SC3.3), and herdr/README.md says so"
-    - "the rows never added: the tokens are reported but nothing shows, silently; the README and the usage page carry the rows; sb2's manual receipt proves them on a live sidebar"
+    - "the rows never added: the tokens are reported but nothing shows, silently; the README and the usage page carry the rows; sb3's manual receipt proves them on a live sidebar"
     - "two loops in one space share its one $sdlc_loop row: the last reason wins, and either launcher's start clears it"
     - "a herdr update renames rows_by_agent or the $token form: the README names 0.9.5 as the version measured, and the manual receipt catches it at release"
     - "loop off while the launcher waits for the pane to go idle now exits without the one restart it gave before: a small change in line with loop off's intent, pinned by an SC4.1 test"
     - "waiting.json's due has no time zone: loop.py and the launcher share a machine and its clock; a daylight-saving shift during a 55-minute wait is accepted"
-    - "cost: two units by /sdlc execute, about 300K to 360K agent tokens each (l3-loop-stops 315K, sessions 172-173; l4's stop-entry fix 357K, session 178; docs/session-metrics.md): about 700K in all, plus a 15-minute live sitting for sb2's screenshots"
+    - "cost: three units by /sdlc execute, about 300K to 360K agent tokens each (l3-loop-stops 315K, sessions 172-173; l4's stop-entry fix 357K, session 178; docs/session-metrics.md): about 1M in all, plus a 15-minute live sitting for sb3's screenshots"
   cases:
     - {case: "1. An ambiguity in the requirements", answer: "yes", asked: "herdr 0.9.5, measured 2026-11-24 and 2026-11-30, and the engineer seat, who also holds the PO seat", decided: "a token row shows on a Claude pane's entry; the design uses rows_by_agent for Claude panes (the requirements' open note). A pane whose Claude exited has no entry, so SC3.1's stopped: session exited shows on the space's row too"}
     - {case: "2. More than one solution", answer: "yes", asked: "the engineer seat: the three tokens at S3, the alternatives first shown at case 2", decided: "three tokens, one row each, on herdr's existing agents panel, over one combined token, the pane's --title or --display-agent text, or a herdr plugin pane"}
@@ -73,7 +78,7 @@ answers:
     - {q: "What does a failed herdr call do?", a: "prints one line once per run of failures, delays the loop by at most 5 seconds and never stops it"}
     - {q: "What does loop off do while the launcher waits for the pane to go idle?", a: "the launcher exits without restarting the pane"}
     - {q: "Which release?", a: "kit 0.24.0"}
-    - {q: "Which unit is the release unit?", a: "sb2-sidebar-waiting"}
+    - {q: "Which unit is the release unit?", a: "sb3-sidebar-waiting"}
     - {q: "What does the launcher do with an old self-wrap or pick sentinel at its start?", a: "sets it aside in sentinel.seen.json and goes on (session 181)"}
   links_out:
     - "docs/features/session-loop-sidebar.md: the requirements, signed at r3 (PR #186)"
@@ -107,3 +112,7 @@ history:
   - {at: "2026-11-30", event: "session 181: Interfaces, Sources, Constraints, Units and cases 3 and 4 answered; checks E1 to E5 run, r3 measured, 0 OPEN"}
   - {at: "2026-11-30", event: "solution half signed"}
   - {at: "2026-11-30", event: "output complete; the Google Docs form was not offered (no Docs server connected)"}
+  - {at: "2026-11-30", event: "way back after intake's I4 (session 184): S6 units (sb1's six sketch entries split in sb1-sidebar-tokens and sb2-sidebar-stops; sb2-sidebar-waiting becomes sb3-sidebar-waiting), S7 order, S8 cost and receipt, S10 decision 6; r6 text row; next E1"}
+  - {at: "2026-11-30", event: "session 184: E1 to E5, r7 Measured, 0 findings; Scope covered; 0 OPEN"}
+  - {at: "2026-11-30", event: "solution half signed (r9 signs r8)"}
+  - {at: "2026-11-30", event: "output complete; the Google Docs form was not offered (the Docs server failed to connect); next: intake"}

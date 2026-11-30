@@ -1,0 +1,111 @@
+# Task contract - G0 definition-of-ready (ADR 0005 fields, ADR 0006 encoding).
+# Contracts are immutable to implementers once ready (write-surface rule, ADR 0010).
+
+id: session-loop-sidebar
+
+title: Each loop's state shows in herdr's sidebar
+
+intent: >-
+  Today no one page shows the state of a session loop, so the user
+  opens each pane to read which loop needs an answer. After this task the
+  sidebar entry of a pane with a launcher shows the position of its last
+  wrap and its strike count. While a human-needed stop waits, the sidebar
+  entry shows the time before the self-wrap. When the loop stops on its
+  own, the sidebar entry shows the stop reason until the loop is on again.
+  After `/sdlc loop off` the sidebar entry shows nothing from the loop.
+
+scope:
+  - herdr/herdr_loop.py
+  - herdr/README.md
+  - tests/test_herdr_loop_sidebar.py
+  - docs/usage/session-loop.md
+  - CHANGELOG.md
+  - pyproject.toml
+  - skills/sdlc/init.py
+
+non_goals:
+  - The loop adds no `permissions` entry.
+  - The sidebar entry only shows state; the user cannot reply, restart or turn
+    the loop off from the sidebar entry.
+  - No history; the sidebar entry shows the current state only.
+  - No new notice; the sidebar entry adds none to those of `session-loop`.
+
+decomposition:
+  - unit: sb1-sidebar-tokens
+    id: sb1-sidebar-tokens
+    confirmed_by: [user]
+    done_means: >-
+      The launcher reports `$sdlc_position` and `$sdlc_strikes`, and removes
+      the loop's tokens at loop off.
+    acceptance_sketch:
+      - >-
+        verify that within 10 seconds of a restart, the sidebar entry shows
+        the new position and strike count 0. Verify that after a session
+        ends at the position of its start, the entry shows strike count 1
+        within 10 seconds (SC1.1, SC1.2)
+      - >-
+        verify that the `sdlc` `blocked` state of the tree pane shows while
+        the sidebar entry of a loop pane shows its state (SC1.3)
+      - >-
+        verify that within 10 seconds of `/sdlc loop off`, the sidebar entry
+        shows no state of the loop (SC4.1)
+  - unit: sb2-sidebar-stops
+    id: sb2-sidebar-stops
+    depends_on: [sb1-sidebar-tokens]
+    confirmed_by: [user]
+    done_means: >-
+      The launcher reports each stop in `$sdlc_status`, and removes the
+      loop's tokens at start.
+    acceptance_sketch:
+      - >-
+        verify that after each of the three stops of the launcher, the
+        launcher files its one `needs-ruling` issue. Verify that the launcher
+        shows its notice, removes `loop.json` and exits 1. Verify that the
+        sidebar entry shows that stop reason after the launcher exits (SC3.1)
+      - >-
+        verify that after a `self-wrap` sentinel and after a `pick`
+        sentinel, the sidebar entry shows the stop reason of each (SC3.2)
+      - >-
+        verify that when the loop is on again and a launcher starts on the
+        pane, the sidebar entry holds no stop reason (SC3.3)
+  - unit: sb3-sidebar-waiting
+    id: sb3-sidebar-waiting
+    depends_on: [sb2-sidebar-stops]
+    confirmed_by: [user]
+    done_means: >-
+      The launcher reports the time before `due` in `$sdlc_status` while
+      `waiting.json` exists, and removes it at the reply.
+    acceptance_sketch:
+      - >-
+        verify that while `waiting.json` exists in its 0.23.0 form, the
+        sidebar entry shows the time before its `due`, in `{N}m left`. Verify
+        that the time is never over 60 seconds behind (SC2.1)
+      - >-
+        verify that within 60 seconds of the reply, the sidebar entry shows
+        no waiting state (SC2.2)
+      - >-
+        verify that when the loop goes off while a stop waits, the sidebar
+        entry shows no waiting state within 10 seconds (SC4.2)
+
+dependencies: []
+
+entities:
+  - session-loop
+  - launcher
+  - pane
+  - tree
+  - position
+  - strike
+  - wrap
+  - self-wrap
+  - sentinel
+  - human-needed-stop
+  - needs-ruling
+  - hung
+  - sidebar-entry
+  - waiting-state
+  - stop-reason
+
+provenance:
+  origin: human-request
+  ref: docs/features/session-loop-sidebar.md

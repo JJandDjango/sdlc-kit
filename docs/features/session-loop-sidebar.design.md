@@ -5,6 +5,11 @@
 | 2026-11-30 | Johnathan Hyden | r3: Measured: the checks before signing, on the solution half: 0 findings; Scope against the release unit's paths: covered; ready checks 11 to 15: 0 OPEN |
 | 2026-11-30 | Johnathan Hyden | r4: The solution half finished: 12 sections written, 0 OPEN |
 | 2026-11-30 | Johnathan Hyden | r5: Signed: solution half. The engineer seat signs r4 |
+| 2026-11-30 | Johnathan Hyden | r6: Units: sb1's six sketch entries split, at most three in each unit: `sb1-sidebar-tokens` keeps SC1.1+SC1.2, SC1.3 and SC4.1, the new `sb2-sidebar-stops` takes SC3.1 to SC3.3, and `sb2-sidebar-waiting` becomes `sb3-sidebar-waiting`. Order, Risks and cost and decision 6 follow |
+| 2026-11-30 | Johnathan Hyden | r7: Measured: the checks before signing, on the solution half: 0 findings; Scope against the release unit's paths: covered; ready checks 11 to 15: 0 OPEN |
+| 2026-11-30 | Johnathan Hyden | r8: The solution half finished: 12 sections written, 0 OPEN |
+| 2026-11-30 | Johnathan Hyden | r9: Signed: solution half. The engineer seat signs r8 |
+| 2026-11-30 | intake | r10: Ready: contract `session-loop-sidebar` validates ready-green, derived from r8, against requirements r3; the engineer seat (Johnathan Hyden) signed the solution half at r8 (r9) |
 
 # session-loop-sidebar - Each loop's state shows in herdr's sidebar
 
@@ -86,24 +91,25 @@ No endpoint table.
 
 | Unit | Checks | Done means | Tests by check id and kind | Retirements |
 | :-- | :-- | :-- | :-- | :-- |
-| `sb1-sidebar-tokens` | SC1.1+SC1.2, SC1.3, SC3.1, SC3.2, SC3.3, SC4.1 | The launcher reports `$sdlc_position`, `$sdlc_strikes` and each stop in `$sdlc_status`, and removes them at start and at loop off. | All automated, through a fake `run` and clock in `tests/test_herdr_loop_sidebar.py`; SC1.3 pins that every report names only the launcher's own pane or that pane's space, source sdlc-loop, and that no `report-agent` is sent; SC3.1 adds the space's `$sdlc_loop` at the session-exited stop; SC3.2 adds the poll after `loop.json` goes; SC3.3 adds an old `self-wrap` or `pick` sentinel set aside at start | none |
-| `sb2-sidebar-waiting` | SC2.1, SC2.2, SC4.2 | The launcher reports the time before `due` in `$sdlc_status` while `waiting.json` exists, and removes it at the reply. | SC2.1, SC2.2 and SC4.2 automated; a manual receipt: a live herdr run with the README rows, one screenshot each of running, waiting, stopped, and session exited on the space's row. The release unit: `herdr/README.md`, `docs/usage/session-loop.md`, `CHANGELOG.md`, `pyproject.toml`, `skills/sdlc/init.py` | none |
+| `sb1-sidebar-tokens` | SC1.1+SC1.2, SC1.3, SC4.1 | The launcher reports `$sdlc_position` and `$sdlc_strikes`, and removes the loop's tokens at loop off. | All automated, through a fake `run` and clock in `tests/test_herdr_loop_sidebar.py`; SC1.3 pins that every report names only the launcher's own pane or that pane's space, source sdlc-loop, and that no `report-agent` is sent | none |
+| `sb2-sidebar-stops` | SC3.1, SC3.2, SC3.3 | The launcher reports each stop in `$sdlc_status`, and removes the loop's tokens at start. | All automated, in the same file; SC3.1 adds the space's `$sdlc_loop` at the session-exited stop; SC3.2 adds the poll after `loop.json` goes; SC3.3 adds an old `self-wrap` or `pick` sentinel set aside at start | none |
+| `sb3-sidebar-waiting` | SC2.1, SC2.2, SC4.2 | The launcher reports the time before `due` in `$sdlc_status` while `waiting.json` exists, and removes it at the reply. | SC2.1, SC2.2 and SC4.2 automated; a manual receipt: a live herdr run with the README rows, one screenshot each of running, waiting, stopped, and session exited on the space's row. The release unit: `herdr/README.md`, `docs/usage/session-loop.md`, `CHANGELOG.md`, `pyproject.toml`, `skills/sdlc/init.py` | none |
 
 ### Order
 
-`sb1-sidebar-tokens`, then `sb2-sidebar-waiting`. sb1 lays down the token reporter, its change-only rule and the paths that clear the tokens; sb2 reuses all three for the waiting token, and its manual receipt needs sb1's running and stopped states.
+`sb1-sidebar-tokens`, `sb2-sidebar-stops`, then `sb3-sidebar-waiting`. sb1 lays down the token reporter, its change-only rule and loop off's clear; sb2 adds the stops and the clear at start; sb3 reuses all of it for the waiting token, and its manual receipt needs sb1's running and sb2's stopped states.
 
 ## Risks and cost
 
 `[Engineer seat · authored]`
 
 - A killed launcher (Ctrl-C, its pane closed) leaves its last tokens showing, since none expires (constraint 5). The next launcher start clears them (SC3.3), and `herdr/README.md` says so.
-- The rows never added: the tokens are reported but nothing shows, silently. The README and the usage page carry the rows; sb2's manual receipt proves them on a live sidebar.
+- The rows never added: the tokens are reported but nothing shows, silently. The README and the usage page carry the rows; sb3's manual receipt proves them on a live sidebar.
 - Two loops in one space share its one `$sdlc_loop` row: the last reason wins, and either launcher's start clears it.
 - A herdr update renames `rows_by_agent` or the `$token` form: the README names 0.9.5 as the version measured, and the manual receipt catches it at release.
 - Loop off while the launcher waits for the pane to go idle now exits without the one restart it gave before: a small change in the launcher's behavior, in line with loop off's intent, pinned by an SC4.1 test.
 - `waiting.json`'s `due` has no time zone: `loop.py` and the launcher share a machine and its clock; a daylight-saving shift during a 55-minute wait is accepted.
-- Cost: two units by `/sdlc execute`, about 300K to 360K agent tokens each, from the launcher units `l3-loop-stops` (315K, sessions 172 and 173) and l4's stop-entry fix (357K, session 178) in `docs/session-metrics.md`: about 700K in all, plus a 15-minute live sitting for sb2's screenshots.
+- Cost: three units by `/sdlc execute`, about 300K to 360K agent tokens each, from the launcher units `l3-loop-stops` (315K, sessions 172 and 173) and l4's stop-entry fix (357K, session 178) in `docs/session-metrics.md`: about 1M in all, plus a 15-minute live sitting for sb3's screenshots.
 
 ## Consult cases
 
@@ -125,7 +131,7 @@ No endpoint table.
 3. Decided: a failed herdr report prints one line once per run of failures, delays the loop by at most 5 seconds and never stops it (the open item of `docs/backlog.md` Next 31).
 4. Decided: loop off while the launcher waits for the pane to go idle exits without restarting the pane.
 5. Decided: the release is kit 0.24.0.
-6. Decided: `sb2-sidebar-waiting` is the release unit.
+6. Decided: `sb3-sidebar-waiting` is the release unit.
 7. Decided: an old `self-wrap` or `pick` sentinel is set aside at the launcher's start, in `sentinel.seen.json` (the engineer seat, session 181).
 
 ## Traceability

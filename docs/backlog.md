@@ -555,11 +555,20 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     PASS: the launcher typed `/clear` and `/resume-session`, and the
     restarted turn began this item's work with no message from the user
     (`RECEIPT_loop-goes-on_2026-11-30/manual.md`). This item names the
-    trial, so restart 2, into Next 35, is the grade that counts; its row
-    in the receipt is open.
-35. Take session-loop-sidebar in: `/sdlc intake
-    docs/features/session-loop-sidebar.md`, which writes the contract;
-    then build `sb1-sidebar-tokens` and `sb2-sidebar-waiting` by
+    trial, so restart 2, into Next 35, is the grade that counts. Session
+    184 graded it PASS: the restarted turn called the intake with no
+    message from the user.
+35. [x] Take session-loop-sidebar in: `/sdlc intake
+    docs/features/session-loop-sidebar.md`. Session 184 found sb1's
+    seven checks in six sketch entries, where a unit holds three; the
+    design split it in `sb1-sidebar-tokens` and `sb2-sidebar-stops`, the
+    release unit became `sb3-sidebar-waiting` (r6, signed at r8), the
+    three terms were ratified, and
+    `specs/session-loop-sidebar/contract.yaml` validates ready-green and
+    lang-green (`Ready:` rows r5 and r10).
+36. Pass G1 for session-loop-sidebar: `/sdlc g1 session-loop-sidebar`
+    (G1.1 and G1.2 read done; G1.3's 11 items are the user's); then build
+    `sb1-sidebar-tokens`, `sb2-sidebar-stops` and `sb3-sidebar-waiting` by
     `/sdlc execute` and release 0.24.0.
 
 ## Next actions
@@ -916,6 +925,9 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     (`hooks/loop_on.py`), for a user whose skill lacks it. No SC1 check
     covers a restarted session going on with Next: SC1.1 reads only that
     its ready-state names Next.
+27. The checks before a design's signature hold none for a unit of more
+    than three sketch entries; intake has found one five times (the
+    latest in session 184, sb1's six).
 
 ## Open questions
 

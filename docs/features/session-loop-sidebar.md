@@ -4,6 +4,7 @@
 | 2026-11-24 | Johnathan Hyden | r2: Measured: the checks before signing, on the request half: 48 findings (CL006 42, CL008 6); ready checks 1 to 8: 0 OPEN |
 | 2026-11-24 | Johnathan Hyden | r3: The request half finished: 11 sections written, 0 OPEN |
 | 2026-11-24 | Johnathan Hyden | r4: Signed: request half. The PO seat signs r3 |
+| 2026-11-30 | intake | r5: Ready: contract `session-loop-sidebar` validates ready-green, derived from r3; the PO seat (Johnathan Hyden) signed the request half at r3 (r4) |
 
 # session-loop-sidebar - Each loop's state shows in herdr's sidebar
 
