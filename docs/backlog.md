@@ -549,7 +549,14 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     `self-wrap` or `pick` sentinel, `/sdlc loop on` and a new launcher
     exit at once until `sentinel.json` is deleted; the design fixes it in
     sb1. The engineer seat signed r4 (r5), 0 OPEN, 0 findings.
-34. Take session-loop-sidebar in: `/sdlc intake
+34. Grade the loop's restart by `plan.md` (branch
+    `session-182-loop-goes-on`): the user-global `/resume-session` now
+    says to start Next while a loop is on. Read the launcher's pane and
+    this session's own transcript, write
+    `RECEIPT_loop-goes-on_2026-11-30/manual.md`, mark this item, take
+    `plan.md` out, push, open the PR on PR #187's branch, then wrap by
+    the loop's rules.
+35. Take session-loop-sidebar in: `/sdlc intake
     docs/features/session-loop-sidebar.md`, which writes the contract;
     then build `sb1-sidebar-tokens` and `sb2-sidebar-waiting` by
     `/sdlc execute` and release 0.24.0.
@@ -903,6 +910,11 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
 25. A timing flake (session 169): `tests/test_pane_renders.py::
     test_sc4_3_a_source_change_renders_within_two_seconds` failed once at
     2.22 s against its 2.0 s bound under `-n auto`, then passed.
+26. The loop's go-on rule lives only in the user-global `/resume-session`
+    (session 182); say it in the kit's SessionStart line too
+    (`hooks/loop_on.py`), for a user whose skill lacks it. No SC1 check
+    covers a restarted session going on with Next: SC1.1 reads only that
+    its ready-state names Next.
 
 ## Open questions
 
