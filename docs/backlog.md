@@ -555,8 +555,9 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     PASS: the launcher typed `/clear` and `/resume-session`, and the
     restarted turn began this item's work with no message from the user
     (`RECEIPT_loop-goes-on_2026-11-30/manual.md`). This item names the
-    trial, so restart 2, into Next 35, is the grade that counts; its row
-    in the receipt is open.
+    trial, so restart 2, into Next 35, is the grade that counts. Session
+    184 graded it PASS: the restarted turn called the intake with no
+    message from the user.
 35. Take session-loop-sidebar in: `/sdlc intake
     docs/features/session-loop-sidebar.md`, which writes the contract;
     then build `sb1-sidebar-tokens` and `sb2-sidebar-waiting` by
