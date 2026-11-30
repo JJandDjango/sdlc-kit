@@ -561,7 +561,10 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
 35. Take session-loop-sidebar in: `/sdlc intake
     docs/features/session-loop-sidebar.md`, which writes the contract;
     then build `sb1-sidebar-tokens` and `sb2-sidebar-waiting` by
-    `/sdlc execute` and release 0.24.0.
+    `/sdlc execute` and release 0.24.0. Session 184 stopped before the
+    contract: sb1's seven checks make six sketch entries and a unit holds
+    three. The split in three units waits on the engineer seat
+    (`plan.md`, section 6, branch `session-184-loop-sidebar-intake`).
 
 ## Next actions
 
