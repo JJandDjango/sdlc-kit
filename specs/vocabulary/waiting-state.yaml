@@ -1,0 +1,20 @@
+# Glossary term - vocabulary layer (ADR 0017 V1).
+# Born draft at session-loop-sidebar's intake (session 184) from the Terms of
+# docs/features/session-loop-sidebar.md at r3; ratified by the user 2026-11-30
+# (class-S flip; the PR merge is the outer record, ADR 0025).
+
+term: waiting-state
+
+name: Waiting state
+
+definition: >-
+  A human-needed stop is open (`waiting.json` exists) until the reply or
+  the self-wrap.
+
+kind: entity
+
+status: ratified
+since: 2026-11-30
+
+sources:
+  - docs/features/session-loop-sidebar.md
