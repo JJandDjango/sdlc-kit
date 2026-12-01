@@ -576,12 +576,14 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     `sb3-sidebar-waiting` by `/sdlc execute session-loop-sidebar {unit}`,
     one unit at a time from sb1, and release 0.24.0. The test lists take
     up Next actions 28. sb1 is done (session 188, `d011690`; the user
-    ruled its one surviving mutant equivalent). sb2 is next, on a branch
-    from `session-186-sb1-sidebar-tokens`. Its test list pins `force=True`
-    on loop off's clear: with sb2's clear at start, a loop turned off
-    before any report must still clear all three tokens. Tell the QA
-    verifier that each mutation's `old` is one line, since the checkout
-    has CRLF.
+    ruled its one surviving mutant equivalent). sb2's test list is
+    approved by the user (session 189: 15 tests, 42 cases, all red,
+    readings A to E) and nothing of its code is written. It goes on at
+    E5, the red proof, on branch `session-189-sb2-sidebar-stops`, by
+    `RECEIPT_session-loop-sidebar-sb2_2026-12-01/handoff.md`, without
+    asking `Restart at {task}?`: the user's yes named that start. Tell
+    the QA verifier that each mutation's `old` is one line, since the
+    checkout has CRLF.
 38. Write the requirements document for a planned wrap inside a unit (the
     user, 2026-12-01), right after 0.24.0: a run that a session leaves by
     its own wrap restarts at its task without asking. Today

@@ -17,7 +17,8 @@ Backlog Next 37, its second of three units. sb1 is done (`d011690`, draft PR #20
 
 1. Check the contract (ready-green), the execution row (Sonnet, high) and the stop record (none). Done.
 2. Run `/sdlc execute session-loop-sidebar sb2-sidebar-stops` to its approved test list: QA's draft, then the QA verifier's approval (E3, E4). QA gets these pins: `force=True` on loop off's clear (Next 37), the space's `$sdlc_loop`, the poll after `loop.json` goes, and an old `self-wrap` or `pick` sentinel set aside at start.
-3. Show the list to the user, whose word it needs (the tripwire).
+   Session 189: QA round 1 (15 tests, 42 cases, all red), the QA verifier's PASS in round 1.
+3. Show the list to the user, whose word it needs (the tripwire). Approved with readings A to E (2026-12-01, issue #202). Session 189 ends here, past its 200K context target; the next session goes on at step 4 by `RECEIPT_session-loop-sidebar-sb2_2026-12-01/handoff.md`.
 4. E5 to E9: the red proof, the Developer's code, the receipts, the commit, Two-Key.
 5. Read the draft PR's CI, record the session's metrics row, take `plan.md` out in the last commit.
 
