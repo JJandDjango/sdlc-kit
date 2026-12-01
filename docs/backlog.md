@@ -572,6 +572,17 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     of items 2 to 11 as their own answers and signed all 11 checked on
     requirements r3 and design r8 (`.sdlc/g1/session-loop-sidebar.yaml`);
     items 8 and 9 were checked with their gaps in Next actions 28.
+39. Write the requirements document for a launcher that finds its pane
+    (the user, 2026-12-01: "I don't want to have to keep doing that"),
+    ahead of Next 37's sb3 (the user, the same day). Today the user types
+    the pane id. In session 190 Claude had moved from `w9:p1` to `w9:pW`,
+    and the launcher, started in `w9:p1` with that id, watched its own
+    pane and left the session's sentinel waiting, with no line printed.
+    Candidates: refuse the launcher's own pane (`HERDR_PANE_ID`); with no
+    argument, take the one Claude pane of the repo; follow Claude to a new
+    pane. It starts with the user's interview, so in a loop its first
+    question is a stop. Branch from `session-189-sb2-sidebar-stops`, whose
+    launcher it changes; Next 37 goes on at sb3 after it.
 37. Build `sb1-sidebar-tokens`, `sb2-sidebar-stops` and
     `sb3-sidebar-waiting` by `/sdlc execute session-loop-sidebar {unit}`,
     one unit at a time from sb1, and release 0.24.0. The test lists take
@@ -592,14 +603,6 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     user's interview. A run that stopped on a question, an error or a
     third failed round still waits for the user, and so does a run whose
     session died.
-39. Write the requirements document for a launcher that finds its pane
-    (the user, 2026-12-01: "I don't want to have to keep doing that"),
-    after 0.24.0. Today the user types the pane id. In session 190 Claude
-    had moved from `w9:p1` to `w9:pW`, and the launcher, started in
-    `w9:p1` with that id, watched its own pane and left the session's
-    sentinel waiting, with no line printed. Candidates: refuse the
-    launcher's own pane (`HERDR_PANE_ID`); with no argument, take the one
-    Claude pane of the repo; follow Claude to a new pane.
 
 ## Next actions
 
