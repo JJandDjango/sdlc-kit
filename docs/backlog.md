@@ -576,14 +576,12 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     `sb3-sidebar-waiting` by `/sdlc execute session-loop-sidebar {unit}`,
     one unit at a time from sb1, and release 0.24.0. The test lists take
     up Next actions 28. sb1 is done (session 188, `d011690`; the user
-    ruled its one surviving mutant equivalent). sb2's test list is
-    approved by the user (session 189: 15 tests, 42 cases, all red,
-    readings A to E) and nothing of its code is written. It goes on at
-    E5, the red proof, on branch `session-189-sb2-sidebar-stops`, by
-    `RECEIPT_session-loop-sidebar-sb2_2026-12-01/handoff.md`, without
-    asking `Restart at {task}?`: the user's yes named that start. Tell
-    the QA verifier that each mutation's `old` is one line, since the
-    checkout has CRLF.
+    ruled its one surviving mutant equivalent). sb2 is done (session 190,
+    `8e6329e`, Two-Key PASS in round 1). It goes on at sb3, on a branch
+    from `session-189-sb2-sidebar-stops`; nothing of sb3 is drafted. sb3's
+    tests join `tests/test_herdr_loop_sidebar.py` as sb2's did: drafted and
+    proved red in a scratch file, then appended. Tell the QA verifier that
+    each mutation's `old` is one line, since the checkout has CRLF.
 38. Write the requirements document for a planned wrap inside a unit (the
     user, 2026-12-01), right after 0.24.0: a run that a session leaves by
     its own wrap restarts at its task without asking. Today
@@ -965,11 +963,16 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     sb1's approve-tests: a token is reported only when its value changes
     or its last report failed. At sb3's: for any `due` and clock, the
     minutes are the whole minutes left, never below 0.
-29. sb1's two Two-Key advisories (session 188). `herdr_loop.py`'s module
-    docstring names neither the sidebar reports nor loop off's exit 0; sb2
-    edits the file. And on Windows `subprocess.run`'s timeout waits for
-    the pipe after the kill, so a child of herdr that holds the pipe would
-    stretch a report past 5 seconds; not seen on a real herdr.
+29. sb1's two Two-Key advisories (session 188). Closed by sb2
+    (`8e6329e`): `herdr_loop.py`'s module docstring named neither the
+    sidebar reports nor loop off's exit 0. Open: on Windows
+    `subprocess.run`'s timeout waits for the pipe after the kill, so a
+    child of herdr that holds the pipe would stretch a report past 5
+    seconds; not seen on a real herdr.
+30. While `os.replace` cannot move a sentinel, the launcher only tries the
+    move again: it reads no loop off, exit or hang until the move succeeds.
+    0.23.0 has this for a `continue` sentinel, sb2's set-aside at start for
+    an old `self-wrap` or `pick` one (session 190); not seen on a real run.
 
 ## Open questions
 
