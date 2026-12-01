@@ -78,6 +78,7 @@ the same kind at PR review.
 | 172 + 173 | `session-loop/l3-loop-stops`, in `E:\herdr-sdlc` by the same hand run, split at the test list (tripwire); the user approved it with two readings and one added assertion (`gh` runs in the pane's folder) | yes | 1 | 0 / 0 | | 1 | 315: QA 96, QA verifier 119 (approve-tests 49, prove-red 21, two-key 49, 11 of 11 caught), Developer 38, Dev verifier 62 | 7 readings / | 3 / 2 |
 | 175 + 176 | `session-loop/l4-loop-rules` by the normal `/sdlc execute`, split at the test list (tripwire, readings A to D); built and Two-Key PASS, the live sitting in session 177 | built; sitting open | 2 | 0 / 1 | | 4 | 457: QA 124, QA verifier 129 (approve-tests 68, prove-red 20, two-key 41, 8 of 8 caught), Developer 89 (58, round 2 31), Dev verifier 115 (62, 53) | 7 readings / | 2 / 0 |
 | 178 | `session-loop/l4-loop-rules`'s stop-entry fix (design r17) by `/sdlc execute`: new tests in a new file, five older pins moved by the Orchestrator; test list the user's (tripwire, assertion A, reading B); the five-minute live receipt passed | yes | 1 | 0 / 0 | | 2 | 357: QA 99, QA verifier 149 (approve-tests 89, prove-red 20, two-key 40, 9 of 9 caught), Developer 38, Dev verifier 71 | 10 readings / | 0 / 1 |
+| 186 + 187 + 188 | `session-loop-sidebar/sb1-sidebar-tokens` by `/sdlc execute`, in a loop, split at the test list (tripwire, readings A to D) and stopped once on a question; one line of the approved list amended by the user's word | yes | 1, no QA verifier PASS: the user ruled one mutant equivalent (10 of 11 caught) | 0 / 0 | | 5 | 543: QA 184 (105, 79), QA verifier 201 (approve-tests 62 + 64, prove-red 22 + 21, two-key 32), Developer 103 (53, 25, 25), Dev verifier 55 | 11 readings / | 1 / 0 |
 
 ## Notes on the baseline
 
@@ -337,3 +338,12 @@ the same kind at PR review.
   Orchestrator moved the five older pins the fix changes, as session 101
   did. Touches: the signatures with the workflow opt-in, and the test
   list. The trial session (Sonnet, two turns) stands outside the token total.
+- Sessions 186 to 188: the first unit built in a running loop. Session
+  187's question got no reply in 55 minutes, so it wrapped itself. One
+  receipts run lost to the render-timing flake (Next actions 25), which
+  cost a Developer round with no code change. The QA verifier read 9 of
+  11 caught: one mutation never applied (its two-line `old` had LF and
+  the checkout CRLF; run again with CRLF, 41 tests caught it), and one
+  dropped `force=True`, which nothing can see before sb2's clear at
+  start. Touches: the workflow opt-in in each session (188's with the
+  amendment), the test list, and the mutant's ruling.

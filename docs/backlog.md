@@ -575,11 +575,23 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
 37. Build `sb1-sidebar-tokens`, `sb2-sidebar-stops` and
     `sb3-sidebar-waiting` by `/sdlc execute session-loop-sidebar {unit}`,
     one unit at a time from sb1, and release 0.24.0. The test lists take
-    up Next actions 28. sb1 is stopped at E6 on a question (session 187):
-    a one-line amendment of its approved test list waits for the user
-    (issue #199). It goes on from there on branch
-    `session-186-sb1-sidebar-tokens`, by
-    `RECEIPT_session-loop-sidebar-sb1_2026-11-30/handoff.md`.
+    up Next actions 28. sb1 is done (session 188, `d011690`; the user
+    ruled its one surviving mutant equivalent). sb2 is next, on a branch
+    from `session-186-sb1-sidebar-tokens`. Its test list pins `force=True`
+    on loop off's clear: with sb2's clear at start, a loop turned off
+    before any report must still clear all three tokens. Tell the QA
+    verifier that each mutation's `old` is one line, since the checkout
+    has CRLF.
+38. Write the requirements document for a planned wrap inside a unit (the
+    user, 2026-12-01), right after 0.24.0: a run that a session leaves by
+    its own wrap restarts at its task without asking. Today
+    `flows/restart.md` R1 reads such a run as `abandoned` and asks
+    `Restart at {task}?`, so a loop stops at each wrap inside a unit.
+    run-restart's signed SC5 and its non-goal (`docs/features/run-restart.md:48`
+    and `:56`) require the question, so the change starts with the
+    user's interview. A run that stopped on a question, an error or a
+    third failed round still waits for the user, and so does a run whose
+    session died.
 
 ## Next actions
 
@@ -929,7 +941,9 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     last hour of three month and year ends.
 25. A timing flake (session 169): `tests/test_pane_renders.py::
     test_sc4_3_a_source_change_renders_within_two_seconds` failed once at
-    2.22 s against its 2.0 s bound under `-n auto`, then passed.
+    2.22 s against its 2.0 s bound under `-n auto`, then passed. Session
+    188: 2.58 s in sb1's receipts, 1.90 s alone right after. It cost sb1 a
+    Developer round, since a red receipt is a failed round whatever failed.
 26. The loop's go-on rule lives only in the user-global `/resume-session`
     (session 182); say it in the kit's SessionStart line too
     (`hooks/loop_on.py`), for a user whose skill lacks it. No SC1 check
@@ -949,6 +963,11 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     sb1's approve-tests: a token is reported only when its value changes
     or its last report failed. At sb3's: for any `due` and clock, the
     minutes are the whole minutes left, never below 0.
+29. sb1's two Two-Key advisories (session 188). `herdr_loop.py`'s module
+    docstring names neither the sidebar reports nor loop off's exit 0; sb2
+    edits the file. And on Windows `subprocess.run`'s timeout waits for
+    the pipe after the kill, so a child of herdr that holds the pipe would
+    stretch a report past 5 seconds; not seen on a real herdr.
 
 ## Open questions
 
