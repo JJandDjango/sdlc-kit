@@ -9,6 +9,24 @@ Two house rules, enforced in review:
   tag. Consumers upgrade by bumping the ref in their committed
   workflow - pull, not push - with this file in hand.
 
+## 0.24.0 - 2026-12-02 (tag `v0.24.0`)
+
+- **Each loop's state shows in herdr's sidebar** (`session-loop-sidebar`,
+  units `sb1-sidebar-tokens`, `sb2-sidebar-stops` and
+  `sb3-sidebar-waiting`). The launcher (`herdr/herdr_loop.py`, opt-in)
+  reports four tokens, source `sdlc-loop`: `sdlc_position`, the position of
+  the last wrap; `sdlc_strikes`, `strikes {N}`; `sdlc_status`, `waiting {N}m
+  left` while a human-needed stop waits, or one of the five stop reasons
+  (`stopped: two strikes`, `stopped: session exited`, `stopped: no change
+  60m`, `stopped: self-wrap`, `stopped: Next empty`); and the space's
+  `sdlc_loop`, set at `stopped: session exited` only. `/sdlc loop off`
+  clears the pane's tokens. The rows to add to the herdr config are in
+  `herdr/README.md`; the kit never writes that config. Kit `0.23.0` ->
+  `0.24.0`; the contract schema stays at `1.5.0`.
+  Delta note: the launcher now sets aside an old `self-wrap` or `pick`
+  sentinel at its start, as `sentinel.seen.json`; in 0.23.0 it had to be
+  deleted by hand before a new launcher.
+
 ## 0.23.0 - 2026-11-23 (tag `v0.23.0`)
 
 - **Sessions restart themselves until you are needed** (`session-loop`,
