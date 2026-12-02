@@ -572,17 +572,12 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     of items 2 to 11 as their own answers and signed all 11 checked on
     requirements r3 and design r8 (`.sdlc/g1/session-loop-sidebar.yaml`);
     items 8 and 9 were checked with their gaps in Next actions 28.
-39. Write the requirements document for a launcher that finds its pane
-    (the user, 2026-12-01: "I don't want to have to keep doing that"),
-    ahead of Next 37's sb3 (the user, the same day). Today the user types
-    the pane id. In session 190 Claude had moved from `w9:p1` to `w9:pW`,
-    and the launcher, started in `w9:p1` with that id, watched its own
-    pane and left the session's sentinel waiting, with no line printed.
-    Candidates: refuse the launcher's own pane (`HERDR_PANE_ID`); with no
-    argument, take the one Claude pane of the repo; follow Claude to a new
-    pane. It starts with the user's interview, so in a loop its first
-    question is a stop. Branch from `session-189-sb2-sidebar-stops`, whose
-    launcher it changes; Next 37 goes on at sb3 after it.
+39. [x] Write the requirements document for a launcher that finds its
+    pane (the user, 2026-12-01: "I don't want to have to keep doing
+    that"). Session 191: `docs/features/launcher-finds-pane.md`, signed
+    at r3 (r4), 4 criteria, 11 checks, 0 OPEN. All three candidates
+    joined as one rule; the PO seat took Claude's recommendations from
+    Q8 on. Its draft PR stacks on #203.
 37. Build `sb1-sidebar-tokens`, `sb2-sidebar-stops` and
     `sb3-sidebar-waiting` by `/sdlc execute session-loop-sidebar {unit}`,
     one unit at a time from sb1, and release 0.24.0. The test lists take
@@ -607,6 +602,13 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     user's interview. A run that stopped on a question, an error or a
     third failed round still waits for the user, and so does a run whose
     session died.
+40. Write the design document for launcher-finds-pane:
+    `/sdlc:product-specification-interview launcher-finds-pane design`
+    (the engineer seat's interview), then intake, G1 and the build. Its
+    requirements are signed at r3 (Next 39, session 191). Decision 4 there
+    (a 5-minute wait before the stop) changes the launcher's
+    `stopped: session exited` stop, which sb2 built; the design reads
+    sb3's launcher first if sb3 has merged.
 
 ## Next actions
 
