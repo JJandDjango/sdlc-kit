@@ -588,11 +588,15 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     one unit at a time from sb1, and release 0.24.0. The test lists take
     up Next actions 28. sb1 is done (session 188, `d011690`; the user
     ruled its one surviving mutant equivalent). sb2 is done (session 190,
-    `8e6329e`, Two-Key PASS in round 1). It goes on at sb3, on a branch
-    from `session-189-sb2-sidebar-stops`; nothing of sb3 is drafted. sb3's
-    tests join `tests/test_herdr_loop_sidebar.py` as sb2's did: drafted and
-    proved red in a scratch file, then appended. Tell the QA verifier that
-    each mutation's `old` is one line, since the checkout has CRLF.
+    `8e6329e`, Two-Key PASS in round 1). sb3 goes on at its green task, on
+    branch `session-192-sb3-sidebar-waiting` (session 192): its list is
+    approved (readings A to I, issue #217), placed, and the Developer's
+    code and the 0.24.0 release stand uncommitted in the working tree
+    (also `developer-round1.patch`). The receipts failed only on the
+    Next actions 25 flake; the user ruled (issue #218) that sb3's
+    receipts run the suite with that test deselected, then that test
+    alone. The user stopped the run during the Developer's round with that
+    answer. Go on by `RECEIPT_session-loop-sidebar-sb3_2026-12-02/handoff.md`.
 38. Write the requirements document for a planned wrap inside a unit (the
     user, 2026-12-01), right after 0.24.0: a run that a session leaves by
     its own wrap restarts at its task without asking. Today
@@ -955,6 +959,10 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     2.22 s against its 2.0 s bound under `-n auto`, then passed. Session
     188: 2.58 s in sb1's receipts, 1.90 s alone right after. It cost sb1 a
     Developer round, since a red receipt is a failed round whatever failed.
+    Session 192: 3 runs of 3 under `-n auto` (3.67 s, 2.16 s, 3.32 s); it
+    cost sb3 a round and a stop, and the user ruled sb3's receipts deselect
+    it and run it alone. The fix (a wider bound, or the test alone in the
+    declared receipts) is still open.
 26. The loop's go-on rule lives only in the user-global `/resume-session`
     (session 182); say it in the kit's SessionStart line too
     (`hooks/loop_on.py`), for a user whose skill lacks it. No SC1 check
