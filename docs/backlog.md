@@ -577,8 +577,8 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     that"). Session 191: `docs/features/launcher-finds-pane.md`, signed
     at r3 (r4), 4 criteria, 11 checks, 0 OPEN. All three candidates
     joined as one rule; the PO seat took Claude's recommendations from
-    Q8 on. Its draft PR stacks on #203.
-37. Build `sb1-sidebar-tokens`, `sb2-sidebar-stops` and
+    Q8 on. Its draft PR #216 targets main since #203 merged.
+37. [x] Build `sb1-sidebar-tokens`, `sb2-sidebar-stops` and
     `sb3-sidebar-waiting` by `/sdlc execute session-loop-sidebar {unit}`,
     one unit at a time from sb1, and release 0.24.0. The test lists take
     up Next actions 28. sb1 is done (session 188, `d011690`; the user
@@ -591,9 +591,10 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     herdr is done (sessions 194 and 195): `live-waiting.png`,
     `live-running.png` and `live-stopped.png` are in the sb3 RECEIPT
     folder, the stop's issue #224 is closed, and `herdr/README.md`'s
-    sidebar paragraph is 🟢. Left: the user's merges in stack order
-    (#187, #195, #201, #203, #220), the tag `v0.24.0` at the merge and
-    the self-pin PR. The loop is off (the stopped shot removed
+    sidebar paragraph is 🟢. On the user's word (2026-12-03) the stack
+    merged into main in order (#187, #195, #201, #203, #220), tag
+    `v0.24.0` at `2f99951` (#220's merge), and the self-pin PR moves
+    the kit's own pins to it. The loop is off (the stopped shot removed
     `loop.json`).
 38. Write the requirements document for a planned wrap inside a unit (the
     user, 2026-12-01), right after 0.24.0: a run that a session leaves by
