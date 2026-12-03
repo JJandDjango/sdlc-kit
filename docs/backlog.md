@@ -572,16 +572,27 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     of items 2 to 11 as their own answers and signed all 11 checked on
     requirements r3 and design r8 (`.sdlc/g1/session-loop-sidebar.yaml`);
     items 8 and 9 were checked with their gaps in Next actions 28.
+39. Write the requirements document for a launcher that finds its pane
+    (the user, 2026-12-01: "I don't want to have to keep doing that"),
+    ahead of Next 37's sb3 (the user, the same day). Today the user types
+    the pane id. In session 190 Claude had moved from `w9:p1` to `w9:pW`,
+    and the launcher, started in `w9:p1` with that id, watched its own
+    pane and left the session's sentinel waiting, with no line printed.
+    Candidates: refuse the launcher's own pane (`HERDR_PANE_ID`); with no
+    argument, take the one Claude pane of the repo; follow Claude to a new
+    pane. It starts with the user's interview, so in a loop its first
+    question is a stop. Branch from `session-189-sb2-sidebar-stops`, whose
+    launcher it changes; Next 37 goes on at sb3 after it.
 37. Build `sb1-sidebar-tokens`, `sb2-sidebar-stops` and
     `sb3-sidebar-waiting` by `/sdlc execute session-loop-sidebar {unit}`,
     one unit at a time from sb1, and release 0.24.0. The test lists take
     up Next actions 28. sb1 is done (session 188, `d011690`; the user
-    ruled its one surviving mutant equivalent). sb2 is next, on a branch
-    from `session-186-sb1-sidebar-tokens`. Its test list pins `force=True`
-    on loop off's clear: with sb2's clear at start, a loop turned off
-    before any report must still clear all three tokens. Tell the QA
-    verifier that each mutation's `old` is one line, since the checkout
-    has CRLF.
+    ruled its one surviving mutant equivalent). sb2 is done (session 190,
+    `8e6329e`, Two-Key PASS in round 1). It goes on at sb3, on a branch
+    from `session-189-sb2-sidebar-stops`; nothing of sb3 is drafted. sb3's
+    tests join `tests/test_herdr_loop_sidebar.py` as sb2's did: drafted and
+    proved red in a scratch file, then appended. Tell the QA verifier that
+    each mutation's `old` is one line, since the checkout has CRLF.
 38. Write the requirements document for a planned wrap inside a unit (the
     user, 2026-12-01), right after 0.24.0: a run that a session leaves by
     its own wrap restarts at its task without asking. Today
@@ -963,11 +974,16 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     sb1's approve-tests: a token is reported only when its value changes
     or its last report failed. At sb3's: for any `due` and clock, the
     minutes are the whole minutes left, never below 0.
-29. sb1's two Two-Key advisories (session 188). `herdr_loop.py`'s module
-    docstring names neither the sidebar reports nor loop off's exit 0; sb2
-    edits the file. And on Windows `subprocess.run`'s timeout waits for
-    the pipe after the kill, so a child of herdr that holds the pipe would
-    stretch a report past 5 seconds; not seen on a real herdr.
+29. sb1's two Two-Key advisories (session 188). Closed by sb2
+    (`8e6329e`): `herdr_loop.py`'s module docstring named neither the
+    sidebar reports nor loop off's exit 0. Open: on Windows
+    `subprocess.run`'s timeout waits for the pipe after the kill, so a
+    child of herdr that holds the pipe would stretch a report past 5
+    seconds; not seen on a real herdr.
+30. While `os.replace` cannot move a sentinel, the launcher only tries the
+    move again: it reads no loop off, exit or hang until the move succeeds.
+    0.23.0 has this for a `continue` sentinel, sb2's set-aside at start for
+    an old `self-wrap` or `pick` one (session 190); not seen on a real run.
 
 ## Open questions
 

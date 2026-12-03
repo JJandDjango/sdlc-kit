@@ -1,4 +1,5 @@
-"""Spec tests for herdr_loop.py, unit sb1-sidebar-tokens of the session-loop-sidebar contract.
+"""Spec tests for herdr_loop.py, units sb1-sidebar-tokens and sb2-sidebar-stops of the
+session-loop-sidebar contract. sb1's tests come first; sb2's follow its comment block.
 
 The launcher reports `sdlc_position` and `sdlc_strikes` on its own pane, source `sdlc-loop`,
 and clears the loop's tokens at loop off. A report is the herdr call
@@ -13,8 +14,7 @@ fake clock and fires scheduled events. The loop files are real files in a temp g
 No herdr starts and nothing is typed into a real pane. One test starts a real process, to
 pin the 5-second limit of `run_command`.
 
-sb2 (stop reasons, the clear at start, the space's `$sdlc_loop`) and sb3 (`waiting`) are
-not pinned here, and no absence of them is pinned either.
+sb3 (`waiting`) is not pinned here, and no absence of it is pinned either.
 """
 import json
 import os
@@ -363,6 +363,10 @@ def test_sc1_1_a_continue_sentinel_reports_its_position_and_strikes_0_on_the_lau
     assert h.sets("sdlc_strikes") == ["strikes 0"]
     for report in h.reports:
         assert report.bad is None, report.bad
+        if report.kind == "workspace":
+            assert report.target == h.workspace, report.argv
+            assert report.sets == [] and report.clears == ["sdlc_loop"], report.argv
+            continue
         assert report.argv[1:3] == ["pane", "report-metadata"]
         assert report.argv[3] == pane and report.argv[4:6] == ["--source", SOURCE]
 
@@ -789,3 +793,398 @@ def test_a_failed_report_is_repeated_until_the_sidebar_shows_the_current_value(
     cleared = {name for r in post if r.exit == 0 for name in r.clears}
     assert h.shown == {n: v for n, v in shown_before_off.items() if n not in cleared}, \
         f"after loop off the sidebar shows {h.shown}, clears that succeeded: {sorted(cleared)}"
+
+
+# Unit sb2-sidebar-stops. The launcher reports each stop in `$sdlc_status` on its own pane
+# (source `sdlc-loop`), the session-exited stop also in `$sdlc_loop` on the pane's space, and
+# at start it clears the pane's three tokens and the space's `$sdlc_loop` and sets an old
+# `self-wrap` or `pick` sentinel aside. A subclass of Harness can start a launcher on a
+# sidebar that already shows tokens, change what `herdr pane process-info` lists, leave a
+# session transcript, drop `workspace_id` from `herdr pane get`, and note the issues and
+# toasts that stood when each report was sent.
+
+SPACE = "ws-4"
+EXITED = "stopped: session exited"
+REASON = {"two strikes": "stopped: two strikes", "session exited": EXITED,
+          "no change 60m": "stopped: no change 60m", "self-wrap": "stopped: self-wrap",
+          "pick": "stopped: Next empty"}
+LAUNCHER_STOPS = ["two strikes", "session exited", "no change 60m"]
+FIVE = LAUNCHER_STOPS + ["self-wrap", "pick"]
+STOP_EXIT = {"two strikes": 1, "session exited": 1, "no change 60m": 1, "self-wrap": 0, "pick": 0}
+STOP_MESSAGE = {
+    "two strikes": f"session-loop stopped: two sessions in a row ended at {POSITION}",
+    "session exited": (f"session-loop stopped: the session in pane {PANE} exited without a wrap; "
+                       f"last position {POSITION}"),
+    "no change 60m": (f"session-loop stopped: the session in pane {PANE} showed no change "
+                      f"for 60 minutes; last position {POSITION}"),
+}
+OLD_PANE = {"sdlc_position": POSITION_2, "sdlc_strikes": "strikes 1",
+            "sdlc_status": "stopped: two strikes"}
+OLD_SPACE = {"sdlc_loop": EXITED}
+
+
+class StopsHarness(Harness):
+    """Harness plus: tokens already on the sidebar, a changing process list, a transcript,
+    no workspace_id, and a note of what had been done when each report was sent.
+
+    The space's id is SPACE, not the pane id's prefix, so the launcher must read it from
+    `herdr pane get`. `processes`: (seconds after T0, names of the foreground processes).
+    """
+
+    def __init__(self, tmp_path, monkeypatch, capsys, old_pane=None, old_space=None,
+                 no_workspace=False, **kwargs):
+        super().__init__(tmp_path, monkeypatch, capsys, **kwargs)
+        self.workspace = SPACE
+        self.processes = [(0, ["claude.exe"])]
+        self.no_workspace = no_workspace
+        self.shown.update(old_pane or {})
+        self.shown_space.update(old_space or {})
+        self.trace = []
+        self.looks = []
+
+    def run(self, argv, cwd=None, **kwargs):
+        if argv[1:3] == ["pane", "process-info"] and argv[3:] == ["--pane", self.pane]:
+            self.calls.append(Call(self.now, list(argv), cwd))
+            names = self._last_at(sorted(self.processes, key=lambda e: e[0]), self.now)
+            return (0, process_info_json(self.pane, names))
+        code, out = super().run(argv, cwd, **kwargs)
+        if self.no_workspace and argv[1:3] == ["pane", "get"] and code == 0:
+            data = json.loads(out)
+            data["result"]["pane"].pop("workspace_id")
+            out = json.dumps(data)
+        return code, out
+
+    def _report(self, argv):
+        self.trace.append({"creates": len(self.creates()), "toasts": len(self.toasts()),
+                           "loop_json": self.exists("loop.json")})
+        return super()._report(argv)
+
+    def transcript_at(self, seconds):
+        folder = self.home / ".claude" / "projects" / "proj"
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / f"{SESSION_A}.jsonl"
+        path.write_text("{}", encoding="utf-8")
+        os.utime(path, (T0 + seconds, T0 + seconds))
+
+    def look_at(self, seconds):
+        self.at(seconds, lambda: self.looks.append((dict(self.shown), dict(self.shown_space))))
+
+    def after_removal(self):
+        """The reports sent once loop.json was gone: a stop's, whose report comes last."""
+        return [r for r, t in zip(self.reports, self.trace) if not t["loop_json"]]
+
+    def stop_reports(self):
+        """The reports that set a stop reason: `$sdlc_status` on the pane, `$sdlc_loop` on the
+        space, each with what had been done when it was sent."""
+        return [(r, t) for r, t in zip(self.reports, self.trace)
+                if r.sets and (r.kind == "workspace" or any(n == "sdlc_status" for n, _ in r.sets))]
+
+
+def arrange(h, which):
+    """Set up one of the five ends of a loop: a continue sentinel at 30 seconds, then the end.
+    Returns the second at which the sidebar still shows the position and strikes."""
+    if which == "two strikes":
+        h.send([POSITION] * 3)
+        return 140
+    h.send([POSITION])
+    if which == "session exited":
+        h.processes.append((100, ["pwsh.exe"]))
+        return 90
+    if which == "no change 60m":
+        h.transcript_at(0)
+        return 3000
+    h.at(90, lambda: h.write("sentinel.json", sentinel(kind=which, next_="(none)")))
+    return 80
+
+
+def before_the_end(which):
+    return {"sdlc_position": POSITION, "sdlc_strikes": "strikes 1" if which == "two strikes"
+            else "strikes 0"}
+
+
+# SC3.1: the launcher's three stops.
+
+@pytest.mark.parametrize("which", LAUNCHER_STOPS)
+def test_sc3_1_each_stop_shows_its_reason_in_status_on_the_launchers_pane_after_it_exits(
+        tmp_path, monkeypatch, capsys, which):
+    h = StopsHarness(tmp_path, monkeypatch, capsys)
+    arrange(h, which)
+    assert h.run_main() == 1
+    assert h.sets("sdlc_status") == [REASON[which]]
+    report = h.set_reports("sdlc_status")[0]
+    assert report.target == PANE and report.source == SOURCE and report.bad is None
+    assert h.shown.get("sdlc_status") == REASON[which], \
+        "after the launcher exited the pane's entry does not show the stop reason"
+
+
+@pytest.mark.parametrize("which", LAUNCHER_STOPS)
+def test_sc3_1_each_stop_still_files_its_one_issue_shows_its_toast_removes_loop_json_and_exits_1(
+        tmp_path, monkeypatch, capsys, which):
+    message = STOP_MESSAGE[which]
+    h = StopsHarness(tmp_path, monkeypatch, capsys)
+    arrange(h, which)
+    assert h.run_main() == 1
+    assert not h.exists("loop.json")
+    creates = h.creates()
+    assert len(creates) == 1
+    argv = creates[0].argv
+    assert argv[1:5] == ["issue", "create", "--title", message]
+    assert argv[5] == "--body"
+    assert argv[6].startswith(f"pane {PANE}; last position {POSITION}; last sentinel ")
+    assert argv[7:] == ["--label", "needs-ruling"]
+    toasts = h.toasts()
+    assert len(toasts) == 1
+    assert toasts[0].argv[1:] == ["notification", "show", "session-loop stopped", "--body",
+                                  message, "--sound", "request"]
+    stop_lines = [line for line in h.other_lines() if "session-loop stopped" in line]
+    assert stop_lines == [f"herdr-loop: {message}"]
+    assert h.shown.get("sdlc_status") == REASON[which], "the stop is not on the sidebar"
+
+
+@pytest.mark.parametrize("which", LAUNCHER_STOPS)
+def test_sc3_1_the_stops_report_comes_after_the_issue_the_toast_and_the_loop_json_removal(
+        tmp_path, monkeypatch, capsys, which):
+    h = StopsHarness(tmp_path, monkeypatch, capsys)
+    arrange(h, which)
+    assert h.run_main() == 1
+    sent = h.stop_reports()
+    assert sent, "the stop reported nothing to the sidebar"
+    for report, then in sent:
+        assert then == {"creates": 1, "toasts": 1, "loop_json": False}, \
+            f"the report {report.argv[3:]} was sent when {then}"
+
+
+# Ruling 3 and 4: what a stop clears, and the space's token.
+
+@pytest.mark.parametrize("which", FIVE)
+def test_a_stop_clears_position_and_strikes_and_leaves_its_reason_for_all_five_reasons(
+        tmp_path, monkeypatch, capsys, which):
+    h = StopsHarness(tmp_path, monkeypatch, capsys)
+    seconds = arrange(h, which)
+    h.snapshot_at(seconds)
+    assert h.run_main() == STOP_EXIT[which]
+    assert h.snapshots == [before_the_end(which)]
+    assert h.shown == {"sdlc_status": REASON[which]}, \
+        f"after the stop the pane's entry shows {h.shown}"
+
+
+@pytest.mark.parametrize("which", FIVE)
+def test_sc3_1_the_spaces_loop_token_reads_session_exited_at_that_stop_alone(
+        tmp_path, monkeypatch, capsys, which):
+    h = StopsHarness(tmp_path, monkeypatch, capsys)
+    arrange(h, which)
+    assert h.run_main() == STOP_EXIT[which]
+    assert h.shown.get("sdlc_status") == REASON[which]
+    sets = [r for r in h.reports if r.kind == "workspace" and r.sets]
+    if which == "session exited":
+        assert [(r.target, r.source, r.sets, r.clears, r.bad) for r in sets] == \
+            [(SPACE, SOURCE, [("sdlc_loop", EXITED)], [], None)], \
+            "one report on the space, the id from herdr pane get, one token sdlc_loop"
+        assert h.shown_space == {"sdlc_loop": EXITED}
+    else:
+        assert sets == []
+        assert h.shown_space == {}
+
+
+@pytest.mark.parametrize("code", [1, 124])
+@pytest.mark.parametrize("which", LAUNCHER_STOPS)
+def test_a_failed_stop_report_is_tried_once_and_changes_no_issue_toast_removal_line_or_exit_code(
+        tmp_path, monkeypatch, capsys, which, code):
+    def outcome(fail):
+        folder = tmp_path / f"run-{'bad' if fail else 'good'}"
+        folder.mkdir()
+        h = StopsHarness(folder, monkeypatch, capsys)
+        arrange(h, which)
+        if fail:
+            h.report_exit = lambda i, now, r: code if not h.exists("loop.json") else 0
+        result = h.run_main()
+        return h, {"code": result,
+                   "typed": [c.argv[1:] for c in h.typed()],
+                   "creates": [[a.replace(str(folder), "FOLDER") for a in c.argv]
+                               for c in h.creates()],
+                   "toasts": [c.argv for c in h.toasts()],
+                   "lines": h.other_lines(),
+                   "loop_json": h.exists("loop.json")}
+
+    good, want = outcome(False)
+    assert good.sidebar_lines() == []
+    assert good.after_removal(), "the stop reported nothing to the sidebar"
+    bad, got = outcome(True)
+    assert bad.sidebar_lines() == [failed_line(code)], \
+        "one line for one run of failures, over the pane's and the space's reports"
+    assert len(bad.after_removal()) == len(good.after_removal()), \
+        "a failed stop report was tried again"
+    assert got == want, "a failed report changed a restart, a stop or an exit code"
+    assert want["code"] == 1
+
+
+def test_a_launcher_whose_pane_get_gives_no_workspace_id_sends_no_space_report_and_prints_nothing(
+        tmp_path, monkeypatch, capsys):
+    h = StopsHarness(tmp_path, monkeypatch, capsys, no_workspace=True)
+    arrange(h, "session exited")
+    assert h.run_main() == 1
+    assert h.shown == {"sdlc_status": EXITED}
+    assert [r for r in h.reports if r.kind == "workspace"] == []
+    assert h.sidebar_lines() == []
+    assert h.other_lines() == [watching(), restarted(),
+                               f"herdr-loop: {STOP_MESSAGE['session exited']}"]
+
+
+# SC3.2: a self-wrap or pick sentinel.
+
+@pytest.mark.parametrize("removed", [False, True], ids=["loop-json-kept", "loop-json-removed"])
+@pytest.mark.parametrize("kind", ["self-wrap", "pick"])
+def test_sc3_2_a_sentinel_that_lands_while_the_launcher_watches_shows_its_reason(
+        tmp_path, monkeypatch, capsys, kind, removed):
+    h = StopsHarness(tmp_path, monkeypatch, capsys)
+    h.send([POSITION])
+
+    def land():
+        if removed:
+            h.turn_loop_off()
+        h.write("sentinel.json", sentinel(kind=kind, next_="(none)"))
+
+    h.at(90, land)
+    assert h.run_main() == 0
+    assert h.other_lines() == [watching(), restarted(), f"herdr-loop: the loop stopped: {kind}"]
+    assert h.shown == {"sdlc_status": REASON[kind]}
+    assert h.shown_space == {}
+    shown = h.set_reports("sdlc_status")
+    assert len(shown) == 1 and T0 + 90 <= shown[0].time <= T0 + 100
+    assert h.creates() == [] and h.toasts() == []
+    assert len(h.typed()) == 4
+
+
+@pytest.mark.parametrize("kind", ["self-wrap", "pick"])
+def test_sc3_2_a_sentinel_that_lands_in_the_extra_poll_shows_its_reason_and_no_loop_off_clear_is_sent(
+        tmp_path, monkeypatch, capsys, kind):
+    h = StopsHarness(tmp_path, monkeypatch, capsys)
+    h.at(50, h.turn_loop_off)
+    h.at(51, lambda: h.write("sentinel.json", sentinel(kind=kind, next_="(none)")))
+    assert h.run_main() == 0
+    assert h.lines() == [watching(), f"herdr-loop: the loop stopped: {kind}"]
+    assert h.shown == {"sdlc_status": REASON[kind]}
+    shown = h.set_reports("sdlc_status")
+    assert len(shown) == 1 and shown[0].time <= T0 + 51 + 10
+    post = h.after_off()
+    assert not any("sdlc_status" in r.clears or set(THREE) <= set(r.clears) for r in post), \
+        "loop off's clear was sent for a loop that stopped on a sentinel"
+    assert h.typed() == []
+
+
+# SC3.3: the clear at start and the old sentinel.
+
+def test_sc3_3_when_it_starts_the_launcher_clears_the_panes_three_tokens_and_the_spaces_loop_token(
+        tmp_path, monkeypatch, capsys):
+    h = StopsHarness(tmp_path, monkeypatch, capsys, old_pane=OLD_PANE, old_space=OLD_SPACE)
+    h.look_at(10)
+    h.at(100, h.turn_loop_off)
+    assert h.run_main() == 0
+    assert h.looks == [({}, {})], "the entry still shows a reason or a position of an earlier launcher"
+    early = [r for r in h.reports if r.time <= T0 + 10]
+    assert all(r.bad is None and r.source == SOURCE and not r.sets for r in early)
+    assert Counter(clear_names([r for r in early if r.kind == "pane"])) == Counter(THREE)
+    assert all(r.target == PANE for r in early if r.kind == "pane")
+    space = [r for r in early if r.kind == "workspace"]
+    assert [(r.target, r.clears) for r in space] == [(SPACE, ["sdlc_loop"])]
+
+
+def test_sc3_3_a_second_launcher_removes_the_first_launchers_stop_reasons_from_the_sidebar(
+        tmp_path, monkeypatch, capsys):
+    h = StopsHarness(tmp_path, monkeypatch, capsys)
+    arrange(h, "session exited")
+    assert h.run_main() == 1
+    assert h.shown == {"sdlc_status": EXITED} and h.shown_space == {"sdlc_loop": EXITED}
+    h.write("loop.json", {"on": "2026-11-22T19:00:00"})
+    later = h.now - T0
+    h.processes.append((later, ["claude.exe"]))
+    h.look_at(later + 10)
+    h.at(later + 50, h.turn_loop_off)
+    assert h.run_main() == 0
+    assert h.looks == [({}, {})]
+
+
+@pytest.mark.parametrize("kind", ["self-wrap", "pick"])
+def test_sc3_3_an_old_sentinel_is_set_aside_never_read_as_a_reason_and_the_launcher_goes_on(
+        tmp_path, monkeypatch, capsys, kind):
+    old = sentinel(kind=kind, position=POSITION, next_="(none)")
+    h = StopsHarness(tmp_path, monkeypatch, capsys)
+    h.write("sentinel.json", old)
+    h.at(5, lambda: h.looks.append(
+        (h.exists("sentinel.json"), h.read("sentinel.seen.json") if h.exists("sentinel.seen.json")
+         else None)))
+    h.send([POSITION], start=30)
+    h.at(200, h.turn_loop_off)
+    assert h.run_main() == 0
+    assert h.looks == [(False, old)], "the old sentinel was not moved to sentinel.seen.json"
+    assert h.other_lines() == [watching(), restarted(), OFF]
+    assert [c.argv[1:] for c in h.typed()] == the_four(PANE), "a continue sentinel restarts as usual"
+    assert h.sets("sdlc_status") == []
+    assert h.sets("sdlc_position") == [POSITION], "the old sentinel's position was held as the last"
+    assert h.sets("sdlc_strikes") == ["strikes 0"], "the old sentinel counted as a strike"
+    assert h.creates() == [] and h.toasts() == []
+
+
+@pytest.mark.parametrize("kind", ["self-wrap", "pick"])
+def test_sc3_3_a_set_aside_sentinel_is_neither_the_last_sentinel_nor_the_last_position_of_a_stop(
+        tmp_path, monkeypatch, capsys, kind):
+    h = StopsHarness(tmp_path, monkeypatch, capsys)
+    h.write("sentinel.json", sentinel(kind=kind, position=POSITION_2, next_="(none)"))
+    h.processes.append((10, ["pwsh.exe"]))
+    assert h.run_main() == 1
+    assert h.exists("sentinel.seen.json") and not h.exists("sentinel.json")
+    argv = h.creates()[0].argv
+    assert argv[argv.index("--title") + 1] == (
+        f"session-loop stopped: the session in pane {PANE} exited without a wrap; "
+        "last position none")
+    assert argv[argv.index("--body") + 1] == f"pane {PANE}; last position none; last sentinel none"
+    assert h.shown == {"sdlc_status": EXITED}
+
+
+# Ruling 9: loop off after the clear at start.
+
+def test_sc4_1_loop_off_clears_the_three_again_after_the_clear_at_start_and_never_touches_the_space(
+        tmp_path, monkeypatch, capsys):
+    h = StopsHarness(tmp_path, monkeypatch, capsys, old_pane=OLD_PANE, old_space=OLD_SPACE)
+    h.at(42, h.turn_loop_off)
+    assert h.run_main() == 0
+    before = [r for r in h.reports if r.time < h.removed_at]
+    assert Counter(clear_names([r for r in before if r.kind == "pane"])) == Counter(THREE)
+    assert [r.clears for r in before if r.kind == "workspace"] == [["sdlc_loop"]]
+    post = h.after_off()
+    assert Counter(clear_names(post)) == Counter(THREE), "loop off did not clear the three again"
+    assert all(r.kind == "pane" and not r.sets for r in post), "loop off touched the space"
+    assert h.shown == {} and h.shown_space == {}
+
+
+# Ruling 10: a clear at start that failed.
+
+@pytest.mark.parametrize("failing", ["pane", "space", "both"])
+def test_sc3_3_a_clear_at_start_that_failed_is_tried_at_each_poll_until_it_succeeds_and_then_not(
+        tmp_path, monkeypatch, capsys, failing):
+    kinds = {"pane": ("pane",), "space": ("workspace",), "both": ("pane", "workspace")}[failing]
+    h = StopsHarness(tmp_path, monkeypatch, capsys, old_pane=OLD_PANE, old_space=OLD_SPACE)
+    h.report_exit = lambda i, now, r: 1 if r.kind in kinds and now < T0 + 7 else 0
+    h.look_at(20)
+    h.send([POSITION], start=30)
+    h.at(100, h.turn_loop_off)
+    assert h.run_main() == 0
+    before = [r for r in h.reports if r.time < h.removed_at]
+    for kind, names in (("pane", THREE), ("workspace", ("sdlc_loop",))):
+        for name in names:
+            tries = [r for r in before if r.kind == kind and name in r.clears]
+            if kind in kinds:
+                good = [r for r in tries if r.exit == 0]
+                assert len(good) == 1 and tries[-1] is good[0], \
+                    f"{name}: the clear that succeeded must be the last one, and the only one"
+                assert T0 + 7 <= good[0].time <= T0 + 10
+                rounds = sorted({r.time for r in tries})
+                assert len(tries) - 1 >= 3 and len(rounds) >= 4, f"{name}: tried at {rounds}"
+                assert all(b - a == 2 for a, b in zip(rounds, rounds[1:])), rounds
+            else:
+                assert [r.exit for r in tries] == [0], f"{name}: sent {len(tries)} times"
+    assert h.looks == [({}, {})]
+    lines = h.sidebar_lines()
+    assert lines and set(lines) == {failed_line(1)}
+    if failing == "both":
+        assert len(lines) == 1, "one run of failures over the pane's and the space's reports"

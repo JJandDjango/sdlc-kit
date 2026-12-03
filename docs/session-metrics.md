@@ -79,6 +79,7 @@ the same kind at PR review.
 | 175 + 176 | `session-loop/l4-loop-rules` by the normal `/sdlc execute`, split at the test list (tripwire, readings A to D); built and Two-Key PASS, the live sitting in session 177 | built; sitting open | 2 | 0 / 1 | | 4 | 457: QA 124, QA verifier 129 (approve-tests 68, prove-red 20, two-key 41, 8 of 8 caught), Developer 89 (58, round 2 31), Dev verifier 115 (62, 53) | 7 readings / | 2 / 0 |
 | 178 | `session-loop/l4-loop-rules`'s stop-entry fix (design r17) by `/sdlc execute`: new tests in a new file, five older pins moved by the Orchestrator; test list the user's (tripwire, assertion A, reading B); the five-minute live receipt passed | yes | 1 | 0 / 0 | | 2 | 357: QA 99, QA verifier 149 (approve-tests 89, prove-red 20, two-key 40, 9 of 9 caught), Developer 38, Dev verifier 71 | 10 readings / | 0 / 1 |
 | 186 + 187 + 188 | `session-loop-sidebar/sb1-sidebar-tokens` by `/sdlc execute`, in a loop, split at the test list (tripwire, readings A to D) and stopped once on a question; one line of the approved list amended by the user's word | yes | 1, no QA verifier PASS: the user ruled one mutant equivalent (10 of 11 caught) | 0 / 0 | | 5 | 543: QA 184 (105, 79), QA verifier 201 (approve-tests 62 + 64, prove-red 22 + 21, two-key 32), Developer 103 (53, 25, 25), Dev verifier 55 | 11 readings / | 1 / 0 |
+| 189 + 190 | `session-loop-sidebar/sb2-sidebar-stops` by `/sdlc execute`, in a loop, split at the test list (tripwire, readings A to E); one sb1 test amended by the delegation | yes | 1 | 0 / 0 | | 1 | 382: QA 120, QA verifier 158 (approve-tests 101, prove-red 21, two-key 36, 8 of 8 caught), Developer 52, Dev verifier 52 | 10 readings / | 1 / 0 |
 
 ## Notes on the baseline
 
@@ -347,3 +348,9 @@ the same kind at PR review.
   dropped `force=True`, which nothing can see before sb2's clear at
   start. Touches: the workflow opt-in in each session (188's with the
   amendment), the test list, and the mutant's ruling.
+- Sessions 189 and 190: the standing word in `CLAUDE.local.md` ran the
+  workflows with no word asked, and 190 went on at E5 with no `Restart
+  at` question. The QA verifier could not read its proof's exit code, so
+  the Orchestrator ran the same mutations again (exit 0) and three more.
+  The deferred count is one line added (Next actions 30); half of Next
+  actions 29 closed.

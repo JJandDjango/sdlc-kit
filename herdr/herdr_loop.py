@@ -15,6 +15,21 @@ The launcher also stops the loop, typing nothing, when two sessions in a row
 end at the same position, when Claude has left the pane with no sentinel, or
 when the session shows no change for 60 minutes. A stop files one
 `needs-ruling` issue, shows a toast, removes `loop.json` and exits 1.
+
+The launcher also reports the loop's state to herdr's sidebar, source
+`sdlc-loop`. On the pane it sets three tokens: `sdlc_position` and
+`sdlc_strikes` at each restart, and `sdlc_status` at each stop, with one of
+the five reasons (`stopped: two strikes`, `stopped: session exited`,
+`stopped: no change 60m`, `stopped: self-wrap`, `stopped: Next empty`); a stop
+clears the position and the strikes. On the pane's space it sets `sdlc_loop`
+at the one stop `stopped: session exited`, since a pane whose Claude has gone
+has no entry. At start it clears the pane's three tokens and the space's
+`sdlc_loop`, trying again at each poll until the clear succeeds; it also sets
+aside an old `self-wrap` or `pick` sentinel, as `sentinel.seen.json`. When
+`loop.json` is gone and no sentinel follows, `/sdlc loop off`: it clears the
+pane's three tokens, prints `herdr-loop: the session loop is off` and exits 0.
+A report that fails prints one line, `herdr-loop: sidebar not updated (herdr
+exit N)`, and changes nothing else; a stop's report is tried once.
 """
 
 import json
@@ -28,6 +43,8 @@ POLL = 2
 GAP = 3
 HANG = 3600
 REPORT_LIMIT = 5
+TOKENS = ("sdlc_position", "sdlc_strikes", "sdlc_status")
+REASONS = {"self-wrap": "stopped: self-wrap", "pick": "stopped: Next empty"}
 
 
 def run_command(argv, cwd=None):
@@ -199,19 +216,29 @@ def main(argv, run, sleep, clock):
     want = {}
     sent = {}
     failing = False
+    aside = True
+    space = info.get("workspace_id")
+    space = space if isinstance(space, str) and space else None
+    space_clear = space is not None
 
-    def halt(message):
-        return stop(run, herdr, pane, cwd, loop, message,
-                    "none" if last is None else last,
-                    str(seen) if filed else "none")
+    def send(call):
+        """Run one sidebar report; return True when it succeeded.
 
-    def report(tokens, force=False):
-        """Send the sidebar tokens that changed or whose last report failed.
-
-        A value of None clears the token. One call carries them all; it never
-        changes the loop, and a failure prints one line per run of failures.
+        It never changes the loop, and a failure prints one line per run of
+        failures, counted across every report.
         """
         nonlocal failing
+        code, _ = run(call)
+        if code != 0 and not failing:
+            say(f"herdr-loop: sidebar not updated (herdr exit {code})")
+        failing = code != 0
+        return code == 0
+
+    def report(tokens, force=False):
+        """Send the pane's tokens that changed or whose last report failed.
+
+        A value of None clears the token. One call carries them all.
+        """
         todo = [(name, value) for name, value in tokens
                 if force or sent.get(name) != (value, True)]
         if not todo:
@@ -220,20 +247,65 @@ def main(argv, run, sleep, clock):
         for name, value in todo:
             call += ["--clear-token", name] if value is None \
                 else ["--token", f"{name}={value}"]
-        code, _ = run(call)
+        ok = send(call)
         for name, value in todo:
-            sent[name] = (value, code == 0)
-        if code != 0 and not failing:
-            say(f"herdr-loop: sidebar not updated (herdr exit {code})")
-        failing = code != 0
+            sent[name] = (value, ok)
+
+    def report_space(value):
+        """Set the space's `sdlc_loop` token, or clear it when None; return ok."""
+        call = [herdr, "workspace", "report-metadata", space, "--source",
+                "sdlc-loop"]
+        call += ["--clear-token", "sdlc_loop"] if value is None \
+            else ["--token", f"sdlc_loop={value}"]
+        return send(call)
+
+    def refresh():
+        """Send what the sidebar still lacks: the clears at start, the held tokens."""
+        nonlocal space_clear
+        report([(name, None) for name in TOKENS if name not in want]
+               + list(want.items()))
+        if space_clear:
+            space_clear = not report_space(None)
+
+    def halt(message, reason, exited=False):
+        code = stop(run, herdr, pane, cwd, loop, message,
+                    "none" if last is None else last,
+                    str(seen) if filed else "none")
+        shut(reason)
+        if exited and space:
+            report_space(reason)
+        return code
+
+    def shut(reason):
+        """Report a stop's reason once; it takes the position and the strikes."""
+        report([("sdlc_status", reason), ("sdlc_position", None),
+                ("sdlc_strikes", None)], force=True)
+
+    def set_aside():
+        """Move an old `self-wrap` or `pick` sentinel aside; True to try again."""
+        data = read_json(sentinel)
+        if not data or data.get("kind") not in REASONS:
+            return False
+        try:
+            os.replace(sentinel, seen)
+        except OSError:
+            return True
+        return False
 
     def between():
         if not loop.exists():
             return True
-        report(list(want.items()))
+        refresh()
         return False
 
+    refresh()
     while True:
+        if aside:
+            aside = set_aside()
+            if aside:
+                refresh()
+                sleep(POLL)
+                continue
         if sentinel.exists():
             data = read_json(sentinel)
             kind = data.get("kind") if data else None
@@ -249,7 +321,7 @@ def main(argv, run, sleep, clock):
                 filed = True
                 if strikes == 2:
                     return halt("session-loop stopped: two sessions in a row "
-                                f"ended at {position}")
+                                f"ended at {position}", "stopped: two strikes")
                 if not wait_idle(run, sleep, herdr, pane, between):
                     continue
                 restart(run, sleep, herdr, pane)
@@ -258,8 +330,9 @@ def main(argv, run, sleep, clock):
                         "sdlc_strikes": f"strikes {strikes}"}
                 say(f"herdr-loop: restarted pane {pane} at {position}")
                 continue
-            if kind in ("self-wrap", "pick"):
+            if kind in REASONS:
                 say(f"herdr-loop: the loop stopped: {kind}")
+                shut(REASONS[kind])
                 return 0
         if not loop.exists():
             if not gone and not sentinel.exists():
@@ -274,12 +347,14 @@ def main(argv, run, sleep, clock):
         where = "none" if last is None else last
         if claude_gone(run, herdr, pane):
             return halt(f"session-loop stopped: the session in pane {pane} "
-                        f"exited without a wrap; last position {where}")
+                        f"exited without a wrap; last position {where}",
+                        "stopped: session exited", exited=True)
         written = transcript_time(run, herdr, pane)
         if clock() - max(began, written or began) >= HANG:
             return halt(f"session-loop stopped: the session in pane {pane} "
-                        f"showed no change for 60 minutes; last position {where}")
-        report(list(want.items()))
+                        f"showed no change for 60 minutes; last position {where}",
+                        "stopped: no change 60m")
+        refresh()
         sleep(POLL)
 
 
