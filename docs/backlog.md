@@ -588,10 +588,16 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     (the Next actions 25 flake deselected, then run alone), Two-Key PASS
     in round 2 after the user ruled one surviving mutant equivalent
     (#219); it carries the 0.24.0 release. Left: the manual receipt on a
-    live herdr (the sidebar rows from `herdr/README.md` in the user's
-    herdr config, a launcher from this branch, screenshots of running,
-    waiting and a stop), which turns the usage page's sidebar paragraph
-    🟢; then the user's merges in stack order (#187, #195, #201, #203,
+    live herdr, begun in session 194: the rows are in the user's herdr
+    config (reloaded), this branch's launcher runs on pane `w9:pW`, and
+    `live-waiting.png` is in the sb3 RECEIPT folder. The user snips the
+    sidebar during the restarted session's first turn: copy the newest
+    file in `OneDrive/Pictures/Screenshots` in as `live-running.png`. Then
+    the user types `/exit` in the pane, snips `stopped: session exited` on
+    the space row (`live-stopped.png`) and runs `claude --continue`; that
+    stop removes `loop.json` and files a needs-ruling issue, which the
+    receipt closes. Then `herdr/README.md`'s sidebar paragraph turns 🟢;
+    then the user's merges in stack order (#187, #195, #201, #203,
     #220), the tag `v0.24.0` at the merge and the self-pin PR.
 38. Write the requirements document for a planned wrap inside a unit (the
     user, 2026-12-01), right after 0.24.0: a run that a session leaves by

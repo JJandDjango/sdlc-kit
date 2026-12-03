@@ -63,8 +63,11 @@ Features (the kit's session-loop contract, units l2 and l3):
        rows = [["state_icon", "workspace"], ["branch", "git_status"], ["$sdlc_loop"]]
 
    `sidebar_width = 30` lets the longest reason fit. Measured on herdr
-   0.9.5. A launcher that is killed (Ctrl-C, its pane closed) leaves its
-   tokens showing; the next launcher start clears them.
+   0.9.5. After the edit, run `herdr server reload-config`: a detach and
+   reattach keeps the old config. A new launcher shows the three rows empty
+   until its first restart, stop or waiting stop. A launcher that is killed
+   (Ctrl-C, its pane closed) leaves its tokens showing; the next launcher
+   start clears them.
 
 It calls herdr and `gh` by argument lists, never through a shell (Git Bash
 rewrites `/clear`), and types only into the pane its argument names.
