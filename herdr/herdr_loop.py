@@ -27,17 +27,23 @@ from pathlib import Path
 POLL = 2
 GAP = 3
 HANG = 3600
+REPORT_LIMIT = 5
 
 
 def run_command(argv, cwd=None):
     """Run one command, in `cwd` when given; return (exit code, stdout).
 
-    The exit code is 127 when the command cannot start.
+    The exit code is 127 when the command cannot start. A sidebar report (an
+    argv with `report-metadata`) that runs past 5 seconds is killed and
+    returns 124.
     """
+    limit = REPORT_LIMIT if "report-metadata" in argv else None
     try:
         done = subprocess.run(argv, stdin=subprocess.DEVNULL,
                               stdout=subprocess.PIPE, encoding="utf-8",
-                              errors="replace", cwd=cwd)
+                              errors="replace", cwd=cwd, timeout=limit)
+    except subprocess.TimeoutExpired:
+        return 124, ""
     except OSError:
         return 127, ""
     return done.returncode, done.stdout or ""
@@ -72,17 +78,20 @@ def read_json(path):
 READY = ("idle", "done")
 
 
-def wait_idle(run, sleep, herdr, pane):
-    """Poll the pane until its agent status reads `idle` or `done`.
+def wait_idle(run, sleep, herdr, pane, between=None):
+    """Poll the pane until its agent status reads `idle` or `done`; return True.
 
     Both are herdr's ready states: a turn that ends in a pane nobody has
     looked at reads `done`, not `idle`. `working`, `blocked` and `unknown`
-    are not ready.
+    are not ready. `between`, when given, is called at the start of each poll;
+    when it returns True the wait ends at once and the result is False.
     """
     while True:
+        if between is not None and between():
+            return False
         info = pane_info(run, herdr, pane)
         if info is not None and info.get("agent_status") in READY:
-            return
+            return True
         sleep(POLL)
 
 
@@ -186,11 +195,43 @@ def main(argv, run, sleep, clock):
     last = None
     filed = False
     began = clock()
+    gone = False
+    want = {}
+    sent = {}
+    failing = False
 
     def halt(message):
         return stop(run, herdr, pane, cwd, loop, message,
                     "none" if last is None else last,
                     str(seen) if filed else "none")
+
+    def report(tokens, force=False):
+        """Send the sidebar tokens that changed or whose last report failed.
+
+        A value of None clears the token. One call carries them all; it never
+        changes the loop, and a failure prints one line per run of failures.
+        """
+        nonlocal failing
+        todo = [(name, value) for name, value in tokens
+                if force or sent.get(name) != (value, True)]
+        if not todo:
+            return
+        call = [herdr, "pane", "report-metadata", pane, "--source", "sdlc-loop"]
+        for name, value in todo:
+            call += ["--clear-token", name] if value is None \
+                else ["--token", f"{name}={value}"]
+        code, _ = run(call)
+        for name, value in todo:
+            sent[name] = (value, code == 0)
+        if code != 0 and not failing:
+            say(f"herdr-loop: sidebar not updated (herdr exit {code})")
+        failing = code != 0
+
+    def between():
+        if not loop.exists():
+            return True
+        report(list(want.items()))
+        return False
 
     while True:
         if sentinel.exists():
@@ -209,17 +250,27 @@ def main(argv, run, sleep, clock):
                 if strikes == 2:
                     return halt("session-loop stopped: two sessions in a row "
                                 f"ended at {position}")
-                wait_idle(run, sleep, herdr, pane)
+                if not wait_idle(run, sleep, herdr, pane, between):
+                    continue
                 restart(run, sleep, herdr, pane)
                 began = clock()
+                want = {"sdlc_position": position,
+                        "sdlc_strikes": f"strikes {strikes}"}
                 say(f"herdr-loop: restarted pane {pane} at {position}")
                 continue
             if kind in ("self-wrap", "pick"):
                 say(f"herdr-loop: the loop stopped: {kind}")
                 return 0
         if not loop.exists():
+            if not gone and not sentinel.exists():
+                gone = True
+                sleep(POLL)
+                continue
+            report([("sdlc_position", None), ("sdlc_strikes", None),
+                    ("sdlc_status", None)], force=True)
             say("herdr-loop: the session loop is off")
             return 0
+        gone = False
         where = "none" if last is None else last
         if claude_gone(run, herdr, pane):
             return halt(f"session-loop stopped: the session in pane {pane} "
@@ -228,6 +279,7 @@ def main(argv, run, sleep, clock):
         if clock() - max(began, written or began) >= HANG:
             return halt(f"session-loop stopped: the session in pane {pane} "
                         f"showed no change for 60 minutes; last position {where}")
+        report(list(want.items()))
         sleep(POLL)
 
 
