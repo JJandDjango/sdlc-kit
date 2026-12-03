@@ -1,0 +1,20 @@
+# Glossary term - vocabulary layer (ADR 0017 V1).
+# Born draft at session-loop-sidebar's intake (session 184) from the Terms of
+# docs/features/session-loop-sidebar.md at r3; ratified by the user 2026-11-30
+# (class-S flip; the PR merge is the outer record, ADR 0025).
+
+term: stop-reason
+
+name: Stop reason
+
+definition: >-
+  The short text an entry shows after the loop stops on its own, naming
+  which of the five ends it was.
+
+kind: entity
+
+status: ratified
+since: 2026-11-30
+
+sources:
+  - docs/features/session-loop-sidebar.md

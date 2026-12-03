@@ -540,10 +540,36 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     contract's scope to `herdr/`; the 109 tests pass in the kit. Left
     open: a test pinning ADR 0043's line, and deleting `E:\herdr-sdlc`
     (the user's call).
-33. Write session-loop-sidebar's design document (the user, engineer
+33. [x] Write session-loop-sidebar's design document (the user, engineer
     seat): `/sdlc:product-specification-interview session-loop-sidebar
-    design` on requirements r3, then intake. Measure first whether a
-    `report-metadata` token row shows on a Claude pane's sidebar entry.
+    design` on requirements r3. Session 180 wrote it to r2, unsigned,
+    13 OPEN. Session 181 measured herdr 0.9.5: a token survives `/clear`,
+    and a pane whose Claude exited keeps no entry, so that stop's reason
+    shows on the space's row too. Run on 0.23.0's code: after a
+    `self-wrap` or `pick` sentinel, `/sdlc loop on` and a new launcher
+    exit at once until `sentinel.json` is deleted; the design fixes it in
+    sb1. The engineer seat signed r4 (r5), 0 OPEN, 0 findings.
+34. [x] Grade the loop's restart by `plan.md` (branch
+    `session-182-loop-goes-on`): the user-global `/resume-session` now
+    says to start Next while a loop is on. Session 183 graded restart 1
+    PASS: the launcher typed `/clear` and `/resume-session`, and the
+    restarted turn began this item's work with no message from the user
+    (`RECEIPT_loop-goes-on_2026-11-30/manual.md`). This item names the
+    trial, so restart 2, into Next 35, is the grade that counts. Session
+    184 graded it PASS: the restarted turn called the intake with no
+    message from the user.
+35. [x] Take session-loop-sidebar in: `/sdlc intake
+    docs/features/session-loop-sidebar.md`. Session 184 found sb1's
+    seven checks in six sketch entries, where a unit holds three; the
+    design split it in `sb1-sidebar-tokens` and `sb2-sidebar-stops`, the
+    release unit became `sb3-sidebar-waiting` (r6, signed at r8), the
+    three terms were ratified, and
+    `specs/session-loop-sidebar/contract.yaml` validates ready-green and
+    lang-green (`Ready:` rows r5 and r10).
+36. Pass G1 for session-loop-sidebar: `/sdlc g1 session-loop-sidebar`
+    (G1.1 and G1.2 read done; G1.3's 11 items are the user's); then build
+    `sb1-sidebar-tokens`, `sb2-sidebar-stops` and `sb3-sidebar-waiting` by
+    `/sdlc execute` and release 0.24.0.
 
 ## Next actions
 
@@ -894,6 +920,14 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
 25. A timing flake (session 169): `tests/test_pane_renders.py::
     test_sc4_3_a_source_change_renders_within_two_seconds` failed once at
     2.22 s against its 2.0 s bound under `-n auto`, then passed.
+26. The loop's go-on rule lives only in the user-global `/resume-session`
+    (session 182); say it in the kit's SessionStart line too
+    (`hooks/loop_on.py`), for a user whose skill lacks it. No SC1 check
+    covers a restarted session going on with Next: SC1.1 reads only that
+    its ready-state names Next.
+27. The checks before a design's signature hold none for a unit of more
+    than three sketch entries; intake has found one five times (the
+    latest in session 184, sb1's six).
 
 ## Open questions
 
