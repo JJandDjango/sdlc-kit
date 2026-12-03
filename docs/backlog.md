@@ -583,15 +583,16 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     one unit at a time from sb1, and release 0.24.0. The test lists take
     up Next actions 28. sb1 is done (session 188, `d011690`; the user
     ruled its one surviving mutant equivalent). sb2 is done (session 190,
-    `8e6329e`, Two-Key PASS in round 1). sb3 goes on at its green task, on
-    branch `session-192-sb3-sidebar-waiting` (session 192): its list is
-    approved (readings A to I, issue #217), placed, and the Developer's
-    code and the 0.24.0 release stand uncommitted in the working tree
-    (also `developer-round1.patch`). The receipts failed only on the
-    Next actions 25 flake; the user ruled (issue #218) that sb3's
-    receipts run the suite with that test deselected, then that test
-    alone. The user stopped the run during the Developer's round with that
-    answer. Go on by `RECEIPT_session-loop-sidebar-sb3_2026-12-02/handoff.md`.
+    `8e6329e`, Two-Key PASS in round 1). sb3 is done (sessions 192 and
+    193, `2e57b2c`, draft PR #220 on #203): receipts in the #218 form
+    (the Next actions 25 flake deselected, then run alone), Two-Key PASS
+    in round 2 after the user ruled one surviving mutant equivalent
+    (#219); it carries the 0.24.0 release. Left: the manual receipt on a
+    live herdr (the sidebar rows from `herdr/README.md` in the user's
+    herdr config, a launcher from this branch, screenshots of running,
+    waiting and a stop), which turns the usage page's sidebar paragraph
+    🟢; then the user's merges in stack order (#187, #195, #201, #203,
+    #220), the tag `v0.24.0` at the merge and the self-pin PR.
 38. Write the requirements document for a planned wrap inside a unit (the
     user, 2026-12-01), right after 0.24.0: a run that a session leaves by
     its own wrap restarts at its task without asking. Today
