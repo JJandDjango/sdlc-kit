@@ -46,7 +46,7 @@ Features (the kit's session-loop contract, units l2 and l3):
    `herdr-loop: session-loop stopped: ...` and exits 1. A sentinel of an
    unknown kind is left in place and ends at the hang check.
 
-4. 🟡 **Sidebar** (contract `session-loop-sidebar`). The launcher reports the
+4. 🟢 **Sidebar** (contract `session-loop-sidebar`). The launcher reports the
    loop's state to herdr's sidebar, source `sdlc-loop`: on the pane,
    `sdlc_position`, `sdlc_strikes` and `sdlc_status` (`waiting {N}m left`
    while a stop waits, or one of the five stop reasons); on the pane's
