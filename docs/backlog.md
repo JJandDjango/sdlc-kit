@@ -613,6 +613,14 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     (a 5-minute wait before the stop) changes the launcher's
     `stopped: session exited` stop, which sb2 built; the design reads
     sb3's launcher first if sb3 has merged.
+41. Open and merge the self-pin PR with no click (the user, session 197:
+    "Are self pin PRs worth my time?"). A workflow on a `v*` tag push
+    moves the pins in `.github/workflows/sdlc.yml` and
+    `docs/usage/restricted-environments.md`, opens the PR and enables
+    auto-merge; `test` and `contracts` stay the gate. A PR opened by the
+    workflow's `GITHUB_TOKEN` starts no workflow, so the checks never run:
+    it needs a fine-grained token or a GitHub App token as a repo secret,
+    which the user makes. The release PR then closes its own Next.
 
 ## Next actions
 
@@ -998,6 +1006,11 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     move again: it reads no loop off, exit or hang until the move succeeds.
     0.23.0 has this for a `continue` sentinel, sb2's set-aside at start for
     an old `self-wrap` or `pick` one (session 190); not seen on a real run.
+31. `docs/usage/session-loop.md:66` says `/sdlc loop off` "clears all of
+    it", but only a running launcher clears, and only the pane's three
+    tokens: the space's `sdlc_loop` stays until a launcher starts again
+    (`herdr/herdr_loop.py:28-34`; seen in session 197 after session 195's
+    `/exit`). CHANGELOG 0.24.0 states it right.
 
 ## Open questions
 
