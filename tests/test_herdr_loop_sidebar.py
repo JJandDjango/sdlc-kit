@@ -1,5 +1,6 @@
-"""Spec tests for herdr_loop.py, units sb1-sidebar-tokens and sb2-sidebar-stops of the
-session-loop-sidebar contract. sb1's tests come first; sb2's follow its comment block.
+"""Spec tests for herdr_loop.py, units sb1-sidebar-tokens, sb2-sidebar-stops and
+sb3-sidebar-waiting of the session-loop-sidebar contract. sb1's tests come first; sb2's
+and sb3's follow their comment blocks.
 
 The launcher reports `sdlc_position` and `sdlc_strikes` on its own pane, source `sdlc-loop`,
 and clears the loop's tokens at loop off. A report is the herdr call
@@ -13,8 +14,6 @@ sidebar shows: the pane's tokens that a successful report left. The fake `sleep`
 fake clock and fires scheduled events. The loop files are real files in a temp git folder.
 No herdr starts and nothing is typed into a real pane. One test starts a real process, to
 pin the 5-second limit of `run_command`.
-
-sb3 (`waiting`) is not pinned here, and no absence of it is pinned either.
 """
 import json
 import os
@@ -1188,3 +1187,572 @@ def test_sc3_3_a_clear_at_start_that_failed_is_tried_at_each_poll_until_it_succe
     assert lines and set(lines) == {failed_line(1)}
     if failing == "both":
         assert len(lines) == 1, "one run of failures over the pane's and the space's reports"
+
+
+# Unit sb3-sidebar-waiting. While `waiting.json` stands in the form 0.23.0's `loop.py stop`
+# writes it, {"issue": N, "at": TIME, "due": TIME, "cron": "M H D Mo *"} (each TIME a naive
+# local `YYYY-MM-DDTHH:MM:SS`), the launcher reports `sdlc_status` = `waiting {N}m left` on its
+# own pane, source `sdlc-loop`: N the whole minutes before `due` against the launcher's clock
+# seam, rounded down, never below 0. It reports again when N changes, and clears
+# `sdlc_status` when `waiting.json` goes. A naive local time reads as an epoch time only
+# against a clock of a real date, so these tests run the fake clock at a date of 2026
+# (WAIT_BASE plus a number of seconds), not at T0 of the sb1 harness; WaitHarness is the sb1
+# and sb2 harness with that clock.
+
+WAIT_BASE = int(time.mktime((2026, 12, 2, 12, 0, 0, 0, 0, -1)))
+WAIT_FORM = "%Y-%m-%dT%H:%M:%S"
+NO_DUE = object()
+
+
+def left_text(n):
+    return f"waiting {n}m left"
+
+
+def minutes_left(due_at, now):
+    """The whole minutes before `due_at`, rounded down, never below 0."""
+    return max(0, int((due_at - now) // 60))
+
+
+def minutes_in(text):
+    assert text.startswith("waiting ") and text.endswith("m left"), text
+    return int(text[len("waiting "):-len("m left")])
+
+
+class WaitHarness(StopsHarness):
+    """StopsHarness with the fake clock at WAIT_BASE (or `base`): every second count below is
+    seconds after `self.base`. `put_waiting(due_off)` writes waiting.json in 0.23.0's form with
+    `due` at base + due_off; `marks` keeps what a test noted at an event."""
+
+    def __init__(self, tmp_path, monkeypatch, capsys, base=WAIT_BASE, **kwargs):
+        super().__init__(tmp_path, monkeypatch, capsys, **kwargs)
+        self.base = base
+        self.now = base
+        self.marks = {}
+
+    def _last_at(self, entries, moment, default=None):
+        value = default
+        for seconds, item in entries:
+            if self.base + seconds <= moment:
+                value = item
+        return value
+
+    def at(self, seconds, fn):
+        self.schedule.append((self.base + seconds, fn))
+
+    def sleep(self, seconds):
+        self.sleeps.append(seconds)
+        if self.now > self.base + GIVE_UP or len(self.sleeps) > 20000:
+            raise Runaway()
+        self.now += seconds
+        due = sorted((s for s in self.schedule if s[0] <= self.now), key=lambda s: s[0])
+        self.schedule = [s for s in self.schedule if s[0] > self.now]
+        for _, fn in due:
+            fn()
+
+    def stamp(self, off):
+        return time.strftime(WAIT_FORM, time.localtime(self.base + off))
+
+    def record(self, due_off):
+        """A waiting.json record in 0.23.0's form, `due` at base + due_off seconds."""
+        when = time.localtime(self.base + due_off)
+        return {"issue": 190, "at": self.stamp(due_off - 3300), "due": self.stamp(due_off),
+                "cron": f"{when.tm_min} {when.tm_hour} {when.tm_mday} {when.tm_mon} *"}
+
+    def put_waiting(self, due_off):
+        self.write("waiting.json", self.record(due_off))
+
+    def put_bad_due(self, raw):
+        rec = self.record(3600)
+        if raw is NO_DUE:
+            del rec["due"]
+        else:
+            rec["due"] = raw
+        self.write("waiting.json", rec)
+
+    def put_text(self, text):
+        (self.folder / "waiting.json").write_text(text, encoding="utf-8")
+
+    def drop_waiting(self):
+        (self.folder / "waiting.json").unlink()
+
+    def note(self, name):
+        self.marks[name] = self.now
+
+    def look(self, name):
+        self.marks[name] = dict(self.shown)
+
+
+def status_after(h, moment):
+    """What the pane's `sdlc_status` shows once every successful report sent up to `moment`
+    has landed: its text, or None."""
+    shown = None
+    for r in h.reports:
+        if r.kind != "pane" or r.exit != 0 or r.time > moment:
+            continue
+        for name, text in r.sets:
+            if name == "sdlc_status":
+                shown = text
+        if "sdlc_status" in r.clears:
+            shown = None
+    return shown
+
+
+def status_events(h):
+    """The successful pane reports of `sdlc_status` before loop.json went, as ("set", text) or
+    ("clear", None), the clears that precede the first set dropped."""
+    events = []
+    for r in h.reports:
+        if r.kind != "pane" or r.exit != 0:
+            continue
+        if h.removed_at is not None and r.time >= h.removed_at:
+            continue
+        for name, text in r.sets:
+            if name == "sdlc_status":
+                events.append(("set", text))
+        if "sdlc_status" in r.clears:
+            events.append(("clear", None))
+    while events and events[0][0] == "clear":
+        events.pop(0)
+    return events
+
+
+def check_not_behind(h, due_at, first, last, tolerance=60):
+    """At each second from `first` to `last` after base the pane shows waiting minutes that are
+    the minutes left at some moment of the last `tolerance` seconds: never ahead of the clock,
+    never over `tolerance` seconds behind it."""
+    for t in range(first, last + 1):
+        now = h.base + t
+        shown = status_after(h, now)
+        assert shown is not None, f"second {t}: the pane shows no waiting state"
+        n = minutes_in(shown)
+        assert minutes_left(due_at, now) <= n <= minutes_left(due_at, now - tolerance), \
+            f"second {t}: the pane shows {shown!r}, the clock says {minutes_left(due_at, now)}m left"
+
+
+def status_values(h):
+    return [text for r in h.set_reports("sdlc_status") for n, text in r.sets
+            if n == "sdlc_status"]
+
+
+# SC2.1: waiting {N}m left, on the launcher's own pane, source sdlc-loop.
+
+@pytest.mark.parametrize("pane, cwd", [(PANE, CWD), (OTHER_PANE, OTHER_CWD)])
+@pytest.mark.parametrize("left, want", [
+    (34 * 60 + 30, 34), (55 * 60 + 30, 55), (5 * 60 + 30, 5), (90, 1), (45, 0)])
+def test_sc2_1_while_waiting_json_stands_the_pane_shows_waiting_N_m_left_from_source_sdlc_loop(
+        tmp_path, monkeypatch, capsys, pane, cwd, left, want):
+    h = WaitHarness(tmp_path, monkeypatch, capsys, pane=pane, cwd=cwd)
+    h.at(20, lambda: h.put_waiting(20 + left))
+    h.at(60, h.turn_loop_off)
+    assert h.run_main() == 0
+    sets = h.set_reports("sdlc_status")
+    assert sets, "the launcher reported no waiting state"
+    first = sets[0]
+    assert first.sets == [("sdlc_status", left_text(want))], first.argv
+    assert first.bad is None and first.kind == "pane" and first.target == pane
+    assert first.source == SOURCE
+    assert first.argv[1:6] == ["pane", "report-metadata", pane, "--source", SOURCE]
+    assert f"sdlc_status={left_text(want)}" in first.argv
+    assert h.base + 20 <= first.time <= h.base + 30, \
+        f"the waiting state showed at {first.time - h.base}, waiting.json stood from 20"
+    assert [r for r in h.reports if r.kind == "workspace" and r.sets] == []
+
+
+def test_sc2_1_the_minutes_change_when_they_change_and_the_pane_is_never_over_60_seconds_behind(
+        tmp_path, monkeypatch, capsys):
+    h = WaitHarness(tmp_path, monkeypatch, capsys)
+    due = 20 + 6 * 60 + 30
+    h.at(20, lambda: h.put_waiting(due))
+    h.at(due + 130, h.turn_loop_off)
+    assert h.run_main() == 0
+    assert status_values(h) == [left_text(n) for n in (6, 5, 4, 3, 2, 1, 0)]
+    check_not_behind(h, h.base + due, 30, due + 120)
+    changes = [r for r in h.set_reports("sdlc_status")]
+    for r in changes:
+        n = minutes_in(r.sets[0][1])
+        assert n == minutes_left(h.base + due, r.time), \
+            f"{r.sets[0][1]!r} was reported at {r.time - h.base}"
+
+
+def wait_case(seed):
+    r = random.Random(seed * 131 + 7)
+    base = WAIT_BASE + r.randint(0, 6 * 3600)
+    appear = r.randint(6, 120)
+    due = appear + r.randint(-400, 900)
+    return base, appear, due
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_next28_item9_the_minutes_shown_are_the_whole_minutes_left_never_below_0(
+        tmp_path, monkeypatch, capsys, seed):
+    base, appear, due = wait_case(seed)
+    end = max(appear, due) + 130
+    h = WaitHarness(tmp_path, monkeypatch, capsys, base=base)
+    h.at(appear, lambda: h.put_waiting(due))
+    h.at(end, h.turn_loop_off)
+    assert h.run_main() == 0
+    sets = h.set_reports("sdlc_status")
+    assert sets, "the launcher reported no waiting state"
+    due_at = base + due
+    first = sets[0]
+    assert base + appear <= first.time <= base + appear + 10
+    n_first = minutes_left(due_at, first.time)
+    got = status_values(h)
+    assert got == [left_text(n) for n in range(n_first, -1, -1)], got
+    for r in sets:
+        assert r.bad is None and r.kind == "pane" and r.target == PANE and r.source == SOURCE
+        assert minutes_in(dict(r.sets)["sdlc_status"]) == minutes_left(due_at, r.time)
+    check_not_behind(h, due_at, appear + 10, end - 5)
+
+
+# Next actions 28, item 8: a due in the past.
+
+@pytest.mark.parametrize("late", [0, -1, -30, -61, -3600, -3 * 86400])
+def test_next28_item8_a_due_in_the_past_shows_waiting_0m_left(
+        tmp_path, monkeypatch, capsys, late):
+    h = WaitHarness(tmp_path, monkeypatch, capsys)
+    h.at(20, lambda: h.put_waiting(20 + late))
+    h.at(70, lambda: h.look("shown"))
+    h.at(80, h.turn_loop_off)
+    assert h.run_main() == 0
+    assert status_values(h) == ["waiting 0m left"]
+    assert h.marks["shown"] == {"sdlc_status": "waiting 0m left"}
+
+
+# Next actions 28, item 8: a waiting.json not yet whole keeps the last reported value, one poll.
+
+TORN = ['{"issue": 190, "at": "2026-12-02T12:0', "", "{",
+        '{"issue": 190, "at": "2026-12-02T12:00:00", "due": ']
+
+
+def tear_and_mend(h, garbage, torn_at, due):
+    def tear():
+        h.note("torn")
+        h.look("shown_torn")
+        h.put_text(garbage)
+
+    def mend():
+        h.note("mended")
+        h.look("shown_mended")
+        h.put_waiting(due)
+
+    h.at(torn_at, tear)
+    h.at(torn_at + 2, mend)
+
+
+def reports_between(h, start, end):
+    return [r for r in h.reports if r.kind == "pane" and start <= r.time < end
+            and (any(n == "sdlc_status" for n, _ in r.sets) or "sdlc_status" in r.clears)]
+
+
+@pytest.mark.parametrize("garbage", TORN, ids=["cut-string", "empty", "brace", "cut-value"])
+def test_next28_item8_a_waiting_json_not_yet_whole_keeps_the_last_reported_value_for_one_poll(
+        tmp_path, monkeypatch, capsys, garbage):
+    h = WaitHarness(tmp_path, monkeypatch, capsys)
+    due = 20 + 40 * 60
+    h.at(20, lambda: h.put_waiting(due))
+    tear_and_mend(h, garbage, 100, due)
+    h.at(200, h.turn_loop_off)
+    assert h.run_main() == 0
+    assert status_values(h), "the launcher reported no waiting state"
+    assert h.marks["mended"] - h.marks["torn"] == 2, "the harness tore the file for other than one poll"
+    shown = h.marks["shown_torn"].get("sdlc_status")
+    assert shown is not None and shown.startswith("waiting "), \
+        f"before the torn file the pane showed {h.marks['shown_torn']}"
+    assert reports_between(h, h.marks["torn"], h.marks["mended"]) == [], \
+        "the launcher reported at the poll that read a waiting.json not yet whole"
+    assert h.marks["shown_mended"] == h.marks["shown_torn"]
+    assert h.sidebar_lines() == []
+    check_not_behind(h, h.base + due, 30, 190)
+
+
+@pytest.mark.parametrize("garbage", TORN, ids=["cut-string", "empty", "brace", "cut-value"])
+def test_next28_item8_a_first_waiting_json_not_yet_whole_reports_nothing_for_that_poll(
+        tmp_path, monkeypatch, capsys, garbage):
+    h = WaitHarness(tmp_path, monkeypatch, capsys)
+    due = 20 + 12 * 60 + 30
+    tear_and_mend(h, garbage, 20, due)
+    h.at(100, h.turn_loop_off)
+    assert h.run_main() == 0
+    assert h.marks["mended"] - h.marks["torn"] == 2
+    assert "sdlc_status" not in h.marks["shown_torn"] and "sdlc_status" not in h.marks["shown_mended"]
+    assert reports_between(h, h.marks["torn"], h.marks["mended"]) == []
+    sets = h.set_reports("sdlc_status")
+    assert sets, "the launcher never reported the waiting state of the whole file"
+    assert h.marks["mended"] <= sets[0].time <= h.marks["mended"] + 10
+    assert sets[0].sets == [("sdlc_status", left_text(minutes_left(h.base + due, sets[0].time)))]
+
+
+# Open detail 1: a whole waiting.json whose `due` is missing, not a string, or not an ISO time.
+
+BAD_DUES = [
+    pytest.param(NO_DUE, id="missing"),
+    pytest.param(1795000000, id="number"),
+    pytest.param(None, id="null"),
+    pytest.param(["2026-12-02T13:00:00"], id="list"),
+    pytest.param("soon", id="words"),
+    pytest.param("", id="empty-string"),
+    pytest.param("2026-13-45T25:61:61", id="impossible-date"),
+    pytest.param("02/12/2026 13:00", id="not-iso"),
+]
+
+
+@pytest.mark.parametrize("bad", BAD_DUES)
+def test_detail_1_a_whole_waiting_json_with_no_usable_due_shows_waiting_with_no_minutes(
+        tmp_path, monkeypatch, capsys, bad):
+    h = WaitHarness(tmp_path, monkeypatch, capsys)
+    h.at(20, lambda: h.put_bad_due(bad))
+    h.at(40, lambda: h.put_waiting(40 + 25 * 60 + 30))
+    h.at(30, lambda: h.look("bad"))
+    h.at(60, h.turn_loop_off)
+    assert h.run_main() == 0
+    assert h.marks["bad"] == {"sdlc_status": "waiting"}, \
+        "a stop waits, so the pane shows `waiting` while its due is not a time"
+    first = h.set_reports("sdlc_status")[0]
+    assert first.kind == "pane" and first.target == PANE and first.source == SOURCE
+    assert status_values(h) == ["waiting", "waiting 25m left"]
+
+
+# Constraint 4: a waiting stop costs at most one report a minute while reports succeed, and a
+# failed report is tried again.
+
+def test_constraint4_a_failed_waiting_report_is_tried_at_each_poll_with_the_current_minutes(
+        tmp_path, monkeypatch, capsys):
+    h = WaitHarness(tmp_path, monkeypatch, capsys)
+    due = 20 + 40 * 60 + 30
+    h.report_exit = lambda i, now, r: 1 if h.base + 20 <= now < h.base + 70 else 0
+    h.at(20, lambda: h.put_waiting(due))
+    h.at(100, lambda: h.look("late"))
+    h.at(120, h.turn_loop_off)
+    assert h.run_main() == 0
+    tries = h.set_reports("sdlc_status")
+    failed = [r for r in tries if r.exit != 0]
+    good = [r for r in tries if r.exit == 0]
+    assert len(failed) >= 10, f"{len(failed)} failed tries in 50 seconds of polling"
+    assert good and good[0].time <= h.base + 80, "the report was not shown after herdr answered"
+    times = [r.time for r in failed]
+    assert all(b - a == 2 for a, b in zip(times, times[1:])), times
+    for r in tries:
+        assert r.sets == [("sdlc_status", left_text(minutes_left(h.base + due, r.time)))], \
+            f"the retry at {r.time - h.base} did not carry the current minutes"
+    assert h.sidebar_lines() == [failed_line(1)]
+    assert h.marks["late"] == {"sdlc_status": good[0].sets[0][1]}
+    assert [minutes_in(r.sets[0][1]) for r in good] == [39, 38], \
+        "a value that already shows was reported again"
+
+
+@pytest.mark.parametrize("seed", SEEDS)
+def test_constraint4_a_waiting_report_repeats_only_for_a_new_value_or_a_failed_last_report(
+        tmp_path, monkeypatch, capsys, seed):
+    base, appear, due = wait_case(seed)
+    end = max(appear, due) + 130
+    h = WaitHarness(tmp_path, monkeypatch, capsys, base=base, report_exit=Flaky(seed))
+    h.at(appear, lambda: h.put_waiting(due))
+    h.at(end, h.turn_loop_off)
+    assert h.run_main() == 0
+    assert status_values(h), "the launcher reported no waiting state"
+    last = None                      # (value or None for a clear, did it succeed)
+    for report in h.reports:
+        if report.kind != "pane" or report.time >= h.removed_at:
+            continue
+        values = [text for n, text in report.sets if n == "sdlc_status"]
+        if values:
+            if last is not None and last[1]:
+                assert values[0] != last[0], \
+                    f"sdlc_status reported again as {values[0]!r} after that value showed"
+            last = (values[0], report.exit == 0)
+            assert len(values[0]) <= 26
+            assert minutes_left(base + due, report.time) <= minutes_in(values[0]) <= \
+                minutes_left(base + due, report.time - 20)
+        elif "sdlc_status" in report.clears:
+            last = (None, report.exit == 0)
+    check_not_behind(h, base + due, appear + 45, end - 5)
+
+
+# SC2.2: the reply removes waiting.json.
+
+def test_sc2_2_within_60_seconds_of_the_reply_the_status_is_cleared_and_position_and_strikes_stay(
+        tmp_path, monkeypatch, capsys):
+    h = WaitHarness(tmp_path, monkeypatch, capsys)
+    h.send([POSITION])
+    h.at(60, lambda: h.put_waiting(60 + 20 * 60 + 30))
+
+    def reply():
+        h.note("reply")
+        h.drop_waiting()
+
+    h.at(190, lambda: h.look("before"))
+    h.at(200, reply)
+    h.at(260, lambda: h.look("after"))
+    h.at(300, h.turn_loop_off)
+    assert h.run_main() == 0
+    before = h.marks["before"]
+    assert set(before) == {"sdlc_position", "sdlc_strikes", "sdlc_status"}
+    assert before["sdlc_status"].startswith("waiting "), before
+    assert h.marks["after"] == {"sdlc_position": POSITION, "sdlc_strikes": "strikes 0"}, \
+        "60 seconds after the reply the pane still shows the waiting state, or lost a token"
+    cleared = [r for r in h.reports if r.kind == "pane" and r.time >= h.marks["reply"]
+               and r.time < h.removed_at and "sdlc_status" in r.clears]
+    assert len(cleared) == 1, "the waiting state is cleared once"
+    assert set(cleared[0].clears) == {"sdlc_status"} and not cleared[0].sets
+    assert cleared[0].target == PANE and cleared[0].source == SOURCE and cleared[0].bad is None
+    assert h.marks["reply"] <= cleared[0].time <= h.marks["reply"] + 60
+    assert h.shown == {}, "the launcher left a token after loop off"
+
+
+def test_sc2_2_a_second_wait_after_a_reply_is_shown_again(tmp_path, monkeypatch, capsys):
+    h = WaitHarness(tmp_path, monkeypatch, capsys)
+    h.at(20, lambda: h.put_waiting(20 + 30 * 60 + 30))
+    h.at(100, h.drop_waiting)
+    h.at(200, lambda: h.put_waiting(200 + 25 * 60 + 30))
+    h.at(260, h.turn_loop_off)
+    assert h.run_main() == 0
+    events = status_events(h)
+    kinds = [kind for kind, _ in events]
+    k = kinds.index("clear") if "clear" in kinds else None
+    assert k is not None, "the reply cleared nothing"
+    assert k >= 1 and kinds == ["set"] * k + ["clear"] + ["set"] * (len(kinds) - k - 1)
+    assert len(kinds) - k - 1 >= 1, "the second wait was not shown"
+    assert all(text.startswith("waiting ") for _, text in events[:k])
+    assert events[k + 1] == ("set", left_text(25))
+
+
+# SC4.2: loop.json goes while a stop waits.
+
+@pytest.mark.parametrize("pane, cwd", [(PANE, CWD), (OTHER_PANE, OTHER_CWD)])
+def test_sc4_2_loop_json_gone_while_a_stop_waits_clears_the_waiting_state_with_the_others_in_10_s(
+        tmp_path, monkeypatch, capsys, pane, cwd):
+    h = WaitHarness(tmp_path, monkeypatch, capsys, pane=pane, cwd=cwd)
+    h.send([POSITION])
+    h.at(60, lambda: h.put_waiting(60 + 30 * 60 + 30))
+    h.at(110, lambda: h.look("before"))
+    h.at(120, h.turn_loop_off)
+    assert h.run_main() == 0
+    before = h.marks["before"]
+    assert set(before) == set(THREE) and before["sdlc_status"].startswith("waiting "), before
+    assert h.exists("waiting.json"), "the test needs waiting.json to stand beside the missing loop.json"
+    post = h.after_off()
+    assert Counter(clear_names(post)) == Counter(THREE), "each of the three is cleared once"
+    for report in post:
+        assert report.kind == "pane" and report.target == pane and report.source == SOURCE
+        assert report.sets == [], "loop.json was gone and a report still set a token"
+        assert report.time <= h.removed_at + 10, "the clear came more than 10 seconds late"
+    assert h.shown == {}, "the sidebar still shows a token of the loop"
+    assert len(h.typed()) == 4, "no restart after loop off"
+    assert h.lines()[-1] == OFF
+
+
+def test_sc4_2_loop_json_gone_wins_over_a_waiting_json_that_changes_in_the_same_poll(
+        tmp_path, monkeypatch, capsys):
+    h = WaitHarness(tmp_path, monkeypatch, capsys)
+    h.at(20, lambda: h.put_waiting(20 + 5 * 60 + 30))
+    h.at(50, h.turn_loop_off)           # the minutes would change from 5 to 4 just after
+    assert h.run_main() == 0
+    assert status_values(h) == [left_text(5)], "a waiting report followed loop off"
+    assert h.shown == {}
+    assert h.exists("waiting.json")
+    assert Counter(clear_names(h.after_off())) == Counter(THREE)
+    assert h.lines()[-1] == OFF
+
+
+def test_sc4_2_loop_off_while_the_launcher_waits_for_the_pane_and_a_stop_waits_clears_the_state(
+        tmp_path, monkeypatch, capsys):
+    h = WaitHarness(tmp_path, monkeypatch, capsys, timeline=[(0, "working"), (600, "idle")])
+    h.send([POSITION])
+    h.at(60, lambda: h.put_waiting(60 + 30 * 60 + 30))
+    h.at(110, lambda: h.look("before"))
+    h.at(120, h.turn_loop_off)
+    assert h.run_main() == 0
+    assert h.marks["before"].get("sdlc_status", "").startswith("waiting "), h.marks["before"]
+    assert h.typed() == []
+    post = h.after_off()
+    assert Counter(clear_names(post)) == Counter(THREE)
+    assert max(r.time for r in post) <= h.removed_at + 10
+    assert all(not r.sets for r in post)
+    assert h.shown == {}
+    assert h.now < h.base + 600, "the launcher kept waiting for the pane after loop off"
+
+
+# Open detail 2: waiting.json is read at every poll, also while the pane has not gone idle.
+
+def test_detail_2_waiting_json_is_read_at_every_poll_also_while_the_launcher_waits_for_the_pane(
+        tmp_path, monkeypatch, capsys):
+    h = WaitHarness(tmp_path, monkeypatch, capsys, timeline=[(0, "working"), (400, "idle")])
+    h.send([POSITION], start=30)
+    due = 100 + 8 * 60 + 30
+    h.at(100, lambda: h.put_waiting(due))
+    h.at(500, h.turn_loop_off)
+    assert h.run_main() == 0
+    typed = h.typed()
+    assert len(typed) >= 4 and typed[0].time >= h.base + 400, "the pane went idle at 400"
+    sets = h.set_reports("sdlc_status")
+    assert sets, "no waiting state while the launcher waited for the pane"
+    assert h.base + 100 <= sets[0].time <= h.base + 110, \
+        f"the state showed at {sets[0].time - h.base}, waiting.json stood from 100"
+    values = status_values(h)
+    n_first = minutes_left(h.base + due, sets[0].time)
+    assert values == [left_text(n) for n in range(n_first, n_first - len(values), -1)]
+    assert len(values) >= 7
+    check_not_behind(h, h.base + due, 110, 490)
+
+
+# Open detail 3: a stop reason arrives while waiting.json still stands.
+
+@pytest.mark.parametrize("which", ["self-wrap", "pick", "session exited"])
+def test_detail_3_a_stop_reason_replaces_the_waiting_text_while_waiting_json_still_stands(
+        tmp_path, monkeypatch, capsys, which):
+    h = WaitHarness(tmp_path, monkeypatch, capsys)
+    h.send([POSITION])
+    h.at(60, lambda: h.put_waiting(60 + 25 * 60 + 30))
+    h.at(190, lambda: h.look("before"))
+    if which == "session exited":
+        h.processes.append((200, ["pwsh.exe"]))
+    else:
+        h.at(200, lambda: h.write("sentinel.json", sentinel(kind=which, next_="(none)")))
+    assert h.run_main() == STOP_EXIT[which]
+    before = h.marks["before"]
+    assert set(before) == set(THREE) and before["sdlc_status"].startswith("waiting "), before
+    assert h.exists("waiting.json")
+    sets = h.set_reports("sdlc_status")
+    assert sets[-1].sets == [("sdlc_status", REASON[which])], \
+        "the last report of the status is not the stop reason"
+    assert sets[-1].time >= h.base + 200
+    assert all(text.startswith("waiting ") for text in status_values(h)[:-1])
+    assert h.shown == {"sdlc_status": REASON[which]}, \
+        f"after the stop the pane's entry shows {h.shown}"
+    assert h.shown_space == ({"sdlc_loop": EXITED} if which == "session exited" else {})
+
+
+# Constraint 6 and the well-formed reports.
+
+@pytest.mark.parametrize("ahead", [55 * 60 + 30, 3 * 86400 + 30, 20 * 86400 + 30])
+def test_constraint6_the_waiting_text_fits_26_characters_for_any_minutes(
+        tmp_path, monkeypatch, capsys, ahead):
+    h = WaitHarness(tmp_path, monkeypatch, capsys)
+    h.at(20, lambda: h.put_waiting(20 + ahead))
+    h.at(50, h.turn_loop_off)
+    assert h.run_main() == 0
+    values = status_values(h)
+    assert values == [left_text(minutes_left(h.base + 20 + ahead, h.base + 22))]
+    assert all(len(text) <= 26 for text in values)
+    assert minutes_in(values[0]) >= 55
+
+
+def test_sc2_1_every_waiting_report_names_only_the_launchers_pane_with_source_sdlc_loop(
+        tmp_path, monkeypatch, capsys):
+    h = WaitHarness(tmp_path, monkeypatch, capsys)
+    h.send([POSITION])
+    h.at(60, lambda: h.put_waiting(60 + 4 * 60 + 30))
+    h.at(400, h.turn_loop_off)
+    assert h.run_main() == 0
+    sets = h.set_reports("sdlc_status")
+    assert len(sets) >= 5, "the waiting state was not reported"
+    for report in h.reports:
+        assert report.bad is None, f"{report.argv}: {report.bad}"
+        flags = [a for a in report.argv[4:] if a.startswith("--")]
+        assert set(flags) <= {"--source", "--token", "--clear-token"}, flags
+        assert "--ttl-ms" not in report.argv
+        assert report.source == SOURCE
+    assert [c.argv[1:] for c in h.typed()] == the_four(PANE)
+    assert_well_formed(h)
+    assert h.other_lines() == [watching(), restarted(), OFF]

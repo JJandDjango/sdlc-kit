@@ -21,7 +21,11 @@ The launcher also reports the loop's state to herdr's sidebar, source
 `sdlc_strikes` at each restart, and `sdlc_status` at each stop, with one of
 the five reasons (`stopped: two strikes`, `stopped: session exited`,
 `stopped: no change 60m`, `stopped: self-wrap`, `stopped: Next empty`); a stop
-clears the position and the strikes. On the pane's space it sets `sdlc_loop`
+clears the position and the strikes. While `waiting.json` stands, at each
+poll `sdlc_status` reads `waiting {N}m left`, N the whole minutes before its
+`due` and never below 0 (just `waiting` when `due` is no ISO time), reported
+again when the text changes; the reply, which removes the file, clears it. A
+`waiting.json` not yet whole changes nothing. On the pane's space it sets `sdlc_loop`
 at the one stop `stopped: session exited`, since a pane whose Claude has gone
 has no entry. At start it clears the pane's three tokens and the space's
 `sdlc_loop`, trying again at each poll until the clear succeeds; it also sets
@@ -37,6 +41,7 @@ import os
 import subprocess
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 
 POLL = 2
@@ -201,6 +206,7 @@ def main(argv, run, sleep, clock):
     loop = folder / "loop.json"
     sentinel = folder / "sentinel.json"
     seen = folder / "sentinel.seen.json"
+    waiting = folder / "waiting.json"
 
     if not loop.exists():
         say(no_loop)
@@ -214,6 +220,7 @@ def main(argv, run, sleep, clock):
     began = clock()
     gone = False
     want = {}
+    status = None
     sent = {}
     failing = False
     aside = True
@@ -259,11 +266,32 @@ def main(argv, run, sleep, clock):
             else ["--token", f"sdlc_loop={value}"]
         return send(call)
 
+    def waiting_status():
+        """Set `status` from `waiting.json`; a file not yet whole changes nothing."""
+        nonlocal status
+        if not loop.exists():
+            return
+        if not waiting.exists():
+            status = None
+            return
+        try:
+            data = json.loads(waiting.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return
+        try:
+            due = datetime.fromisoformat(data["due"]).timestamp()
+        except (KeyError, TypeError, ValueError, OverflowError, OSError):
+            status = "waiting"
+            return
+        status = f"waiting {max(0, int((due - clock()) // 60))}m left"
+
     def refresh():
         """Send what the sidebar still lacks: the clears at start, the held tokens."""
         nonlocal space_clear
-        report([(name, None) for name in TOKENS if name not in want]
-               + list(want.items()))
+        waiting_status()
+        report([(name, None) for name in TOKENS
+                if name not in want and name != "sdlc_status"]
+               + [("sdlc_status", status)] + list(want.items()))
         if space_clear:
             space_clear = not report_space(None)
 

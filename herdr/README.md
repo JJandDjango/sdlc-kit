@@ -46,6 +46,29 @@ Features (the kit's session-loop contract, units l2 and l3):
    `herdr-loop: session-loop stopped: ...` and exits 1. A sentinel of an
    unknown kind is left in place and ends at the hang check.
 
+4. 🟢 **Sidebar** (contract `session-loop-sidebar`). The launcher reports the
+   loop's state to herdr's sidebar, source `sdlc-loop`: on the pane,
+   `sdlc_position`, `sdlc_strikes` and `sdlc_status` (`waiting {N}m left`
+   while a stop waits, or one of the five stop reasons); on the pane's
+   space, `sdlc_loop`, at `stopped: session exited` only. To show them, add
+   these rows to your herdr config (the kit never writes it):
+
+       [ui]
+       sidebar_width = 30
+
+       [ui.sidebar.agents.rows_by_agent]
+       claude = [["state_icon", "machine", "workspace", "tab"], ["agent"], ["$sdlc_position"], ["$sdlc_strikes"], ["$sdlc_status"]]
+
+       [ui.sidebar.spaces]
+       rows = [["state_icon", "workspace"], ["branch", "git_status"], ["$sdlc_loop"]]
+
+   `sidebar_width = 30` lets the longest reason fit. Measured on herdr
+   0.9.5. After the edit, run `herdr server reload-config`: a detach and
+   reattach keeps the old config. A new launcher shows the three rows empty
+   until its first restart, stop or waiting stop. A launcher that is killed
+   (Ctrl-C, its pane closed) leaves its tokens showing; the next launcher
+   start clears them.
+
 It calls herdr and `gh` by argument lists, never through a shell (Git Bash
 rewrites `/clear`), and types only into the pane its argument names.
 

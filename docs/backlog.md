@@ -572,27 +572,29 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     of items 2 to 11 as their own answers and signed all 11 checked on
     requirements r3 and design r8 (`.sdlc/g1/session-loop-sidebar.yaml`);
     items 8 and 9 were checked with their gaps in Next actions 28.
-39. Write the requirements document for a launcher that finds its pane
-    (the user, 2026-12-01: "I don't want to have to keep doing that"),
-    ahead of Next 37's sb3 (the user, the same day). Today the user types
-    the pane id. In session 190 Claude had moved from `w9:p1` to `w9:pW`,
-    and the launcher, started in `w9:p1` with that id, watched its own
-    pane and left the session's sentinel waiting, with no line printed.
-    Candidates: refuse the launcher's own pane (`HERDR_PANE_ID`); with no
-    argument, take the one Claude pane of the repo; follow Claude to a new
-    pane. It starts with the user's interview, so in a loop its first
-    question is a stop. Branch from `session-189-sb2-sidebar-stops`, whose
-    launcher it changes; Next 37 goes on at sb3 after it.
+39. [x] Write the requirements document for a launcher that finds its
+    pane (the user, 2026-12-01: "I don't want to have to keep doing
+    that"). Session 191: `docs/features/launcher-finds-pane.md`, signed
+    at r3 (r4), 4 criteria, 11 checks, 0 OPEN. All three candidates
+    joined as one rule; the PO seat took Claude's recommendations from
+    Q8 on. Its draft PR stacks on #203.
 37. Build `sb1-sidebar-tokens`, `sb2-sidebar-stops` and
     `sb3-sidebar-waiting` by `/sdlc execute session-loop-sidebar {unit}`,
     one unit at a time from sb1, and release 0.24.0. The test lists take
     up Next actions 28. sb1 is done (session 188, `d011690`; the user
     ruled its one surviving mutant equivalent). sb2 is done (session 190,
-    `8e6329e`, Two-Key PASS in round 1). It goes on at sb3, on a branch
-    from `session-189-sb2-sidebar-stops`; nothing of sb3 is drafted. sb3's
-    tests join `tests/test_herdr_loop_sidebar.py` as sb2's did: drafted and
-    proved red in a scratch file, then appended. Tell the QA verifier that
-    each mutation's `old` is one line, since the checkout has CRLF.
+    `8e6329e`, Two-Key PASS in round 1). sb3 is done (sessions 192 and
+    193, `2e57b2c`, draft PR #220 on #203): receipts in the #218 form
+    (the Next actions 25 flake deselected, then run alone), Two-Key PASS
+    in round 2 after the user ruled one surviving mutant equivalent
+    (#219); it carries the 0.24.0 release. The manual receipt on a live
+    herdr is done (sessions 194 and 195): `live-waiting.png`,
+    `live-running.png` and `live-stopped.png` are in the sb3 RECEIPT
+    folder, the stop's issue #224 is closed, and `herdr/README.md`'s
+    sidebar paragraph is 🟢. Left: the user's merges in stack order
+    (#187, #195, #201, #203, #220), the tag `v0.24.0` at the merge and
+    the self-pin PR. The loop is off (the stopped shot removed
+    `loop.json`).
 38. Write the requirements document for a planned wrap inside a unit (the
     user, 2026-12-01), right after 0.24.0: a run that a session leaves by
     its own wrap restarts at its task without asking. Today
@@ -603,6 +605,13 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     user's interview. A run that stopped on a question, an error or a
     third failed round still waits for the user, and so does a run whose
     session died.
+40. Write the design document for launcher-finds-pane:
+    `/sdlc:product-specification-interview launcher-finds-pane design`
+    (the engineer seat's interview), then intake, G1 and the build. Its
+    requirements are signed at r3 (Next 39, session 191). Decision 4 there
+    (a 5-minute wait before the stop) changes the launcher's
+    `stopped: session exited` stop, which sb2 built; the design reads
+    sb3's launcher first if sb3 has merged.
 
 ## Next actions
 
@@ -955,6 +964,10 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     2.22 s against its 2.0 s bound under `-n auto`, then passed. Session
     188: 2.58 s in sb1's receipts, 1.90 s alone right after. It cost sb1 a
     Developer round, since a red receipt is a failed round whatever failed.
+    Session 192: 3 runs of 3 under `-n auto` (3.67 s, 2.16 s, 3.32 s); it
+    cost sb3 a round and a stop, and the user ruled sb3's receipts deselect
+    it and run it alone. The fix (a wider bound, or the test alone in the
+    declared receipts) is still open.
 26. The loop's go-on rule lives only in the user-global `/resume-session`
     (session 182); say it in the kit's SessionStart line too
     (`hooks/loop_on.py`), for a user whose skill lacks it. No SC1 check

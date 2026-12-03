@@ -1,7 +1,8 @@
 ### The session loop: `/sdlc loop on` 🟢
 
-> 🟢 **Shipped** (kit 0.23.0, contract `specs/session-loop/`, units l1 to
-> l4; design [session-loop.design.md](../features/session-loop.design.md);
+> 🟢 **Shipped** (kit 0.24.0, contracts `specs/session-loop/`, units l1 to
+> l4, and `session-loop-sidebar`, units sb1 to sb3; design
+> [session-loop.design.md](../features/session-loop.design.md);
 > [ADR 0043](../../decisions/0043-the-herdr-tools-ship-in-the-kits-opt-in-herdr-folder.md)).
 > 🟢 shipped, 🟡 built, not verified.
 
@@ -53,3 +54,14 @@ seconds of a `continue` sentinel, and types nothing on any other. Two
 sessions in a row that end where they started, Claude gone from the pane,
 or 60 minutes with no change stop the loop with one issue
 ([herdr/README.md](../../herdr/README.md), l2 and l3).
+
+🟡 **The sidebar.** With the launcher running, herdr's sidebar shows the loop
+on the pane's entry: the position of the last wrap, `strikes {N}`, and a
+status line. While a stop waits for you, the status reads `waiting {N}m
+left`, the minutes before the session wraps itself; your reply clears it. A
+stop that ends the loop shows its reason until the loop is on again:
+`stopped: two strikes`, `stopped: session exited`, `stopped: no change 60m`,
+`stopped: self-wrap` or `stopped: Next empty`. A pane whose Claude has gone
+has no entry, so `stopped: session exited` shows on the pane's space too.
+`/sdlc loop off` clears all of it. The rows to add to the herdr config are in
+[herdr/README.md](../../herdr/README.md); the kit never writes that config.
