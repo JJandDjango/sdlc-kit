@@ -2,6 +2,8 @@
 | :-: | :-: | :-- |
 | 2026-12-03 | Johnathan Hyden | r1: Created through /sdlc:product-specification-interview. The request half, in progress. PO seat: Johnathan Hyden |
 | 2026-12-03 | Johnathan Hyden | r2: Measured: the checks before signing, on the request half: 46 findings (CL006 36, CL008 10); ready checks 1 to 8: 0 OPEN |
+| 2026-12-03 | Johnathan Hyden | r3: The request half finished: 11 sections written, 0 OPEN |
+| 2026-12-03 | Johnathan Hyden | r4: Signed: request half. The PO seat signs r3 |
 
 # planned-wrap - A wrap mid-unit restarts unasked
 
@@ -106,7 +108,7 @@ SC2.1's line is new; the other four stand today in run-restart (`docs/features/r
 
 ### Gherkin
 
-`[PO seat · derived from r1]`
+`[PO seat · derived from r3]`
 
 ```gherkin
 Scenario: SC1.1 A wrapped run restarts with no question

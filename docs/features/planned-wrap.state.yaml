@@ -1,8 +1,8 @@
 schema: spec-interview-state/2
 id: planned-wrap
 started: 2026-12-03
-phase: request
-next: P6
+phase: complete
+next: null
 origin: feature
 title: A wrap mid-unit restarts unasked
 seats: {po: Johnathan Hyden}
@@ -90,3 +90,5 @@ history:
   - {at: "2026-12-03T16:46:00Z", event: Q2 description confirmed; Q3 skipped (feature)}
   - {at: "2026-12-03T16:55:00Z", event: "Q8 to Q15 on the PO seat's word \"Go with all of your recommendations\": four criteria, four non-goals, two prerequisites, 10 checks, five messages, three terms, 10 scenarios accepted"}
   - {at: "2026-12-03T17:05:00Z", event: "checks before signing: 46 findings (CL006 36, CL008 10), 0 OPEN (r2); existing behavior read against its three sources, all hold"}
+  - {at: "2026-12-03T17:10:00Z", event: request half signed (r4 signs r3)}
+  - {at: "2026-12-03T17:10:30Z", event: "output complete (no Google Docs form: the user's standing rule, a real Google Doc or no offer)"}
