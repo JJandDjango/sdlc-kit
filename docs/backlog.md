@@ -596,16 +596,12 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     `v0.24.0` at `2f99951` (#220's merge), and the self-pin PR moves
     the kit's own pins to it. The loop is off (the stopped shot removed
     `loop.json`).
-38. Write the requirements document for a planned wrap inside a unit (the
-    user, 2026-12-01), right after 0.24.0: a run that a session leaves by
-    its own wrap restarts at its task without asking. Today
-    `flows/restart.md` R1 reads such a run as `abandoned` and asks
-    `Restart at {task}?`, so a loop stops at each wrap inside a unit.
-    run-restart's signed SC5 and its non-goal (`docs/features/run-restart.md:48`
-    and `:56`) require the question, so the change starts with the
-    user's interview. A run that stopped on a question, an error or a
-    third failed round still waits for the user, and so does a run whose
-    session died.
+38. [x] Write the requirements document for a planned wrap inside a unit
+    (the user, 2026-12-01). Session 197: `docs/features/planned-wrap.md`,
+    signed at r3 (r4), 4 criteria, 10 checks, 0 OPEN. Only the loop's
+    wrap marks a run; a stop record wins over the mark; run-restart's SC5
+    and its non-goal get an amendment line that points here (Decision 1).
+    The PO seat took Claude's recommendations from Q8 on.
 40. Write the design document for launcher-finds-pane:
     `/sdlc:product-specification-interview launcher-finds-pane design`
     (the engineer seat's interview), then intake, G1 and the build. Its
@@ -621,6 +617,12 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     workflow's `GITHUB_TOKEN` starts no workflow, so the checks never run:
     it needs a fine-grained token or a GitHub App token as a repo secret,
     which the user makes. The release PR then closes its own Next.
+42. Write the design document for planned-wrap:
+    `/sdlc:product-specification-interview planned-wrap design` (the
+    engineer seat's interview), then intake, G1 and the build. Its
+    requirements are signed at r3 (Next 38, session 197). The design
+    names the unit that writes run-restart's amendment line (Decision 1);
+    intake drafts the two new terms and the amended `restart`.
 
 ## Next actions
 
