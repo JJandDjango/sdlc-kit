@@ -2,6 +2,8 @@
 | :-: | :-: | :-- |
 | 2026-12-03 | Johnathan Hyden | r1: Created through /sdlc:product-specification-interview. The design, in progress, against requirements r3. Engineer seat: Johnathan Hyden |
 | 2026-12-03 | Johnathan Hyden | r2: Measured: the checks before signing, on the solution half: 0 findings; Scope against the release unit's paths: covered; ready checks 11 to 15: 0 OPEN |
+| 2026-12-04 | Johnathan Hyden | r3: The solution half finished: 12 sections written, 0 OPEN |
+| 2026-12-04 | Johnathan Hyden | r4: Signed: solution half. The engineer seat signs r3 |
 
 # launcher-finds-pane - The launcher finds the Claude pane it watches
 
