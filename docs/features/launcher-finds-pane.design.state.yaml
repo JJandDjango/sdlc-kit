@@ -1,0 +1,117 @@
+schema: spec-interview-state/2
+id: launcher-finds-pane
+started: 2026-12-03
+phase: complete
+next: null
+requirements_revision: r3
+origin: feature
+title: The launcher finds the Claude pane it watches
+seats: {engineer: Johnathan Hyden}
+answers:
+  terms:
+    - {name: pane id, definition: "herdr's name for a pane, such as `w9:p1`; each pane's processes see their own as `HERDR_PANE_ID`."}
+    - {name: Claude pane, definition: "A herdr pane where Claude Code runs; the repo's Claude pane is one whose folder is in the same git repository as the launcher's own folder."}
+    - {name: follow, definition: "The launcher moving its watch to the pane where Claude opened, after Claude left the watched pane."}
+  materials:
+    - {source: material, item: "herdr pane list, measured 2026-12-03 on herdr 0.9.5: each entry of result.panes holds pane_id, cwd, workspace_id, agent_status and tokens; a Claude pane adds agent: claude; a shell pane has no agent key; the list spans every space (11 panes, 5 Claude panes in 5 repos); a cwd can be a subfolder of its repo"}
+    - {source: material, item: "herdr/herdr_loop.py: main takes exactly one argument (:189-191), reads that pane's cwd (:196-200) and the loop folder under its git folder (:201-209); every report, wait, restart and stop names that one pane (:120, :253, :299)"}
+    - {source: material, item: "herdr/herdr_loop.py: claude_gone reads the pane's foreground processes for claude (:129-143); the launcher halts at once with stopped: session exited and sets the space's token (:376-379)"}
+    - {source: material, item: "tests: tests/test_herdr_loop.py, tests/test_herdr_loop_stops.py, tests/test_herdr_loop_sidebar.py; main(argv, run, sleep, clock) takes herdr as a fake"}
+    - {source: material, item: "herdr/README.md:24-26 tells the user to name the pane; :72-73 says it types only into the pane its argument names"}
+    - {source: material, item: "ADR 0043: herdr calls stay in herdr/; the kit's core runs none (requirements decision 3)"}
+    - {source: material, item: "the launcher's own pane w9:p1 is a shell in this repo with no agent key, so a search with no argument never counts it"}
+  scope:
+    - "herdr/herdr_loop.py: main takes no argument or one; refuses the launcher's own pane; with no argument finds the repo's one Claude pane through herdr pane list; when Claude leaves the watched pane waits up to 5 minutes for the repo's one Claude pane and follows it, moving the sidebar tokens; the module docstring"
+    - "herdr/README.md: the start line with no pane id, the refusals, the follow, and types only into the pane it watches"
+    - "tests/test_herdr_loop_pane.py (new): lf1's and lf2's checks"
+    - "tests/test_herdr_loop_follow.py (new): lf3's checks"
+    - "tests/test_herdr_loop_stops.py, tests/test_herdr_loop_sidebar.py: the session-exited tests, amended for the 5-minute wait (lf3's retirements)"
+    - "docs/usage/session-loop.md, CHANGELOG.md, pyproject.toml, skills/sdlc/init.py: kit 0.25.0"
+  out_of_scope:
+    - "workflows/tools/loop.py, hooks/, skills/sdlc/flows/loop.md: the kit's core, unchanged (ADR 0043); /sdlc loop on starts nothing (non-goal 2). The requirements run's out_of_scope is empty: no place refused there"
+    - "herdr/herdr_seat.py: unchanged"
+    - "the user's herdr config: never written; the 0.24.0 sidebar rows stand"
+    - "the other two stops, and every stop's issue, toast, loop.json removal and exit code: unchanged; the session-exited stop moves by up to 5 minutes (SC4.2)"
+    - "docs/components.md: its launcher entry names the file, not the argument; tests/test_loop_rules.py:538 pins it"
+  interfaces:
+    confirmed: true
+    text: "The launcher's lines in its own pane, drawn: the start with no argument and with a pane id (watching line); refusals, exit 2, nothing typed or reported: the usage line (two or more arguments, stderr), the own-pane line, the no-Claude-pane line, the n-Claude-panes line, the no-loop line naming the pane (with an id) or the launcher's own folder (no argument), cannot list herdr's panes (herdr exit N) (stderr); the moved line; the session-exited stop after 5 minutes. Start order: two or more arguments; an id equal to HERDR_PANE_ID; with an id today's path; with none the loop folder of the launcher's own folder, then herdr pane list. A Claude pane: agent claude, not the launcher's own, same git folder as the loop's. {repo} from git rev-parse --show-toplevel as a native path; {panes} in list order, comma-separated. The follow: from the first poll that reads Claude gone, search each poll, the old pane counted only while its foreground runs claude; one other pane: moved line, one report clears the old pane's three tokens, watch and report there; the old pane again: watch on, no line; none or many after 5 minutes: today's stop on the old pane and its space. While following, self-wrap, pick and loop off end as today; a continue sentinel stays in place; no hang check. No endpoint table."
+  sources:
+    - {fact: "the loop is on", read_from: "loop.json in the loop folder, as today", when_two_disagree: "one source; at start the check comes before any search (SC2.3)"}
+    - {fact: "a sentinel", read_from: "sentinel.json in the loop folder, as today", when_two_disagree: "during a follow a continue sentinel stays in place until the follow ends; self-wrap, pick and a missing loop.json win as today"}
+    - {fact: "the pane is ready to restart", read_from: "agent_status idle or done from herdr pane get, as today", when_two_disagree: "one source, read on the pane watched at that poll"}
+    - {fact: "the repo", read_from: "with a pane id, that pane's cwd from herdr pane get; with none, the launcher's own folder; either through git rev-parse --absolute-git-dir", when_two_disagree: "one source at each start"}
+    - {fact: "a Claude pane", read_from: "an entry of herdr pane list with agent claude", when_two_disagree: "during a follow the old pane counts only while process-info shows claude in its foreground: the process wins"}
+    - {fact: "a pane is the repo's", read_from: "git -C {cwd} rev-parse --absolute-git-dir equal to the loop's git folder, after normcase and normpath", when_two_disagree: "one source; a worktree's git folder is its own"}
+    - {fact: "the launcher's own pane", read_from: "HERDR_PANE_ID", when_two_disagree: "unset or empty: no refusal and no pane left out (SC3.2)"}
+    - {fact: "Claude left the watched pane", read_from: "claude_gone, as today", when_two_disagree: "a sentinel at the same poll is handled first, as today"}
+    - {fact: "the 5 minutes", read_from: "the launcher's clock from the first poll that reads Claude gone", when_two_disagree: "one source"}
+    - {fact: "{repo} in a line", read_from: "git rev-parse --show-toplevel from the launcher's own folder", when_two_disagree: "one source"}
+    - {fact: "what the sidebar shows after a follow", read_from: "the launcher's memory, reported again on the new pane", when_two_disagree: "the memory wins; the old pane's clear is tried once"}
+  constraints:
+    - "ADR 0043: herdr calls stay in herdr/; the kit's core is unchanged"
+    - "standard library only, through main's run, sleep and clock seams; HERDR_PANE_ID from os.environ and the launcher's own folder from the process's working folder, so tests need no new seam"
+    - "every refusal comes before the first keystroke and the first sidebar report"
+    - "a start with no argument costs one herdr pane list and one git rev-parse per Claude pane; during a follow the git answer is held per folder"
+    - "a follow changes no strike count, issue, toast or exit code; only the moment of the session-exited stop moves, by up to 5 minutes"
+    - "the launcher types only into the pane it watches: after a follow the old pane gets no keystroke"
+  units:
+    - id: lf1-pane-arguments
+      checks: "SC1.2+SC3.2, SC3.1"
+      done_means: "The launcher rejects the pane id of its own pane and reads any other pane id as today. With at least two arguments, the launcher exits 2 with the `usage: herdr_loop.py [<pane>]` error."
+      tests: "all automated, fake run in tests/test_herdr_loop_pane.py, HERDR_PANE_ID set or unset by monkeypatch"
+      retirements: "the usage line usage: herdr_loop.py <pane> (herdr/herdr_loop.py:189-191); no test pins its text"
+    - id: lf2-find-pane
+      checks: "SC1.1+SC1.3, SC2.1+SC2.2, SC2.3"
+      done_means: "With no arguments, the launcher reads the one Claude pane of the repo. With no Claude pane or many, the launcher names them and exits 2."
+      tests: "all automated, same file, fake herdr pane list and git"
+      retirements: "the usage exit for no argument (herdr/herdr_loop.py:189); no test pins it"
+    - id: lf3-follow
+      checks: "SC4.1, SC4.2, SC4.3"
+      done_means: "When Claude leaves its pane, the launcher makes a follow to the one Claude pane of the repo within a 5-minute window. With none or many after that window, the launcher stops the loop as today."
+      tests: "SC4.1 to SC4.3 automated in tests/test_herdr_loop_follow.py on a fake clock; a manual receipt: a live herdr follow with the moved line and a screenshot of both panes' sidebar entries; the release unit"
+      retirements: "the stop at the first poll that reads Claude gone (herdr/herdr_loop.py:376-379) and the tests pinning its moment: tests/test_herdr_loop_stops.py SC4.3 tests (:411 to :480), tests/test_herdr_loop_sidebar.py session-exited cases (:889, :971, :1023, :1094, :1701), amended to pass 5 minutes on the fake clock"
+  order: "lf1-pane-arguments, lf2-find-pane, then lf3-follow: lf1 is the argument check every start passes; lf2 adds the search lf3 runs again at each poll; lf3 carries the release and its receipt needs the start with no argument"
+  risks_and_cost:
+    - "the agent key's lag after Claude starts or exits is not measured; the old pane counts by its process alone"
+    - "a second Claude pane during a follow: wait, then the stop at 5 minutes; never a guess"
+    - "a worktree's Claude pane is never found or followed; the README says so"
+    - "the old pane's clear is tried once"
+    - "a session that truly ended holds the loop 5 minutes longer before its issue"
+    - "Windows path forms differ between git and herdr; normcase and normpath on both"
+    - "cost: three units, about 380K to 540K agent tokens each (sb1 543K, sb2 382K, sb3 520K in docs/session-metrics.md), about 1.4M in all, plus a 15-minute live sitting"
+  cases:
+    - {case: "An ambiguity in the requirements", answer: "yes", asked: "the engineer seat, who also holds the PO seat, on Claude's recommendation (2026-12-03)", decided: "same git repository reads as the same git folder (a worktree is another repo); with no argument and no loop on the no-loop line names the launcher's folder; Claude back in the watched pane within 5 minutes ends the follow quietly"}
+    - {case: "More than one solution", answer: "yes", asked: "the engineer seat, on Claude's recommendation (2026-12-03)", decided: "find by the agent key and a git-folder match, over a match by space or by process tree; the follow inside the main poll, over a wait of its own"}
+    - {case: "A solution unconventional to the codebase", answer: "no"}
+    - {case: "A change to a public contract", answer: "no"}
+  decisions:
+    - {q: "What is the repo?", a: "the git folder that holds sdlc-loop/; a worktree is another repo"}
+    - {q: "With no argument and no loop on, which line?", a: "the loop check comes before the search; the no-loop line names the launcher's own folder"}
+    - {q: "Claude back in the watched pane during a follow?", a: "the follow ends, with no line and no stop"}
+    - {q: "Sentinels during a follow?", a: "continue stays in place until the follow ends; self-wrap, pick and loop off end the launcher as today"}
+    - {q: "The old pane's tokens after a follow?", a: "one report clears its three tokens, tried once"}
+    - {q: "A failed herdr pane list?", a: "at a start with no argument: cannot list herdr's panes (herdr exit N), exit 2; during a follow: no Claude pane"}
+    - {q: "The release?", a: "kit 0.25.0, from lf3-follow"}
+  links_out:
+    - "docs/features/launcher-finds-pane.md (signed r3, PR #216)"
+    - "docs/features/session-loop.design.md, docs/features/session-loop-sidebar.design.md"
+    - "decisions/0043-the-herdr-tools-ship-in-the-kits-opt-in-herdr-folder.md"
+    - "herdr/herdr_loop.py, herdr/README.md"
+    - "docs/backlog.md Next 39 and Next 40"
+  notes:
+    - "measured 2026-12-03 on herdr 0.9.5: herdr pane list's fields, as in materials"
+    - "measured 2026-12-03: the launcher's pane w9:p1 has no agent key; git prints forward-slash paths"
+    - "read, not run: main's seams; tests/test_herdr_loop.py:215 pins the one git call of a start with a pane id"
+    - "from O5 on the engineer seat took Claude's recommendations: \"Confirmed, go with all of your recommendations\" (2026-12-03); S1 to S12 drafted by Claude, shown at the signature"
+    - "the draft check first read 14 findings (CL006 12, CL008 2) in the three done-means lines; rewritten in dictionary words before the run's ready checks"
+open: []
+history:
+  - {at: "2026-12-03", event: "design read: requirements signed at r4 on r3; id confirmed"}
+  - {at: "2026-12-03", event: engineer seat confirmed}
+  - {at: "2026-12-03", event: "materials confirmed (7 extracts)"}
+  - {at: "2026-12-03", event: opening complete, document written as r1}
+  - {at: "2026-12-03", event: "S1 to S12 drafted on the engineer seat's word \"Confirmed, go with all of your recommendations\""}
+  - {at: "2026-12-03", event: "checks before signing: 0 findings, Scope covered, 0 OPEN (r2)"}
+  - {at: "2026-12-04", event: solution half signed}
+  - {at: "2026-12-04", event: output complete}

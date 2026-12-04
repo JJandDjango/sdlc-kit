@@ -612,7 +612,12 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     requirements are signed at r3 (Next 39, session 191). Decision 4 there
     (a 5-minute wait before the stop) changes the launcher's
     `stopped: session exited` stop, which sb2 built; the design reads
-    sb3's launcher first if sb3 has merged.
+    sb3's launcher first if sb3 has merged. Session 198 (branch
+    `session-198-launcher-finds-pane-design`, `3227d9f`): drafted on the
+    engineer seat's delegation from O5, checks at r2 read 0 findings and
+    0 OPEN. Session 199: the engineer seat signed the solution half at r4
+    on r3 (issue #229 answered); output done. Then a draft PR on main
+    after #216, intake.
 
 ## Next actions
 
