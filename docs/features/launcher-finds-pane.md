@@ -6,6 +6,8 @@
 | 2026-12-02 | Johnathan Hyden | r4: Signed: request half. The PO seat signs r3 |
 | 2026-12-04 | Johnathan Hyden | r5: Reopened for the launcher's start from `/resume-session`: Statement, Description, Background and Existing behavior touched extended; SC5 with checks SC5.1 to SC5.3, two messages and three scenarios; non-goal "No automatic start" replaced by "No first start" and "No new automatic offs"; a prerequisite, decision 5, two notes and the term space added; line references moved to sb3's launcher |
 | 2026-12-04 | Johnathan Hyden | r6: Measured: the checks before signing, on the request half: 66 findings (CL006 57, CL008 9); ready checks 1 to 8: 0 OPEN |
+| 2026-12-04 | Johnathan Hyden | r7: The request half finished: 11 sections written, 0 OPEN |
+| 2026-12-04 | Johnathan Hyden | r8: Signed: request half. The PO seat signs r7 |
 
 # launcher-finds-pane - The launcher finds the Claude pane it watches
 
@@ -130,7 +132,7 @@ Regression checks for Existing behavior touched, in its order: SC1.2; SC1.1 and 
 
 ### Gherkin
 
-`[PO seat · derived from r5]`
+`[PO seat · derived from r7]`
 
 ```gherkin
 Scenario: SC1.1 The launcher finds the repo's one Claude pane

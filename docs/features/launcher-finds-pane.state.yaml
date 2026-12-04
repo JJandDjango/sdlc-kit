@@ -1,8 +1,8 @@
 schema: spec-interview-state/2
 id: launcher-finds-pane
 started: 2026-12-02
-phase: request
-next: P6
+phase: complete
+next: null
 origin: feature
 title: The launcher finds the Claude pane it watches
 seats: {po: Johnathan Hyden}
@@ -122,3 +122,5 @@ history:
   - {at: "2026-12-04", event: "Q2 description confirmed with the start from /resume-session; the five automatic offs (pick, self-wrap, two strikes, hang, session exited) kept as they are, only /sdlc loop off stays off"}
   - {at: "2026-12-04", event: "Q1, Q4, Q5 and Q8 to Q15 on the PO seat's word \"Go with tour recommendations\": SC5, three checks, two messages, two non-goals for one, a prerequisite, the term space, three scenarios accepted; text row r5, Gherkin stamped r5"}
   - {at: "2026-12-04", event: "checks before signing: 66 findings (CL006 57, CL008 9), 0 OPEN (r6); P2 found every entry holding, its line references moved by sb3"}
+  - {at: "2026-12-04", event: request half signed (r8 signs r7)}
+  - {at: "2026-12-04", event: "output complete (no Google Docs form: the user's standing rule, a real Google Doc or no offer)"}
