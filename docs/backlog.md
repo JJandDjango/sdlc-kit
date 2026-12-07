@@ -620,7 +620,10 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     after #216, intake. Session 200 reopened both for SC5, the start from
     `/resume-session` (lf4): requirements signed at r8 on r7, the design
     checked at r6. Session 201: the engineer seat signed the solution half
-    at r8 on r7. Next: intake, on PR #230.
+    at r8 on r7. Session 202: intake, ready-green (`e85103c`); the user
+    ratified the Terms follow, space, pane-id and claude-pane and added
+    the words tab and focus. Next: G1, `/sdlc g1 launcher-finds-pane`,
+    then the build of lf1 to lf4, on PR #230.
 
 ## Next actions
 
