@@ -617,7 +617,10 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     engineer seat's delegation from O5, checks at r2 read 0 findings and
     0 OPEN. Session 199: the engineer seat signed the solution half at r4
     on r3 (issue #229 answered); output done. Then a draft PR on main
-    after #216, intake.
+    after #216, intake. Session 200 reopened both for SC5, the start from
+    `/resume-session` (lf4): requirements signed at r8 on r7, the design
+    checked at r6. Session 201: the engineer seat signed the solution half
+    at r8 on r7. Next: intake, on PR #230.
 
 ## Next actions
 
@@ -942,7 +945,10 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     the verdicts it reached before, so a prompt can drift unseen. The
     untracked `RECEIPT_*` folders hold past runs whose verdicts are known: a
     replay of a changed seat prompt against them, scored by verdict
-    agreement, would catch the drift before it ships. Later, on that score
+    agreement, would catch the drift before it ships. The same replay runs
+    when a seat's model changes, and records tokens per verdict beside the
+    agreement (the user, session 201, after a video's private benchmark of
+    real bugs rerun on each new model). Later, on that score
     alone: mine the verifiers' FAIL reasons for seat-prompt edits (DSPy's
     GEPA). Not before e7.
 23. Give `prove.py`'s export a git (e7's two-key, session 156). The
@@ -1003,6 +1009,11 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     move again: it reads no loop off, exit or hang until the move succeeds.
     0.23.0 has this for a `continue` sentinel, sb2's set-aside at start for
     an old `self-wrap` or `pick` one (session 190); not seen on a real run.
+31. A PR review packet (the user, session 201: a large diff goes unread,
+    and the final PR review is the only human gate). Trace each signed
+    criterion to its test, receipt and hunks; list the hunks no criterion
+    explains, which the user reads; the rest rests on mutation-proven
+    receipts. Start it as a feature document by interview.
 
 ## Open questions
 
