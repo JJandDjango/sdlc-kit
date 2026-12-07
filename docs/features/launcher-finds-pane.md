@@ -11,6 +11,10 @@
 | 2026-12-07 | intake | r9: Ready: contract `launcher-finds-pane` validates ready-green, derived from r7; the PO seat (Johnathan Hyden) signed the request half at r7 (r8) |
 | 2026-12-07 | Johnathan Hyden | r10: Reopened for the launcher's start from `/sdlc loop on`: Description and Background extended; an Existing behavior touched entry; SC5 widened, with checks SC5.4 and SC5.5 and two scenarios; decision 6 and a note added |
 | 2026-12-07 | Johnathan Hyden | r11: Measured: the checks before signing, on the request half: 72 findings (CL006 57, CL008 11, CL014 4); ready checks 1 to 8: 1 OPEN |
+| 2026-12-07 | Johnathan Hyden | r12: SC5's five checks folded into three (issue #232): SC5.4 into SC5.1, SC5.5 into SC5.2 and SC5.3; their three scenarios proposed again; the regression line and an error message's check moved |
+| 2026-12-07 | Johnathan Hyden | r13: Measured: the checks before signing, on the request half: 66 findings (CL006 53, CL008 9, CL014 4); ready checks 1 to 8: 0 OPEN |
+| 2026-12-07 | Johnathan Hyden | r14: The request half finished: 11 sections written, 0 OPEN |
+| 2026-12-07 | Johnathan Hyden | r15: Signed: request half. The PO seat signs r14 |
 
 # launcher-finds-pane - The launcher finds the Claude pane it watches
 
@@ -97,15 +101,11 @@ The first start is by hand as well: `/sdlc loop on` writes `loop.json` and start
 - SC4.1: verify that when Claude leaves the watched pane with no sentinel and runs in one other pane of the repo within 5 minutes, the launcher prints `herdr-loop: Claude moved from pane {old} to pane {new}; watching {new}`, files no issue, and the next `continue` sentinel restarts the session in the new pane and types nothing into the old one.
 - SC4.2: verify that when, 5 minutes after Claude left the watched pane, the repo has no Claude pane or more than one, the launcher stops the loop as today (one `needs-ruling` issue, a toast, `loop.json` removed, exit 1) and the old pane's entry shows `stopped: session exited`.
 - SC4.3: verify that within 10 seconds of a follow, the loop's position and strikes show on the new pane's sidebar entry, and the old pane's entry shows none of the loop's state.
-- SC5.1: verify that `/resume-session` in a herdr pane of a repo where a loop has run, with no launcher running and the loop off by a `pick`, a `self-wrap` or a launcher stop, writes `loop.json`, opens one tab in that pane's space at the repo's folder without moving the focus, and that within 10 seconds the launcher there prints `herdr-loop: watching pane {pane} ({cwd})` naming that pane and the session shows `herdr-loop: launcher started in tab {tab}, watching pane {pane}`.
-- SC5.2: verify that with a launcher running for the repo, `/resume-session` opens no tab and starts no second launcher, and that the `/resume-session` a launcher types after a `continue` restart opens none.
-- SC5.3: verify that after `/sdlc loop off`, `/resume-session` leaves `loop.json` absent, opens no tab and shows `herdr-loop: the loop was turned off by /sdlc loop off; no launcher started`, and that outside a herdr pane (`HERDR_PANE_ID` unset) it opens no tab and shows `herdr-loop: not in a herdr pane; no launcher started`.
-- SC5.4: verify that `/sdlc loop on` in a herdr pane of the repo with no launcher running, also after `/sdlc loop off` and in a repo where no loop has run, writes `loop.json`, opens one tab in that pane's space at the repo's folder without moving the focus, and that within 10 seconds the launcher there prints `herdr-loop: watching pane {pane} ({cwd})` naming that pane and the session shows `herdr-loop: launcher started in tab {tab}, watching pane {pane}`.
-- SC5.5: verify that with a launcher running for the repo, `/sdlc loop on` opens no tab and starts no second launcher, and that outside a herdr pane (`HERDR_PANE_ID` unset) it writes `loop.json`, prints `session loop on; a launcher may now restart this repo's sessions` as today and shows `herdr-loop: not in a herdr pane; no launcher started`.
+- SC5.1: verify that in a herdr pane of the repo with no launcher running, `/sdlc loop on` (also after `/sdlc loop off` and in a repo where no loop has run) and `/resume-session` (in a repo where a loop has run, with the loop off by a `pick`, a `self-wrap` or a launcher stop) each write `loop.json`, open one tab in that pane's space at the repo's folder without moving the focus, and that within 10 seconds the launcher there prints `herdr-loop: watching pane {pane} ({cwd})` naming that pane and the session shows `herdr-loop: launcher started in tab {tab}, watching pane {pane}`.
+- SC5.2: verify that with a launcher running for the repo, `/sdlc loop on` and `/resume-session` open no tab and start no second launcher, and that the `/resume-session` a launcher types after a `continue` restart opens none.
+- SC5.3: verify that after `/sdlc loop off`, `/resume-session` leaves `loop.json` absent, opens no tab and shows `herdr-loop: the loop was turned off by /sdlc loop off; no launcher started`; and that outside a herdr pane (`HERDR_PANE_ID` unset) neither `/resume-session` nor `/sdlc loop on` opens a tab, both show `herdr-loop: not in a herdr pane; no launcher started`, and `/sdlc loop on` still writes `loop.json` and prints `session loop on; a launcher may now restart this repo's sessions` as today.
 
-OPEN: Ready check 3: SC5 holds five checks, more than three.
-
-Regression checks for Existing behavior touched, in its order: SC1.2; SC1.1 and SC2.3; SC1.1; SC4.1; SC3.1; SC4.2; SC4.3; SC5.3; SC5.2; SC5.2; SC5.5.
+Regression checks for Existing behavior touched, in its order: SC1.2; SC1.1 and SC2.3; SC1.1; SC4.1; SC3.1; SC4.2; SC4.3; SC5.3; SC5.2; SC5.2; SC5.3.
 
 ### Error messages, verbatim
 
@@ -114,7 +114,7 @@ Regression checks for Existing behavior touched, in its order: SC1.2; SC1.1 and 
 - SC2.2: `herdr-loop: {n} Claude panes in {repo}: {panes}; name one`
 - SC3.1: `herdr-loop: pane {pane} is this launcher's own; name the Claude pane, or give no argument`
 - SC5.3: `herdr-loop: the loop was turned off by /sdlc loop off; no launcher started`
-- SC5.3, SC5.5: `herdr-loop: not in a herdr pane; no launcher started`
+- SC5.3: `herdr-loop: not in a herdr pane; no launcher started`
 
 `{repo}` is the repo's top folder; `{panes}` lists the pane ids, separated by commas. SC5.1's line `herdr-loop: launcher started in tab {tab}, watching pane {pane}` is a report, not an error; `{tab}` is herdr's tab id.
 
@@ -144,7 +144,7 @@ Regression checks for Existing behavior touched, in its order: SC1.2; SC1.1 and 
 
 ### Gherkin
 
-`[PO seat · derived from r7]`
+`[PO seat · derived from r14]`
 
 ```gherkin
 Scenario: SC1.1 The launcher finds the repo's one Claude pane
@@ -210,36 +210,24 @@ Scenario: SC4.3 The sidebar state moves with the follow
   Then the new pane's sidebar entry shows the loop's position and strikes
   And the old pane's entry shows none of the loop's state
 
-Scenario: SC5.1 /resume-session starts the launcher
-  Given a repo where a loop has run, with no launcher running and the loop off by a pick, a self-wrap or a launcher stop
-  When the user runs /resume-session in a herdr pane of the repo
+Scenario: SC5.1 /sdlc loop on or /resume-session starts the launcher
+  Given a repo with no launcher running: for /sdlc loop on also after /sdlc loop off or where no loop has run, for /resume-session where a loop has run and the loop is off by a pick, a self-wrap or a launcher stop
+  When the user runs /sdlc loop on or /resume-session in a herdr pane of the repo
   Then loop.json is written and one tab opens in that pane's space at the repo's folder without moving the focus
   And within 10 seconds the launcher there prints "herdr-loop: watching pane {pane} ({cwd})" naming that pane
   And the session shows "herdr-loop: launcher started in tab {tab}, watching pane {pane}"
 
 Scenario: SC5.2 No second launcher
   Given a launcher running for the repo
-  When the user runs /resume-session, or the launcher types it after a continue restart
+  When the user runs /sdlc loop on or /resume-session, or the launcher types /resume-session after a continue restart
   Then no tab opens and no second launcher starts
 
 Scenario: SC5.3 Loop off, or outside herdr
   Given a repo whose loop /sdlc loop off turned off, or a session with HERDR_PANE_ID unset
-  When /resume-session runs
-  Then no tab opens and loop.json stays as it was
-  And it shows "herdr-loop: the loop was turned off by /sdlc loop off; no launcher started" or "herdr-loop: not in a herdr pane; no launcher started"
-
-Scenario: SC5.4 /sdlc loop on starts the launcher
-  Given a repo with no launcher running, also after /sdlc loop off or where no loop has run
-  When the user runs /sdlc loop on in a herdr pane of the repo
-  Then loop.json is written and one tab opens in that pane's space at the repo's folder without moving the focus
-  And within 10 seconds the launcher there prints "herdr-loop: watching pane {pane} ({cwd})" naming that pane
-  And the session shows "herdr-loop: launcher started in tab {tab}, watching pane {pane}"
-
-Scenario: SC5.5 /sdlc loop on with a launcher running, or outside herdr
-  Given a launcher running for the repo, or a session with HERDR_PANE_ID unset
-  When the user runs /sdlc loop on
-  Then no tab opens and no second launcher starts
-  And outside herdr loop.json is written, "session loop on; a launcher may now restart this repo's sessions" prints as today, and the session shows "herdr-loop: not in a herdr pane; no launcher started"
+  When /resume-session runs, or outside herdr /sdlc loop on runs
+  Then no tab opens
+  And after /sdlc loop off, /resume-session leaves loop.json absent and shows "herdr-loop: the loop was turned off by /sdlc loop off; no launcher started"
+  And outside herdr both show "herdr-loop: not in a herdr pane; no launcher started", and /sdlc loop on writes loop.json and prints "session loop on; a launcher may now restart this repo's sessions" as today
 ```
 
 ### Terms
