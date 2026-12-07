@@ -1,8 +1,8 @@
 schema: spec-interview-state/2
 id: launcher-finds-pane
 started: 2026-12-03
-phase: solution
-next: E6
+phase: complete
+next: null
 requirements_revision: r7
 origin: feature
 title: The launcher finds the Claude pane it watches
@@ -149,3 +149,5 @@ history:
   - {at: "2026-12-04", event: output complete}
   - {at: "2026-12-05", event: "design confirm against requirements r5 and r7: no (the engineer seat, \"Reopen with your draft\"); S1 to S12 reopened for SC5, text row r5 names requirements r7"}
   - {at: "2026-12-05", event: "checks before signing: 0 findings (4 in lf4's done means, rewritten first), Scope covered, 0 OPEN (r6)"}
+  - {at: "2026-12-07", event: "solution half signed (r8 signs r7)"}
+  - {at: "2026-12-07", event: output complete}

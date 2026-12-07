@@ -6,6 +6,8 @@
 | 2026-12-04 | Johnathan Hyden | r4: Signed: solution half. The engineer seat signs r3 |
 | 2026-12-05 | Johnathan Hyden | r5: Reopened against requirements r7 for SC5, the start from `/resume-session`: Scope, Out of scope, Interfaces, Sources, Constraints, Units (`lf4-resume-start`, the release unit now), Order, Risks and cost, Consult cases 2 and 4, Decisions 7 to 12, Links out and Notes |
 | 2026-12-05 | Johnathan Hyden | r6: Measured: the checks before signing, on the solution half: 0 findings; Scope against the release unit's paths: covered; ready checks 11 to 15: 0 OPEN |
+| 2026-12-07 | Johnathan Hyden | r7: The solution half finished: 12 sections written, 0 OPEN |
+| 2026-12-07 | Johnathan Hyden | r8: Signed: solution half. The engineer seat signs r7 |
 
 # launcher-finds-pane - The launcher finds the Claude pane it watches
 
