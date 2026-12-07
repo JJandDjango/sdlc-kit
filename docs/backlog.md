@@ -624,9 +624,25 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
 43. Build launcher-finds-pane's four units by `/sdlc execute
     launcher-finds-pane {unit}`, one unit at a time from
     `lf1-pane-arguments`, then `lf2-find-pane`, `lf3-follow` and
-    `lf4-resume-start` (the release, kit 0.25.0), on PR #230. The test
+    `lf4-resume-start` (the release, kit 0.25.0), on a branch from main
+    (PR #230 merged the contract and G1 at `3956195`). The test
     lists take up Next actions 32. lf3 and lf4 each need a manual receipt
-    on a live herdr. Numbered 43 because PR #226 holds Next 41 and 42.
+    on a live herdr. Numbered 43 because PR #226 holds Next 41 and 42;
+    placed first, so `/cairn status` reads it before them.
+41. Open and merge the self-pin PR with no click (the user, session 197:
+    "Are self pin PRs worth my time?"). A workflow on a `v*` tag push
+    moves the pins in `.github/workflows/sdlc.yml` and
+    `docs/usage/restricted-environments.md`, opens the PR and enables
+    auto-merge; `test` and `contracts` stay the gate. A PR opened by the
+    workflow's `GITHUB_TOKEN` starts no workflow, so the checks never run:
+    it needs a fine-grained token or a GitHub App token as a repo secret,
+    which the user makes. The release PR then closes its own Next.
+42. Write the design document for planned-wrap:
+    `/sdlc:product-specification-interview planned-wrap design` (the
+    engineer seat's interview), then intake, G1 and the build. Its
+    requirements are signed at r3 (Next 38, session 197). The design
+    names the unit that writes run-restart's amendment line (Decision 1);
+    intake drafts the two new terms and the amended `restart`.
 
 ## Next actions
 
@@ -1032,6 +1048,12 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     constraints 3 and 6. Item 6, a note: a launcher's tab stays open
     after the launcher exits, so `herdr_start.py` leaves one tab for each
     automatic stop; rule at lf4 whether the start reuses its tab.
+33. `docs/usage/session-loop.md:66` says `/sdlc loop off` "clears all of
+    it", but only a running launcher clears, and only the pane's three
+    tokens: the space's `sdlc_loop` stays until a launcher starts again
+    (`herdr/herdr_loop.py:28-34`; seen in session 197 after session 195's
+    `/exit`). CHANGELOG 0.24.0 states it right. (Numbered 31 on PR #226,
+    33 at its merge with main.)
 
 ## Open questions
 
