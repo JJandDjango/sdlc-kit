@@ -596,17 +596,13 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     `v0.24.0` at `2f99951` (#220's merge), and the self-pin PR moves
     the kit's own pins to it. The loop is off (the stopped shot removed
     `loop.json`).
-38. Write the requirements document for a planned wrap inside a unit (the
-    user, 2026-12-01), right after 0.24.0: a run that a session leaves by
-    its own wrap restarts at its task without asking. Today
-    `flows/restart.md` R1 reads such a run as `abandoned` and asks
-    `Restart at {task}?`, so a loop stops at each wrap inside a unit.
-    run-restart's signed SC5 and its non-goal (`docs/features/run-restart.md:48`
-    and `:56`) require the question, so the change starts with the
-    user's interview. A run that stopped on a question, an error or a
-    third failed round still waits for the user, and so does a run whose
-    session died.
-40. Write the design document for launcher-finds-pane:
+38. [x] Write the requirements document for a planned wrap inside a unit
+    (the user, 2026-12-01). Session 197: `docs/features/planned-wrap.md`,
+    signed at r3 (r4), 4 criteria, 10 checks, 0 OPEN. Only the loop's
+    wrap marks a run; a stop record wins over the mark; run-restart's SC5
+    and its non-goal get an amendment line that points here (Decision 1).
+    The PO seat took Claude's recommendations from Q8 on.
+40. [x] Write the design document for launcher-finds-pane:
     `/sdlc:product-specification-interview launcher-finds-pane design`
     (the engineer seat's interview), then intake, G1 and the build. Its
     requirements are signed at r3 (Next 39, session 191). Decision 4 there
@@ -624,9 +620,13 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     ratified the Terms follow, space, pane-id and claude-pane and added
     the words tab and focus. Session 203: G1 passed (`g1-green`); the
     user checked all 11 items in one answer and signed on requirements
-    r7 and design r7; the gaps are Next actions 32. Next: the build, one
-    unit at a time from `/sdlc execute launcher-finds-pane
-    lf1-pane-arguments`, on PR #230.
+    r7 and design r7; the gaps are Next actions 32. The build is Next 43.
+43. Build launcher-finds-pane's four units by `/sdlc execute
+    launcher-finds-pane {unit}`, one unit at a time from
+    `lf1-pane-arguments`, then `lf2-find-pane`, `lf3-follow` and
+    `lf4-resume-start` (the release, kit 0.25.0), on PR #230. The test
+    lists take up Next actions 32. lf3 and lf4 each need a manual receipt
+    on a live herdr. Numbered 43 because PR #226 holds Next 41 and 42.
 
 ## Next actions
 
