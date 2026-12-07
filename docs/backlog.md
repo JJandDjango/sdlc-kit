@@ -627,11 +627,14 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     there that watches that pane, as lf4 does for `/resume-session`.
     Session 204 did it by hand: `loop.py on`, `herdr tab create --no-focus`
     in `w9`, then `herdr_loop.py w9:pW` in the new tab. It reopens
-    launcher-finds-pane's requirements before the build: it replaces the
-    non-goal "No first start" (`docs/features/launcher-finds-pane.md:66`),
-    and ADR 0043 keeps herdr commands out of the kit's core, so the design
-    places the call, as for SC5. Ahead of Next 43 by the user's word, so
-    lf4 carries it.
+    launcher-finds-pane's requirements before the build; the non-goal
+    "No first start" still holds. ADR 0043 keeps herdr commands out of
+    the kit's core, so the design places the call, as for SC5. Ahead of
+    Next 43 by the user's word, so lf4 carries it. Session 204 (branch
+    `session-204-loop-on-starts-launcher`): requirements reopened at r10,
+    checked r11 with one OPEN (SC5 holds five checks); issue #232 asks
+    the PO seat to fold them into SC5.1 to SC5.3, check again and sign
+    (the interview's state file: `next: P6`). Then the design's reopening.
 43. Build launcher-finds-pane's four units by `/sdlc execute
     launcher-finds-pane {unit}`, one unit at a time from
     `lf1-pane-arguments`, then `lf2-find-pane`, `lf3-follow` and
