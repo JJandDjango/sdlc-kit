@@ -8,6 +8,7 @@
 | 2026-12-04 | Johnathan Hyden | r6: Measured: the checks before signing, on the request half: 66 findings (CL006 57, CL008 9); ready checks 1 to 8: 0 OPEN |
 | 2026-12-04 | Johnathan Hyden | r7: The request half finished: 11 sections written, 0 OPEN |
 | 2026-12-04 | Johnathan Hyden | r8: Signed: request half. The PO seat signs r7 |
+| 2026-12-07 | intake | r9: Ready: contract `launcher-finds-pane` validates ready-green, derived from r7; the PO seat (Johnathan Hyden) signed the request half at r7 (r8) |
 
 # launcher-finds-pane - The launcher finds the Claude pane it watches
 
