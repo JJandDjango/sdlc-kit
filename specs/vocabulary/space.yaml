@@ -1,0 +1,20 @@
+# Glossary term - vocabulary layer (ADR 0017 V1).
+# Born draft at launcher-finds-pane's intake (session 202) from the Terms of
+# docs/features/launcher-finds-pane.md at r7; ratified by the user 2026-12-07
+# (class-S flip; the PR merge is the outer record, ADR 0025).
+
+term: space
+
+name: Space
+
+definition: >-
+  herdr's workspace, the group of tabs a pane belongs to; `herdr tab create`
+  opens a tab in one.
+
+kind: entity
+
+status: ratified
+since: 2026-12-07
+
+sources:
+  - docs/features/launcher-finds-pane.md

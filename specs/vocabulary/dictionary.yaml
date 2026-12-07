@@ -365,6 +365,7 @@ words:
   - {word: flow, pos: noun}
   - {word: flowchart, pos: noun}
   - {word: flows, pos: noun}
+  - {word: focus, pos: noun}
   - {word: folder, pos: noun}
   - {word: follow-up, pos: noun}
   - {word: forbid, pos: noun}
@@ -921,6 +922,7 @@ words:
   - {word: surface, pos: noun}
   - {word: surfaces, pos: noun}
   - {word: synonym, pos: noun}
+  - {word: tab, pos: noun}
   - {word: table, pos: noun}
   - {word: tag-on-, pos: noun}
   - {word: tag-on-bump, pos: noun}

@@ -1,0 +1,20 @@
+# Glossary term - vocabulary layer (ADR 0017 V1).
+# Born draft at launcher-finds-pane's intake (session 202) from the Terms of
+# docs/features/launcher-finds-pane.md at r7; ratified by the user 2026-12-07
+# (class-S flip; the PR merge is the outer record, ADR 0025).
+
+term: follow
+
+name: Follow
+
+definition: >-
+  The launcher moving its watch to the pane where Claude opened, after
+  Claude left the watched pane.
+
+kind: entity
+
+status: ratified
+since: 2026-12-07
+
+sources:
+  - docs/features/launcher-finds-pane.md
