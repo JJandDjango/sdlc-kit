@@ -622,8 +622,11 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     checked at r6. Session 201: the engineer seat signed the solution half
     at r8 on r7. Session 202: intake, ready-green (`e85103c`); the user
     ratified the Terms follow, space, pane-id and claude-pane and added
-    the words tab and focus. Next: G1, `/sdlc g1 launcher-finds-pane`,
-    then the build of lf1 to lf4, on PR #230.
+    the words tab and focus. Session 203: G1 passed (`g1-green`); the
+    user checked all 11 items in one answer and signed on requirements
+    r7 and design r7; the gaps are Next actions 32. Next: the build, one
+    unit at a time from `/sdlc execute launcher-finds-pane
+    lf1-pane-arguments`, on PR #230.
 
 ## Next actions
 
@@ -1017,6 +1020,18 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     criterion to its test, receipt and hunks; list the hunks no criterion
     explains, which the user reads; the rest rests on mutation-proven
     receipts. Start it as a feature document by interview.
+32. launcher-finds-pane's G1.3 gaps (session 203), checked by the user
+    with each gap recorded here. Item 8: the design states herdr's
+    failure (decision 6: `cannot list herdr's panes`, exit 2, and no
+    Claude pane during a follow; decision 12: `cannot start the
+    launcher`, exit 0), and no check covers it; a failed `git rev-parse`
+    is stated nowhere. Pin decision 6 at lf2's approve-tests and
+    decision 12 at lf4's; the failed `git` call needs a ruling at lf2.
+    Item 9: no property spec, because the search and the follow are
+    small case tables, each case a check; the invariants are design
+    constraints 3 and 6. Item 6, a note: a launcher's tab stays open
+    after the launcher exits, so `herdr_start.py` leaves one tab for each
+    automatic stop; rule at lf4 whether the start reuses its tab.
 
 ## Open questions
 
