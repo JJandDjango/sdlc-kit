@@ -1,0 +1,175 @@
+# Task contract - G0 definition-of-ready (ADR 0005 fields, ADR 0006 encoding).
+# Contracts are immutable to implementers once ready (write-surface rule, ADR 0010).
+
+id: launcher-finds-pane
+
+title: The launcher finds the Claude pane it watches
+
+intent: >-
+  Today the user starts the launcher by hand with the pane id of Claude, and
+  an error in that id makes the launcher read its own pane. After this task
+  the launcher, with no arguments, reads the one Claude pane of its repo
+  through `herdr pane list`. With no Claude pane or many, the launcher names
+  them and exits 2. A pane id by hand is read as today, and the launcher
+  rejects the pane id of its own pane. When Claude leaves its pane and runs in
+  one other pane of the repo within a 5-minute window, the launcher makes a
+  follow to that pane. The loop then goes on. When the user runs
+  `/resume-session` in a `herdr` pane with no launcher for the repo, the loop
+  is on unless `/sdlc loop off` stopped it. A new launcher then reads that
+  pane from a new tab of its space, and the focus stays where it was.
+
+scope:
+  - herdr/herdr_loop.py
+  - herdr/herdr_start.py
+  - herdr/README.md
+  - workflows/tools/loop.py
+  - tests/test_herdr_loop_pane.py
+  - tests/test_herdr_loop_follow.py
+  - tests/test_herdr_loop_stops.py
+  - tests/test_herdr_loop_sidebar.py
+  - tests/test_herdr_start.py
+  - tests/test_loop_off_mark.py
+  - docs/usage/session-loop.md
+  - CHANGELOG.md
+  - pyproject.toml
+  - skills/sdlc/init.py
+
+non_goals:
+  - No unit of the task adds a `permissions` entry.
+  - >-
+    With at least two Claude pane entries in the repo, the launcher reads none
+    of them; the user names one.
+  - >-
+    No first start: in a repo where no loop has run, `/resume-session` turns
+    nothing on; the first `/sdlc loop on` stays the user's.
+  - >-
+    A `pick`, a `self-wrap`, two strikes, a hung session and a session that
+    exits with no wrap still stop the loop. The task adds no other stop and
+    removes none.
+
+decomposition:
+  - unit: lf1-pane-arguments
+    id: lf1-pane-arguments
+    confirmed_by: [user]
+    done_means: >-
+      The launcher rejects the pane id of its own pane and reads any other pane
+      id as today. With at least two arguments, the launcher exits 2 with the
+      `usage: herdr_loop.py [<pane>]` error.
+    acceptance_sketch:
+      - >-
+        verify that the launcher reads a pane id by hand as today. Verify that
+        with at least two arguments the launcher prints
+        `usage: herdr_loop.py [<pane>]` and exits 2. Verify that with
+        `HERDR_PANE_ID` absent, the launcher reads a pane id by hand as today
+        (SC1.2, SC3.2)
+      - >-
+        verify that when the launcher gets its own `HERDR_PANE_ID` as the pane
+        id, the launcher prints `herdr-loop: pane {pane} is this launcher's own;
+        name the Claude pane, or give no argument`, types nothing and exits 2
+        (SC3.1)
+  - unit: lf2-find-pane
+    id: lf2-find-pane
+    depends_on: [lf1-pane-arguments]
+    confirmed_by: [user]
+    done_means: >-
+      With no arguments, the launcher reads the one Claude pane of the repo.
+      With no Claude pane or many, the launcher names them and exits 2.
+    acceptance_sketch:
+      - >-
+        verify that with no arguments and one Claude pane in a repo whose loop
+        is on, the launcher prints `herdr-loop: watching pane {pane} ({cwd})`
+        within 10 seconds. Verify that `{pane}` is that Claude pane, and that a
+        `continue` sentinel then restarts the session there once the pane reads
+        `idle` or `done`. Verify that Claude pane entries of other repos change
+        nothing: the launcher reads the Claude pane of its own repo (SC1.1,
+        SC1.3)
+      - >-
+        verify that with no Claude pane in the repo, the launcher prints
+        `herdr-loop: no Claude pane in {repo}; start Claude there or name its
+        pane`, types nothing and exits 2. Verify that with at least two Claude
+        pane entries for the repo, the launcher prints `herdr-loop: {n} Claude
+        panes in {repo}: {panes}; name one`, types nothing and exits 2 (SC2.1,
+        SC2.2)
+      - >-
+        verify that with no loop on in the repo, the launcher prints its line
+        for no loop and exits 2. Verify that the same holds with a pane id and
+        with no arguments (SC2.3)
+  - unit: lf3-follow
+    id: lf3-follow
+    depends_on: [lf2-find-pane]
+    confirmed_by: [user]
+    done_means: >-
+      When Claude leaves its pane, the launcher makes a follow to the one Claude
+      pane of the repo within a 5-minute window. With none or many after that
+      window, the launcher stops the loop as today.
+    acceptance_sketch:
+      - >-
+        verify a follow within a 5-minute window: Claude leaves its pane, then
+        runs in one other pane of the repo. Verify that
+        with no sentinel, the launcher prints `herdr-loop: Claude moved from
+        pane {old} to pane {new}; watching {new}` and files no issue.
+        Verify that the next `continue` sentinel restarts the session in the
+        new pane and types nothing into the earlier pane (SC4.1)
+      - >-
+        verify that when the 5-minute window ends with no Claude pane or many in
+        the repo, the loop stops as today. Verify that the launcher
+        files one `needs-ruling` issue, shows its notice, removes `loop.json`
+        and exits 1. Verify that the entry of the earlier pane shows
+        `stopped: session exited` (SC4.2)
+      - >-
+        verify that within 10 seconds of a follow, the sidebar entry of the new
+        pane shows the position and strikes of the loop. Verify that the
+        entry of the earlier pane shows none of the state of the loop (SC4.3)
+  - unit: lf4-resume-start
+    id: lf4-resume-start
+    depends_on: [lf3-follow]
+    confirmed_by: [user]
+    done_means: >-
+      When the user runs `/resume-session` with no launcher, the loop is on and
+      a new launcher reads the session pane. With a launcher, after `/sdlc loop
+      off`, or outside a pane, no launcher starts.
+    acceptance_sketch:
+      - >-
+        verify that `/resume-session` writes `loop.json` in a `herdr` pane of a
+        repo where a loop has run and no launcher runs. Verify that the same
+        holds when the loop is off after a `pick`, a `self-wrap` or a stop of
+        the launcher. Verify that `/resume-session` then opens one tab in the
+        space of that pane, at the folder of the repo. Verify that the focus
+        stays where it was. Verify that within 10 seconds the launcher in that
+        tab prints `herdr-loop: watching pane {pane} ({cwd})` and names that
+        pane. Verify that the session shows `herdr-loop: launcher started in tab
+        {tab}, watching pane {pane}` (SC5.1)
+      - >-
+        verify that with a launcher that runs for the repo, `/resume-session`
+        opens no tab and starts no other launcher. Verify that the
+        `/resume-session` a launcher types after a `continue` restart opens no
+        tab (SC5.2)
+      - >-
+        verify that after `/sdlc loop off`, `/resume-session` leaves `loop.json`
+        absent, opens no tab and shows `herdr-loop: the loop was turned off by
+        /sdlc loop off; no launcher started`. Verify that outside a `herdr` pane
+        (`HERDR_PANE_ID` absent), `/resume-session` opens no tab and shows
+        `herdr-loop: not in a herdr pane; no launcher started` (SC5.3)
+
+dependencies: []
+
+entities:
+  - session-loop
+  - launcher
+  - wrap
+  - self-wrap
+  - sentinel
+  - needs-ruling
+  - sidebar-entry
+  - position
+  - strike
+  - stop-reason
+  - hung
+  - follow
+  - space
+  - pane-id
+  - claude-pane
+
+provenance:
+  origin: human-request
+  ref: docs/features/launcher-finds-pane.md

@@ -1,0 +1,126 @@
+schema: spec-interview-state/2
+id: launcher-finds-pane
+started: 2026-12-02
+phase: complete
+next: null
+origin: feature
+title: The launcher finds the Claude pane it watches
+seats: {po: Johnathan Hyden}
+answers:
+  statement: "As the developer running session loops, I want the launcher to find the Claude pane it watches, so that the loop goes on after each wrap without my typing a pane id or starting the launcher."
+  materials:
+    - "docs/backlog.md, Next 39 (session 190: the miss and three candidates)"
+    - "herdr/herdr_loop.py (main, wait_idle) and herdr/README.md (the launcher's section)"
+  description:
+    text: "Started with no argument, the launcher watches the one pane where Claude runs in the repo it was started in, found through herdr; with none or more than one, it names what it found and exits. A pane id given by hand still works, but the launcher refuses its own pane. When Claude leaves the watched pane and opens in another pane of the same repo, the launcher follows it there instead of stopping the loop. When the user runs `/resume-session` in a herdr pane and no launcher runs for the repo, the loop is turned on, unless `/sdlc loop off` turned it off, and a launcher starts in a new tab of that herdr space, without taking focus, and watches that pane."
+    source: "the PO seat, on Claude's draft joining candidates (a), (b) and (c); the last sentence the PO seat's design (2026-12-04), its loop-on clause on Claude's recommendation"
+  description_candidates:
+    text: "(a) refuse the launcher's own pane (`HERDR_PANE_ID`); (b) with no argument, take the repo's one Claude pane; (c) follow Claude to a new pane."
+    source: "material: docs/backlog.md Next 39, written by Claude in session 190; offered at Q2, not an answer"
+  background:
+    text: "Today the user starts the launcher with the Claude pane's id typed by hand: `python {kit}\\herdr\\herdr_loop.py w9:p1` (`herdr/README.md:26`). In session 190 Claude had moved from `w9:p1` to `w9:pW`; the launcher, started in `w9:p1` with that id, watched its own pane, left the sentinel waiting and printed no line. The user, 2026-12-01: \"I don't want to have to keep doing that.\" Since 0.23.0 a loop runs most sessions, and each launcher start by hand is a chance to give the wrong pane; the user put this ahead of sb3 on 2026-12-01.\n\nThe launcher's start is also by hand. Every stop except a `continue` deletes `loop.json` (`workflows/tools/loop.py:204-205`, `herdr/README.md:41-46`) and ends the launcher, so the user restarts in four steps: `/sdlc loop on`, the launcher in a pane of its own, `/clear`, `/resume-session`. Session 198 self-wrapped at the design's signature, and session 199 ran by hand. The user, 2026-12-04: \"I would expect that calling /resume-session would check whether the loop is running. If it's not simply opening a new tab in this herdr space will automatically open a powershell window, and from there the loop can be launched.\""
+    source: "material, plus the PO seat's why-now sentence; the second paragraph Claude's draft on the PO seat's delegation (2026-12-04)"
+  existing_behavior:
+    - {text: "With other than exactly one argument, the launcher prints `usage: herdr_loop.py <pane>` and exits 2.", source: "`herdr/herdr_loop.py:189-191`", from: material}
+    - {text: "At start it reads the named pane's folder, finds the loop's files under that folder's git directory, and prints `herdr-loop: watching pane {pane} ({cwd})`, or the no-loop line and exits 2.", source: "`herdr/herdr_loop.py:196-214`", from: material}
+    - {text: "It restarts only once the pane reads idle or done, herdr's two ready states.", source: "`herdr/herdr_loop.py:100-117`", from: material}
+    - {text: "It types only into the pane its argument names.", source: "`herdr/README.md:73`", from: material}
+    - {text: "Nothing checks that the named pane is not the launcher's own.", source: "session 190", from: material}
+    - {text: "When Claude has left the watched pane and no sentinel is there, the launcher stops the loop: one `needs-ruling` issue, a toast, `loop.json` removed, exit 1.", source: "`herdr/herdr_loop.py:376-379`, `herdr/README.md:41`", from: PO seat}
+    - {text: "The launcher reports the loop's state (position, strikes, stop reason) on the watched pane's sidebar entry: session-loop-sidebar, sb1 and sb2 on this branch.", source: "`herdr/herdr_loop.py:246`", from: PO seat}
+    - {text: "`/sdlc loop off`, a `pick` or `self-wrap` wrap and the launcher's stops all delete the same `loop.json`, and leave no mark of which one did.", source: "`workflows/tools/loop.py:131-132`, `:204-205`; `herdr/README.md:45`", from: delegation}
+    - {text: "`/resume-session` reads the project's state and starts no launcher; in a loop, the launcher types it after `/clear`.", source: "`~/.claude/skills/resume-session/SKILL.md`; `herdr/README.md:30-34`", from: delegation}
+    - {text: "session-loop's non-goal: no new window or tab per session.", source: "`docs/features/session-loop.md:67`", from: delegation}
+  success_criteria:
+    - {id: SC1, text: "Started with no argument in a pane of a repo whose loop is on, the launcher watches the repo's one Claude pane and names it in its first line, within 10 seconds of its start."}
+    - {id: SC2, text: "Started with no argument where the repo has no Claude pane, or more than one, the launcher names what it found, types nothing and exits 2, within 10 seconds of its start."}
+    - {id: SC3, text: "Given its own pane's id, the launcher refuses it, types nothing and exits 2, within 10 seconds of its start."}
+    - {id: SC4, text: "When Claude leaves the watched pane and, within 5 minutes, runs in one other pane of the same repo, the launcher watches that pane and the loop goes on without a stop."}
+    - {id: SC5, text: "When the user runs `/resume-session` in a herdr pane of a repo where a loop has run, no launcher runs and `/sdlc loop off` did not turn the loop off, the loop is on and a launcher watches that pane within 10 seconds, from a new tab of that pane's space that does not take focus."}
+  non_goals:
+    - "No new authorizations are added."
+    - "No choice between Claude panes: with two or more in the repo, the launcher never guesses; the user names one."
+    - "No first start: in a repo where no loop has run, `/resume-session` turns nothing on; the first `/sdlc loop on` stays the user's."
+    - "No new automatic offs, and none taken away: a `pick`, a `self-wrap`, two strikes, a hang and a session exited still stop the loop."
+  out_of_scope: []
+  prerequisites:
+    - {item: "herdr sets `HERDR_PANE_ID` in each of its panes (`herdr/README.md:122`)", exists: true, source: material}
+    - {item: "`herdr pane list` gives each pane's folder (`cwd`) and, for a pane where Claude runs, `agent: claude` (measured 2026-12-02 on this machine)", exists: true}
+    - {item: "session-loop-sidebar's sb1 and sb2, on this branch (`8e6329e`)", exists: true}
+    - {item: "`herdr tab create [--workspace <workspace_id>] [--cwd PATH] [--label TEXT] [--no-focus]` opens a tab in a space (usage read 2026-12-04 on this machine)", exists: true}
+  checks:
+    - {id: SC1.1, text: "verify that, started with no argument in a pane of a repo whose loop is on and where Claude runs in one pane, the launcher prints `herdr-loop: watching pane {pane} ({cwd})` naming that pane within 10 seconds, and a `continue` sentinel then restarts the session there once the pane reads idle or done.", regression_for: "existing behaviors 2 and 3"}
+    - {id: SC1.2, text: "verify that a pane id given by hand is watched as today, and that two or more arguments print `usage: herdr_loop.py [<pane>]` and exit 2.", regression_for: "existing behavior 1"}
+    - {id: SC1.3, text: "verify that with one Claude pane in the repo and Claude panes in other repos, the launcher watches the repo's own."}
+    - {id: SC2.1, text: "verify that with no Claude pane in the repo, the launcher prints `herdr-loop: no Claude pane in {repo}; start Claude there or name its pane`, types nothing and exits 2."}
+    - {id: SC2.2, text: "verify that with two or more Claude panes in the repo, the launcher prints `herdr-loop: {n} Claude panes in {repo}: {panes}; name one`, types nothing and exits 2."}
+    - {id: SC2.3, text: "verify that with no loop on in the repo, the launcher still prints the no-loop line and exits 2, with or without an argument.", regression_for: "existing behavior 2"}
+    - {id: SC3.1, text: "verify that given the pane id in its own `HERDR_PANE_ID`, the launcher prints `herdr-loop: pane {pane} is this launcher's own; name the Claude pane, or give no argument`, types nothing and exits 2.", regression_for: "existing behavior 5"}
+    - {id: SC3.2, text: "verify that with `HERDR_PANE_ID` unset, a pane id given by hand is watched as today."}
+    - {id: SC4.1, text: "verify that when Claude leaves the watched pane with no sentinel and runs in one other pane of the repo within 5 minutes, the launcher prints `herdr-loop: Claude moved from pane {old} to pane {new}; watching {new}`, files no issue, and the next `continue` sentinel restarts the session in the new pane and types nothing into the old one.", regression_for: "existing behavior 4"}
+    - {id: SC4.2, text: "verify that when, 5 minutes after Claude left the watched pane, the repo has no Claude pane or more than one, the launcher stops the loop as today (one `needs-ruling` issue, a toast, `loop.json` removed, exit 1) and the old pane's entry shows `stopped: session exited`.", regression_for: "existing behavior 6"}
+    - {id: SC4.3, text: "verify that within 10 seconds of a follow, the loop's position and strikes show on the new pane's sidebar entry, and the old pane's entry shows none of the loop's state.", regression_for: "existing behavior 7"}
+    - {id: SC5.1, text: "verify that `/resume-session` in a herdr pane of a repo where a loop has run, with no launcher running and the loop off by a `pick`, a `self-wrap` or a launcher stop, writes `loop.json`, opens one tab in that pane's space at the repo's folder without moving the focus, and that within 10 seconds the launcher there prints `herdr-loop: watching pane {pane} ({cwd})` naming that pane and the session shows `herdr-loop: launcher started in tab {tab}, watching pane {pane}`."}
+    - {id: SC5.2, text: "verify that with a launcher running for the repo, `/resume-session` opens no tab and starts no second launcher, and that the `/resume-session` a launcher types after a `continue` restart opens none.", regression_for: "existing behaviors 9 and 10"}
+    - {id: SC5.3, text: "verify that after `/sdlc loop off`, `/resume-session` leaves `loop.json` absent, opens no tab and shows `herdr-loop: the loop was turned off by /sdlc loop off; no launcher started`, and that outside a herdr pane (`HERDR_PANE_ID` unset) it opens no tab and shows `herdr-loop: not in a herdr pane; no launcher started`.", regression_for: "existing behavior 8"}
+  error_messages:
+    - {check: SC1.2, text: "usage: herdr_loop.py [<pane>]"}
+    - {check: SC2.1, text: "herdr-loop: no Claude pane in {repo}; start Claude there or name its pane"}
+    - {check: SC2.2, text: "herdr-loop: {n} Claude panes in {repo}: {panes}; name one"}
+    - {check: SC3.1, text: "herdr-loop: pane {pane} is this launcher's own; name the Claude pane, or give no argument"}
+    - {check: SC5.3, text: "herdr-loop: the loop was turned off by /sdlc loop off; no launcher started"}
+    - {check: SC5.3, text: "herdr-loop: not in a herdr pane; no launcher started"}
+  terms:
+    - {name: pane id, definition: "herdr's name for a pane, such as `w9:p1`; each pane's processes see their own as `HERDR_PANE_ID`.", source: material}
+    - {name: Claude pane, definition: "A herdr pane where Claude Code runs; the repo's Claude pane is one whose folder is in the same git repository as the launcher's own folder."}
+    - {name: follow, definition: "The launcher moving its watch to the pane where Claude opened, after Claude left the watched pane."}
+    - {name: space, definition: "herdr's workspace, the group of tabs a pane belongs to; `herdr tab create` opens a tab in one."}
+  gherkin:
+    - {check: SC1.1, name: "The launcher finds the repo's one Claude pane", given: "a repo whose loop is on, with Claude running in one pane", when: "the launcher starts with no argument in another pane of the repo", then: "within 10 seconds it prints the watching line naming that pane, and a continue sentinel restarts the session there once the pane reads idle or done", status: accepted}
+    - {check: SC1.2, name: "A pane id by hand still works", given: "a repo whose loop is on", when: "the launcher starts with a Claude pane's id, or with two or more arguments", then: "with the id it watches that pane as today; with two or more arguments it prints the usage line and exits 2", status: accepted}
+    - {check: SC1.3, name: "Other repos' Claude panes are not counted", given: "one Claude pane in the repo and Claude panes in other repos", when: "the launcher starts with no argument", then: "it watches the repo's own Claude pane", status: accepted}
+    - {check: SC2.1, name: "No Claude pane in the repo", given: "a repo whose loop is on, with no Claude pane", when: "the launcher starts with no argument", then: "it prints the no-Claude-pane line, types nothing and exits 2", status: accepted}
+    - {check: SC2.2, name: "Two or more Claude panes in the repo", given: "a repo whose loop is on, with Claude running in two or more panes", when: "the launcher starts with no argument", then: "it prints the line naming the panes, types nothing and exits 2", status: accepted}
+    - {check: SC2.3, name: "No loop on", given: "a repo with no loop on", when: "the launcher starts, with or without an argument", then: "it prints the no-loop line and exits 2", status: accepted}
+    - {check: SC3.1, name: "The launcher refuses its own pane", given: "a launcher whose HERDR_PANE_ID names its own pane", when: "it starts with that pane id", then: "it prints the own-pane line, types nothing and exits 2", status: accepted}
+    - {check: SC3.2, name: "Outside a herdr pane, a pane id by hand works", given: "HERDR_PANE_ID is unset", when: "the launcher starts with a Claude pane's id", then: "it watches that pane as today", status: accepted}
+    - {check: SC4.1, name: "The launcher follows Claude to a new pane", given: "a launcher watching a Claude pane of the repo", when: "Claude leaves that pane with no sentinel and runs in one other pane of the repo within 5 minutes", then: "the launcher prints the moved line, files no issue, and the next continue sentinel restarts the session in the new pane and types nothing into the old one", status: accepted}
+    - {check: SC4.2, name: "No single Claude pane after 5 minutes", given: "a launcher whose watched pane Claude has left with no sentinel", when: "5 minutes later the repo has no Claude pane or more than one", then: "the launcher files one needs-ruling issue, shows a toast, removes loop.json and exits 1, and the old pane's entry shows stopped: session exited", status: accepted}
+    - {check: SC4.3, name: "The sidebar state moves with the follow", given: "a launcher that has just followed Claude to a new pane", when: "10 seconds pass", then: "the new pane's entry shows the loop's position and strikes, and the old pane's entry shows none of the loop's state", status: accepted}
+    - {check: SC5.1, name: "/resume-session starts the launcher", given: "a repo where a loop has run, with no launcher running and the loop off by a pick, a self-wrap or a launcher stop", when: "the user runs /resume-session in a herdr pane of the repo", then: "loop.json is written and one tab opens in that pane's space at the repo's folder without moving the focus; within 10 seconds the launcher there prints the watching line naming that pane, and the session shows the launcher-started line", status: accepted}
+    - {check: SC5.2, name: "No second launcher", given: "a launcher running for the repo", when: "the user runs /resume-session, or the launcher types it after a continue restart", then: "no tab opens and no second launcher starts", status: accepted}
+    - {check: SC5.3, name: "Loop off, or outside herdr", given: "a repo whose loop /sdlc loop off turned off, or a session with HERDR_PANE_ID unset", when: "/resume-session runs", then: "no tab opens, loop.json stays as it was, and it shows the loop-off line or the not-in-herdr line", status: accepted}
+  decisions:
+    - "Decided (the user, 2026-12-01): this goes ahead of Next 37's sb3."
+    - "Decided: the work branches from `session-189-sb2-sidebar-stops`, whose launcher it changes."
+    - "Decided (ADR 0043): herdr code lives in the kit's opt-in `herdr/` folder; the kit's core runs no herdr command."
+    - "Decided (the PO seat, on Claude's recommendation, 2026-12-02): after Claude leaves the watched pane, the launcher waits up to 5 minutes for it in another pane of the repo before it stops the loop; today the stop comes at once."
+    - "Decided (the PO seat, 2026-12-04): `/resume-session` starts the launcher in a new tab of the space when none runs (the PO seat's design), and turns the loop on unless `/sdlc loop off` turned it off (Claude's recommendation). The automatic offs stay as they are: after each, the user's `/resume-session` is the restart."
+  notes:
+    - "One launcher start lasts while Claude stays open in its pane, since it types `/clear` there; it must run in another pane."
+    - "Until this ships, before a wrap says the loop goes on, Claude compares its own `HERDR_PANE_ID` with the pane in the running launcher's command line (the user's ruling, session 190)."
+    - "From SC1 on (Q8 to Q15), the PO seat took Claude's recommendation on each answer: \"Go with all of your recommendations\" (2026-12-02)."
+    - "Reopened 2026-12-04 (session 200): after Q2, the PO seat took Claude's recommendation on Q1, Q4, Q5 and Q8 to Q15: \"Go with tour recommendations\"."
+    - "For the design run: `/resume-session` is the user's own skill, outside the kit, and ADR 0043 keeps herdr commands out of the kit's core, so the design places the start and the call to it. Today every off deletes the same `loop.json`, so `/sdlc loop off` needs a mark of its own for SC5.3."
+open: []
+history:
+  - {at: "2026-12-02", event: id confirmed}
+  - {at: "2026-12-02", event: origin confirmed (feature)}
+  - {at: "2026-12-02", event: title confirmed}
+  - {at: "2026-12-02", event: PO seat confirmed}
+  - {at: "2026-12-02", event: "materials confirmed (14 extracts: background, existing behavior, candidates, prerequisites, decisions, notes, terms)"}
+  - {at: "2026-12-02", event: opening complete, document written as r1}
+  - {at: "2026-12-02", event: Q1 statement confirmed}
+  - {at: "2026-12-02", event: Q2 description confirmed; Q3 skipped (feature)}
+  - {at: "2026-12-02", event: Q4 background confirmed with the why-now sentence}
+  - {at: "2026-12-02", event: "Q5 existing behavior confirmed (seven entries); Q6 and Q7 skipped (feature)"}
+  - {at: "2026-12-02", event: "Q8 to Q15 on the PO seat's word \"Go with all of your recommendations\": four criteria, three non-goals, three prerequisites, 11 checks, four messages, three terms, 11 scenarios accepted"}
+  - {at: "2026-12-02", event: "checks before signing: 48 findings (CL006 42, CL008 6), 0 OPEN (r2)"}
+  - {at: "2026-12-02", event: request half signed (r4 signs r3)}
+  - {at: "2026-12-02", event: "output complete (no Google Docs form: the user's standing rule, a real Google Doc or no offer)"}
+  - {at: "2026-12-04", event: "reopened (session 200) on the user's word: \"I would expect that calling /resume-session would check whether the loop is running. If it's not simply opening a new tab in this herdr space will automatically open a powershell window, and from there the loop can be launched.\" Sections back: Q2, Q4, Q5, Q8 to Q12, Q14, Q15"}
+  - {at: "2026-12-04", event: "Q2 description confirmed with the start from /resume-session; the five automatic offs (pick, self-wrap, two strikes, hang, session exited) kept as they are, only /sdlc loop off stays off"}
+  - {at: "2026-12-04", event: "Q1, Q4, Q5 and Q8 to Q15 on the PO seat's word \"Go with tour recommendations\": SC5, three checks, two messages, two non-goals for one, a prerequisite, the term space, three scenarios accepted; text row r5, Gherkin stamped r5"}
+  - {at: "2026-12-04", event: "checks before signing: 66 findings (CL006 57, CL008 9), 0 OPEN (r6); P2 found every entry holding, its line references moved by sb3"}
+  - {at: "2026-12-04", event: request half signed (r8 signs r7)}
+  - {at: "2026-12-04", event: "output complete (no Google Docs form: the user's standing rule, a real Google Doc or no offer)"}
