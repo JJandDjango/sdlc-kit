@@ -621,10 +621,22 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     the words tab and focus. Session 203: G1 passed (`g1-green`); the
     user checked all 11 items in one answer and signed on requirements
     r7 and design r7; the gaps are Next actions 32. The build is Next 43.
+44. Make `/sdlc loop on` start the launcher too (the user, 2026-12-07,
+    session 204): in a herdr pane with no launcher running, it opens a
+    new tab of the space that does not take focus and starts a launcher
+    there that watches that pane, as lf4 does for `/resume-session`.
+    Session 204 did it by hand: `loop.py on`, `herdr tab create --no-focus`
+    in `w9`, then `herdr_loop.py w9:pW` in the new tab. It reopens
+    launcher-finds-pane's requirements before the build: it replaces the
+    non-goal "No first start" (`docs/features/launcher-finds-pane.md:66`),
+    and ADR 0043 keeps herdr commands out of the kit's core, so the design
+    places the call, as for SC5. Ahead of Next 43 by the user's word, so
+    lf4 carries it.
 43. Build launcher-finds-pane's four units by `/sdlc execute
     launcher-finds-pane {unit}`, one unit at a time from
     `lf1-pane-arguments`, then `lf2-find-pane`, `lf3-follow` and
-    `lf4-resume-start` (the release, kit 0.25.0), on PR #230. The test
+    `lf4-resume-start` (the release, kit 0.25.0), on a branch from main
+    (PR #230 merged at `3956195`). The test
     lists take up Next actions 32. lf3 and lf4 each need a manual receipt
     on a live herdr. Numbered 43 because PR #226 holds Next 41 and 42.
 
