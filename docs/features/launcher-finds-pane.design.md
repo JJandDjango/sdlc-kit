@@ -11,6 +11,8 @@
 | 2026-12-07 | intake | r9: Ready: contract `launcher-finds-pane` validates ready-green, derived from r7, against requirements r7; the engineer seat (Johnathan Hyden) signed the solution half at r7 (r8) |
 | 2026-12-07 | Johnathan Hyden | r10: Reopened against requirements r14 for `/sdlc loop on`, which starts the launcher too: Scope, Out of scope, Interfaces, Sources, Constraints, Units (`lf4-resume-start`), Risks and cost, Consult cases 2 and 4, Decisions 13 to 15, Links out and Notes |
 | 2026-12-07 | Johnathan Hyden | r11: Measured: the checks before signing, on the solution half: 4 findings (CL014 4); Scope against the release unit's paths: covered; ready checks 11 to 15: 0 OPEN |
+| 2026-12-07 | Johnathan Hyden | r12: The solution half finished: 12 sections written, 0 OPEN |
+| 2026-12-07 | Johnathan Hyden | r13: Signed: solution half. The engineer seat signs r12 |
 
 # launcher-finds-pane - The launcher finds the Claude pane it watches
 

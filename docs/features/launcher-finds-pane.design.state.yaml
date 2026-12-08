@@ -1,8 +1,8 @@
 schema: spec-interview-state/2
 id: launcher-finds-pane
 started: 2026-12-03
-phase: solution
-next: E6
+phase: complete
+next: null
 requirements_revision: r14
 origin: feature
 title: The launcher finds the Claude pane it watches
@@ -165,3 +165,5 @@ history:
   - {at: "2026-12-07", event: output complete}
   - {at: "2026-12-07", event: "design confirm against requirements r10, r12 and r14: no, the design does not hold for /sdlc loop on (session 205, on the user's \"continue the work otherwise\"); Scope, Out of scope, Interfaces, Sources, Constraints, Units, Risks and cost, cases 2 and 4, Decisions 13 to 15, Links out and Notes reopened; text row r10 names requirements r14"}
   - {at: "2026-12-07", event: "checks before signing: 4 findings (CL014 4, the copied terms ratified in session 202, answered in Notes), Scope covered, 0 OPEN (r11)"}
+  - {at: "2026-12-07", event: "solution half signed (r13 signs r12), on the engineer seat's \"Yes\""}
+  - {at: "2026-12-07", event: output complete}
