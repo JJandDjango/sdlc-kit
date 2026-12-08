@@ -632,9 +632,13 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     the kit's core, so the design places the call, as for SC5. Ahead of
     Next 43 by the user's word, so lf4 carries it. Session 204 (branch
     `session-204-loop-on-starts-launcher`): requirements reopened at r10,
-    checked r11 with one OPEN (SC5 holds five checks); issue #232 asks
-    the PO seat to fold them into SC5.1 to SC5.3, check again and sign
-    (the interview's state file: `next: P6`). Then the design's reopening.
+    checked r11 with one OPEN (SC5 holds five checks). Session 205: on
+    the PO seat's yes to #232 the five folded into SC5.1 to SC5.3, signed
+    at r15 on r14 (`9cfa0e7`); the design reopened against r14, `loop.py
+    on` runs the config's `loop: start:` command (this repo: `python
+    herdr/herdr_start.py`), signed at r13 on r12 (`d135408`); draft PR
+    #233 on main. Next: `/sdlc intake docs/features/launcher-finds-pane.md`
+    and G1 again on #233's branch, then the build (Next 43).
 43. Build launcher-finds-pane's four units by `/sdlc execute
     launcher-finds-pane {unit}`, one unit at a time from
     `lf1-pane-arguments`, then `lf2-find-pane`, `lf3-follow` and
