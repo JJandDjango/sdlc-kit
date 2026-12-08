@@ -13,6 +13,7 @@
 | 2026-12-07 | Johnathan Hyden | r11: Measured: the checks before signing, on the solution half: 4 findings (CL014 4); Scope against the release unit's paths: covered; ready checks 11 to 15: 0 OPEN |
 | 2026-12-07 | Johnathan Hyden | r12: The solution half finished: 12 sections written, 0 OPEN |
 | 2026-12-07 | Johnathan Hyden | r13: Signed: solution half. The engineer seat signs r12 |
+| 2026-12-08 | intake | r14: Ready: contract `launcher-finds-pane` validates ready-green, derived from r12, against requirements r14; the engineer seat (Johnathan Hyden) signed the solution half at r12 (r13) |
 
 # launcher-finds-pane - The launcher finds the Claude pane it watches
 
