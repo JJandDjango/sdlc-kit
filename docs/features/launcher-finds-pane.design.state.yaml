@@ -1,9 +1,9 @@
 schema: spec-interview-state/2
 id: launcher-finds-pane
 started: 2026-12-03
-phase: complete
-next: null
-requirements_revision: r7
+phase: solution
+next: E6
+requirements_revision: r14
 origin: feature
 title: The launcher finds the Claude pane it watches
 seats: {engineer: Johnathan Hyden}
@@ -27,14 +27,16 @@ answers:
     - "tests/test_herdr_loop_pane.py (new): lf1's and lf2's checks"
     - "tests/test_herdr_loop_follow.py (new): lf3's checks"
     - "tests/test_herdr_loop_stops.py, tests/test_herdr_loop_sidebar.py: the session-exited tests, amended for the 5-minute wait (lf3's retirements)"
-    - "herdr/herdr_start.py (new): the start /resume-session calls: SC5's checks in order, loop.py on, a new tab in the session's space, the launcher run there on the session's pane, the started line"
+    - "herdr/herdr_start.py (new): the start /resume-session and /sdlc loop on call: SC5's checks in order, loop.py on --no-start when loop.json is absent, a new tab in the session's space, the launcher run there on the session's pane, the started line"
     - "herdr/herdr_loop.py, for lf4: writes launcher.json (own pane, pid, watched pane) at the watching line, removes it at each exit"
-    - "workflows/tools/loop.py: off writes off.json, on removes it; no herdr call (ADR 0043)"
-    - "tests/test_herdr_start.py (new): lf4's checks; tests/test_loop_off_mark.py (new): the off mark"
-    - "herdr/README.md, for lf4: the start and the step the user adds to /resume-session"
+    - "workflows/tools/loop.py: off writes off.json, on removes it; after its own line on runs the config's loop: start: command unless --no-start; no herdr call (ADR 0043)"
+    - "skills/sdlc/flows/loop.md: L1 shows the lines loop.py on prints"
+    - ".sdlc/config.yaml: this repo's opt-in, loop: start: python herdr/herdr_start.py"
+    - "tests/test_herdr_start.py (new): lf4's checks; tests/test_loop_off_mark.py (new): the off mark; tests/test_loop_start.py (new): loop.py on's start command"
+    - "herdr/README.md, for lf4: the start, the step the user adds to /resume-session, and the loop: start: line for .sdlc/config.yaml"
     - "docs/usage/session-loop.md, CHANGELOG.md, pyproject.toml, skills/sdlc/init.py: kit 0.25.0, from lf4"
   out_of_scope:
-    - "hooks/, skills/sdlc/flows/loop.md: the kit's core, unchanged; in the core only loop.py's off and on change, with no herdr call (ADR 0043). The requirements run's out_of_scope is empty: no place refused there"
+    - "hooks/: the kit's core, unchanged; in the core only loop.py's off and on and L1 of skills/sdlc/flows/loop.md change, none naming herdr (ADR 0043). The requirements run's out_of_scope is empty: no place refused there"
     - "the user's /resume-session skill (~/.claude/skills/resume-session/SKILL.md): outside the repo; herdr/README.md gives the step the user adds"
     - "the five automatic offs: none writes off.json (requirements non-goal 4)"
     - "herdr/herdr_seat.py: unchanged"
@@ -43,7 +45,7 @@ answers:
     - "docs/components.md: its launcher entry names the file, not the argument; tests/test_loop_rules.py:538 pins it"
   interfaces:
     confirmed: true
-    text: "The launcher's lines in its own pane, drawn: the start with no argument and with a pane id (watching line); refusals, exit 2, nothing typed or reported: the usage line (two or more arguments, stderr), the own-pane line, the no-Claude-pane line, the n-Claude-panes line, the no-loop line naming the pane (with an id) or the launcher's own folder (no argument), cannot list herdr's panes (herdr exit N) (stderr); the moved line; the session-exited stop after 5 minutes. Start order: two or more arguments; an id equal to HERDR_PANE_ID; with an id today's path; with none the loop folder of the launcher's own folder, then herdr pane list. A Claude pane: agent claude, not the launcher's own, same git folder as the loop's. {repo} from git rev-parse --show-toplevel as a native path; {panes} in list order, comma-separated. The follow: from the first poll that reads Claude gone, search each poll, the old pane counted only while its foreground runs claude; one other pane: moved line, one report clears the old pane's three tokens, watch and report there; the old pane again: watch on, no line; none or many after 5 minutes: today's stop on the old pane and its space. While following, self-wrap, pick and loop off end as today; a continue sentinel stays in place; no hang check. The start's lines in the Claude pane, inside /resume-session's report, exit 0 on every path: the started line naming the tab and pane (a new unfocused tab sdlc-loop in the session's space runs herdr_loop.py with the session's pane id); the loop-off line; the not-in-herdr line; cannot start the launcher (herdr exit N); no line with a launcher alive or no sdlc-loop/ folder. Order: HERDR_PANE_ID; sdlc-loop/ in the repo's git folder; no off.json; no live launcher; then loop.py on, herdr pane get for workspace_id, herdr tab create --workspace --cwd --label sdlc-loop --no-focus, herdr pane run. /resume-session's step as the README gives it. No endpoint table."
+    text: "The launcher's lines in its own pane, drawn: the start with no argument and with a pane id (watching line); refusals, exit 2, nothing typed or reported: the usage line (two or more arguments, stderr), the own-pane line, the no-Claude-pane line, the n-Claude-panes line, the no-loop line naming the pane (with an id) or the launcher's own folder (no argument), cannot list herdr's panes (herdr exit N) (stderr); the moved line; the session-exited stop after 5 minutes. Start order: two or more arguments; an id equal to HERDR_PANE_ID; with an id today's path; with none the loop folder of the launcher's own folder, then herdr pane list. A Claude pane: agent claude, not the launcher's own, same git folder as the loop's. {repo} from git rev-parse --show-toplevel as a native path; {panes} in list order, comma-separated. The follow: from the first poll that reads Claude gone, search each poll, the old pane counted only while its foreground runs claude; one other pane: moved line, one report clears the old pane's three tokens, watch and report there; the old pane again: watch on, no line; none or many after 5 minutes: today's stop on the old pane and its space. While following, self-wrap, pick and loop off end as today; a continue sentinel stays in place; no hang check. The start's lines in the Claude pane, inside /resume-session's report, exit 0 on every path: the started line naming the tab and pane (a new unfocused tab sdlc-loop in the session's space runs herdr_loop.py with the session's pane id); the loop-off line; the not-in-herdr line; cannot start the launcher (herdr exit N); no line with a launcher alive or no sdlc-loop/ folder. Order: HERDR_PANE_ID; sdlc-loop/ in the repo's git folder; no off.json; no live launcher; then loop.py on --no-start when loop.json is absent, herdr pane get for workspace_id, herdr tab create --workspace --cwd --label sdlc-loop --no-focus, herdr pane run. /resume-session's step as the README gives it. /sdlc loop on, drawn: its own line, then the started line, the not-in-herdr line, nothing (a launcher alive, or no loop: start:), or loop start failed, exit N: {command} / timed out: {command}. loop.py on reads loop.start from .sdlc/config.yaml as the tree reads tree.notify, runs it through the shell at the repo root with no window, up to 30 seconds, prints its output after its own line, exits 0 either way; --no-start skips it. This repo's config: loop: start: python herdr/herdr_start.py. No endpoint table."
   sources:
     - {fact: "the loop is on", read_from: "loop.json in the loop folder, as today", when_two_disagree: "one source; at start the check comes before any search (SC2.3)"}
     - {fact: "a sentinel", read_from: "sentinel.json in the loop folder, as today", when_two_disagree: "during a follow a continue sentinel stays in place until the follow ends; self-wrap, pick and a missing loop.json win as today"}
@@ -61,6 +63,8 @@ answers:
     - {fact: "a launcher is alive for the repo", read_from: "launcher.json names the launcher's pane; that pane's process-info shows an argv holding herdr_loop.py", when_two_disagree: "the process wins: a launcher.json a killed launcher or a closed pane left reads as none"}
     - {fact: "the session's pane and space", read_from: "HERDR_PANE_ID, then its workspace_id from herdr pane get", when_two_disagree: "one source; with no --workspace herdr opens the tab in another space (measured 2026-12-05)"}
     - {fact: "the new tab and its pane", read_from: "result.tab.tab_id and result.root_pane.pane_id of herdr tab create's JSON (measured 2026-12-05)", when_two_disagree: "one source"}
+    - {fact: "the start command of /sdlc loop on", read_from: "loop.start in .sdlc/config.yaml, read by loop.py on", when_two_disagree: "one source; unset, blank or unreadable: no start, today's line alone"}
+    - {fact: "whether the start runs loop.py on", read_from: "loop.json in the loop folder: absent, loop.py on --no-start; present, no loop.py", when_two_disagree: "one source, read after the start's last check"}
   constraints:
     - "ADR 0043: herdr calls stay in herdr/; the kit's core is unchanged"
     - "standard library only, through main's run, sleep and clock seams; HERDR_PANE_ID from os.environ and the launcher's own folder from the process's working folder, so tests need no new seam"
@@ -68,9 +72,11 @@ answers:
     - "a start with no argument costs one herdr pane list and one git rev-parse per Claude pane; during a follow the git answer is held per folder"
     - "a follow changes no strike count, issue, toast or exit code; only the moment of the session-exited stop moves, by up to 5 minutes"
     - "the launcher types only into the pane it watches: after a follow the old pane gets no keystroke"
-    - "only loop.py writes loop.json and off.json: the start runs loop.py on, found from its own file as herdr/../workflows/tools/loop.py"
+    - "only loop.py writes loop.json and off.json: the start runs loop.py on --no-start, found from its own file as herdr/../workflows/tools/loop.py"
     - "the start writes and opens nothing before its last check passes (SC5.2, SC5.3), and exits 0 on every path"
     - "standard library only, through a run seam as in the launcher; herdr and git by argument lists, never a shell"
+    - "loop.py on names no herdr: it runs the command the user names in the config, as the tree runs tree: notify: (ADR 0043's opt-in); --no-start keeps the start from calling itself"
+    - "loop.py on's run of the start command is bounded: 30 seconds, output captured, no window, through the shell at the repo root as tree: notify: runs; PyYAML reads the config, as workflows/tools/task.py does"
   units:
     - id: lf1-pane-arguments
       checks: "SC1.2+SC3.2, SC3.1"
@@ -89,9 +95,9 @@ answers:
       retirements: "the stop at the first poll that reads Claude gone (herdr/herdr_loop.py:376-379) and the tests pinning its moment: tests/test_herdr_loop_stops.py SC4.3 tests (:411 to :480), tests/test_herdr_loop_sidebar.py session-exited cases (:889, :971, :1023, :1094, :1701), amended to pass 5 minutes on the fake clock"
     - id: lf4-resume-start
       checks: "SC5.1, SC5.2, SC5.3"
-      done_means: "When the user runs `/resume-session` with no launcher, the loop is on and a new launcher reads the session pane. With a launcher, after `/sdlc loop off`, or outside a pane, no launcher starts."
-      tests: "SC5.1 to SC5.3 automated in tests/test_herdr_start.py through a fake run; the off mark in tests/test_loop_off_mark.py; a manual receipt: a live /resume-session after a self-wrap, with the started line and a screenshot of the new tab without focus; the release unit"
-      retirements: "none: loop.py off keeps its line and exit code; tests/test_loop_files.py's folder checks (:451, :488, :522) read wraps, which write no off.json; no tests/test_herdr_loop*.py test lists the loop folder, so launcher.json breaks none"
+      done_means: "When the user runs `/sdlc loop on` or `/resume-session` with no launcher, the loop is on and a new launcher reads the session pane. With a launcher or outside a pane, no launcher starts, and after `/sdlc loop off` `/resume-session` starts none."
+      tests: "SC5.1 to SC5.3 automated in tests/test_herdr_start.py through a fake run, from /resume-session and with loop.json as /sdlc loop on leaves it; the off mark in tests/test_loop_off_mark.py; loop.py on's start command in tests/test_loop_start.py (run, unset, --no-start, nonzero, timed out); a manual receipt: a live /resume-session after a self-wrap and a live /sdlc loop on, each with the started line and a screenshot of the new tab without focus; the release unit"
+      retirements: "none: loop.py off keeps its line and exit code, loop.py on keeps its line first; tests/test_loop_files.py's folder checks (:451, :488, :522) read wraps, which write no off.json, in repos with no .sdlc/config.yaml; no tests/test_herdr_loop*.py test lists the loop folder, so launcher.json breaks none"
   order: "lf1-pane-arguments, lf2-find-pane, lf3-follow, then lf4-resume-start: lf1 is the argument check every start passes, the start's included; lf2 adds the search lf3 runs again at each poll; lf4 carries the release and its receipt needs a loop a self-wrap stopped"
   risks_and_cost:
     - "the agent key's lag after Claude starts or exits is not measured; the old pane counts by its process alone"
@@ -100,15 +106,16 @@ answers:
     - "the old pane's clear is tried once"
     - "a session that truly ended holds the loop 5 minutes longer before its issue"
     - "Windows path forms differ between git and herdr; normcase and normpath on both"
-    - "SC5 holds only once the user adds the start's step to /resume-session, outside the repo; lf4's receipt runs with it added on this machine"
+    - "SC5 holds only once the user adds the start's step to /resume-session, outside the repo, and loop: start: to the repo's config; lf4's receipt runs with both added on this machine"
+    - "loop.py on run from a pane where Claude does not run names that pane; the launcher then follows the repo's one Claude pane within 5 minutes (lf3), or stops the loop"
     - "not measured: whether herdr pane run right after tab create waits for the new PowerShell's prompt; lf4 measures it first and waits on pane wait-output if needed"
     - "a reused pid cannot fool the live-launcher check: it reads the pane's argv, not the pid"
-    - "cost: four units, about 380K to 540K agent tokens each (sb1 543K, sb2 382K, sb3 520K in docs/session-metrics.md), about 1.9M in all, plus two live sittings of about 15 minutes"
+    - "cost: four units, about 380K to 540K agent tokens each (sb1 543K, sb2 382K, sb3 520K in docs/session-metrics.md), about 1.9M in all, plus two live sittings of about 15 minutes; lf4 likely at the top of that range, with loop.py on's start command and a third test file"
   cases:
     - {case: "An ambiguity in the requirements", answer: "yes", asked: "the engineer seat, who also holds the PO seat, on Claude's recommendation (2026-12-03)", decided: "same git repository reads as the same git folder (a worktree is another repo); with no argument and no loop on the no-loop line names the launcher's folder; Claude back in the watched pane within 5 minutes ends the follow quietly"}
-    - {case: "More than one solution", answer: "yes", asked: "the engineer seat, on Claude's recommendation (2026-12-03)", decided: "find by the agent key and a git-folder match, over a match by space or by process tree; the follow inside the main poll, over a wait of its own. For SC5 (2026-12-05, \"Reopen with your draft\"): the start in herdr/herdr_start.py called by a step the user adds to /resume-session, over a SessionStart hook (core, ADR 0043) or a launcher that never exits; a live launcher read from launcher.json and the pane's argv, over a pid check or a scan of every process"}
+    - {case: "More than one solution", answer: "yes", asked: "the engineer seat, on Claude's recommendation (2026-12-03)", decided: "find by the agent key and a git-folder match, over a match by space or by process tree; the follow inside the main poll, over a wait of its own. For SC5 (2026-12-05, \"Reopen with your draft\"): the start in herdr/herdr_start.py called by a step the user adds to /resume-session, over a SessionStart hook (core, ADR 0043) or a launcher that never exits; a live launcher read from launcher.json and the pane's argv, over a pid check or a scan of every process. For /sdlc loop on (2026-12-07, on Claude's recommendation): loop.py on runs a command the user names in .sdlc/config.yaml as loop: start:, as the tree runs tree: notify:, over L1 naming herdr/herdr_start.py (the core naming herdr) or the user running herdr_start.py in place of /sdlc loop on"}
     - {case: "A solution unconventional to the codebase", answer: "no"}
-    - {case: "A change to a public contract", answer: "yes", asked: "the engineer seat, on Claude's recommendation (2026-12-05)", decided: "the loop folder's file set (docs/features/session-loop.design.md:68-72) gains off.json (loop.py off) and launcher.json (the launcher); both never tracked"}
+    - {case: "A change to a public contract", answer: "yes", asked: "the engineer seat, on Claude's recommendation (2026-12-05)", decided: "the loop folder's file set (docs/features/session-loop.design.md:68-72) gains off.json (loop.py off) and launcher.json (the launcher); both never tracked. For /sdlc loop on (2026-12-07, on Claude's recommendation): .sdlc/config.yaml gains the optional key loop: start:, and loop.py on gains --no-start; with the key unset, on acts as today"}
   decisions:
     - {q: "What is the repo?", a: "the git folder that holds sdlc-loop/; a worktree is another repo"}
     - {q: "With no argument and no loop on, which line?", a: "the loop check comes before the search; the no-loop line names the launcher's own folder"}
@@ -122,13 +129,17 @@ answers:
     - {q: "When is a launcher alive?", a: "launcher.json names a pane whose foreground argv holds herdr_loop.py"}
     - {q: "Which pane and space?", a: "the start names the session's pane to the launcher and opens the tab in that pane's space by --workspace"}
     - {q: "A failed herdr call during the start?", a: "herdr-loop: cannot start the launcher (herdr exit N), exit 0"}
+    - {q: "How does /sdlc loop on start the launcher?", a: "loop.py on runs the command .sdlc/config.yaml names as loop: start:; this repo names python herdr/herdr_start.py"}
+    - {q: "How do the start and loop.py on not call each other twice?", a: "the start runs loop.py on --no-start, and only when loop.json is absent"}
+    - {q: "A start command that fails?", a: "nonzero or past 30 seconds: one loop start failed line; loop.py on exits 0"}
   links_out:
-    - "docs/features/launcher-finds-pane.md (signed r3, PR #216; reopened for SC5 and signed r7, session 200)"
+    - "docs/features/launcher-finds-pane.md (signed r3, PR #216; reopened for SC5 and signed r7, session 200; reopened for /sdlc loop on and signed r14, session 205)"
+    - "workflows/tools/loop.py and skills/sdlc/flows/loop.md: /sdlc loop on; taskcontract/tree.py notify_command, the read it follows"
     - "~/.claude/skills/resume-session/SKILL.md: the user's skill that gains the start's step"
     - "docs/features/session-loop.design.md, docs/features/session-loop-sidebar.design.md"
     - "decisions/0043-the-herdr-tools-ship-in-the-kits-opt-in-herdr-folder.md"
     - "herdr/herdr_loop.py, herdr/README.md"
-    - "docs/backlog.md Next 39 and Next 40"
+    - "docs/backlog.md Next 39, Next 40 and Next 44"
   notes:
     - "measured 2026-12-03 on herdr 0.9.5: herdr pane list's fields, as in materials"
     - "measured 2026-12-03: the launcher's pane w9:p1 has no agent key; git prints forward-slash paths"
@@ -137,6 +148,7 @@ answers:
     - "the draft check first read 14 findings (CL006 12, CL008 2) in the three done-means lines; rewritten in dictionary words before the run's ready checks"
     - "measured 2026-12-05: herdr tab create --cwd --label --no-focus printed result.root_pane.pane_id wN:p2 and result.tab.tab_id wN:t2, in space wN while the session ran in w9; the new pane ran pwsh.exe at the folder; tab close removed it; herdr pane run <pane_id> <command> is in the usage"
     - "reopened 2026-12-05 (session 200) on the engineer seat's word \"Reopen with your draft\": r5's sections drafted by Claude from the draft shown at the design confirm, shown at the signature"
+    - "reopened 2026-12-07 (session 205) against requirements r14 on the user's word \"continue the work otherwise\": r10's sections drafted by Claude, shown at the signature; read, not run: loop.py on (workflows/tools/loop.py:125-128), tree.notify_command (taskcontract/tree.py:1032-1042), L1 (skills/sdlc/flows/loop.md:21)"
 open: []
 history:
   - {at: "2026-12-03", event: "design read: requirements signed at r4 on r3; id confirmed"}
@@ -151,3 +163,5 @@ history:
   - {at: "2026-12-05", event: "checks before signing: 0 findings (4 in lf4's done means, rewritten first), Scope covered, 0 OPEN (r6)"}
   - {at: "2026-12-07", event: "solution half signed (r8 signs r7)"}
   - {at: "2026-12-07", event: output complete}
+  - {at: "2026-12-07", event: "design confirm against requirements r10, r12 and r14: no, the design does not hold for /sdlc loop on (session 205, on the user's \"continue the work otherwise\"); Scope, Out of scope, Interfaces, Sources, Constraints, Units, Risks and cost, cases 2 and 4, Decisions 13 to 15, Links out and Notes reopened; text row r10 names requirements r14"}
+  - {at: "2026-12-07", event: "checks before signing: 4 findings (CL014 4, the copied terms ratified in session 202, answered in Notes), Scope covered, 0 OPEN (r11)"}
