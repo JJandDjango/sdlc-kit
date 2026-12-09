@@ -621,7 +621,7 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     the words tab and focus. Session 203: G1 passed (`g1-green`); the
     user checked all 11 items in one answer and signed on requirements
     r7 and design r7; the gaps are Next actions 32. The build is Next 43.
-44. Make `/sdlc loop on` start the launcher too (the user, 2026-12-07,
+44. [x] Make `/sdlc loop on` start the launcher too (the user, 2026-12-07,
     session 204): in a herdr pane with no launcher running, it opens a
     new tab of the space that does not take focus and starts a launcher
     there that watches that pane, as lf4 does for `/resume-session`.
@@ -637,13 +637,16 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     at r15 on r14 (`9cfa0e7`); the design reopened against r14, `loop.py
     on` runs the config's `loop: start:` command (this repo: `python
     herdr/herdr_start.py`), signed at r13 on r12 (`d135408`); draft PR
-    #233 on main. Next: `/sdlc intake docs/features/launcher-finds-pane.md`
-    and G1 again on #233's branch, then the build (Next 43).
+    #233 on main. Session 206 (2026-12-08): intake again, ready-green
+    (`9cb48fd`), `Ready:` rows requirements r16 and design r14; G1 passed
+    again (`g1-green`), the user checked all 11 items in one answer and
+    signed on requirements r14 and design r12. The build is Next 43.
 43. Build launcher-finds-pane's four units by `/sdlc execute
     launcher-finds-pane {unit}`, one unit at a time from
     `lf1-pane-arguments`, then `lf2-find-pane`, `lf3-follow` and
     `lf4-resume-start` (the release, kit 0.25.0), on a branch from main
-    (PR #230 merged at `3956195`). The test
+    once PR #233 merges (it holds the contract and G1 record read from
+    requirements r14 and design r12). The test
     lists take up Next actions 32. lf3 and lf4 each need a manual receipt
     on a live herdr. Numbered 43 because PR #226 holds Next 41 and 42.
 
@@ -1050,7 +1053,8 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     small case tables, each case a check; the invariants are design
     constraints 3 and 6. Item 6, a note: a launcher's tab stays open
     after the launcher exits, so `herdr_start.py` leaves one tab for each
-    automatic stop; rule at lf4 whether the start reuses its tab.
+    automatic stop, and for each `/sdlc loop off` then `/sdlc loop on`
+    (session 206's G1); rule at lf4 whether the start reuses its tab.
 
 ## Open questions
 
