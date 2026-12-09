@@ -644,11 +644,14 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
 43. Build launcher-finds-pane's four units by `/sdlc execute
     launcher-finds-pane {unit}`, one unit at a time from
     `lf1-pane-arguments`, then `lf2-find-pane`, `lf3-follow` and
-    `lf4-resume-start` (the release, kit 0.25.0), on a branch from main
-    once PR #233 merges (it holds the contract and G1 record read from
-    requirements r14 and design r12). The test
-    lists take up Next actions 32. lf3 and lf4 each need a manual receipt
-    on a live herdr. Numbered 43 because PR #226 holds Next 41 and 42.
+    `lf4-resume-start` (the release, kit 0.25.0). PR #233 (the contract
+    and G1 record, read from requirements r14 and design r12) merged at
+    `b4dca4b`. The test lists take up Next actions 32. lf3 and lf4 each
+    need a manual receipt on a live herdr. Numbered 43 because PR #226
+    holds Next 41 and 42. Session 207 (2026-12-09): lf1 done (`a5ad346`,
+    Two-Key PASS, 6 of 6 mutations), draft PR #234 on main. Next is
+    `lf2-find-pane`, on a branch from `session-207-lf1-pane-arguments`
+    (stacked on #234); with no argument, lf2 retires lf1's usage exit.
 
 ## Next actions
 

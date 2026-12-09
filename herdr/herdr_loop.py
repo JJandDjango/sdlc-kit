@@ -5,6 +5,8 @@ the kit's folder: a clone, or the plugin's install):
 
     python {kit}/herdr/herdr_loop.py <pane>
 
+The launcher refuses its own pane (`HERDR_PANE_ID`): name the Claude pane.
+
 While `/sdlc loop on` is in force, the kit writes a sentinel at each wrap. On
 a `continue` sentinel this launcher waits until the pane reads idle or done,
 then types `/clear` and `/resume-session` into it. On a `self-wrap` or `pick`
@@ -187,9 +189,14 @@ def stop(run, herdr, pane, cwd, loop, message, position, sentinel):
 def main(argv, run, sleep, clock):
     """Watch the pane's loop folder and restart the pane; return the exit code."""
     if len(argv) != 1:
-        print("usage: herdr_loop.py <pane>", file=sys.stderr)
+        print("usage: herdr_loop.py [<pane>]", file=sys.stderr)
         return 2
     pane = argv[0]
+    own = os.environ.get("HERDR_PANE_ID")
+    if own and pane == own:
+        say(f"herdr-loop: pane {pane} is this launcher's own; "
+            "name the Claude pane, or give no argument")
+        return 2
     herdr = os.environ.get("HERDR_BIN_PATH") or "herdr"
     no_loop = f"herdr-loop: no session loop is on in pane {pane}; run /sdlc loop on there"
 
