@@ -21,9 +21,19 @@ Status: 🔴 not built, 🟡 built, not verified, 🟢 verified (Two-Key PASS).
 session wraps, until the user is needed. The kit's `/sdlc loop on` turns a
 repo's loop on, and the session writes the loop's files under `{git
 folder}/sdlc-loop/` (the kit's `workflows/tools/loop.py`). Start the
-launcher in a pane of your own, naming the Claude pane:
+launcher in a pane of your own, naming the Claude pane, or naming none:
 
     python {kit}\herdr\herdr_loop.py w9:p1
+    python {kit}\herdr\herdr_loop.py
+
+With no pane, the launcher reads `herdr pane list` and watches the one Claude
+pane of its own repo, printing `herdr-loop: watching pane {pane} ({cwd})`. With
+no loop on, it prints the no-loop line for the repo; with no Claude pane, or
+two or more, it prints `herdr-loop: no Claude pane in {repo}; start Claude
+there or name its pane` or `herdr-loop: {n} Claude panes in {repo}: {panes};
+name one`, and exits 2. A list that fails, or does not parse, prints `herdr-loop:
+cannot list herdr's panes (herdr exit {N})` on stderr and exits 2. A pane id of
+the launcher's own pane is refused.
 
 Features (the kit's session-loop contract, units l2 and l3):
 
