@@ -669,7 +669,13 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     Next is `lf4-resume-start` on a branch from `session-209-lf3-follow`.
     For lf4 too: the launcher's pane shows `git`'s `fatal: not a git
     repository` for each Claude pane in a folder that is no repo (stderr
-    not captured; cosmetic).
+    not captured; cosmetic). Session 211 (2026-12-10, branch
+    `session-211-lf4-resume-start`): lf4 built (`121a119`, the 30 s bound
+    fixed at `5fb666c`), receipts 3864 passed, Dev verifier PASS; the run
+    stopped at two-key on the QA verifier's question (10 of 11: no test
+    pins the tree kill on a timeout). Next: restart `/sdlc execute
+    launcher-finds-pane lf4-resume-start` with Claude's amendment, by the
+    handoff in the untracked `RECEIPT_launcher-finds-pane-lf4_2026-12-10/`.
 
 ## Next actions
 
