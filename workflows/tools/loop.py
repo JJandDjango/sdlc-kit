@@ -9,7 +9,7 @@ The files live under {git folder}/sdlc-loop/, untracked, as UTF-8 JSON, and the
 folder is made only when a file is first written. Times are local, no zone.
   loop.json      {"on": TIME}
   off.json       {"off": TIME}; /sdlc loop off wrote it, on removes it
-  waiting.json  {"issue": N, "at": TIME, "due": TIME, "cron": "M H D Mo *"}
+  waiting.json   {"issue": N, "at": TIME, "due": TIME, "cron": "M H D Mo *"}
   sentinel.json  {"kind", "position", "next", "head", "at"}; kind is
                  continue, self-wrap or pick
 
@@ -20,13 +20,14 @@ on writes loop.json, removes off.json and prints its line; then, unless
 --no-start is given, it runs the command `loop: start:` names in
 .sdlc/config.yaml at the repo root, for up to 30 seconds, and prints the
 command's lines after its own (a command that fails or runs over adds one
-`loop start failed` line; on still exits 0). off removes loop.json and writes
-off.json; no wrap and no automatic stop writes it. due exits 0 when waiting.json exists, else
-3. stop files a needs-ruling issue holding TEXT, then writes waiting.json and
-prints the issue, the due time and the cron that names it. reply closes the
-waiting issue and removes waiting.json. wrap checks that its commit is on the
-remote, files one "Pick the next deliverable" issue when Next is "(none)", and
-writes sentinel.json last.
+`loop start failed` line; on still exits 0). A command that runs over is
+killed with its whole process tree. off removes loop.json and writes off.json;
+no wrap and no automatic stop writes it. due exits 0 when waiting.json exists,
+else 3. stop files a needs-ruling issue holding TEXT, then writes waiting.json
+and prints the issue, the due time and the cron that names it. reply closes
+the waiting issue and removes waiting.json. wrap checks that its commit is on
+the remote, files one "Pick the next deliverable" issue when Next is "(none)",
+and writes sentinel.json last.
 
 exit: 0 done; 1 a refusal or a failed gh call, with a line on stderr; 3 only
 `due`, with no stop waiting; 2 usage (argparse's).
@@ -37,6 +38,8 @@ from __future__ import annotations
 import argparse
 import datetime
 import json
+import os
+import signal
 import subprocess
 import sys
 from pathlib import Path
@@ -155,25 +158,52 @@ def start_command(folder: Path) -> tuple[Path, str] | None:
     return root, command
 
 
+def end_tree(proc: subprocess.Popen) -> None:
+    """Kill proc and every process under it.
+
+    A kill of the shell alone leaves its child holding the output pipe, so
+    the wait for the pipe would run to the child's end.
+    """
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)],
+                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL, creationflags=NO_WINDOW)
+    else:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except OSError:
+            pass
+    proc.kill()
+
+
 def run_start(root: Path, command: str) -> None:
     """Run the start command through the shell and print its lines."""
-    extra = {"creationflags": NO_WINDOW} if NO_WINDOW else {}
+    extra = ({"creationflags": NO_WINDOW} if os.name == "nt"
+             else {"start_new_session": True})
     try:
-        done = subprocess.run(command, shell=True, cwd=root,
-                              stdin=subprocess.DEVNULL, capture_output=True,
-                              encoding="utf-8", errors="replace",
-                              timeout=START_LIMIT, **extra)
-    except subprocess.TimeoutExpired:
-        print(f"loop start failed, timed out: {command}")
-        return
+        proc = subprocess.Popen(command, shell=True, cwd=root,
+                                stdin=subprocess.DEVNULL,
+                                stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL,
+                                encoding="utf-8", errors="replace", **extra)
     except OSError:
         print(f"loop start failed, exit 127: {command}")
         return
-    for line in (done.stdout or "").splitlines():
+    try:
+        out, _ = proc.communicate(timeout=START_LIMIT)
+    except subprocess.TimeoutExpired:
+        end_tree(proc)
+        try:
+            proc.communicate(timeout=START_LIMIT)
+        except subprocess.TimeoutExpired:
+            pass
+        print(f"loop start failed, timed out: {command}")
+        return
+    for line in (out or "").splitlines():
         if line.strip():
             print(line)
-    if done.returncode != 0:
-        print(f"loop start failed, exit {done.returncode}: {command}")
+    if proc.returncode != 0:
+        print(f"loop start failed, exit {proc.returncode}: {command}")
 
 
 def cmd_on(folder: Path, args: argparse.Namespace) -> int:
