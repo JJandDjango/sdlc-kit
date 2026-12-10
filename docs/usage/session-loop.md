@@ -1,7 +1,8 @@
 ### The session loop: `/sdlc loop on` 🟢
 
-> 🟢 **Shipped** (kit 0.24.0, contracts `specs/session-loop/`, units l1 to
-> l4, and `session-loop-sidebar`, units sb1 to sb3; design
+> 🟢 **Shipped** (kit 0.25.0, contracts `specs/session-loop/`, units l1 to
+> l4, `session-loop-sidebar`, units sb1 to sb3, and `launcher-finds-pane`,
+> units lf1 to lf4; design
 > [session-loop.design.md](../features/session-loop.design.md);
 > [ADR 0043](../../decisions/0043-the-herdr-tools-ship-in-the-kits-opt-in-herdr-folder.md)).
 > 🟢 shipped, 🟡 built, not verified.
@@ -24,8 +25,36 @@ session loop off
 
 🟢 **On and off.** `/sdlc loop on` writes `loop.json` in
 `{git folder}/sdlc-loop/`; the loop is on while it exists. `/sdlc loop off`
-removes it, and the launcher then ends with `herdr-loop: the session loop
-is off`. None of the loop's files is ever tracked.
+removes it and writes `off.json`, and the launcher then ends with
+`herdr-loop: the session loop is off`. `/sdlc loop on` removes `off.json`.
+No wrap and no automatic stop writes it. None of the loop's files is ever
+tracked.
+
+🟡 **The launcher starts itself.** With no pane to name, the launcher reads the
+one Claude pane of its repo, and follows Claude to another pane within 5
+minutes ([herdr/README.md](../../herdr/README.md), Follow). The start,
+`herdr/herdr_start.py`, opens the launcher in a new tab of the session's
+space, without taking the focus, and names the session's pane to it. Two
+things call it: the step you add to `/resume-session`, and `loop: start:` in
+`.sdlc/config.yaml`, which `/sdlc loop on` runs after its own line. The lines
+the session shows:
+
+```
+> /sdlc loop on
+session loop on; a launcher may now restart this repo's sessions
+herdr-loop: launcher started in tab w9:t4, watching pane w9:pW
+
+> /resume-session        (after /sdlc loop off)
+herdr-loop: the loop was turned off by /sdlc loop off; no launcher started
+
+> /resume-session        (outside a herdr pane)
+herdr-loop: not in a herdr pane; no launcher started
+```
+
+With a launcher alive, or in a repo where no loop has run, the start prints
+nothing. After `/sdlc loop off`, `/resume-session` starts none. It always
+exits 0, and `/sdlc loop on` exits 0 when its start command fails or runs
+past 30 seconds, with one `loop start failed` line.
 
 🟢 **A fresh session knows.** While the loop is on, each session starts
 with: `A session loop is on in this repo, and the user may be away. Every question to the user is a stop: first run the stop rule (L3) in {plugin}/skills/sdlc/flows/loop.md, then ask in a plain message, never by AskUserQuestion. Follow the same file at every wrap. Run loop.py as python {plugin}/workflows/tools/loop.py.`

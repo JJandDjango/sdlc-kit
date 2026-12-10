@@ -1,6 +1,6 @@
 """The session loop's files and issues, for the session and the launcher.
 
-usage: loop.py on | off | due
+usage: loop.py on [--no-start] | off | due
        loop.py stop --question TEXT
        loop.py reply
        loop.py wrap --plan-step N --task T --next TEXT [--self]
@@ -8,14 +8,20 @@ usage: loop.py on | off | due
 The files live under {git folder}/sdlc-loop/, untracked, as UTF-8 JSON, and the
 folder is made only when a file is first written. Times are local, no zone.
   loop.json      {"on": TIME}
-  waiting.json   {"issue": N, "at": TIME, "due": TIME, "cron": "M H D Mo *"}
+  off.json       {"off": TIME}; /sdlc loop off wrote it, on removes it
+  waiting.json  {"issue": N, "at": TIME, "due": TIME, "cron": "M H D Mo *"}
   sentinel.json  {"kind", "position", "next", "head", "at"}; kind is
                  continue, self-wrap or pick
 
 Every git and gh call goes through run(), the one seam; the commands write
 nothing outside the git folder and run no git command that writes.
 
-on writes loop.json. off removes it. due exits 0 when waiting.json exists, else
+on writes loop.json, removes off.json and prints its line; then, unless
+--no-start is given, it runs the command `loop: start:` names in
+.sdlc/config.yaml at the repo root, for up to 30 seconds, and prints the
+command's lines after its own (a command that fails or runs over adds one
+`loop start failed` line; on still exits 0). off removes loop.json and writes
+off.json; no wrap and no automatic stop writes it. due exits 0 when waiting.json exists, else
 3. stop files a needs-ruling issue holding TEXT, then writes waiting.json and
 prints the issue, the due time and the cron that names it. reply closes the
 waiting issue and removes waiting.json. wrap checks that its commit is on the
@@ -42,6 +48,7 @@ NONE_NEXT = "(none)"
 TITLE_CAP = 70
 TIMER_MINUTES = 55
 NOT_DUE = 3
+START_LIMIT = 30
 
 
 def run(argv: list[str]) -> subprocess.CompletedProcess:
@@ -122,14 +129,69 @@ def file_issue(title: str, body: str) -> int | None:
     return issue_number(done.stdout)
 
 
+def start_command(folder: Path) -> tuple[Path, str] | None:
+    """Return (repo root, `loop: start:`) from .sdlc/config.yaml, else None.
+
+    The root is the folder above a `.git` folder; any other git folder (a
+    worktree's) leaves the working folder, which the skill runs at the repo
+    root. A key that is absent or blank, and a config that is missing or
+    unreadable, read as None.
+    """
+    git = folder.parent
+    root = git.parent if git.name == ".git" else Path.cwd()
+    try:
+        import yaml
+    except ImportError:
+        return None
+    try:
+        doc = yaml.safe_load((root / ".sdlc" / "config.yaml").read_text(
+            encoding="utf-8"))
+    except (OSError, ValueError, yaml.YAMLError):
+        return None
+    section = doc.get("loop") if isinstance(doc, dict) else None
+    command = section.get("start") if isinstance(section, dict) else None
+    if not isinstance(command, str) or not command.strip():
+        return None
+    return root, command
+
+
+def run_start(root: Path, command: str) -> None:
+    """Run the start command through the shell and print its lines."""
+    extra = {"creationflags": NO_WINDOW} if NO_WINDOW else {}
+    try:
+        done = subprocess.run(command, shell=True, cwd=root,
+                              stdin=subprocess.DEVNULL, capture_output=True,
+                              encoding="utf-8", errors="replace",
+                              timeout=START_LIMIT, **extra)
+    except subprocess.TimeoutExpired:
+        print(f"loop start failed, timed out: {command}")
+        return
+    except OSError:
+        print(f"loop start failed, exit 127: {command}")
+        return
+    for line in (done.stdout or "").splitlines():
+        if line.strip():
+            print(line)
+    if done.returncode != 0:
+        print(f"loop start failed, exit {done.returncode}: {command}")
+
+
 def cmd_on(folder: Path, args: argparse.Namespace) -> int:
     write(folder, "loop.json", {"on": stamp(now())})
-    print("session loop on; a launcher may now restart this repo's sessions")
+    remove(folder, "off.json")
+    print("session loop on; a launcher may now restart this repo's sessions",
+          flush=True)
+    if not args.no_start:
+        found = start_command(folder)
+        if found is not None:
+            run_start(*found)
     return 0
 
 
 def cmd_off(folder: Path, args: argparse.Namespace) -> int:
     remove(folder, "loop.json")
+    if not (folder / "off.json").exists():
+        write(folder, "off.json", {"off": stamp(now())})
     print("session loop off")
     return 0
 
@@ -216,8 +278,10 @@ def cmd_wrap(folder: Path, args: argparse.Namespace) -> int:
 def parser() -> argparse.ArgumentParser:
     top = argparse.ArgumentParser(prog="loop.py", description=__doc__.split("\n")[0])
     sub = top.add_subparsers(dest="command", required=True)
-    for name in ("on", "off", "due", "reply"):
+    for name in ("off", "due", "reply"):
         sub.add_parser(name)
+    on = sub.add_parser("on")
+    on.add_argument("--no-start", action="store_true")
     stop = sub.add_parser("stop")
     stop.add_argument("--question", required=True)
     wrap = sub.add_parser("wrap")

@@ -1,0 +1,152 @@
+"""The start of the SDLC kit's session-loop launcher, for a session's pane.
+
+Run it from the repo root, in the herdr pane that holds the Claude session, by
+the step `/resume-session` gains or by `loop: start:` in `.sdlc/config.yaml`
+({kit} is the kit's folder: a clone, or the plugin's install):
+
+    python {kit}\\herdr\\herdr_start.py
+
+It starts one launcher, in a new tab of the session's space with the focus left
+where it was, that watches the session's pane. It prints at most one line and
+always exits 0, so a session that calls it never fails on it:
+
+    herdr-loop: launcher started in tab {tab}, watching pane {pane}
+    herdr-loop: the loop was turned off by /sdlc loop off; no launcher started
+    herdr-loop: not in a herdr pane; no launcher started
+    herdr-loop: cannot start the launcher (herdr exit {N})
+
+It checks, in this order, each before any write: `HERDR_PANE_ID` is set; the
+repo's git folder holds `sdlc-loop/` (a repo where no loop has run prints
+nothing); `off.json` is absent; no launcher is alive, which is `launcher.json`
+naming a pane whose foreground process has `herdr_loop.py` in its argv (a live
+launcher prints nothing). When `loop.json` is absent it then runs the kit's
+`loop.py on --no-start`; the start never writes the loop's files itself.
+"""
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+HERE = os.path.dirname(os.path.abspath(__file__))
+LOOP_TOOL = os.path.normpath(os.path.join(HERE, "..", "workflows", "tools",
+                                          "loop.py"))
+LAUNCHER = os.path.join(HERE, "herdr_loop.py")
+
+
+def real_run(argv, cwd=None, **kwargs):
+    """Run one command, in `cwd` when given; return (exit code, stdout).
+
+    The exit code is 127 when the command cannot start. No window opens, since
+    the start may itself run with none.
+    """
+    extra = {"creationflags": NO_WINDOW} if NO_WINDOW else {}
+    try:
+        done = subprocess.run(argv, stdin=subprocess.DEVNULL,
+                              stdout=subprocess.PIPE, encoding="utf-8",
+                              errors="replace", cwd=cwd, **extra, **kwargs)
+    except OSError:
+        return 127, ""
+    return done.returncode, done.stdout or ""
+
+
+def say(line):
+    """Print one line to stdout."""
+    print(line, flush=True)
+
+
+def read_json(path):
+    """Return the object in the file, or None when absent or not whole."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def reply(output, *keys):
+    """Return the value under `result` and then `keys` in herdr's JSON, or None."""
+    try:
+        found = json.loads(output)["result"]
+        for key in keys:
+            found = found[key]
+    except (ValueError, KeyError, TypeError):
+        return None
+    return found
+
+
+def launcher_alive(run, herdr, folder):
+    """True when `launcher.json` names a pane that runs `herdr_loop.py`.
+
+    A file that is absent or unreadable, a failed call and a pane with no
+    such process all read as no launcher.
+    """
+    data = read_json(folder / "launcher.json")
+    pane = data.get("pane") if data else None
+    if not isinstance(pane, str) or not pane:
+        return False
+    code, output = run([herdr, "pane", "process-info", "--pane", pane])
+    if code != 0:
+        return False
+    processes = reply(output, "process_info", "foreground_processes")
+    if not isinstance(processes, list):
+        return False
+    return any(isinstance(entry, dict) and isinstance(entry.get("argv"), list)
+               and any(isinstance(part, str) and "herdr_loop.py" in part
+                       for part in entry["argv"])
+               for entry in processes)
+
+
+def main(argv, run):
+    """Start the launcher for this pane when the checks pass; return 0."""
+    pane = os.environ.get("HERDR_PANE_ID")
+    if not pane:
+        say("herdr-loop: not in a herdr pane; no launcher started")
+        return 0
+    herdr = os.environ.get("HERDR_BIN_PATH") or "herdr"
+
+    code, output = run(["git", "rev-parse", "--absolute-git-dir"])
+    if code != 0 or not output.strip():
+        return 0
+    folder = Path(output.strip()) / "sdlc-loop"
+    if not folder.is_dir():
+        return 0
+    if (folder / "off.json").exists():
+        say("herdr-loop: the loop was turned off by /sdlc loop off; "
+            "no launcher started")
+        return 0
+    if launcher_alive(run, herdr, folder):
+        return 0
+
+    def failed(code):
+        say(f"herdr-loop: cannot start the launcher (herdr exit {code})")
+        return 0
+
+    if not (folder / "loop.json").exists():
+        code, _ = run([sys.executable, LOOP_TOOL, "on", "--no-start"])
+        if code != 0:
+            return failed(code)
+    code, output = run([herdr, "pane", "get", pane])
+    space = reply(output, "pane", "workspace_id") if code == 0 else None
+    if code != 0 or not isinstance(space, str) or not space:
+        return failed(code)
+    code, output = run(["git", "rev-parse", "--show-toplevel"])
+    repo = os.path.normpath(output.strip()) \
+        if code == 0 and output.strip() else os.getcwd()
+    code, output = run([herdr, "tab", "create", "--workspace", space, "--cwd",
+                        repo, "--label", "sdlc-loop", "--no-focus"])
+    tab = reply(output, "tab", "tab_id") if code == 0 else None
+    root = reply(output, "root_pane", "pane_id") if code == 0 else None
+    if code != 0 or not isinstance(tab, str) or not isinstance(root, str):
+        return failed(code)
+    code, _ = run([herdr, "pane", "run", root, f'python "{LAUNCHER}" {pane}'])
+    if code != 0:
+        return failed(code)
+    say(f"herdr-loop: launcher started in tab {tab}, watching pane {pane}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:], real_run))
