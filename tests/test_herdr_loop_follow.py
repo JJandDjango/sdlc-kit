@@ -132,6 +132,7 @@ class FollowHarness:
         self.sleeps = []
         self.first_seen = {}
         self.list_fails_from = None
+        self.info_fails_from = None
         self.tl = {}
         self.order = []
         self.proc_tl = {OLD: [(0, ["claude.exe"])]}
@@ -311,6 +312,9 @@ class FollowHarness:
         if sub == ["pane", "process-info"]:
             if len(argv) != 5 or argv[3] != "--pane":
                 return (1, "unknown option")
+            if self.info_fails_from is not None and argv[4] == OLD \
+                    and self.now >= T0 + self.info_fails_from:
+                return (1, "")
             return (0, process_info_json(argv[4], self.procs_of(argv[4])))
         return (0, "")
 
@@ -554,6 +558,26 @@ def test_sc4_2_with_no_single_claude_pane_after_5_minutes_the_loop_stops_as_toda
     assert_stop(h, code, 20)
     assert h.lines() == [watching(OLD), "herdr-loop: " + exit_message(OLD, "none")]
     assert h.typed() == []
+
+
+@pytest.mark.parametrize("then", ["no-pane", "one-pane"])
+def test_a_failed_process_read_of_the_old_pane_during_a_follow_does_not_count_claude_back(
+        tmp_path, monkeypatch, capsys, then):
+    # Added at Two-Key (session 209): the design's Sources row counts the old pane only
+    # while process-info shows `claude`; a failed read shows nothing, so the follow goes on.
+    h = FollowHarness(tmp_path, monkeypatch, capsys)
+    h.leaves(20)
+    h.info_fails_from = 30
+    if then == "one-pane":
+        h.opens(60)
+        h.at(200, h.turn_loop_off)
+        assert h.run_main() == 0
+        assert h.lines() == [watching(OLD), moved(OLD, NEW), OFF]
+        assert_no_stop(h)
+    else:
+        code = h.run_main()
+        assert_stop(h, code, 20)
+        assert h.lines() == [watching(OLD), "herdr-loop: " + exit_message(OLD, "none")]
 
 
 def test_sc4_2_the_stop_names_the_last_position_and_sentinel_and_counts_from_the_exit(
