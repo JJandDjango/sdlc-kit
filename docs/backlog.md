@@ -658,6 +658,14 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     Next is `lf3-follow`, on a branch from `session-208-lf2-find-pane`;
     `herdr/README.md:83` still says the launcher types only into the
     pane its argument names (the Dev verifier's advisory, for lf4).
+    Session 209 (2026-12-09): lf3 done (`3e70f0f`, test added at
+    `4116e99`; Two-Key PASS, 12 of 12 mutations), draft PR stacked on
+    #235; the session-exited stop now waits 5 minutes for a follow;
+    `herdr/README.md` gives the follow. Not taken: lf3's manual receipt
+    (a live herdr run, Claude exits in one pane and starts in another,
+    the moved line and a screenshot of both panes' sidebar entries),
+    which is next, with the user, before `lf4-resume-start` on a branch
+    from `session-209-lf3-follow`.
 
 ## Next actions
 
