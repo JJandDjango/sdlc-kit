@@ -661,11 +661,15 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     Session 209 (2026-12-09): lf3 done (`3e70f0f`, test added at
     `4116e99`; Two-Key PASS, 12 of 12 mutations), draft PR stacked on
     #235; the session-exited stop now waits 5 minutes for a follow;
-    `herdr/README.md` gives the follow. Not taken: lf3's manual receipt
-    (a live herdr run, Claude exits in one pane and starts in another,
-    the moved line and a screenshot of both panes' sidebar entries),
-    which is next, with the user, before `lf4-resume-start` on a branch
-    from `session-209-lf3-follow`.
+    `herdr/README.md` gives the follow. Session 210 (2026-12-09): lf3's
+    live receipt PASS, in a worktree so the session's own pane was
+    another repo's: the moved line about a minute after `/exit`, `waiting
+    {N}m left` carried to the new pane, the old pane cleared, the user's
+    screenshot (untracked `RECEIPT_launcher-finds-pane-lf3_2026-12-09/`).
+    Next is `lf4-resume-start` on a branch from `session-209-lf3-follow`.
+    For lf4 too: the launcher's pane shows `git`'s `fatal: not a git
+    repository` for each Claude pane in a folder that is no repo (stderr
+    not captured; cosmetic).
 
 ## Next actions
 
