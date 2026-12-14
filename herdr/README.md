@@ -50,7 +50,8 @@ Features (the kit's session-loop contract, units l2 and l3):
    and while no sentinel is there, it types nothing.
 3. 🟢 **Stops** (l3). Two strikes in a row (two sessions that end at the
    position they started from), Claude gone from the pane with no
-   sentinel, or a session whose transcript shows no change for 60 minutes:
+   sentinel and no single Claude pane of the repo within 5 minutes (see
+   Follow), or a session whose transcript shows no change for 60 minutes:
    typing nothing, it files one `needs-ruling` issue from the pane's
    folder, shows a herdr toast, removes `loop.json`, prints
    `herdr-loop: session-loop stopped: ...` and exits 1. A sentinel of an
@@ -79,8 +80,21 @@ Features (the kit's session-loop contract, units l2 and l3):
    (Ctrl-C, its pane closed) leaves its tokens showing; the next launcher
    start clears them.
 
+5. 🟢 **Follow** (contract `launcher-finds-pane`, unit lf3). When Claude
+   leaves the watched pane with no sentinel, the launcher reads `herdr pane
+   list` at each poll for up to 5 minutes. With one other Claude pane of the
+   repo, it prints `herdr-loop: Claude moved from pane {old} to pane {new};
+   watching {new}`, files no issue, clears the old pane's three sidebar
+   tokens, reports the position, the strikes and the status on the new pane,
+   and watches that pane from then on. With none or several it waits, and at
+   5 minutes it stops as in Stops, the old pane's entry showing `stopped:
+   session exited`. Claude back in the old pane ends the wait with no line. A
+   `continue` sentinel waits for the follow to end. A Claude pane in a
+   worktree of the repo is never found, since its git folder is its own.
+
 It calls herdr and `gh` by argument lists, never through a shell (Git Bash
-rewrites `/clear`), and types only into the pane its argument names.
+rewrites `/clear`), and types only into the pane it watches: after a follow,
+the old pane gets no keystroke.
 
 ## The tree pane's hook: features
 
