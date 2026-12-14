@@ -933,6 +933,77 @@ def test_sc5_2_sdlc_loop_on_with_a_launcher_running_opens_no_tab_and_starts_no_o
     assert folder_of(real_repo).joinpath("loop.json").exists()
 
 
+# ----------------------------------------------------------------------------------------
+# SC5.2 on Windows: a launcher reads as alive by its pid
+# herdr 0.9.5's `pane process-info` lists only the launcher pane's shell on Windows, never the
+# launcher's python (lf4's live receipt, session 212). The user's ruling (session 213,
+# 2026-12-14): a launcher is alive when launcher.json's `pid` is a running python process;
+# the pane's foreground stays a second way to read it alive.
+
+def spawn(argv):
+    return subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL, creationflags=NO_WINDOW)
+
+
+def other_program_argv():
+    """A running program that is not python, for a pid a killed launcher left and another
+    program took."""
+    return ["ping", "-n", "60", "127.0.0.1"] if os.name == "nt" else ["sleep", "60"]
+
+
+@pytest.mark.parametrize("route", ["resume-session", "sdlc-loop-on"])
+def test_sc5_2_a_launcher_whose_pid_runs_python_is_alive_while_its_pane_shows_only_the_shell(
+        real_repo, tmp_path, route):
+    fake = FakeHerdr(tmp_path, procs=[SHELL_ARGV])
+    assert loop_script(real_repo, "on")[0] == 0
+    live = spawn([sys.executable, "-c", "import time; time.sleep(60)"])
+    try:
+        folder_of(real_repo).joinpath("launcher.json").write_text(
+            json.dumps({"pane": LAUNCHER, "pid": live.pid, "watching": SESSION}),
+            encoding="utf-8")
+        write_config(real_repo, fake.command)
+        if route == "resume-session":
+            rc, out, err = run_script(real_repo, fake.starter, env=fake.env())
+            shown = []
+        else:
+            rc, out, err = loop_script(real_repo, "on", env=fake.env())
+            shown = [ON_LINE]
+        assert live.poll() is None, "the launcher's process ran through the start"
+    finally:
+        live.kill()
+        live.wait()
+    assert rc == 0, err
+    assert out.splitlines() == shown, out
+    opened = [c for c in fake.calls()
+              if c[1:3] in (["pane", "get"], ["tab", "create"], ["pane", "run"])]
+    assert opened == [], "no tab and no second launcher"
+
+
+@pytest.mark.parametrize("which", ["ended-python", "other-program"])
+def test_sc5_2_a_launcher_json_pid_that_runs_no_python_reads_as_none(real_repo, tmp_path, which):
+    # A launcher killed hard leaves launcher.json: its pid has ended, or another program
+    # took it.
+    fake = FakeHerdr(tmp_path, procs=[SHELL_ARGV])
+    assert loop_script(real_repo, "on")[0] == 0
+    proc = spawn([sys.executable, "-c", "pass"] if which == "ended-python"
+                 else other_program_argv())
+    if which == "ended-python":
+        proc.wait()
+    try:
+        folder_of(real_repo).joinpath("launcher.json").write_text(
+            json.dumps({"pane": LAUNCHER, "pid": proc.pid, "watching": SESSION}),
+            encoding="utf-8")
+        write_config(real_repo, fake.command)
+        rc, out, err = run_script(real_repo, fake.starter, env=fake.env())
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+        proc.wait()
+    assert rc == 0, err
+    assert out.splitlines() == [started()], out
+    assert_one_tab_and_launcher(fake.calls(), real_repo)
+
+
 @pytest.mark.parametrize("state", ["after-a-launcher-stop", "after-a-self-wrap"])
 def test_sc5_1_resume_session_in_a_herdr_pane_writes_loop_json_through_the_real_loop_py_and_opens_one_tab(
         real_repo, tmp_path, state):
