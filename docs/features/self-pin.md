@@ -2,6 +2,8 @@
 | :-: | :-: | :-- |
 | 2026-12-14 | Johnathan Hyden | r1: Created through /sdlc:product-specification-interview. The request half, in progress. PO seat: Johnathan Hyden |
 | 2026-12-14 | Johnathan Hyden | r2: Measured: the checks before signing, on the request half: 44 findings (CL006 40, CL008 4); ready checks 1 to 8: 1 OPEN |
+| 2026-12-14 | Johnathan Hyden | r3: The request half finished: 11 sections written, 1 OPEN |
+| 2026-12-14 | Johnathan Hyden | r4: Signed: request half. The PO seat signs r3 |
 
 # self-pin - The self-pin PR opens and merges with no click
 
@@ -117,7 +119,7 @@ SC1.3's title is the one the hand-made self-pin PRs carry (PR #243); the other f
 
 ### Gherkin
 
-`[PO seat · derived from r1]`
+`[PO seat · derived from r3]`
 
 ```gherkin
 Scenario: SC1.1 A release tag opens the self-pin PR

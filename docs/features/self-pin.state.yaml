@@ -1,8 +1,8 @@
 schema: spec-interview-state/2
 id: self-pin
 started: 2026-12-14
-phase: request
-next: P6
+phase: complete
+next: null
 origin: feature
 title: The self-pin PR opens and merges with no click
 seats: {po: Johnathan Hyden}
@@ -100,3 +100,5 @@ history:
   - {at: "2026-12-14T15:40:30", event: "O3 to Q15 on the PO seat's word \"New feature, go with all of your recommendations\": title, PO seat, five materials, four criteria, five non-goals, two prerequisites, 12 checks, six messages, four terms, 12 scenarios accepted"}
   - {at: "2026-12-14T15:41:00", event: opening complete, document written as r1}
   - {at: "2026-12-14T15:50:00", event: "checks before signing: 44 findings (CL006 40, CL008 4) after CL014 mapped `pin` to its ratified term; existing behavior read against its five sources, all hold; 1 OPEN under ready check 4 (r2)"}
+  - {at: "2026-12-14T16:00:00", event: "request half signed (r4 signs r3): the PO seat's \"Signed\""}
+  - {at: "2026-12-14T16:01:00", event: "output complete (no Google Docs form: the user's standing rule, a real Google Doc or no offer)"}
