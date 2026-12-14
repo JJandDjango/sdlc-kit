@@ -722,7 +722,12 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     rows requirements r17 and design r19, the contract unchanged. Next:
     G1 again, `/sdlc g1 launcher-finds-pane`, since its record holds
     design r12 (only K's five places changed); then the release (kit
-    0.25.0).
+    0.25.0). Session 216 (2026-12-14, in a loop, plan `8ce4bc2`): G1.1
+    and G1.2 read clean again (no schema, no hard core in scope); the 11
+    G1.3 readings drafted, all checked, on requirements r14 and design
+    r17, asked on issue #240; no reply in 55 minutes, self-wrapped.
+    Next: the user's word on #240, then `g1-record review` and
+    `g1-check`; then the release (kit 0.25.0).
 
 ## Next actions
 
