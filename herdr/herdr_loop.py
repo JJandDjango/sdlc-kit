@@ -3,9 +3,11 @@
 Run it in a second pane, once, with the pane that holds the session ({kit} is
 the kit's folder: a clone, or the plugin's install):
 
-    python {kit}/herdr/herdr_loop.py <pane>
+    python {kit}/herdr/herdr_loop.py [<pane>]
 
-The launcher refuses its own pane (`HERDR_PANE_ID`): name the Claude pane.
+The launcher refuses its own pane (`HERDR_PANE_ID`): name the Claude pane. With
+no pane it reads `herdr pane list` and watches the one Claude pane of its
+repo; with none or several it names them and exits 2.
 
 While `/sdlc loop on` is in force, the kit writes a sentinel at each wrap. On
 a `continue` sentinel this launcher waits until the pane reads idle or done,
@@ -186,30 +188,93 @@ def stop(run, herdr, pane, cwd, loop, message, position, sentinel):
     return 1
 
 
+def same_folder(left, right):
+    """True when two git folders are the same one, as git and herdr print them."""
+    return os.path.normcase(os.path.normpath(left)) \
+        == os.path.normcase(os.path.normpath(right))
+
+
+def find_pane(run, herdr, own_git):
+    """Return (pane entry, None) for the one Claude pane of the repo, else (None, code).
+
+    A refusal is printed here. The launcher's own pane, panes whose agent is
+    not `claude` and panes of other repos are left out.
+    """
+    toplevel_code, toplevel = run(["git", "rev-parse", "--show-toplevel"])
+    repo = os.path.normpath(toplevel.strip()) \
+        if toplevel_code == 0 and toplevel.strip() else os.getcwd()
+    if not (Path(own_git) / "sdlc-loop" / "loop.json").exists():
+        say(f"herdr-loop: no session loop is on in {repo}; run /sdlc loop on there")
+        return None, 2
+    code, output = run([herdr, "pane", "list"])
+    try:
+        entries = json.loads(output)["result"]["panes"] if code == 0 else None
+    except (ValueError, KeyError, TypeError):
+        entries = None
+    if not isinstance(entries, list):
+        print(f"herdr-loop: cannot list herdr's panes (herdr exit {code})",
+              file=sys.stderr)
+        return None, 2
+    mine = os.environ.get("HERDR_PANE_ID")
+    found = []
+    for entry in entries:
+        if not isinstance(entry, dict) or entry.get("agent") != "claude":
+            continue
+        pane, cwd = entry.get("pane_id"), entry.get("cwd")
+        if not isinstance(pane, str) or not isinstance(cwd, str) \
+                or (mine and pane == mine):
+            continue
+        code, git = run(["git", "-C", cwd, "rev-parse", "--absolute-git-dir"])
+        if code == 0 and git.strip() and same_folder(git.strip(), own_git):
+            found.append(entry)
+    if not found:
+        say(f"herdr-loop: no Claude pane in {repo}; start Claude there or name its pane")
+        return None, 2
+    if len(found) > 1:
+        names = ", ".join(entry["pane_id"] for entry in found)
+        say(f"herdr-loop: {len(found)} Claude panes in {repo}: {names}; name one")
+        return None, 2
+    return found[0], None
+
+
 def main(argv, run, sleep, clock):
     """Watch the pane's loop folder and restart the pane; return the exit code."""
-    if len(argv) != 1:
+    if len(argv) > 1:
         print("usage: herdr_loop.py [<pane>]", file=sys.stderr)
         return 2
-    pane = argv[0]
     own = os.environ.get("HERDR_PANE_ID")
-    if own and pane == own:
-        say(f"herdr-loop: pane {pane} is this launcher's own; "
+    if argv and own and argv[0] == own:
+        say(f"herdr-loop: pane {argv[0]} is this launcher's own; "
             "name the Claude pane, or give no argument")
         return 2
     herdr = os.environ.get("HERDR_BIN_PATH") or "herdr"
-    no_loop = f"herdr-loop: no session loop is on in pane {pane}; run /sdlc loop on there"
 
-    info = pane_info(run, herdr, pane)
-    if info is None or not isinstance(info.get("cwd"), str):
-        print(f"herdr-loop: cannot read pane {pane}", file=sys.stderr)
-        return 2
-    cwd = info["cwd"]
-    code, output = run(["git", "-C", cwd, "rev-parse", "--absolute-git-dir"])
-    if code != 0 or not output.strip():
-        say(no_loop)
-        return 2
-    folder = Path(output.strip()) / "sdlc-loop"
+    if argv:
+        pane = argv[0]
+        no_loop = f"herdr-loop: no session loop is on in pane {pane}; run /sdlc loop on there"
+        info = pane_info(run, herdr, pane)
+        if info is None or not isinstance(info.get("cwd"), str):
+            print(f"herdr-loop: cannot read pane {pane}", file=sys.stderr)
+            return 2
+        cwd = info["cwd"]
+        code, output = run(["git", "-C", cwd, "rev-parse", "--absolute-git-dir"])
+        if code != 0 or not output.strip():
+            say(no_loop)
+            return 2
+        git_dir = output.strip()
+    else:
+        code, output = run(["git", "rev-parse", "--absolute-git-dir"])
+        if code != 0 or not output.strip():
+            say(f"herdr-loop: no session loop is on in {os.getcwd()}; "
+                "run /sdlc loop on there")
+            return 2
+        git_dir = output.strip()
+        info, refused = find_pane(run, herdr, git_dir)
+        if info is None:
+            return refused
+        pane, cwd = info["pane_id"], info["cwd"]
+        no_loop = f"herdr-loop: no session loop is on in pane {pane}; run /sdlc loop on there"
+    folder = Path(git_dir) / "sdlc-loop"
     loop = folder / "loop.json"
     sentinel = folder / "sentinel.json"
     seen = folder / "sentinel.seen.json"
