@@ -110,9 +110,11 @@ the start of `launcher-finds-pane`):
    is set; the repo's git folder holds `sdlc-loop/` (no loop has run there:
    no line); `off.json` is absent, which `/sdlc loop off` writes and `/sdlc
    loop on` removes (no automatic stop writes it); no launcher is alive. A
-   launcher is alive when `launcher.json` in the loop folder names a pane
-   whose foreground `argv` holds `herdr_loop.py`; the launcher keeps that
-   file from its watching line to every exit. When `loop.json` is absent the
+   launcher is alive when `launcher.json` in the loop folder names a `pid`
+   that is a running python process, or a pane whose foreground `argv`
+   holds `herdr_loop.py` (herdr on Windows lists only the pane's `pwsh`, so
+   there the pid finds it); the launcher keeps that file from its watching
+   line to every exit. When `loop.json` is absent the
    start runs `loop.py on --no-start`. It then reads the pane's space, opens
    a tab there labeled `sdlc-loop` at the repo's top folder, with no focus,
    and runs `python {kit}\herdr\herdr_loop.py {pane}` in it, naming the
