@@ -4,6 +4,7 @@
 | 2026-12-14 | Johnathan Hyden | r2: Measured: the checks before signing, on the request half: 44 findings (CL006 40, CL008 4); ready checks 1 to 8: 1 OPEN |
 | 2026-12-14 | Johnathan Hyden | r3: The request half finished: 11 sections written, 1 OPEN |
 | 2026-12-14 | Johnathan Hyden | r4: Signed: request half. The PO seat signs r3 |
+| 2026-12-14 | intake | r5: Parked: OPEN: Ready check 4: the standing line "No new authorizations are added." does not hold: the self-pin needs a credential that opens and merges its PR (Decision 4); the first line bounds it. |
 
 # self-pin - The self-pin PR opens and merges with no click
 
