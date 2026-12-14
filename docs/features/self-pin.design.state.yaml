@@ -1,0 +1,16 @@
+schema: spec-interview-state/2
+id: self-pin
+started: 2026-12-14
+phase: opening
+next: O4
+requirements_revision: r3
+origin: feature
+title: The self-pin PR opens and merges with no click
+answers:
+  terms:
+    - {name: release tag, definition: "an annotated tag of the form `v{major}.{minor}.{patch}` at the merge commit of a release PR."}
+    - {name: pinned file, definition: "a file of the kit's own repo named as holding a pin of the kit's own version, a line that installs the kit from its git URL at a tag: today `.github/workflows/sdlc.yml` and `docs/usage/restricted-environments.md`."}
+    - {name: self-pin PR, definition: "the PR after a release that moves each pin from the pinned tag to the new release tag."}
+open: []
+history:
+  - {at: "2026-12-14", event: "design read: requirements signed at r4 on r3; id confirmed"}
