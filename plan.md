@@ -29,7 +29,13 @@ The I5 confirmation and the PR's merge.
 I1 to I4, I6 and I7: the pair answers every contract field.
 
 ## 6. Rulings
-None yet.
+1. Intake parked the pair on ready check 4's OPEN (`e769c81`): Q9 lets the standing line not hold, ready check 4 still asks for it. The user, issue #251: fix ready check 4 first through a small maintenance contract, then both seats sign again and intake runs again.
+
+## 6a. Steps for the ruling
+1. Intake `ready-check-4` (origin `g9-maintenance`, no G1): ready check 4 accepts a non-goal that bounds each new authorization when the standing line does not hold. Scope: `signing.md`, `tests/test_g1_flow.py`, `tests/test_interview_signing.py`.
+2. Build it in-session; Two-Key by the dev verifier's workflow.
+3. self-pin's PO seat runs its checks again (P1 to P7): the OPEN goes, a new text row and `Signed:` row. The engineer seat confirms the design against that revision.
+4. Intake self-pin again (steps 3 to 7 above). If context runs past ~200K first, steps 3 and 4 go to the next session.
 
 ## 7. What could go wrong, already ruled
 A refusal in either document parks the pair: the seat fixes it through its own run, not this session. No reply in 55 minutes: self-wrap by L6.

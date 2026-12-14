@@ -1,0 +1,56 @@
+# Task contract - G0 definition-of-ready (ADR 0005 fields, ADR 0006 encoding).
+# Contracts are immutable to implementers once ready (write-surface rule, ADR 0010).
+
+id: ready-check-4
+
+title: Ready check 4 accepts a line that bounds a new authorization
+
+intent: >-
+  Ready check 4 of the checks before signing asks whether Non-goals
+  holds the standing line, "No new authorizations are added.". Q9 of
+  the requirements interview lets a feature drop that line, so a
+  feature that needs a new authorization, such as the self-pin
+  credential, always reads a gap there, and intake always parks its
+  pair. After this task, ready check 4 also takes a non-goal that
+  bounds each new authorization when the standing line does not hold,
+  so such a pair can reach intake ready-green. The other ready checks,
+  and the rule that an OPEN mark parks a pair, stand as today.
+
+scope:
+  - skills/product-specification-interview/flows/signing.md
+  - tests/test_g1_flow.py
+  - tests/test_interview_signing.py
+
+non_goals:
+  - No change to Q9 of the requirements interview, which still asks
+    whether the standing line holds.
+  - No change to intake. An OPEN mark still parks a pair, and intake
+    reads ready check 4 from signing.md as today.
+  - No change to the other twelve ready checks or to the standing
+    line's words.
+  - No release of its own. The change ships with the next kit release.
+
+decomposition:
+  - unit: rc4-bounded-line
+    id: rc4-bounded-line
+    done_means: Ready check 4 asks whether Non-goals holds the standing
+      line, or a line that bounds each new authorization when the
+      standing line does not hold, and at least one line specific to
+      this feature. The other twelve questions stand word for word.
+    acceptance_sketch:
+      - verify that step P3 of signing.md holds ready check 4's new
+        question once, with its three parts
+      - verify that the other twelve questions of P3 and E3 stand word
+        for word as today
+      - run the suite and verify that it exits 0
+
+dependencies: []
+
+entities:
+  - ready-check
+  - requirements-document
+  - open-mark
+  - pair
+
+provenance:
+  origin: g9-maintenance
