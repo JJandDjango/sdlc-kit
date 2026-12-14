@@ -1,8 +1,8 @@
 schema: spec-interview-state/2
 id: launcher-finds-pane
 started: 2026-12-03
-phase: solution
-next: E6
+phase: complete
+next: null
 requirements_revision: r14
 origin: feature
 title: The launcher finds the Claude pane it watches
@@ -170,3 +170,5 @@ history:
   - {at: "2026-12-07", event: output complete}
   - {at: "2026-12-14", event: "reopened after lf4's live receipt for the SC5.2 ruling (session 215): Sources, Risks and cost, case 2, Decision 10 and Notes; text row r15"}
   - {at: "2026-12-14", event: "checks before signing: 4 findings (CL014 4, the copied terms answered in Notes), Scope covered, 0 OPEN (r16)"}
+  - {at: "2026-12-14", event: "solution half signed (r18 signs r17), on the engineer seat's \"Signed\" (issue #239)"}
+  - {at: "2026-12-14", event: "output complete (no Google Docs form: a loop session; the text is on PR #237)"}
