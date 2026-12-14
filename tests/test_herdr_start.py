@@ -26,6 +26,7 @@ import json
 import os
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -601,6 +602,69 @@ def test_sc5_1_a_start_command_that_ends_nonzero_prints_one_failed_line_and_on_e
     assert lines[0] == ON_LINE
     assert lines[-1] == "loop start failed, exit 1: python probe.py fail", lines
     assert folder_of(real_repo).joinpath("loop.json").exists()
+
+
+SPAWNER = '''import subprocess, sys
+child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"])
+with open("sleeper.pid", "w") as fh:
+    fh.write(str(child.pid))
+child.wait()
+'''
+
+
+def ended_within(pid, seconds):
+    """True when process `pid` ends within `seconds`; else end it (the test's leftover)."""
+    if os.name == "nt":
+        import ctypes
+        from ctypes import wintypes
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        k32.OpenProcess.restype = wintypes.HANDLE
+        k32.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        k32.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+        k32.TerminateProcess.argtypes = [wintypes.HANDLE, wintypes.UINT]
+        k32.CloseHandle.argtypes = [wintypes.HANDLE]
+        handle = k32.OpenProcess(0x00100000 | 0x0001, False, pid)  # SYNCHRONIZE, TERMINATE
+        if not handle:
+            return True
+        try:
+            if k32.WaitForSingleObject(handle, int(seconds * 1000)) == 0:
+                return True
+            k32.TerminateProcess(handle, 1)
+            return False
+        finally:
+            k32.CloseHandle(handle)
+    deadline = time.monotonic() + seconds
+    while True:
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            return True
+        if time.monotonic() >= deadline:
+            os.kill(pid, 9)
+            return False
+        time.sleep(0.1)
+
+
+def test_sc5_1_a_start_command_past_the_limit_is_ended_with_every_process_under_it(
+        real_repo, monkeypatch, capsys):
+    # The 30 s bound, cut to 3 s. The start command's shell runs a script that starts a child
+    # sleeping 30 s, which holds the output pipe. A timeout ends the whole tree, not the shell
+    # alone: `on` returns soon after the bound, prints the timed-out line, and no child stays.
+    (real_repo / "spawner.py").write_text(SPAWNER, encoding="utf-8")
+    write_config(real_repo, "python spawner.py")
+    loop = RealLoop(real_repo, real_repo / ".git", monkeypatch, capsys)
+    monkeypatch.setattr(loop.module, "START_LIMIT", 3)
+    begun = time.monotonic()
+    rc, out, err = loop.main("on")
+    took = time.monotonic() - begun
+    pid_file = real_repo / "sleeper.pid"
+    assert pid_file.exists(), "the start command's child started"
+    ended = ended_within(int(pid_file.read_text(encoding="utf-8")), 5)
+    assert rc == 0, "loop.py on exits 0 either way"
+    assert out.splitlines() == [ON_LINE, "loop start failed, timed out: python spawner.py"], out
+    assert folder_of(real_repo).joinpath("loop.json").exists()
+    assert took < 15, f"on returned {took:.1f} s after it began: the child held it"
+    assert ended, "the timeout ends the child under the shell, not the shell alone"
 
 
 def test_sc5_1_this_repos_config_names_the_start_command_of_sdlc_loop_on():
