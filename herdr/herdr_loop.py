@@ -3,7 +3,11 @@
 Run it in a second pane, once, with the pane that holds the session ({kit} is
 the kit's folder: a clone, or the plugin's install):
 
-    python {kit}/herdr/herdr_loop.py <pane>
+    python {kit}/herdr/herdr_loop.py [<pane>]
+
+The launcher refuses its own pane (`HERDR_PANE_ID`): name the Claude pane. With
+no pane it reads `herdr pane list` and watches the one Claude pane of its
+repo; with none or several it names them and exits 2.
 
 While `/sdlc loop on` is in force, the kit writes a sentinel at each wrap. On
 a `continue` sentinel this launcher waits until the pane reads idle or done,
@@ -11,10 +15,20 @@ then types `/clear` and `/resume-session` into it. On a `self-wrap` or `pick`
 sentinel it stops and types nothing. A sentinel of any other kind is left in
 place and ends at the hang check. The files are in `<git folder>/sdlc-loop/`.
 
+When Claude leaves the watched pane with no sentinel, the launcher looks at
+each poll for the repo's Claude panes, for up to 5 minutes from the first poll
+that read Claude gone. Claude in one other pane: it prints `herdr-loop: Claude
+moved from pane {old} to pane {new}; watching {new}`, clears the old pane's
+sidebar tokens and watches the new pane from then on, typing only there. Two
+or more: it waits. Claude back in the old pane ends the wait with no line. A
+`continue` sentinel stays in place until the wait ends; the hang check is not
+read. A failed `herdr pane list` counts as no Claude pane.
+
 The launcher also stops the loop, typing nothing, when two sessions in a row
-end at the same position, when Claude has left the pane with no sentinel, or
-when the session shows no change for 60 minutes. A stop files one
-`needs-ruling` issue, shows a toast, removes `loop.json` and exits 1.
+end at the same position, when no single Claude pane shows within 5 minutes of
+Claude leaving the pane with no sentinel, or when the session shows no change
+for 60 minutes. A stop files one `needs-ruling` issue, shows a toast, removes
+`loop.json` and exits 1.
 
 The launcher also reports the loop's state to herdr's sidebar, source
 `sdlc-loop`. On the pane it sets three tokens: `sdlc_position` and
@@ -34,6 +48,10 @@ aside an old `self-wrap` or `pick` sentinel, as `sentinel.seen.json`. When
 pane's three tokens, prints `herdr-loop: the session loop is off` and exits 0.
 A report that fails prints one line, `herdr-loop: sidebar not updated (herdr
 exit N)`, and changes nothing else; a stop's report is tried once.
+
+From its watching line to every exit it keeps `launcher.json` in the loop
+folder: its own pane (`HERDR_PANE_ID`), its pid and the watched pane. The
+start in `herdr_start.py` reads it to tell a live launcher from none.
 """
 
 import json
@@ -47,6 +65,7 @@ from pathlib import Path
 POLL = 2
 GAP = 3
 HANG = 3600
+WINDOW = 300
 REPORT_LIMIT = 5
 TOKENS = ("sdlc_position", "sdlc_strikes", "sdlc_status")
 REASONS = {"self-wrap": "stopped: self-wrap", "pick": "stopped: Next empty"}
@@ -126,21 +145,22 @@ def restart(run, sleep, herdr, pane):
     run([herdr, "pane", "send-keys", pane, "Enter"])
 
 
-def claude_gone(run, herdr, pane):
+def claude_gone(run, herdr, pane, unread=False):
     """True when `herdr pane process-info` lists no `claude` in the foreground.
 
-    A failed call, or output that is empty or not JSON, is not gone.
+    A failed call, or output that is empty or not JSON, is not gone; during a
+    follow `unread` is True and such a read counts as gone.
     """
     code, output = run([herdr, "pane", "process-info", "--pane", pane])
     if code != 0:
-        return False
+        return unread
     try:
         info = json.loads(output)["result"]["process_info"]["foreground_processes"]
         return not any(isinstance(entry, dict)
                        and entry.get("name") in ("claude.exe", "claude")
                        for entry in info)
     except (ValueError, KeyError, TypeError):
-        return False
+        return unread
 
 
 def transcript_time(run, herdr, pane):
@@ -184,25 +204,125 @@ def stop(run, herdr, pane, cwd, loop, message, position, sentinel):
     return 1
 
 
-def main(argv, run, sleep, clock):
-    """Watch the pane's loop folder and restart the pane; return the exit code."""
-    if len(argv) != 1:
-        print("usage: herdr_loop.py <pane>", file=sys.stderr)
-        return 2
-    pane = argv[0]
-    herdr = os.environ.get("HERDR_BIN_PATH") or "herdr"
-    no_loop = f"herdr-loop: no session loop is on in pane {pane}; run /sdlc loop on there"
+def same_folder(left, right):
+    """True when two git folders are the same one, as git and herdr print them."""
+    return os.path.normcase(os.path.normpath(left)) \
+        == os.path.normcase(os.path.normpath(right))
 
-    info = pane_info(run, herdr, pane)
-    if info is None or not isinstance(info.get("cwd"), str):
-        print(f"herdr-loop: cannot read pane {pane}", file=sys.stderr)
+
+def repo_panes(run, entries, own_git, folders=None):
+    """Return the entries of `herdr pane list` that are Claude panes of the repo.
+
+    The launcher's own pane, panes whose agent is not `claude` and panes of
+    other repos are left out. `folders`, when given, holds the git folder of
+    each pane folder already asked.
+    """
+    mine = os.environ.get("HERDR_PANE_ID")
+    found = []
+    for entry in entries:
+        if not isinstance(entry, dict) or entry.get("agent") != "claude":
+            continue
+        pane, cwd = entry.get("pane_id"), entry.get("cwd")
+        if not isinstance(pane, str) or not isinstance(cwd, str) \
+                or (mine and pane == mine):
+            continue
+        if folders is not None and cwd in folders:
+            git = folders[cwd]
+        else:
+            code, git = run(["git", "-C", cwd, "rev-parse", "--absolute-git-dir"])
+            git = git.strip() if code == 0 else ""
+            if folders is not None:
+                folders[cwd] = git
+        if git and same_folder(git, own_git):
+            found.append(entry)
+    return found
+
+
+def find_pane(run, herdr, own_git):
+    """Return (pane entry, None) for the one Claude pane of the repo, else (None, code).
+
+    A refusal is printed here.
+    """
+    toplevel_code, toplevel = run(["git", "rev-parse", "--show-toplevel"])
+    repo = os.path.normpath(toplevel.strip()) \
+        if toplevel_code == 0 and toplevel.strip() else os.getcwd()
+    if not (Path(own_git) / "sdlc-loop" / "loop.json").exists():
+        say(f"herdr-loop: no session loop is on in {repo}; run /sdlc loop on there")
+        return None, 2
+    code, output = run([herdr, "pane", "list"])
+    try:
+        entries = json.loads(output)["result"]["panes"] if code == 0 else None
+    except (ValueError, KeyError, TypeError):
+        entries = None
+    if not isinstance(entries, list):
+        print(f"herdr-loop: cannot list herdr's panes (herdr exit {code})",
+              file=sys.stderr)
+        return None, 2
+    found = repo_panes(run, entries, own_git)
+    if not found:
+        say(f"herdr-loop: no Claude pane in {repo}; start Claude there or name its pane")
+        return None, 2
+    if len(found) > 1:
+        names = ", ".join(entry["pane_id"] for entry in found)
+        say(f"herdr-loop: {len(found)} Claude panes in {repo}: {names}; name one")
+        return None, 2
+    return found[0], None
+
+
+def main(argv, run, sleep, clock):
+    """Watch the pane's loop folder and restart the pane; return the exit code.
+
+    `launcher.json` stands from the watching line to every exit.
+    """
+    marks = []
+    try:
+        return watch(argv, run, sleep, clock, marks)
+    finally:
+        for mark in marks:
+            try:
+                mark.unlink()
+            except OSError:
+                pass
+
+
+def watch(argv, run, sleep, clock, marks):
+    """The launcher's run; the file it writes goes on `marks` for main to remove."""
+    if len(argv) > 1:
+        print("usage: herdr_loop.py [<pane>]", file=sys.stderr)
         return 2
-    cwd = info["cwd"]
-    code, output = run(["git", "-C", cwd, "rev-parse", "--absolute-git-dir"])
-    if code != 0 or not output.strip():
-        say(no_loop)
+    own = os.environ.get("HERDR_PANE_ID")
+    if argv and own and argv[0] == own:
+        say(f"herdr-loop: pane {argv[0]} is this launcher's own; "
+            "name the Claude pane, or give no argument")
         return 2
-    folder = Path(output.strip()) / "sdlc-loop"
+    herdr = os.environ.get("HERDR_BIN_PATH") or "herdr"
+
+    if argv:
+        pane = argv[0]
+        no_loop = f"herdr-loop: no session loop is on in pane {pane}; run /sdlc loop on there"
+        info = pane_info(run, herdr, pane)
+        if info is None or not isinstance(info.get("cwd"), str):
+            print(f"herdr-loop: cannot read pane {pane}", file=sys.stderr)
+            return 2
+        cwd = info["cwd"]
+        code, output = run(["git", "-C", cwd, "rev-parse", "--absolute-git-dir"])
+        if code != 0 or not output.strip():
+            say(no_loop)
+            return 2
+        git_dir = output.strip()
+    else:
+        code, output = run(["git", "rev-parse", "--absolute-git-dir"])
+        if code != 0 or not output.strip():
+            say(f"herdr-loop: no session loop is on in {os.getcwd()}; "
+                "run /sdlc loop on there")
+            return 2
+        git_dir = output.strip()
+        info, refused = find_pane(run, herdr, git_dir)
+        if info is None:
+            return refused
+        pane, cwd = info["pane_id"], info["cwd"]
+        no_loop = f"herdr-loop: no session loop is on in pane {pane}; run /sdlc loop on there"
+    folder = Path(git_dir) / "sdlc-loop"
     loop = folder / "loop.json"
     sentinel = folder / "sentinel.json"
     seen = folder / "sentinel.seen.json"
@@ -212,6 +332,13 @@ def main(argv, run, sleep, clock):
         say(no_loop)
         return 2
     say(f"herdr-loop: watching pane {pane} ({cwd})")
+    mark = folder / "launcher.json"
+    try:
+        mark.write_text(json.dumps({"pane": own, "pid": os.getpid(),
+                                    "watching": pane}), encoding="utf-8")
+        marks.append(mark)
+    except OSError:
+        pass
 
     previous = None
     strikes = 0
@@ -227,6 +354,8 @@ def main(argv, run, sleep, clock):
     space = info.get("workspace_id")
     space = space if isinstance(space, str) and space else None
     space_clear = space is not None
+    left = None
+    folders = {}
 
     def send(call):
         """Run one sidebar report; return True when it succeeded.
@@ -326,6 +455,37 @@ def main(argv, run, sleep, clock):
         refresh()
         return False
 
+    def other_pane():
+        """Return the one Claude pane of the repo besides the watched pane, or None.
+
+        A failed list, no such pane and several of them all read None.
+        """
+        code, output = run([herdr, "pane", "list"])
+        try:
+            entries = json.loads(output)["result"]["panes"] if code == 0 else None
+        except (ValueError, KeyError, TypeError):
+            entries = None
+        if not isinstance(entries, list):
+            return None
+        found = [entry for entry in repo_panes(run, entries, git_dir, folders)
+                 if entry["pane_id"] != pane]
+        return found[0] if len(found) == 1 else None
+
+    def move(entry):
+        """Watch the pane Claude moved to; its sidebar takes the old pane's state."""
+        nonlocal pane, space, began
+        old, pane = pane, entry["pane_id"]
+        say(f"herdr-loop: Claude moved from pane {old} to pane {pane}; watching {pane}")
+        call = [herdr, "pane", "report-metadata", old, "--source", "sdlc-loop"]
+        for name in TOKENS:
+            call += ["--clear-token", name]
+        send(call)
+        sent.clear()
+        moved = entry.get("workspace_id")
+        space = moved if isinstance(moved, str) and moved else space
+        began = clock()
+        refresh()
+
     refresh()
     while True:
         if aside:
@@ -337,7 +497,7 @@ def main(argv, run, sleep, clock):
         if sentinel.exists():
             data = read_json(sentinel)
             kind = data.get("kind") if data else None
-            if kind == "continue":
+            if kind == "continue" and left is None:
                 position = str(data.get("position", ""))
                 try:
                     os.replace(sentinel, seen)
@@ -373,10 +533,27 @@ def main(argv, run, sleep, clock):
             return 0
         gone = False
         where = "none" if last is None else last
+        if left is not None:
+            if not claude_gone(run, herdr, pane, unread=True):
+                left = None
+                continue
+            entry = other_pane()
+            if entry is not None:
+                left = None
+                move(entry)
+            elif clock() - left >= WINDOW:
+                return halt(f"session-loop stopped: the session in pane {pane} "
+                            f"exited without a wrap; last position {where}",
+                            "stopped: session exited", exited=True)
+            else:
+                refresh()
+            sleep(POLL)
+            continue
         if claude_gone(run, herdr, pane):
-            return halt(f"session-loop stopped: the session in pane {pane} "
-                        f"exited without a wrap; last position {where}",
-                        "stopped: session exited", exited=True)
+            left = clock()
+            refresh()
+            sleep(POLL)
+            continue
         written = transcript_time(run, herdr, pane)
         if clock() - max(began, written or began) >= HANG:
             return halt(f"session-loop stopped: the session in pane {pane} "

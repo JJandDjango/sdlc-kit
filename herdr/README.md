@@ -1,6 +1,6 @@
 # herdr
 
-The SDLC kit's two herdr tools, opt-in: nothing runs them unless you name
+The SDLC kit's three herdr tools, opt-in: nothing runs them unless you name
 them, and the kit's core imports nothing from this folder (ADR 0043). They
 lived in a second repo, `E:\herdr-sdlc`, until session 174; its history
 stays there. `{kit}` below is the kit's folder: a clone, or the plugin's
@@ -11,7 +11,7 @@ tree pane: when `python -m taskcontract tree --follow` arrives at an
 approval, the kit runs its `tree: notify:` command; this hook is that
 command. It flags the seat in herdr's sidebar, shows a toast, and clears
 the flag once the seat is answered. `herdr_loop.py` is the session loop's
-launcher (below).
+launcher, and `herdr_start.py` starts it (both below).
 
 Status: 🔴 not built, 🟡 built, not verified, 🟢 verified (Two-Key PASS).
 
@@ -21,11 +21,22 @@ Status: 🔴 not built, 🟡 built, not verified, 🟢 verified (Two-Key PASS).
 session wraps, until the user is needed. The kit's `/sdlc loop on` turns a
 repo's loop on, and the session writes the loop's files under `{git
 folder}/sdlc-loop/` (the kit's `workflows/tools/loop.py`). Start the
-launcher in a pane of your own, naming the Claude pane:
+launcher in a pane of your own, naming the Claude pane, or naming none:
 
     python {kit}\herdr\herdr_loop.py w9:p1
+    python {kit}\herdr\herdr_loop.py
 
-Features (the kit's session-loop contract, units l2 and l3):
+With no pane, the launcher reads `herdr pane list` and watches the one Claude
+pane of its own repo, printing `herdr-loop: watching pane {pane} ({cwd})`. With
+no loop on, it prints the no-loop line for the repo; with no Claude pane, or
+two or more, it prints `herdr-loop: no Claude pane in {repo}; start Claude
+there or name its pane` or `herdr-loop: {n} Claude panes in {repo}: {panes};
+name one`, and exits 2. A list that fails, or does not parse, prints `herdr-loop:
+cannot list herdr's panes (herdr exit {N})` on stderr and exits 2. A pane id of
+the launcher's own pane is refused.
+
+Features (the kit's session-loop contract, units l2 and l3, and the follow and
+the start of `launcher-finds-pane`):
 
 1. 🟢 **Restart** (l2). Within 60 seconds of a `continue` sentinel, the
    launcher waits until the pane reads idle or done (herdr's two ready
@@ -40,7 +51,8 @@ Features (the kit's session-loop contract, units l2 and l3):
    and while no sentinel is there, it types nothing.
 3. 🟢 **Stops** (l3). Two strikes in a row (two sessions that end at the
    position they started from), Claude gone from the pane with no
-   sentinel, or a session whose transcript shows no change for 60 minutes:
+   sentinel and no single Claude pane of the repo within 5 minutes (see
+   Follow), or a session whose transcript shows no change for 60 minutes:
    typing nothing, it files one `needs-ruling` issue from the pane's
    folder, shows a herdr toast, removes `loop.json`, prints
    `herdr-loop: session-loop stopped: ...` and exits 1. A sentinel of an
@@ -69,8 +81,60 @@ Features (the kit's session-loop contract, units l2 and l3):
    (Ctrl-C, its pane closed) leaves its tokens showing; the next launcher
    start clears them.
 
+5. 🟢 **Follow** (contract `launcher-finds-pane`, unit lf3). When Claude
+   leaves the watched pane with no sentinel, the launcher reads `herdr pane
+   list` at each poll for up to 5 minutes. With one other Claude pane of the
+   repo, it prints `herdr-loop: Claude moved from pane {old} to pane {new};
+   watching {new}`, files no issue, clears the old pane's three sidebar
+   tokens, reports the position, the strikes and the status on the new pane,
+   and watches that pane from then on. With none or several it waits, and at
+   5 minutes it stops as in Stops, the old pane's entry showing `stopped:
+   session exited`. Claude back in the old pane ends the wait with no line. A
+   `continue` sentinel waits for the follow to end. A Claude pane in a
+   worktree of the repo is never found, since its git folder is its own.
+
+6. 🟡 **Start** (contract `launcher-finds-pane`, unit lf4). `herdr_start.py`
+   starts the launcher for the pane that runs the session, so you need not
+   open a pane for it. Add this step to your `/resume-session` skill (it
+   lives outside the repo, so the kit never writes it): "In a herdr pane,
+   run `python {kit}\herdr\herdr_start.py` from the repo root and show its
+   line." To have `/sdlc loop on` start it too, add to the repo's
+   `.sdlc/config.yaml`:
+
+       loop:
+         start: python {kit}/herdr/herdr_start.py
+
+   `loop.py on` then runs that command at the repo root after its own line,
+   for up to 30 seconds, and shows its lines; `loop.py on --no-start` runs
+   none. The start checks, in order, each before any write: `HERDR_PANE_ID`
+   is set; the repo's git folder holds `sdlc-loop/` (no loop has run there:
+   no line); `off.json` is absent, which `/sdlc loop off` writes and `/sdlc
+   loop on` removes (no automatic stop writes it); no launcher is alive. A
+   launcher is alive when `launcher.json` in the loop folder names a `pid`
+   that is a running python process, or a pane whose foreground `argv`
+   holds `herdr_loop.py` (herdr on Windows lists only the pane's `pwsh`, so
+   there the pid finds it); the launcher keeps that file from its watching
+   line to every exit. When `loop.json` is absent the
+   start runs `loop.py on --no-start`. It then reads the pane's space, opens
+   a tab there labeled `sdlc-loop` at the repo's top folder, with no focus,
+   and runs `python {kit}\herdr\herdr_loop.py {pane}` in it, naming the
+   session's pane, so two Claude panes in the repo never stop it. It prints
+   one line and exits 0 on every path:
+
+       herdr-loop: launcher started in tab {tab}, watching pane {pane}
+       herdr-loop: the loop was turned off by /sdlc loop off; no launcher started
+       herdr-loop: not in a herdr pane; no launcher started
+       herdr-loop: cannot start the launcher (herdr exit {N})
+
+   With a live launcher, or in a repo where no loop has run, it prints
+   nothing. Not measured: whether `herdr pane run` right after `herdr tab
+   create` waits for the new PowerShell's prompt; the live receipt measures
+   it.
+
 It calls herdr and `gh` by argument lists, never through a shell (Git Bash
-rewrites `/clear`), and types only into the pane its argument names.
+rewrites `/clear`). The launcher types only into the pane it watches: after a
+follow, the old pane gets no keystroke. The start types nothing; it runs the
+launcher's command in the new tab.
 
 ## The tree pane's hook: features
 

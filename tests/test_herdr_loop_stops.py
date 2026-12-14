@@ -34,6 +34,7 @@ SESSION_B = "0f8c1d2e-5a6b-4c7d-8e9f-0a1b2c3d4e5f"
 PROJECT = "E--sdlc-development-kit"
 HUNG = 3600
 SLACK = 10          # seconds past the exact moment within which a stop must land
+FOLLOW = 300        # an exited Claude stops the loop only when no follow is made in 5 minutes
 GIVE_UP = 9000      # fake seconds after which the harness ends a watch that never stops
 
 Call = namedtuple("Call", "time argv cwd")
@@ -267,6 +268,8 @@ def assert_well_formed(h):
     for call in h.herdr_calls():
         if call.argv[1:3] == ["pane", "process-info"]:
             assert call.argv[3:] == ["--pane", h.pane], f"process-info takes --pane P: {call.argv}"
+        elif call.argv[1:3] == ["pane", "list"]:
+            assert call.argv[3:] == [], f"pane list names no pane: {call.argv}"
         elif call.argv[1] == "pane":
             assert call.argv[3] == h.pane, f"a call names another pane: {call.argv}"
     for seconds in h.sleeps:
@@ -414,15 +417,20 @@ def test_sc4_3_an_exited_claude_stops_the_loop_naming_the_pane_and_no_position(
     code = h.run_main()
     assert_one_stop(h, code, exit_message(pane, "none"), "none", seen=False)
     assert h.typed() == []
-    assert stop_time(h) <= T0 + SLACK, "the exit is read at the first polls, not after a wait"
+    assert T0 + FOLLOW <= stop_time(h) <= T0 + FOLLOW + SLACK, \
+        "the stop comes 5 minutes after the first polls read the exit, when no follow is made"
     assert h.lines() == [watching(pane, cwd), stop_line(exit_message(pane, "none"))]
 
 
-def test_sc4_3_an_exit_later_stops_at_the_next_poll(tmp_path, monkeypatch, capsys):
+# The Harness answers `herdr pane list` with (0, ""), no list: during a follow that counts as
+# no Claude pane (lf3-follow, decision 6), so each exit below ends in the stop at 5 minutes.
+
+def test_sc4_3_an_exit_later_stops_5_minutes_after_the_poll_that_reads_it(
+        tmp_path, monkeypatch, capsys):
     h = Harness(tmp_path, monkeypatch, capsys, processes=[(0, ["claude.exe"]), (400, ["pwsh.exe"])])
     code = h.run_main()
     assert_one_stop(h, code, exit_message(PANE, "none"), "none", seen=False)
-    assert T0 + 400 <= stop_time(h) <= T0 + 400 + SLACK
+    assert T0 + 400 + FOLLOW <= stop_time(h) <= T0 + 400 + FOLLOW + SLACK
     assert h.typed() == []
 
 
@@ -432,6 +440,7 @@ def test_sc4_3_an_exit_after_restarts_names_the_last_continue_sentinels_position
     send_continues(h, [POSITION, POSITION_2], start=30, gap=70)
     code = h.run_main()
     assert_one_stop(h, code, exit_message(PANE, POSITION_2), POSITION_2, seen=True)
+    assert T0 + 300 + FOLLOW <= stop_time(h) <= T0 + 300 + FOLLOW + SLACK
     assert [c.argv[1:] for c in h.typed()] == the_four(PANE) * 2, "the stop types nothing more"
     assert h.lines() == [watching(), restarted(PANE, POSITION), restarted(PANE, POSITION_2),
                          stop_line(exit_message(PANE, POSITION_2))]
@@ -446,6 +455,7 @@ def test_sc4_3_a_sentinel_is_handled_before_the_exit_check_at_the_same_poll(
     assert [c.argv[1:] for c in h.typed()] == the_four(PANE), \
         "the sentinel that is there when the exit is read is restarted first"
     assert_one_stop(h, code, exit_message(PANE, POSITION), POSITION, seen=True)
+    assert T0 + 30 + FOLLOW <= stop_time(h) <= T0 + 30 + FOLLOW + SLACK
 
 
 def test_sc4_3_process_info_is_asked_by_the_pane_flag_at_each_poll(tmp_path, monkeypatch, capsys):

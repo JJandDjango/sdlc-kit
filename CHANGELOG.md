@@ -9,6 +9,24 @@ Two house rules, enforced in review:
   tag. Consumers upgrade by bumping the ref in their committed
   workflow - pull, not push - with this file in hand.
 
+## 0.25.0 - 2026-12-10 (tag `v0.25.0`)
+
+- **The launcher finds its pane and starts itself** (`launcher-finds-pane`,
+  units `lf1-pane-arguments`, `lf2-find-pane`, `lf3-follow` and
+  `lf4-resume-start`). `herdr/herdr_loop.py` takes no pane id and reads the
+  one Claude pane of its repo, refuses its own pane, and follows Claude to
+  one other pane within 5 minutes. The new `herdr/herdr_start.py` starts a
+  launcher in a new tab of the session's space, with the focus left where
+  it was; a step the user adds to `/resume-session` calls it, and so does
+  `/sdlc loop on` through `loop: start:` in `.sdlc/config.yaml`. `loop.py
+  on` takes `--no-start`; `loop.py off` writes `off.json` and `on` removes
+  it, so after `/sdlc loop off` `/resume-session` starts no launcher. Kit
+  `0.24.0` -> `0.25.0`; the contract schema stays at `1.5.0`.
+  Delta note: `loop.py on` now prints the lines of the start command after
+  its own, when `.sdlc/config.yaml` names one; with no `loop: start:` it
+  acts as before. The launcher keeps `launcher.json` in the loop folder
+  while it runs.
+
 ## 0.24.0 - 2026-12-02 (tag `v0.24.0`)
 
 - **Each loop's state shows in herdr's sidebar** (`session-loop-sidebar`,

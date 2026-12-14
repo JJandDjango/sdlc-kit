@@ -621,14 +621,122 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     the words tab and focus. Session 203: G1 passed (`g1-green`); the
     user checked all 11 items in one answer and signed on requirements
     r7 and design r7; the gaps are Next actions 32. The build is Next 43.
-43. Build launcher-finds-pane's four units by `/sdlc execute
+44. [x] Make `/sdlc loop on` start the launcher too (the user, 2026-12-07,
+    session 204): in a herdr pane with no launcher running, it opens a
+    new tab of the space that does not take focus and starts a launcher
+    there that watches that pane, as lf4 does for `/resume-session`.
+    Session 204 did it by hand: `loop.py on`, `herdr tab create --no-focus`
+    in `w9`, then `herdr_loop.py w9:pW` in the new tab. It reopens
+    launcher-finds-pane's requirements before the build; the non-goal
+    "No first start" still holds. ADR 0043 keeps herdr commands out of
+    the kit's core, so the design places the call, as for SC5. Ahead of
+    Next 43 by the user's word, so lf4 carries it. Session 204 (branch
+    `session-204-loop-on-starts-launcher`): requirements reopened at r10,
+    checked r11 with one OPEN (SC5 holds five checks). Session 205: on
+    the PO seat's yes to #232 the five folded into SC5.1 to SC5.3, signed
+    at r15 on r14 (`9cfa0e7`); the design reopened against r14, `loop.py
+    on` runs the config's `loop: start:` command (this repo: `python
+    herdr/herdr_start.py`), signed at r13 on r12 (`d135408`); draft PR
+    #233 on main. Session 206 (2026-12-08): intake again, ready-green
+    (`9cb48fd`), `Ready:` rows requirements r16 and design r14; G1 passed
+    again (`g1-green`), the user checked all 11 items in one answer and
+    signed on requirements r14 and design r12. The build is Next 43.
+43. [x] Build launcher-finds-pane's four units by `/sdlc execute
     launcher-finds-pane {unit}`, one unit at a time from
     `lf1-pane-arguments`, then `lf2-find-pane`, `lf3-follow` and
-    `lf4-resume-start` (the release, kit 0.25.0), on a branch from main
-    (PR #230 merged the contract and G1 at `3956195`). The test
-    lists take up Next actions 32. lf3 and lf4 each need a manual receipt
-    on a live herdr. Numbered 43 because PR #226 holds Next 41 and 42;
-    placed first, so `/cairn status` reads it before them.
+    `lf4-resume-start` (the release, kit 0.25.0). PR #233 (the contract
+    and G1 record, read from requirements r14 and design r12) merged at
+    `b4dca4b`. The test lists take up Next actions 32. lf3 and lf4 each
+    need a manual receipt on a live herdr. Numbered 43 because PR #226
+    holds Next 41 and 42. Session 207 (2026-12-09): lf1 done (`a5ad346`,
+    Two-Key PASS, 6 of 6 mutations), draft PR #234 on main. Next is
+    `lf2-find-pane`, on a branch from `session-207-lf1-pane-arguments`
+    (stacked on #234); with no argument, lf2 retires lf1's usage exit.
+    Session 208 (2026-12-09): lf2 done (`5f770cc`, Two-Key PASS, 9 of 9
+    mutations), draft PR stacked on #234; Next actions 32's lf2 half
+    closed (decision 6 pinned; a failed `git` call ruled, reading B).
+    Next is `lf3-follow`, on a branch from `session-208-lf2-find-pane`;
+    `herdr/README.md:83` still says the launcher types only into the
+    pane its argument names (the Dev verifier's advisory, for lf4).
+    Session 209 (2026-12-09): lf3 done (`3e70f0f`, test added at
+    `4116e99`; Two-Key PASS, 12 of 12 mutations), draft PR stacked on
+    #235; the session-exited stop now waits 5 minutes for a follow;
+    `herdr/README.md` gives the follow. Session 210 (2026-12-09): lf3's
+    live receipt PASS, in a worktree so the session's own pane was
+    another repo's: the moved line about a minute after `/exit`, `waiting
+    {N}m left` carried to the new pane, the old pane cleared, the user's
+    screenshot (untracked `RECEIPT_launcher-finds-pane-lf3_2026-12-09/`).
+    Next is `lf4-resume-start` on a branch from `session-209-lf3-follow`.
+    For lf4 too: the launcher's pane shows `git`'s `fatal: not a git
+    repository` for each Claude pane in a folder that is no repo (stderr
+    not captured; cosmetic). Session 211 (2026-12-10, branch
+    `session-211-lf4-resume-start`): lf4 built (`121a119`, the 30 s bound
+    fixed at `5fb666c`), receipts 3864 passed, Dev verifier PASS; the run
+    stopped at two-key on the QA verifier's question (10 of 11: no test
+    pins the tree kill on a timeout). Next: restart `/sdlc execute
+    launcher-finds-pane lf4-resume-start` with Claude's amendment, by the
+    handoff in the untracked `RECEIPT_launcher-finds-pane-lf4_2026-12-10/`.
+    Session 212 (2026-12-13, same branch): Claude's amendment test
+    `ecd71a0` (the tree kill; trial: the no-op mutant and `121a119` fail
+    it), receipts 3865 passed, Two-Key PASS (Dev verifier round 2, QA
+    verifier 15 of 15), lf4 done, draft PR #237 stacked on #236. Live
+    receipt part 1 PASS (`manual.md` in the same folder): `/sdlc loop on`
+    printed the started line, the session pane kept the focus. Found:
+    herdr 0.9.5's `pane process-info` lists only `pwsh` as the new pane's
+    foreground, not the launcher's `python`, so the start's live-launcher
+    check (SC5.2) misses a live launcher on Windows, and a second
+    `/resume-session` would open a second tab. Next: rule the check
+    (Claude recommends: alive when `launcher.json`'s `pid` runs, read
+    first, with process-info kept), fix it on #237 by a Developer round,
+    then part 2: a live `/resume-session` after session 212's self-wrap,
+    with its started line and a screenshot. Deferred (reading C): reuse
+    the tab a stopped launcher leaves. Session 213 (2026-12-14, same
+    branch, plan `7cbd840`): live receipt part 2 PASS at the session's
+    start (the started line, the session pane kept the focus; the user's
+    screenshot pending). The user ruled the check: a launcher is alive
+    when `launcher.json`'s `pid` is a running python process (ctypes on
+    Windows, never `os.kill(pid, 0)`), the foreground check kept. Claude's
+    amendment tests `905b3e4` (red at `b31d80c`); a restart opened at
+    green by `task.py stop`; the Developer's fix `669d9f5`
+    (`python_running`); receipts 3869 passed; Dev verifier PASS, with
+    advisories: the design's term (`:160`), case 2 (`:206`, `:216`),
+    decision 10 (`:233`) and `herdr/README.md:113` name only the
+    foreground check; older cases use the fixed pid 4242; a Linux zombie
+    reads alive. The QA verifier stopped on a question at 7 of 8: the
+    exit-status mutant survives, since `QueryFullProcessImageNameW`
+    fails on an ended process (measured: error 31, the parent's handle
+    held), so the check is redundant on Windows. Session 214 (2026-12-14,
+    same branch, plan `fe32dda`): the restart at two-key took that
+    answer; Dev verifier PASS, QA verifier PASS (5 of 5); lf4 done,
+    pushed; #237's body lists the ruling (K) and the equivalent mutant
+    (L); the PR step opened #238, a duplicate on main, closed. Next: the
+    design text after K (the term "A launcher is alive" `:160`, case 2
+    `:206` and `:216`, decision 10 `:233`) for the engineer seat's
+    signature, with `herdr/README.md:113`; then the release (kit
+    0.25.0). Backlog: execute.md's E9 runs `gh pr create` when the
+    branch already has a stacked PR, and gh opens a second one on main.
+    Session 215 (2026-12-14, in a loop, plan `c086170`): the design
+    reopened at r15 for K (Sources, Risks and cost, case 2, decision 10,
+    Notes) with `herdr/README.md:113` (`e863617`); the engineer seat
+    signed at r17 (r18, issue #239); intake again (`3d62220`): `Ready:`
+    rows requirements r17 and design r19, the contract unchanged. Next:
+    G1 again, `/sdlc g1 launcher-finds-pane`, since its record holds
+    design r12 (only K's five places changed); then the release (kit
+    0.25.0). Session 216 (2026-12-14, in a loop, plan `8ce4bc2`): G1.1
+    and G1.2 read clean again (no schema, no hard core in scope); the 11
+    G1.3 readings drafted, all checked, on requirements r14 and design
+    r17, asked on issue #240; no reply in 55 minutes, self-wrapped.
+    Next: the user's word on #240, then `g1-record review` and
+    `g1-check`; then the release (kit 0.25.0). Session 217 (2026-12-14,
+    in a loop, plan `9645e23`): #240 closed as asked again on #241, the
+    11 readings shown in the session; the user's "Yes" signed G1.3 as
+    Johnathan Hyden, seat user, all 11 checked, answered together;
+    `g1-check` reads `g1-green`. Session 218 (2026-12-14, in a loop,
+    plan `04f65dc`): #237's SC002 (`e863617` touched `herdr/README.md`
+    with no `Contract:` trailer) fixed by a reword with the tree
+    unchanged; on the user's word (issue #242) the stack merged into
+    main in order (#234, #235, #236, #237), tag `v0.25.0` at `82fa83b`
+    (#237's merge), and the self-pin PR moves the kit's own pins to it.
 41. Open and merge the self-pin PR with no click (the user, session 197:
     "Are self pin PRs worth my time?"). A workflow on a `v*` tag push
     moves the pins in `.github/workflows/sdlc.yml` and
@@ -1047,7 +1155,8 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     small case tables, each case a check; the invariants are design
     constraints 3 and 6. Item 6, a note: a launcher's tab stays open
     after the launcher exits, so `herdr_start.py` leaves one tab for each
-    automatic stop; rule at lf4 whether the start reuses its tab.
+    automatic stop, and for each `/sdlc loop off` then `/sdlc loop on`
+    (session 206's G1); rule at lf4 whether the start reuses its tab.
 33. `docs/usage/session-loop.md:66` says `/sdlc loop off` "clears all of
     it", but only a running launcher clears, and only the pane's three
     tokens: the space's `sdlc_loop` stays until a launcher starts again

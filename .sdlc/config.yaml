@@ -58,6 +58,9 @@ scope_check:
 tree:
   # The herdr hook (herdr/, ADR 0043): flags the pane's seat in herdr's sidebar.
   notify: python herdr/herdr_seat.py
+loop:
+  # The herdr start (herdr/, ADR 0043): /sdlc loop on starts a launcher for this pane.
+  start: python herdr/herdr_start.py
 # The execution team's declaration (execution-team design): the test command and the wall's paths.
 test:
   command: [python, -P, -m, pytest, tests, -q, -n, auto]

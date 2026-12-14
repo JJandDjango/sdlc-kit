@@ -18,7 +18,8 @@ reply, the wrap and the self-wrap. Every command is one Bash call.
 </purpose>
 
 <instructions>
-L1. ON - RUN `python {plugin}/workflows/tools/loop.py on` in one Bash call, then SHOW the line it prints.
+L1. ON - RUN `python {plugin}/workflows/tools/loop.py on` in one Bash call, then SHOW the lines it prints.
+    The first line is the loop's own; a start command the repo names adds its lines after it.
     On a refusal, SHOW its line and go back to the conversation; the loop stays as it was.
 
 L2. OFF - RUN `python {plugin}/workflows/tools/loop.py off` in one Bash call, then SHOW the line it prints.
