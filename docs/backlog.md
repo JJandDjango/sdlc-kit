@@ -737,20 +737,23 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     unchanged; on the user's word (issue #242) the stack merged into
     main in order (#234, #235, #236, #237), tag `v0.25.0` at `82fa83b`
     (#237's merge), and the self-pin PR moves the kit's own pins to it.
-41. Write the design document for self-pin:
-    `/sdlc:product-specification-interview self-pin design` (the
-    engineer seat's interview), then intake, G1 and the build. Its
-    requirements are signed at r3 (session 220): after a release tag
-    push the self-pin PR opens and merges with no click (the user,
+41. Run intake for self-pin: `/sdlc intake docs/features/self-pin.md`,
+    then G1 and the build of `sp1-read-pins`, `sp2-open-pr` and
+    `sp3-watch-checks` (kit 0.25.1, whose tag's self-pin run is the live
+    receipt). Requirements signed at r3 (session 220, PR #247); design
+    signed at r3 (session 221, PR #249, stacked on #247): after a release
+    tag push the self-pin PR opens and merges with no click (the user,
     session 197: "Are self pin PRs worth my time?"); `test` and
-    `contracts` stay the gate. The design picks the credential the user
-    makes: a token as a repo secret, or the Actions setting that lets
-    workflows open PRs, with the workflow starting the checks itself (a
-    PR the `GITHUB_TOKEN` opens starts no workflow). The release PR then
-    closes its own Next. Session 220 (2026-12-14, in a loop, plan
-    `597613c`): the PO seat took Claude's recommendations from the title
-    on; the draft check's CL014 mapped `pin` to its ratified term; 1 OPEN
-    (the standing non-goal does not hold: a new credential).
+    `contracts` stay the gate. The credential is a GitHub App the user
+    makes before sp3's tag (Contents, Workflows and Pull requests read
+    and write; `SELF_PIN_APP_ID`, `SELF_PIN_APP_KEY`): the run's
+    `GITHUB_TOKEN` cannot push the pin change to
+    `.github/workflows/sdlc.yml`. The release PR then closes its own
+    Next. Session 221 (2026-12-14, in a loop, plan `67b3645`): the
+    engineer seat took Claude's recommendations from O4 on; 0 findings,
+    0 OPEN; one risk, main's ruleset's undocumented
+    `require_extra_approval_for_unattributed_changes`, measured at the
+    first live run.
 42. Write the design document for planned-wrap:
     `/sdlc:product-specification-interview planned-wrap design` (the
     engineer seat's interview), then intake, G1 and the build. Its

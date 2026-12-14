@@ -1,0 +1,133 @@
+schema: spec-interview-state/2
+id: self-pin
+started: 2026-12-14
+phase: complete
+next: null
+requirements_revision: r3
+origin: feature
+title: The self-pin PR opens and merges with no click
+seats: {engineer: Johnathan Hyden}
+answers:
+  terms:
+    - {name: release tag, definition: "an annotated tag of the form `v{major}.{minor}.{patch}` at the merge commit of a release PR."}
+    - {name: pinned file, definition: "a file of the kit's own repo named as holding a pin of the kit's own version, a line that installs the kit from its git URL at a tag: today `.github/workflows/sdlc.yml` and `docs/usage/restricted-environments.md`."}
+    - {name: self-pin PR, definition: "the PR after a release that moves each pin from the pinned tag to the new release tag."}
+  materials:
+    - {source: material, item: "docs/features/self-pin.md, signed at r3 (r4): 4 criteria, 12 checks, 6 verbatim lines, Decisions 2 to 4, Notes for the design (the credential, an older open self-pin PR)"}
+    - {source: material, item: ".github/workflows/ci.yml (job test) and .github/workflows/sdlc.yml (job contracts): on push to main and pull_request; the scope check runs only on pull_request or merge_group; the pin at sdlc.yml:20"}
+    - {source: material, item: "ruleset 19781346 by gh api, 2026-12-14: test and contracts from integration 15368, 0 approvals, no bypass actor, require_extra_approval_for_unattributed_changes true"}
+    - {source: material, item: "Actions settings by gh api, 2026-12-14: default_workflow_permissions read, can_approve_pull_request_reviews false"}
+    - {source: material, item: "taskcontract/scope_check.py: SC002 for a commit with no Contract trailer touching a path outside the free paths; docs/ is free; sdlc.yml is in session-loop's scope (specs/session-loop/contract.yaml:35); #243's commit named launcher-finds-pane and session-loop"}
+    - {source: material, item: "gh run list, 2026-12-14: ci 3m01s to 3m28s, sdlc 20 to 30 seconds on a PR"}
+  scope:
+    - ".github/workflows/self-pin.yml (new): the workflow, on every tag push, the App's token, the script"
+    - ".github/scripts/self_pin.py (new): the script; its docstring holds the App's one-time setup"
+    - "tests/test_self_pin.py (new): the automated checks through a fake run"
+    - ".github/workflows/sdlc.yml: its pin line, moved by each self-pin PR under Contract: self-pin; the build leaves the file as it is"
+    - "CONTRIBUTING.md: the release line (:10) and the user's holds (:20)"
+    - "CHANGELOG.md, pyproject.toml, skills/sdlc/init.py: kit 0.25.1, from sp3-watch-checks"
+  out_of_scope:
+    - "Consumer repos (the engine, deadlock-mod) and their pins (requirements, confirmed)"
+    - "CHANGELOG.md's history lines and the receipts (requirements, confirmed); the release unit adds 0.25.1's entry alone"
+    - ".github/workflows/ci.yml and sdlc.yml: triggers and jobs unchanged"
+    - "main's ruleset 19781346 and the repo's Actions settings: read, never written"
+    - "the consumer scaffold: /sdlc init writes no self-pin workflow; init.py changes its version alone"
+    - "docs/backlog.md: the self-pin PR never touches it"
+    - "taskcontract/scope_check.py and /cairn status: unchanged"
+  interfaces:
+    confirmed: true
+    text: "The workflow .github/workflows/self-pin.yml drawn: every tag push, GITHUB_TOKEN contents, pull-requests and checks read and issues write, concurrency self-pin with no cancel, timeout 40 minutes, the App's token step, checkout of main with the App's token, the script on GITHUB_REF_NAME. The script's lines: SC4.1, SC3.3, SC4.3, SC4.2 as the requirements word them; opened, watching again, closed and superseded, SC3.2's failed line, passed, merged, did not merge in 5 minutes (exit 1), a git or gh failure (exit 1). The PR: head self-pin/{tag}, base main, SC1.3's title, a body naming the tag's commit, each pinned file and the run; one commit by the App's bot with Contract: self-pin and a Theory trailer. An older self-pin PR closed with the comment Superseded by #{n} ({tag}). The issues: needs-ruling, SC3.2's and SC3.3's titles, a body naming the PR or file and the run. The App's one-time setup. No endpoint table."
+  sources:
+    - {fact: "the pushed tag", read_from: "GITHUB_REF_NAME, the script's one argument", when_two_disagree: "one source"}
+    - {fact: "a release tag", read_from: "the form v{major}.{minor}.{patch}; git cat-file -t reads tag; git merge-base --is-ancestor {tag} origin/main", when_two_disagree: "all three must hold; any one failing reads as not a release tag"}
+    - {fact: "the commit the tag points at", read_from: "git rev-list -n 1 {tag}", when_two_disagree: "one source"}
+    - {fact: "the pinned files", read_from: "the script's list of the two files", when_two_disagree: "one source"}
+    - {fact: "a pin and its tag", read_from: "each line of a pinned file on origin/main holding git+https://github.com/{GITHUB_REPOSITORY}.git@v{major}.{minor}.{patch}", when_two_disagree: "the newest pin is the pinned tag; every pin older than the pushed tag moves"}
+    - {fact: "newer", read_from: "the three numbers compared in order", when_two_disagree: "one source"}
+    - {fact: "an open self-pin PR", read_from: "gh pr list --state open, head self-pin/v{major}.{minor}.{patch}", when_two_disagree: "same tag: watched again; older tag: closed"}
+    - {fact: "a check's result", read_from: "gh pr checks {n} --required --json name,bucket every 30 seconds", when_two_disagree: "a rerun's newest result wins; no result after 25 minutes reads as failed"}
+    - {fact: "the PR merged", read_from: "gh pr view {n} --json state", when_two_disagree: "one source"}
+    - {fact: "auto-merge turned on", read_from: "in the tests, the PR number of each gh pr merge --auto call; live, gh pr list --json number,autoMergeRequest", when_two_disagree: "one source each"}
+    - {fact: "main's ruleset", read_from: "gh api repos/JJandDjango/sdlc-kit/rulesets/19781346, read by the receipt", when_two_disagree: "one source"}
+    - {fact: "an issue waits on the user", read_from: "the needs-ruling label on an open issue, read by /cairn status", when_two_disagree: "one source"}
+    - {fact: "the credentials", read_from: "the App's token from actions/create-github-app-token; the run's GITHUB_TOKEN", when_two_disagree: "branch and PR writes use the App's token; issues and reads use GITHUB_TOKEN"}
+  constraints:
+    - "standard library only; git and gh by argument lists through one run seam, with sleep and clock seams"
+    - "every refusal comes before any write; SC3.3 files its issue and writes nothing else"
+    - "the App's token pushes the branch, opens the PR, turns on auto-merge and closes an older self-pin PR, nothing else"
+    - "auto-merge only for the PR the run opened or found for its own tag"
+    - "the commit changes the pin lines alone"
+    - "the self-pin commit carries Contract: self-pin; the contract scope names .github/workflows/sdlc.yml"
+    - "one run at a time; the job ends within 40 minutes"
+    - "merge commit as the merge method"
+    - "the ruleset and the repo's settings are read, never written"
+  units:
+    - id: sp1-read-pins
+      checks: "SC4.1, SC4.2, SC4.3, SC3.3"
+      done_means: "The workflow reads the pin in each pinned file. For a tag that is not a release tag, the workflow shows its line and opens nothing. The workflow also opens nothing when the tag is not later than the pin, or each pin reads it. When a pinned file has no pin, the workflow opens a needs-ruling issue."
+      tests: "SC4.1 to SC4.3 and SC3.3 automated in tests/test_self_pin.py through a fake run"
+      retirements: "none: new files"
+    - id: sp2-open-pr
+      checks: "SC1.1+SC1.2, SC1.3, SC2.3"
+      done_means: "The workflow changes each pin to the new tag on a new branch and opens the self-pin PR into main. The workflow sets that PR, and no other PR, to merge when its checks pass. The workflow closes a self-pin PR of a tag before the new tag."
+      tests: "SC1.1 to SC1.3 and SC2.3 automated in the same file: the diff, the title, the body, the PR number of each gh call"
+      retirements: "none: new code"
+    - id: sp3-watch-checks
+      checks: "SC2.1+SC2.2, SC3.1+SC3.2"
+      done_means: "On each tag push, the workflow runs as the App. When test or contracts does not pass on the self-pin PR within a 25-minute window, the PR stays open. Then a needs-ruling issue names the PR."
+      tests: "SC3.1 and SC3.2 automated on a fake clock; the workflow file read by the same tests; SC2.1 and SC2.2 a manual receipt: the self-pin run of kit 0.25.1's tag; the release unit"
+      retirements: "the hand step of the release recipe (CONTRIBUTING.md:10); no test pins it"
+  order: "sp1-read-pins, sp2-open-pr, then sp3-watch-checks: every run passes sp1's read first; sp2 opens the PR from it; sp3 watches that PR, adds the workflow file and carries the release, whose tag is the live receipt"
+  risks_and_cost:
+    - "require_extra_approval_for_unattributed_changes on main's ruleset, not in GitHub's docs: an App's commit may wait for an approval; the merge wait shows it"
+    - "the App's private key is a long-lived secret; the ruleset gates every merge"
+    - "the App's Workflows permission reaches any workflow file on its branch; the ruleset gates main"
+    - "with no App every tag push fails red at the token step"
+    - "a hand edit to a pin line before the merge: a conflict, shown by the merge wait"
+    - "SC2.1 and SC2.2's receipt follows the merge, at kit 0.25.1's tag"
+    - "actions/create-github-app-token pinned to its major tag"
+    - "cost: three units, about 1.4M agent tokens; the user's App setup, about 10 minutes; a run lasts about 5 minutes"
+  cases:
+    - {case: "An ambiguity in the requirements", answer: "yes", asked: "the engineer seat, on Claude's recommendation (2026-12-14)", decided: "a release tag in the Terms' whole sense; the newest pin is the pinned tag; no result in 25 minutes reads failed; both failed is one issue"}
+    - {case: "More than one solution", answer: "yes", asked: "the engineer seat, on Claude's recommendation (2026-12-14)", decided: "a GitHub App's token over the Actions setting and a fine-grained token; the watch inside the run over a workflow_run listener"}
+    - {case: "A solution unconventional to the codebase", answer: "yes", asked: "the engineer seat, on Claude's recommendation (2026-12-14)", decided: "the first writing workflow and the first script under .github/scripts/, loaded by path in tests"}
+    - {case: "A change to a public contract", answer: "no"}
+  decisions:
+    - {q: "Which credential?", a: "a GitHub App: Contents, Workflows and Pull requests read and write, Metadata read; SELF_PIN_APP_ID and SELF_PIN_APP_KEY"}
+    - {q: "Which token files issues?", a: "the run's GITHUB_TOKEN"}
+    - {q: "Where does the code live?", a: ".github/workflows/self-pin.yml, .github/scripts/self_pin.py, tests/test_self_pin.py"}
+    - {q: "What is a release tag?", a: "the form, annotated, on main"}
+    - {q: "Pins that disagree?", a: "the newest is the pinned tag; every older pin moves"}
+    - {q: "Branch and merge method?", a: "self-pin/{tag} from main's head; a merge commit"}
+    - {q: "A rerun for the same tag?", a: "watches its open PR again"}
+    - {q: "An older open self-pin PR?", a: "closed with a comment, branch deleted; its issue stays"}
+    - {q: "The watch?", a: "every 30 seconds up to 25 minutes; one issue naming each failed check; exit 0"}
+    - {q: "No merge after both pass?", a: "5 minutes, then a line and exit 1"}
+    - {q: "The commit's trailer?", a: "Contract: self-pin; the scope names sdlc.yml"}
+    - {q: "The release?", a: "kit 0.25.1 from sp3-watch-checks; its tag is the live receipt"}
+  links_out:
+    - "docs/features/self-pin.md (signed r3, PR #247)"
+    - "docs/backlog.md Next 41"
+    - "PR #243 (cb88c21)"
+    - "CONTRIBUTING.md:10 and :20"
+    - "ruleset 19781346"
+    - "taskcontract/scope_check.py; specs/session-loop/contract.yaml:35"
+    - ".github/workflows/ci.yml, .github/workflows/sdlc.yml"
+    - "actions/create-github-app-token; GitHub's docs on a workflow that starts another"
+  notes:
+    - "read 2026-12-14 by gh api: the Actions settings and ruleset 19781346, as in materials"
+    - "measured 2026-12-14 by gh run list: ci 3m01s to 3m28s, sdlc 20 to 30 seconds"
+    - "read: #243's trailers; sdlc.yml in session-loop's scope; docs/ free"
+    - "GITHUB_TOKEN has no Workflows permission, which rules out the Actions setting"
+    - "the draft check first read 17 findings (CL006 14, CL008 3), then 4 (CL010 3, CL006 1), in the done-means lines; rewritten in dictionary words"
+    - "from O4 on the engineer seat took Claude's recommendations: \"Me, go with all of your recommendations\" (2026-12-14, issue #248); O5 and S1 to S12 drafted by Claude, shown at the signature"
+open: []
+history:
+  - {at: "2026-12-14", event: "design read: requirements signed at r4 on r3; id confirmed"}
+  - {at: "2026-12-14", event: "engineer seat confirmed (issue #248)"}
+  - {at: "2026-12-14", event: "materials gathered by Claude on the engineer seat's word (6 extracts)"}
+  - {at: "2026-12-14", event: opening complete, document written as r1}
+  - {at: "2026-12-14", event: "S1 to S12 drafted on the engineer seat's word \"Me, go with all of your recommendations\""}
+  - {at: "2026-12-14", event: "checks before signing: 0 findings, Scope covered, 0 OPEN (r2)"}
+  - {at: "2026-12-14", event: "solution half signed (r4 signs r3), on the engineer seat's \"Signed\" (issue #250)"}
+  - {at: "2026-12-14", event: "output complete (no Google Docs form: a loop session; the text is on PR #249)"}
