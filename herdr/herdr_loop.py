@@ -48,6 +48,10 @@ aside an old `self-wrap` or `pick` sentinel, as `sentinel.seen.json`. When
 pane's three tokens, prints `herdr-loop: the session loop is off` and exits 0.
 A report that fails prints one line, `herdr-loop: sidebar not updated (herdr
 exit N)`, and changes nothing else; a stop's report is tried once.
+
+From its watching line to every exit it keeps `launcher.json` in the loop
+folder: its own pane (`HERDR_PANE_ID`), its pid and the watched pane. The
+start in `herdr_start.py` reads it to tell a live launcher from none.
 """
 
 import json
@@ -266,7 +270,23 @@ def find_pane(run, herdr, own_git):
 
 
 def main(argv, run, sleep, clock):
-    """Watch the pane's loop folder and restart the pane; return the exit code."""
+    """Watch the pane's loop folder and restart the pane; return the exit code.
+
+    `launcher.json` stands from the watching line to every exit.
+    """
+    marks = []
+    try:
+        return watch(argv, run, sleep, clock, marks)
+    finally:
+        for mark in marks:
+            try:
+                mark.unlink()
+            except OSError:
+                pass
+
+
+def watch(argv, run, sleep, clock, marks):
+    """The launcher's run; the file it writes goes on `marks` for main to remove."""
     if len(argv) > 1:
         print("usage: herdr_loop.py [<pane>]", file=sys.stderr)
         return 2
@@ -312,6 +332,13 @@ def main(argv, run, sleep, clock):
         say(no_loop)
         return 2
     say(f"herdr-loop: watching pane {pane} ({cwd})")
+    mark = folder / "launcher.json"
+    try:
+        mark.write_text(json.dumps({"pane": own, "pid": os.getpid(),
+                                    "watching": pane}), encoding="utf-8")
+        marks.append(mark)
+    except OSError:
+        pass
 
     previous = None
     strikes = 0

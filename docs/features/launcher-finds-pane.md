@@ -16,6 +16,7 @@
 | 2026-12-07 | Johnathan Hyden | r14: The request half finished: 11 sections written, 0 OPEN |
 | 2026-12-07 | Johnathan Hyden | r15: Signed: request half. The PO seat signs r14 |
 | 2026-12-08 | intake | r16: Ready: contract `launcher-finds-pane` validates ready-green, derived from r14; the PO seat (Johnathan Hyden) signed the request half at r14 (r15) |
+| 2026-12-14 | intake | r17: Ready: contract `launcher-finds-pane` validates ready-green, derived from r14; the PO seat (Johnathan Hyden) signed the request half at r14 (r15) |
 
 # launcher-finds-pane - The launcher finds the Claude pane it watches
 

@@ -669,7 +669,72 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     Next is `lf4-resume-start` on a branch from `session-209-lf3-follow`.
     For lf4 too: the launcher's pane shows `git`'s `fatal: not a git
     repository` for each Claude pane in a folder that is no repo (stderr
-    not captured; cosmetic).
+    not captured; cosmetic). Session 211 (2026-12-10, branch
+    `session-211-lf4-resume-start`): lf4 built (`121a119`, the 30 s bound
+    fixed at `5fb666c`), receipts 3864 passed, Dev verifier PASS; the run
+    stopped at two-key on the QA verifier's question (10 of 11: no test
+    pins the tree kill on a timeout). Next: restart `/sdlc execute
+    launcher-finds-pane lf4-resume-start` with Claude's amendment, by the
+    handoff in the untracked `RECEIPT_launcher-finds-pane-lf4_2026-12-10/`.
+    Session 212 (2026-12-13, same branch): Claude's amendment test
+    `ecd71a0` (the tree kill; trial: the no-op mutant and `121a119` fail
+    it), receipts 3865 passed, Two-Key PASS (Dev verifier round 2, QA
+    verifier 15 of 15), lf4 done, draft PR #237 stacked on #236. Live
+    receipt part 1 PASS (`manual.md` in the same folder): `/sdlc loop on`
+    printed the started line, the session pane kept the focus. Found:
+    herdr 0.9.5's `pane process-info` lists only `pwsh` as the new pane's
+    foreground, not the launcher's `python`, so the start's live-launcher
+    check (SC5.2) misses a live launcher on Windows, and a second
+    `/resume-session` would open a second tab. Next: rule the check
+    (Claude recommends: alive when `launcher.json`'s `pid` runs, read
+    first, with process-info kept), fix it on #237 by a Developer round,
+    then part 2: a live `/resume-session` after session 212's self-wrap,
+    with its started line and a screenshot. Deferred (reading C): reuse
+    the tab a stopped launcher leaves. Session 213 (2026-12-14, same
+    branch, plan `7cbd840`): live receipt part 2 PASS at the session's
+    start (the started line, the session pane kept the focus; the user's
+    screenshot pending). The user ruled the check: a launcher is alive
+    when `launcher.json`'s `pid` is a running python process (ctypes on
+    Windows, never `os.kill(pid, 0)`), the foreground check kept. Claude's
+    amendment tests `905b3e4` (red at `b31d80c`); a restart opened at
+    green by `task.py stop`; the Developer's fix `669d9f5`
+    (`python_running`); receipts 3869 passed; Dev verifier PASS, with
+    advisories: the design's term (`:160`), case 2 (`:206`, `:216`),
+    decision 10 (`:233`) and `herdr/README.md:113` name only the
+    foreground check; older cases use the fixed pid 4242; a Linux zombie
+    reads alive. The QA verifier stopped on a question at 7 of 8: the
+    exit-status mutant survives, since `QueryFullProcessImageNameW`
+    fails on an ended process (measured: error 31, the parent's handle
+    held), so the check is redundant on Windows. Session 214 (2026-12-14,
+    same branch, plan `fe32dda`): the restart at two-key took that
+    answer; Dev verifier PASS, QA verifier PASS (5 of 5); lf4 done,
+    pushed; #237's body lists the ruling (K) and the equivalent mutant
+    (L); the PR step opened #238, a duplicate on main, closed. Next: the
+    design text after K (the term "A launcher is alive" `:160`, case 2
+    `:206` and `:216`, decision 10 `:233`) for the engineer seat's
+    signature, with `herdr/README.md:113`; then the release (kit
+    0.25.0). Backlog: execute.md's E9 runs `gh pr create` when the
+    branch already has a stacked PR, and gh opens a second one on main.
+    Session 215 (2026-12-14, in a loop, plan `c086170`): the design
+    reopened at r15 for K (Sources, Risks and cost, case 2, decision 10,
+    Notes) with `herdr/README.md:113` (`e863617`); the engineer seat
+    signed at r17 (r18, issue #239); intake again (`3d62220`): `Ready:`
+    rows requirements r17 and design r19, the contract unchanged. Next:
+    G1 again, `/sdlc g1 launcher-finds-pane`, since its record holds
+    design r12 (only K's five places changed); then the release (kit
+    0.25.0). Session 216 (2026-12-14, in a loop, plan `8ce4bc2`): G1.1
+    and G1.2 read clean again (no schema, no hard core in scope); the 11
+    G1.3 readings drafted, all checked, on requirements r14 and design
+    r17, asked on issue #240; no reply in 55 minutes, self-wrapped.
+    Next: the user's word on #240, then `g1-record review` and
+    `g1-check`; then the release (kit 0.25.0). Session 217 (2026-12-14,
+    in a loop, plan `9645e23`): #240 closed as asked again on #241, the
+    11 readings shown in the session; the user's "Yes" signed G1.3 as
+    Johnathan Hyden, seat user, all 11 checked, answered together;
+    `g1-check` reads `g1-green`. Next: the release (kit 0.25.0): the
+    user merges the stack #234 to #237 into main (retarget each upper PR
+    to main before its lower branch goes), then the tag `v0.25.0` at the
+    merge and the self-pin PR.
 
 ## Next actions
 
