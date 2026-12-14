@@ -690,7 +690,29 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     first, with process-info kept), fix it on #237 by a Developer round,
     then part 2: a live `/resume-session` after session 212's self-wrap,
     with its started line and a screenshot. Deferred (reading C): reuse
-    the tab a stopped launcher leaves.
+    the tab a stopped launcher leaves. Session 213 (2026-12-14, same
+    branch, plan `7cbd840`): live receipt part 2 PASS at the session's
+    start (the started line, the session pane kept the focus; the user's
+    screenshot pending). The user ruled the check: a launcher is alive
+    when `launcher.json`'s `pid` is a running python process (ctypes on
+    Windows, never `os.kill(pid, 0)`), the foreground check kept. Claude's
+    amendment tests `905b3e4` (red at `b31d80c`); a restart opened at
+    green by `task.py stop`; the Developer's fix `669d9f5`
+    (`python_running`); receipts 3869 passed; Dev verifier PASS, with
+    advisories: the design's term (`:160`), case 2 (`:206`, `:216`),
+    decision 10 (`:233`) and `herdr/README.md:113` name only the
+    foreground check; older cases use the fixed pid 4242; a Linux zombie
+    reads alive. The QA verifier stopped on a question at 7 of 8: the
+    exit-status mutant survives, since `QueryFullProcessImageNameW`
+    fails on an ended process (measured: error 31, the parent's handle
+    held), so the check is redundant on Windows. Next: `/sdlc execute
+    launcher-finds-pane lf4-resume-start --answer "Equivalent mutant:
+    the name query already fails on an ended process (measured, error
+    31); the exit-status check stays as a guard and the PR body lists
+    it."`, both verifiers again; on PASS, done, push, #237's body lists
+    the ruling, the amendment and the readings, the metrics row; then
+    the design text (term, case 2, decision 10) for the engineer seat's
+    signature and the README line, then the release.
 
 ## Next actions
 
