@@ -737,10 +737,26 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     unchanged; on the user's word (issue #242) the stack merged into
     main in order (#234, #235, #236, #237), tag `v0.25.0` at `82fa83b`
     (#237's merge), and the self-pin PR moves the kit's own pins to it.
-41. Run intake for self-pin: `/sdlc intake docs/features/self-pin.md`,
-    then G1 and the build of `sp1-read-pins`, `sp2-open-pr` and
-    `sp3-watch-checks` (kit 0.25.1, whose tag's self-pin run is the live
-    receipt). Requirements signed at r3 (session 220, PR #247); design
+41. Answer intake I5 for `ready-check-4` (issue #252): keep, change or
+    strike its one unit `rc4-bounded-line`, its plan answers and its
+    test list; then build it (Two-Key by the dev verifier's workflow)
+    and open its PR. Then self-pin's PO seat runs its checks before
+    signing again, so ready check 4's OPEN goes; the engineer seat
+    confirms the design against that revision; and
+    `/sdlc intake docs/features/self-pin.md` runs again, then G1 and the
+    build of `sp1-read-pins`, `sp2-open-pr` and `sp3-watch-checks` (kit
+    0.25.1, whose tag's self-pin run is the live receipt). Session 222
+    (2026-12-14, in a loop, plan `ec370a0`): intake parked the pair
+    (`e769c81`, one `Parked:` row in each table) on ready check 4: Q9 of
+    the requirements interview lets the standing line "No new
+    authorizations are added." not hold, but ready check 4 still asks
+    for it (`signing.md:64`). The user ruled (issue #251) that the fix
+    goes first, through a small maintenance contract (origin
+    `g9-maintenance`, no G1). The draft `specs/ready-check-4/contract.yaml`
+    reads only TC016 until I5's answer; CI validates every contract at
+    ready, so I5 comes before any PR from branch
+    `session-222-self-pin-intake` (stacked on #249). Requirements signed
+    at r3 (session 220, PR #247); design
     signed at r3 (session 221, PR #249, stacked on #247): after a release
     tag push the self-pin PR opens and merges with no click (the user,
     session 197: "Are self pin PRs worth my time?"); `test` and
