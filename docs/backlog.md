@@ -727,7 +727,14 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     G1.3 readings drafted, all checked, on requirements r14 and design
     r17, asked on issue #240; no reply in 55 minutes, self-wrapped.
     Next: the user's word on #240, then `g1-record review` and
-    `g1-check`; then the release (kit 0.25.0).
+    `g1-check`; then the release (kit 0.25.0). Session 217 (2026-12-14,
+    in a loop, plan `9645e23`): #240 closed as asked again on #241, the
+    11 readings shown in the session; the user's "Yes" signed G1.3 as
+    Johnathan Hyden, seat user, all 11 checked, answered together;
+    `g1-check` reads `g1-green`. Next: the release (kit 0.25.0): the
+    user merges the stack #234 to #237 into main (retarget each upper PR
+    to main before its lower branch goes), then the tag `v0.25.0` at the
+    merge and the self-pin PR.
 
 ## Next actions
 
