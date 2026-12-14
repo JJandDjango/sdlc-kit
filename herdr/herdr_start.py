@@ -18,8 +18,10 @@ always exits 0, so a session that calls it never fails on it:
 It checks, in this order, each before any write: `HERDR_PANE_ID` is set; the
 repo's git folder holds `sdlc-loop/` (a repo where no loop has run prints
 nothing); `off.json` is absent; no launcher is alive, which is `launcher.json`
-naming a pane whose foreground process has `herdr_loop.py` in its argv (a live
-launcher prints nothing). When `loop.json` is absent it then runs the kit's
+naming a `pid` that is a running python process (checked by ctypes on Windows,
+never `os.kill(pid, 0)`, which ends the process there) or naming a pane whose
+foreground process has `herdr_loop.py` in its argv (a live launcher prints
+nothing). When `loop.json` is absent it then runs the kit's
 `loop.py on --no-start`; the start never writes the loop's files itself.
 """
 
@@ -77,13 +79,69 @@ def reply(output, *keys):
     return found
 
 
-def launcher_alive(run, herdr, folder):
-    """True when `launcher.json` names a pane that runs `herdr_loop.py`.
+def python_running(pid):
+    """True when `pid` is a running process whose program name starts `python`.
 
-    A file that is absent or unreadable, a failed call and a pane with no
-    such process all read as no launcher.
+    On Windows it asks the process by ctypes, never `os.kill(pid, 0)`, which
+    ends the process there. A pid that has ended reads as not running, even
+    while its parent holds a handle to it. Any failure reads as not running.
+    """
+    try:
+        if os.name == "nt":
+            import ctypes
+            from ctypes import wintypes
+            kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel.OpenProcess.restype = wintypes.HANDLE
+            kernel.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL,
+                                           wintypes.DWORD]
+            kernel.GetExitCodeProcess.argtypes = [
+                wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+            kernel.QueryFullProcessImageNameW.argtypes = [
+                wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR,
+                ctypes.POINTER(wintypes.DWORD)]
+            kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+            handle = kernel.OpenProcess(0x1000, False, pid)
+            if not handle:
+                return False
+            try:
+                status = wintypes.DWORD()
+                if not kernel.GetExitCodeProcess(handle, ctypes.byref(status)):
+                    return False
+                if status.value != 259:
+                    return False
+                size = wintypes.DWORD(32768)
+                buffer = ctypes.create_unicode_buffer(size.value)
+                if not kernel.QueryFullProcessImageNameW(
+                        handle, 0, buffer, ctypes.byref(size)):
+                    return False
+                name = os.path.basename(buffer.value)
+            finally:
+                kernel.CloseHandle(handle)
+        else:
+            os.kill(pid, 0)
+            try:
+                name = os.path.basename(os.readlink(f"/proc/{pid}/exe"))
+            except OSError:
+                name = Path(f"/proc/{pid}/comm").read_text(
+                    encoding="utf-8").strip()
+    except (OSError, ValueError, AttributeError, ImportError):
+        return False
+    return name.lower().startswith("python")
+
+
+def launcher_alive(run, herdr, folder):
+    """True when `launcher.json` names a running launcher.
+
+    Either its `pid` is a running python process, or its `pane` has a
+    foreground process with `herdr_loop.py` in its argv. A file that is absent
+    or unreadable, a failed call and a pane with no such process all read as
+    no launcher.
     """
     data = read_json(folder / "launcher.json")
+    pid = data.get("pid") if data else None
+    if (isinstance(pid, int) and not isinstance(pid, bool) and pid > 0
+            and python_running(pid)):
+        return True
     pane = data.get("pane") if data else None
     if not isinstance(pane, str) or not pane:
         return False
