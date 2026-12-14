@@ -641,7 +641,7 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     (`9cb48fd`), `Ready:` rows requirements r16 and design r14; G1 passed
     again (`g1-green`), the user checked all 11 items in one answer and
     signed on requirements r14 and design r12. The build is Next 43.
-43. Build launcher-finds-pane's four units by `/sdlc execute
+43. [x] Build launcher-finds-pane's four units by `/sdlc execute
     launcher-finds-pane {unit}`, one unit at a time from
     `lf1-pane-arguments`, then `lf2-find-pane`, `lf3-follow` and
     `lf4-resume-start` (the release, kit 0.25.0). PR #233 (the contract
@@ -731,10 +731,12 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     in a loop, plan `9645e23`): #240 closed as asked again on #241, the
     11 readings shown in the session; the user's "Yes" signed G1.3 as
     Johnathan Hyden, seat user, all 11 checked, answered together;
-    `g1-check` reads `g1-green`. Next: the release (kit 0.25.0): the
-    user merges the stack #234 to #237 into main (retarget each upper PR
-    to main before its lower branch goes), then the tag `v0.25.0` at the
-    merge and the self-pin PR.
+    `g1-check` reads `g1-green`. Session 218 (2026-12-14, in a loop,
+    plan `04f65dc`): #237's SC002 (`e863617` touched `herdr/README.md`
+    with no `Contract:` trailer) fixed by a reword with the tree
+    unchanged; on the user's word (issue #242) the stack merged into
+    main in order (#234, #235, #236, #237), tag `v0.25.0` at `82fa83b`
+    (#237's merge), and the self-pin PR moves the kit's own pins to it.
 
 ## Next actions
 
