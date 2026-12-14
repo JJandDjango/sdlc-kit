@@ -705,14 +705,16 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     reads alive. The QA verifier stopped on a question at 7 of 8: the
     exit-status mutant survives, since `QueryFullProcessImageNameW`
     fails on an ended process (measured: error 31, the parent's handle
-    held), so the check is redundant on Windows. Next: `/sdlc execute
-    launcher-finds-pane lf4-resume-start --answer "Equivalent mutant:
-    the name query already fails on an ended process (measured, error
-    31); the exit-status check stays as a guard and the PR body lists
-    it."`, both verifiers again; on PASS, done, push, #237's body lists
-    the ruling, the amendment and the readings, the metrics row; then
-    the design text (term, case 2, decision 10) for the engineer seat's
-    signature and the README line, then the release.
+    held), so the check is redundant on Windows. Session 214 (2026-12-14,
+    same branch, plan `fe32dda`): the restart at two-key took that
+    answer; Dev verifier PASS, QA verifier PASS (5 of 5); lf4 done,
+    pushed; #237's body lists the ruling (K) and the equivalent mutant
+    (L); the PR step opened #238, a duplicate on main, closed. Next: the
+    design text after K (the term "A launcher is alive" `:160`, case 2
+    `:206` and `:216`, decision 10 `:233`) for the engineer seat's
+    signature, with `herdr/README.md:113`; then the release (kit
+    0.25.0). Backlog: execute.md's E9 runs `gh pr create` when the
+    branch already has a stacked PR, and gh opens a second one on main.
 
 ## Next actions
 
