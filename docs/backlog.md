@@ -715,6 +715,14 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     signature, with `herdr/README.md:113`; then the release (kit
     0.25.0). Backlog: execute.md's E9 runs `gh pr create` when the
     branch already has a stacked PR, and gh opens a second one on main.
+    Session 215 (2026-12-14, in a loop, plan `c086170`): the design
+    reopened at r15 for K (Sources, Risks and cost, case 2, decision 10,
+    Notes) with `herdr/README.md:113` (`e863617`); the engineer seat
+    signed at r17 (r18, issue #239); intake again (`3d62220`): `Ready:`
+    rows requirements r17 and design r19, the contract unchanged. Next:
+    G1 again, `/sdlc g1 launcher-finds-pane`, since its record holds
+    design r12 (only K's five places changed); then the release (kit
+    0.25.0).
 
 ## Next actions
 
