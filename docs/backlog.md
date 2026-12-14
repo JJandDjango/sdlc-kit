@@ -676,6 +676,21 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     pins the tree kill on a timeout). Next: restart `/sdlc execute
     launcher-finds-pane lf4-resume-start` with Claude's amendment, by the
     handoff in the untracked `RECEIPT_launcher-finds-pane-lf4_2026-12-10/`.
+    Session 212 (2026-12-13, same branch): Claude's amendment test
+    `ecd71a0` (the tree kill; trial: the no-op mutant and `121a119` fail
+    it), receipts 3865 passed, Two-Key PASS (Dev verifier round 2, QA
+    verifier 15 of 15), lf4 done, draft PR #237 stacked on #236. Live
+    receipt part 1 PASS (`manual.md` in the same folder): `/sdlc loop on`
+    printed the started line, the session pane kept the focus. Found:
+    herdr 0.9.5's `pane process-info` lists only `pwsh` as the new pane's
+    foreground, not the launcher's `python`, so the start's live-launcher
+    check (SC5.2) misses a live launcher on Windows, and a second
+    `/resume-session` would open a second tab. Next: rule the check
+    (Claude recommends: alive when `launcher.json`'s `pid` runs, read
+    first, with process-info kept), fix it on #237 by a Developer round,
+    then part 2: a live `/resume-session` after session 212's self-wrap,
+    with its started line and a screenshot. Deferred (reading C): reuse
+    the tab a stopped launcher leaves.
 
 ## Next actions
 
