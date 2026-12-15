@@ -737,9 +737,12 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     unchanged; on the user's word (issue #242) the stack merged into
     main in order (#234, #235, #236, #237), tag `v0.25.0` at `82fa83b`
     (#237's merge), and the self-pin PR moves the kit's own pins to it.
-41. Answer intake I5 for `ready-check-4` (issue #252): keep, change or
-    strike its one unit `rc4-bounded-line`, its plan answers and its
-    test list; then build it (Two-Key by the dev verifier's workflow)
+41. Answer intake I5 for `ready-check-4` (issue #253, which supersedes
+    #252): keep, change or strike its one unit `rc4-bounded-line`, its
+    plan answers, its test list and the proposed wording "4. Does
+    Non-goals hold the standing line, or, when it does not hold, a line
+    that bounds each new authorization, and at least one line specific
+    to this feature?"; then build it (Two-Key by the dev verifier's workflow)
     and open its PR. Then self-pin's PO seat runs its checks before
     signing again, so ready check 4's OPEN goes; the engineer seat
     confirms the design against that revision; and
