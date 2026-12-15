@@ -5,6 +5,7 @@
 | 2026-12-14 | Johnathan Hyden | r3: The request half finished: 11 sections written, 1 OPEN |
 | 2026-12-14 | Johnathan Hyden | r4: Signed: request half. The PO seat signs r3 |
 | 2026-12-14 | intake | r5: Parked: OPEN: Ready check 4: the standing line "No new authorizations are added." does not hold: the self-pin needs a credential that opens and merges its PR (Decision 4); the first line bounds it. |
+| 2026-12-15 | Johnathan Hyden | r6: Measured: the checks before signing, on the request half: 44 findings (CL006 40, CL008 4); ready checks 1 to 8: 0 OPEN |
 
 # self-pin - The self-pin PR opens and merges with no click
 
@@ -54,8 +55,6 @@ After each release the kit pins its own CI and its usage page to the new tag thr
 - No other release step runs by itself: the release PR's merge, the tag and the CHANGELOG stay as today.
 - No self-pin in a consumer repo: `/sdlc init` scaffolds no such workflow, and a consumer moves its own pins.
 - No backlog or CHANGELOG line in the self-pin PR: the release PR closes its own Next.
-
-OPEN: Ready check 4: the standing line "No new authorizations are added." does not hold: the self-pin needs a credential that opens and merges its PR (Decision 4); the first line bounds it.
 
 ## Prerequisites
 

@@ -1,8 +1,8 @@
 schema: spec-interview-state/2
 id: self-pin
 started: 2026-12-14
-phase: complete
-next: null
+phase: request
+next: P6
 origin: feature
 title: The self-pin PR opens and merges with no click
 seats: {po: Johnathan Hyden}
@@ -92,8 +92,7 @@ answers:
     - "Out of scope, for the design: consumer repos and their pins; `CHANGELOG.md` and the receipts, whose lines name older tags as history."
     - "`pin` keeps its ratified sense (`specs/vocabulary/pin.yaml`): a tool's version and settings, committed in the repository. The kit's install line at a tag is one. The draft check's CL014 found the collision; the draft term was dropped."
     - "From the title on (O3 to Q15), the PO seat took Claude's recommendation on each answer: \"New feature, go with all of your recommendations\" (2026-12-14)."
-open:
-  - "OPEN: Ready check 4: the standing line \"No new authorizations are added.\" does not hold: the self-pin needs a credential that opens and merges its PR (Decision 4); the first line bounds it."
+open: []
 history:
   - {at: "2026-12-14T15:25:00", event: id confirmed}
   - {at: "2026-12-14T15:40:00", event: origin recorded, feature}
@@ -102,3 +101,5 @@ history:
   - {at: "2026-12-14T15:50:00", event: "checks before signing: 44 findings (CL006 40, CL008 4) after CL014 mapped `pin` to its ratified term; existing behavior read against its five sources, all hold; 1 OPEN under ready check 4 (r2)"}
   - {at: "2026-12-14T16:00:00", event: "request half signed (r4 signs r3): the PO seat's \"Signed\""}
   - {at: "2026-12-14T16:01:00", event: "output complete (no Google Docs form: the user's standing rule, a real Google Doc or no offer)"}
+  - {at: "2026-12-15T16:02:00", event: "way back to Non-goals on the user's ruling of issue #251 (re-sign both halves after ready check 4's fix, PR #255): its five lines kept; the checks before signing run again from P1"}
+  - {at: "2026-12-15T16:05:00", event: "checks before signing: 44 findings (CL006 40, CL008 4), as at r2; existing behavior read against its five sources, all hold; ready check 4 now holds on the first non-goal, which bounds the new authorization, so its OPEN goes: 0 OPEN (r6)"}
