@@ -737,14 +737,19 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     unchanged; on the user's word (issue #242) the stack merged into
     main in order (#234, #235, #236, #237), tag `v0.25.0` at `82fa83b`
     (#237's merge), and the self-pin PR moves the kit's own pins to it.
-41. Run self-pin's PO seat checks before signing again
-    (`docs/features/self-pin.md`, by the requirements interview), so ready
-    check 4's OPEN goes: its Non-goals line 52 bounds the new
-    authorization, which the new check 4 accepts. Then the engineer seat
-    confirms the design against that revision, and
-    `/sdlc intake docs/features/self-pin.md` runs again, then G1 and the
-    build of `sp1-read-pins`, `sp2-open-pr` and `sp3-watch-checks` (kit
-    0.25.1, whose tag's self-pin run is the live receipt). Session 224
+41. Answer issue #257 (the engineer seat confirms self-pin's design
+    against requirements r7 and signs the solution half again), by
+    `/sdlc:product-specification-interview self-pin design`, whose DESIGN
+    CONFIRM asks it again. Then `/sdlc intake docs/features/self-pin.md`
+    runs again, then G1 and the build of `sp1-read-pins`, `sp2-open-pr`
+    and `sp3-watch-checks` (kit 0.25.1, whose tag's self-pin run is the
+    live receipt). Session 225 (2026-12-15, in a loop, plan `9597253`,
+    branch `session-225-self-pin-resign` stacked on #255): the PO seat's
+    checks ran again (r6: 44 findings, CL006 40 and CL008 4, as at r2;
+    ready check 4 holds on Non-goals line 52, so its OPEN went: 0 OPEN),
+    and the PO seat signed (r8 signs r7, issue #256: "Yes"). No section's
+    text changed; the design names no OPEN; the self-wrap came on #257's
+    timer, with the design untouched. Session 224
     (2026-12-15, in a loop, plan `9a6dade`): the user kept
     `ready-check-4` at I5 (issue #254); unit `rc4-bounded-line` built
     (`891f682`, ready check 4 at `signing.md:64` now takes "a line that
