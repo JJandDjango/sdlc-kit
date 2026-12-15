@@ -6,15 +6,16 @@ id: ready-check-4
 title: Ready check 4 accepts a line that bounds a new authorization
 
 intent: >-
-  Ready check 4 of the checks before signing asks whether Non-goals
-  holds the standing line, "No new authorizations are added.". Q9 of
-  the requirements interview lets a feature drop that line, so a
-  feature that needs a new authorization, such as the self-pin
-  credential, always reads a gap there, and intake always parks its
-  pair. After this task, ready check 4 also takes a non-goal that
-  bounds each new authorization when the standing line does not hold,
-  so such a pair can reach intake ready-green. The other ready checks,
-  and the rule that an OPEN mark parks a pair, stand as today.
+  Today ready check 4 of the checks before signing needs the standing
+  line, `No new authorizations are added.`, in Non-goals. Q9 of the
+  requirements run covers a feature where the standing line does not
+  hold, such as `self-pin`. Such a feature always gets a gap at ready
+  check 4, and intake always stops its pair. After this task, ready
+  check 4 reads `Does Non-goals hold the standing line, or, when it
+  does not hold, a line that bounds each new authorization, and at
+  least one line specific to this feature?`, so such a pair can pass
+  intake ready-green. The other ready checks, and the rule that an OPEN
+  stops a pair at intake, stand as today.
 
 scope:
   - skills/product-specification-interview/flows/signing.md
@@ -22,26 +23,27 @@ scope:
   - tests/test_interview_signing.py
 
 non_goals:
-  - No change to Q9 of the requirements interview, which still asks
-    whether the standing line holds.
-  - No change to intake. An OPEN mark still parks a pair, and intake
-    reads ready check 4 from signing.md as today.
-  - No change to the other twelve ready checks or to the standing
-    line's words.
+  - No change to Q9 of the requirements run, which still covers the
+    standing line first.
+  - No change to intake. An OPEN still stops a pair, and intake reads
+    ready check 4 from `signing.md` as today.
+  - No change to the other ready checks or to the words of the standing
+    line.
   - No release of its own. The change ships with the next kit release.
 
 decomposition:
   - unit: rc4-bounded-line
     id: rc4-bounded-line
-    done_means: Ready check 4 asks whether Non-goals holds the standing
-      line, or a line that bounds each new authorization when the
-      standing line does not hold, and at least one line specific to
-      this feature. The other twelve questions stand word for word.
+    done_means: Step P3 of `signing.md` holds ready check 4 as `Does
+      Non-goals hold the standing line, or, when it does not hold, a line
+      that bounds each new authorization, and at least one line specific
+      to this feature?`. The other ready checks of P3 and E3 stand word
+      for word as today.
     acceptance_sketch:
-      - verify that step P3 of signing.md holds ready check 4's new
-        question once, with its three parts
-      - verify that the other twelve questions of P3 and E3 stand word
-        for word as today
+      - verify that step P3 of `signing.md` holds the new question of
+        ready check 4 once, word for word
+      - verify that the other ready checks of P3 and E3 stand word for
+        word as today
       - run the suite and verify that it exits 0
     confirmed_by: [user]
 
