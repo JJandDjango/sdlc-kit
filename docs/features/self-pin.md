@@ -6,6 +6,8 @@
 | 2026-12-14 | Johnathan Hyden | r4: Signed: request half. The PO seat signs r3 |
 | 2026-12-14 | intake | r5: Parked: OPEN: Ready check 4: the standing line "No new authorizations are added." does not hold: the self-pin needs a credential that opens and merges its PR (Decision 4); the first line bounds it. |
 | 2026-12-15 | Johnathan Hyden | r6: Measured: the checks before signing, on the request half: 44 findings (CL006 40, CL008 4); ready checks 1 to 8: 0 OPEN |
+| 2026-12-15 | Johnathan Hyden | r7: The request half finished: 11 sections written, 0 OPEN |
+| 2026-12-15 | Johnathan Hyden | r8: Signed: request half. The PO seat signs r7 |
 
 # self-pin - The self-pin PR opens and merges with no click
 
@@ -119,7 +121,7 @@ SC1.3's title is the one the hand-made self-pin PRs carry (PR #243); the other f
 
 ### Gherkin
 
-`[PO seat · derived from r3]`
+`[PO seat · derived from r7]`
 
 ```gherkin
 Scenario: SC1.1 A release tag opens the self-pin PR

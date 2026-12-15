@@ -1,8 +1,8 @@
 schema: spec-interview-state/2
 id: self-pin
 started: 2026-12-14
-phase: request
-next: P6
+phase: complete
+next: null
 origin: feature
 title: The self-pin PR opens and merges with no click
 seats: {po: Johnathan Hyden}
@@ -103,3 +103,5 @@ history:
   - {at: "2026-12-14T16:01:00", event: "output complete (no Google Docs form: the user's standing rule, a real Google Doc or no offer)"}
   - {at: "2026-12-15T16:02:00", event: "way back to Non-goals on the user's ruling of issue #251 (re-sign both halves after ready check 4's fix, PR #255): its five lines kept; the checks before signing run again from P1"}
   - {at: "2026-12-15T16:05:00", event: "checks before signing: 44 findings (CL006 40, CL008 4), as at r2; existing behavior read against its five sources, all hold; ready check 4 now holds on the first non-goal, which bounds the new authorization, so its OPEN goes: 0 OPEN (r6)"}
+  - {at: "2026-12-15T16:20:00", event: "request half signed (r8 signs r7): the PO seat's \"Yes\" on issue #256"}
+  - {at: "2026-12-15T16:21:00", event: "output complete (no Google Docs form: the user's standing rule, a real Google Doc or no offer)"}
