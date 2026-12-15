@@ -4,6 +4,7 @@
 | 2026-12-14 | Johnathan Hyden | r2: Measured: the checks before signing, on the solution half: 0 findings; Scope against the release unit's paths: covered; ready checks 11 to 15: 0 OPEN |
 | 2026-12-14 | Johnathan Hyden | r3: The solution half finished: 12 sections written, 0 OPEN |
 | 2026-12-14 | Johnathan Hyden | r4: Signed: solution half. The engineer seat signs r3 |
+| 2026-12-14 | intake | r5: Parked: OPEN: Ready check 4: the standing line "No new authorizations are added." does not hold: the self-pin needs a credential that opens and merges its PR (Decision 4); the first line bounds it. |
 
 # self-pin - The self-pin PR opens and merges with no click
 
