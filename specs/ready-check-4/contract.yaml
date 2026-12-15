@@ -43,6 +43,7 @@ decomposition:
       - verify that the other twelve questions of P3 and E3 stand word
         for word as today
       - run the suite and verify that it exits 0
+    confirmed_by: [user]
 
 dependencies: []
 
