@@ -1,8 +1,8 @@
 schema: spec-interview-state/2
 id: self-pin
 started: 2026-12-14
-phase: complete
-next: null
+phase: request
+next: P6
 origin: feature
 title: The self-pin PR opens and merges with no click
 seats: {po: Johnathan Hyden}
@@ -15,7 +15,7 @@ answers:
     - "`.github/workflows/sdlc.yml:20` and `docs/usage/restricted-environments.md:40`, the two pins"
     - "the repo's Actions token setting and the `protect-main` ruleset (id 19781346), read by `gh api` on 2026-12-14"
   description:
-    text: "When the user pushes a release tag, a workflow in the kit's own repo moves each pin from the pinned tag to the new tag on a new branch, opens the self-pin PR into main and turns on auto-merge for it. `test` and `contracts` run on that PR as on any PR, and main's ruleset merges it when both pass, with no click. A check that fails leaves the PR open and unmerged, and an open `needs-ruling` issue names it, so the next session's `/cairn status` shows it under Waiting on you. A pinned file with no pin in it opens no PR and files the same kind of issue. A tag that is not a release tag, a tag not newer than the pinned tag, or a tag every pin already reads opens nothing, and the run says why in one line. The self-pin PR changes the pin lines alone: the release PR closes its own backlog Next. Today Claude opens the self-pin PR by hand and the user merges it by a click (PR #243)."
+    text: "When the user pushes a release tag, a workflow in the kit's own repo moves each pin from the pinned tag to the new tag on a new branch, opens the self-pin PR into main and turns on auto-merge for it. `test` and `contracts` run on that PR as on any PR, and main's ruleset merges it when both pass, with no click. A check that fails leaves the PR open and unmerged, and an open `needs-ruling` issue names it, so the next session's `/cairn status` shows it under Waiting on you. A pinned file with no pin in it opens no PR and files the same kind of issue, and so does a run that fails before its PR merges. A tag that is not a release tag, a tag not newer than the pinned tag, or a tag every pin already reads opens nothing, and the run says why in one line. The self-pin PR changes the pin lines alone: the release PR closes its own backlog Next. Today Claude opens the self-pin PR by hand and the user merges it by a click (PR #243)."
     source: "Claude's draft, on the PO seat's word \"go with all of your recommendations\""
   background:
     text: "After each release the kit pins its own CI and its usage page to the new tag through a self-pin PR, the last step of the release recipe (`CONTRIBUTING.md:10`). Claude opens it by hand and the user merges it by a click; the diff is two lines (PR #243, kit 0.25.0). In session 197 the user asked: \"Are self pin PRs worth my time?\" Backlog Next 41 records the answer: a workflow on the tag push. Two facts shape it. A PR that the workflow's own `GITHUB_TOKEN` opens starts no workflow, so `test` and `contracts` would never run and the PR would never merge. And the repo's Actions token is read-only and may not open PRs today (`default_workflow_permissions: read`, `can_approve_pull_request_reviews: false`, read on 2026-12-14)."
@@ -32,7 +32,7 @@ answers:
     - {id: SC3, text: "A self-pin that cannot finish merges nothing, and the next session's `/cairn status` lists it under Waiting on you."}
     - {id: SC4, text: "A tag that is not a release tag, is not newer than the pinned tag, or every pin already reads opens no PR, and the run says why in one line."}
   non_goals:
-    - "No authorization beyond what the self-pin needs: push its branch, open the self-pin PR and turn on auto-merge for it."
+    - "No authorization beyond what the self-pin needs: push its branch, open the self-pin PR and turn on auto-merge for it, close an older self-pin PR and delete its branch, and file its `needs-ruling` issues."
     - "No change to main's ruleset and no bypass of it."
     - "No other release step runs by itself: the release PR's merge, the tag and the CHANGELOG stay as today."
     - "No self-pin in a consumer repo: `/sdlc init` scaffolds no such workflow, and a consumer moves its own pins."
@@ -50,15 +50,16 @@ answers:
     - {id: SC2.1, text: "verify that `test` and `contracts` start on the self-pin PR's head commit with no action from the user."}
     - {id: SC2.2, text: "verify that the self-pin PR merges into main with no action from the user once both checks pass on its head commit."}
     - {id: SC2.3, text: "verify that main's ruleset is unchanged, with no bypass actor added, and that the workflow turns on auto-merge for no PR but the self-pin PR it opened.", regression_for: "existing behaviors 4 and 5"}
-    - {id: SC3.1, text: "verify that a self-pin PR on which `test` or `contracts` fails is not merged and stays open."}
-    - {id: SC3.2, text: "verify that then an open issue labelled `needs-ruling`, titled `Self-pin {tag}: {check} failed on PR #{n}`, names the PR, and `/cairn status` lists it under Waiting on you."}
+    - {id: SC3.1, text: "verify that a self-pin PR on which `test` or `contracts` fails is not merged and stays open, and that an open issue labelled `needs-ruling`, titled `Self-pin {tag}: {check} failed on PR #{n}`, names the PR, and `/cairn status` lists it under Waiting on you."}
+    - {id: SC3.2, text: "verify that a run for a tag of the form `v{major}.{minor}.{patch}` that fails before its self-pin PR merges, at the credential, at a git or GitHub call, or at a merge that does not come, opens an issue labelled `needs-ruling`, titled `Self-pin {tag}: the run failed`, that links the run, and `/cairn status` lists it under Waiting on you."}
     - {id: SC3.3, text: "verify that a pinned file that holds no pin opens no PR and opens an issue labelled `needs-ruling`, titled `Self-pin {tag}: {file} holds no pin; no PR opened.`"}
     - {id: SC4.1, text: "verify that a pushed tag not of the form `v{major}.{minor}.{patch}` opens no PR and no issue, and the run shows `Self-pin: {tag} is not a release tag; no PR opened.`"}
     - {id: SC4.2, text: "verify that a release tag not newer than the pinned tag opens no PR and no issue, and the run shows `Self-pin: {tag} is not newer than the pinned {pin}; no PR opened.`"}
     - {id: SC4.3, text: "verify that a release tag every pin already reads opens no PR and no issue, and the run shows `Self-pin: every pin already reads {tag}; no PR opened.`"}
   error_messages:
     - {check: SC1.3, text: "Self-pin: the kit's own workflow and usage page take the {tag} tag"}
-    - {check: SC3.2, text: "Self-pin {tag}: {check} failed on PR #{n}"}
+    - {check: SC3.1, text: "Self-pin {tag}: {check} failed on PR #{n}"}
+    - {check: SC3.2, text: "Self-pin {tag}: the run failed"}
     - {check: SC3.3, text: "Self-pin {tag}: {file} holds no pin; no PR opened."}
     - {check: SC4.1, text: "Self-pin: {tag} is not a release tag; no PR opened."}
     - {check: SC4.2, text: "Self-pin: {tag} is not newer than the pinned {pin}; no PR opened."}
@@ -74,8 +75,8 @@ answers:
     - {check: SC2.1, name: "The checks start by themselves", given: "a self-pin PR just opened", when: "no one acts on it", then: "test and contracts start on its head commit", status: accepted}
     - {check: SC2.2, name: "The self-pin PR merges by itself", given: "a self-pin PR whose test and contracts pass on its head commit", when: "no one acts on it", then: "it merges into main", status: accepted}
     - {check: SC2.3, name: "Nothing else merges by itself", given: "the self-pin workflow has run", when: "main's ruleset and the open PRs are read", then: "the ruleset is unchanged with no bypass actor added, and no PR but the self-pin PR has auto-merge turned on by the workflow", status: accepted}
-    - {check: SC3.1, name: "A failed check blocks the merge", given: "a self-pin PR on which test or contracts fails", when: "the checks finish", then: "the PR is not merged and stays open", status: accepted}
-    - {check: SC3.2, name: "A failed check waits on the user", given: "a self-pin PR on which a check failed", when: "the next session runs /cairn status", then: "an open needs-ruling issue titled with the tag, the check and the PR number is listed under Waiting on you", status: accepted}
+    - {check: SC3.1, name: "A failed check blocks the merge and waits on the user", given: "a self-pin PR on which test or contracts fails", when: "the checks finish", then: "the PR is not merged and stays open, an open needs-ruling issue titled with the tag, the check and the PR number names the PR, and the next session's /cairn status lists it under Waiting on you", status: accepted}
+    - {check: SC3.2, name: "A failed run waits on the user", given: "a self-pin run for a tag of the form v{major}.{minor}.{patch}", when: "the run fails before its self-pin PR merges", then: "an open needs-ruling issue titled with the tag links the run, and the next session's /cairn status lists it under Waiting on you", status: accepted}
     - {check: SC3.3, name: "A pinned file with no pin waits on the user", given: "a pinned file that holds no pin", when: "the user pushes a release tag", then: "no PR opens, and a needs-ruling issue names the tag and the file", status: accepted}
     - {check: SC4.1, name: "A tag that is not a release tag opens nothing", given: "a pushed tag not of the form v{major}.{minor}.{patch}", when: "the self-pin workflow runs", then: "no PR and no issue open, and the run shows the not-a-release-tag line", status: accepted}
     - {check: SC4.2, name: "An older tag opens nothing", given: "a release tag not newer than the pinned tag", when: "the self-pin workflow runs", then: "no PR and no issue open, and the run shows the not-newer line naming the pinned tag", status: accepted}
@@ -92,6 +93,7 @@ answers:
     - "Out of scope, for the design: consumer repos and their pins; `CHANGELOG.md` and the receipts, whose lines name older tags as history."
     - "`pin` keeps its ratified sense (`specs/vocabulary/pin.yaml`): a tool's version and settings, committed in the repository. The kit's install line at a tag is one. The draft check's CL014 found the collision; the draft term was dropped."
     - "From the title on (O3 to Q15), the PO seat took Claude's recommendation on each answer: \"New feature, go with all of your recommendations\" (2026-12-14)."
+    - "Session 228's way back to Non-goals and Acceptance criteria (G1.3 items 7 and 8, stop #263) was drafted by Claude on that standing word and shown whole at the signature."
 open: []
 history:
   - {at: "2026-12-14T15:25:00", event: id confirmed}
@@ -105,3 +107,5 @@ history:
   - {at: "2026-12-15T16:05:00", event: "checks before signing: 44 findings (CL006 40, CL008 4), as at r2; existing behavior read against its five sources, all hold; ready check 4 now holds on the first non-goal, which bounds the new authorization, so its OPEN goes: 0 OPEN (r6)"}
   - {at: "2026-12-15T16:20:00", event: "request half signed (r8 signs r7): the PO seat's \"Yes\" on issue #256"}
   - {at: "2026-12-15T16:21:00", event: "output complete (no Google Docs form: the user's standing rule, a real Google Doc or no offer)"}
+  - {at: "2026-12-16T23:00:00", event: "way back to Non-goals, Acceptance criteria and Description on G1.3 items 7 and 8 (stop #263): non-goal 1 widened; SC3.1 and SC3.2 joined as SC3.1, and SC3.2 is now the failed run, with its message and scenario, so SC3 keeps three checks (r10); the checks before signing run again from P1"}
+  - {at: "2026-12-16T23:20:00", event: "checks before signing: 56 findings (CL006 49, CL008 7); existing behavior read against its five sources, all hold; ready checks 1 to 8: 0 OPEN; Gherkin stamped r10, current (r11)"}
