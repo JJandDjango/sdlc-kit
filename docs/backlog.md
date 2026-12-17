@@ -740,6 +740,13 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
 41. `/sdlc g1 self-pin` again, on requirements r12 and design r16, then
     the build of `sp1-read-pins`, `sp2-open-pr` and `sp3-watch-checks`
     (kit 0.25.1, whose tag's self-pin run is the live receipt). Session
+    229 (2026-12-16, in a loop, plan `1e20c40`, same branch, PR #262):
+    R1 read ready-green, G1.1 and G1.2 read no schema and no hard core in
+    scope; Claude drafted all 11 G1.3 items as checked (item 9 as not
+    applicable: the design records no reason for no property spec) and
+    asked the user to sign them (stop #266); no reply in 55 minutes, so
+    the session self-wrapped with no review recorded. Answer #266, then
+    run `/sdlc g1 self-pin` from R5. Session
     228 (2026-12-16, in a loop, plan `d930a7f`, same branch, PR #262)
     fixed G1.3 items 7 and 8: non-goal 1 now also names closing an older
     self-pin PR, deleting its branch and filing the `needs-ruling`
