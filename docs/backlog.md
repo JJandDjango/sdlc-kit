@@ -737,11 +737,23 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     unchanged; on the user's word (issue #242) the stack merged into
     main in order (#234, #235, #236, #237), tag `v0.25.0` at `82fa83b`
     (#237's merge), and the self-pin PR moves the kit's own pins to it.
-41. The build of self-pin's `sp1-read-pins`, from its approve-tests, then
-    `sp2-open-pr` and `sp3-watch-checks` (kit 0.25.1, whose tag's
+41. The build of self-pin's `sp2-open-pr`, from its write-tests, then
+    `sp3-watch-checks` (kit 0.25.1, whose tag's
     self-pin run is the live receipt; the user makes the GitHub App of
     the design's Interfaces before that tag). G1 passed on requirements
-    r12 and design r16. Session 230 (2026-12-17, in a loop, plan
+    r12 and design r16. Session 231 (2026-12-17, in a loop, plan
+    `5dc239b`, branch `session-231-self-pin-sp1`, PR #268 stacked on
+    #262): `sp1-read-pins` built at `b424bee` and `e4b09f8` (suite 3921),
+    both verifiers PASS in round 2 (12 of 12 mutations caught). QA's two
+    questions were answered by Claude from the design: sp1 owns no test
+    of the workflow file, and a tag equal to the newest pin with another
+    pin older prints SC4.2's line. The Dev verifier failed round 1 on an
+    ignored `gh issue create` failure; Claude added one test (3 cases).
+    For `sp3-watch-checks`: no test pins the exit code of a failed
+    `git show`. For any later amendment: `prove.py` places the scratch
+    draft over the committed test file, so copy an amended test file to
+    the scratch draft before the two-key. Merge order: #247, #249, #255,
+    #262, #268. Session 230 (2026-12-17, in a loop, plan
     `8980453`, same branch, PR #262): the user signed G1.3 with all 11
     items checked (stop #267; #266 closed as replaced) and `g1-check`
     reads `g1-green`. For `sp3-watch-checks`, a gap the design's Risks do
