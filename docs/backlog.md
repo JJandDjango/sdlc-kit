@@ -737,19 +737,22 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     unchanged; on the user's word (issue #242) the stack merged into
     main in order (#234, #235, #236, #237), tag `v0.25.0` at `82fa83b`
     (#237's merge), and the self-pin PR moves the kit's own pins to it.
-41. Fix self-pin's two G1.3 items, then G1 again and the build of
-    `sp1-read-pins`, `sp2-open-pr` and `sp3-watch-checks` (kit 0.25.1,
-    whose tag's self-pin run is the live receipt). Item 7 (Non-goals):
-    non-goal 1 bounds the self-pin to push its branch, open its PR and
-    turn on auto-merge, but design Decision 8 and sp2's done-means also
-    close an older self-pin PR and delete its branch; non-goal 1 names
-    that too. Item 8 (Acceptance criteria): no check covers GitHub or
-    the App failing; the design's git or gh failure, merge wait and
-    missing App end red with no issue, and `/cairn status` lists only
-    `needs-ruling` issues, so SC3 fails there; add a check SC3.4 and a
-    workflow step on failure that files the issue with the run's
-    `GITHUB_TOKEN`. Then the PO seat and the engineer seat sign again,
-    intake, and `/sdlc g1 self-pin`. Session 227 (2026-12-16, in a
+41. `/sdlc g1 self-pin` again, on requirements r12 and design r16, then
+    the build of `sp1-read-pins`, `sp2-open-pr` and `sp3-watch-checks`
+    (kit 0.25.1, whose tag's self-pin run is the live receipt). Session
+    228 (2026-12-16, in a loop, plan `d930a7f`, same branch, PR #262)
+    fixed G1.3 items 7 and 8: non-goal 1 now also names closing an older
+    self-pin PR, deleting its branch and filing the `needs-ruling`
+    issues; SC3.1 and SC3.2 joined as SC3.1 and SC3.2 is now a run that
+    fails before its PR merges (`Self-pin {tag}: the run failed`), so
+    SC3 keeps three checks under ready check 3 (the Next had named it
+    SC3.4); the design's last workflow step, `if: failure() ||
+    cancelled()`, files it with the run's `GITHUB_TOKEN` and no
+    checkout, for a release-form tag alone. Both seats signed (stop
+    #264: requirements r13 signs r12, design r17 signs r16); intake
+    re-authored the contract on the user's word (stop #265), ready-green
+    (`f42ebcf`, Ready rows r14 and r18), lang-check 7 findings rewritten
+    to 0. Session 227 (2026-12-16, in a
     loop, plan `748ef6e`, same branch, PR #262): G1.1 and G1.2 read no
     schema and no hard core in scope; the user signed G1.3 on Claude's
     readings (stop #263) with 7 and 8 unchecked, on requirements r9 and
