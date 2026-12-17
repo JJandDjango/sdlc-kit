@@ -15,7 +15,8 @@ intent: >-
   into main. The workflow sets that PR, and no other PR, to merge once `test`
   and `contracts` pass on it. When a check does not pass, the PR stays open
   and does not merge, and a `needs-ruling` issue names it. A pinned file with
-  no pin opens no PR, and the workflow files the same kind of issue. A tag
+  no pin opens no PR, and the workflow files the same kind of issue. So does
+  a run for a release tag that stops on an error before its PR merges. A tag
   that is not a release tag, or is not later than the pinned tag, opens
   nothing. A tag that every pin reads already opens nothing too, and the run
   prints one line for each of the three.
@@ -33,7 +34,9 @@ scope:
 non_goals:
   - >-
     The self-pin can push its branch, open the self-pin PR and turn on
-    `auto-merge` for that PR, and nothing else.
+    `auto-merge` for that PR. The self-pin can close a self-pin PR of a tag
+    before the new tag, and the branch of that PR. The self-pin can open a
+    `needs-ruling` issue, and does nothing else.
   - >-
     No change to the `protect-main` rules of main, and nothing goes around
     them.
@@ -106,7 +109,9 @@ decomposition:
     done_means: >-
       On each tag push, the workflow runs as the App. When test or contracts
       does not pass on the self-pin PR within a 25-minute window, the PR stays
-      open. Then a needs-ruling issue names the PR.
+      open. Then a needs-ruling issue names the PR. When the run stops on an
+      error before the PR merges, the workflow opens a needs-ruling issue that
+      names the run.
     acceptance_sketch:
       - >-
         verify that `test` and `contracts` start on the last SHA of the
@@ -118,7 +123,14 @@ decomposition:
         the PR stays open and does not merge. Verify that an open
         `needs-ruling` issue named `Self-pin {tag}: {check} failed on PR #{n}`
         then names the PR. Verify that `/cairn status` lists it under
-        `Waiting on you` (SC3.1, SC3.2)
+        `Waiting on you` (SC3.1)
+      - >-
+        verify that when a run stops on an error before its PR merges, an
+        open `needs-ruling` issue links the run. Verify that the issue is named
+        `Self-pin {tag}: the run failed`. Verify that only a tag of the form
+        `v{major}.{minor}.{patch}` opens it. Verify that the error can be at the
+        App, at a git or GitHub call, or at the merge. Verify that
+        `/cairn status` lists it under `Waiting on you` (SC3.2)
 
 dependencies: []
 

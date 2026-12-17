@@ -17,6 +17,7 @@
 | 2026-12-16 | Johnathan Hyden | r15: Measured: the checks before signing, on the solution half: 0 findings; Scope against the release unit's paths: covered; ready checks 11 to 15: 0 OPEN |
 | 2026-12-16 | Johnathan Hyden | r16: The solution half finished: 12 sections written, 0 OPEN |
 | 2026-12-16 | Johnathan Hyden | r17: Signed: solution half. The engineer seat signs r16 |
+| 2026-12-16 | intake | r18: Ready: contract `self-pin` validates ready-green, derived from r16, against requirements r12; the engineer seat (Johnathan Hyden) signed the solution half at r16 (r17) |
 
 # self-pin - The self-pin PR opens and merges with no click
 
