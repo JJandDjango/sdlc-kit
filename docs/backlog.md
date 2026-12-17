@@ -737,10 +737,32 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     unchanged; on the user's word (issue #242) the stack merged into
     main in order (#234, #235, #236, #237), tag `v0.25.0` at `82fa83b`
     (#237's merge), and the self-pin PR moves the kit's own pins to it.
-41. The build of self-pin's `sp3-watch-checks`, from its write-tests
-    (kit 0.25.1, whose tag's self-pin run is the live receipt; the
-    user makes the GitHub App of the design's Interfaces before that
-    tag). G1 passed on requirements r12 and design r16. Session 232
+41. The release of kit 0.25.1 and self-pin's live receipt, waiting on
+    the user: make the GitHub App of the design's Interfaces
+    (`SELF_PIN_APP_ID`, `SELF_PIN_APP_KEY`), merge the stack in order
+    (#247, #249, #255, #262, #268, #269, #270), then tag `v0.25.1` at
+    #270's merge; that tag's self-pin run is the receipt of SC1.1, SC2.1
+    and SC2.2, read from its log, the PR's checks, the merge with no
+    click and the ruleset read again by `gh api`. All three units are
+    built. Session 233 (2026-12-17, in a loop, plan `bcc1cbe`, branch
+    `session-233-self-pin-sp3`, PR #270 stacked on #269):
+    `sp3-watch-checks` built at `bce40e3` (suite 4106), Dev verifier
+    PASS in round 1, QA verifier PASS (10 of 10 mutations caught); the
+    test list passed in round 2, after round 1 left SC3.2's chain (a
+    `continue-on-error` on a step) and the PR staying open after the
+    25-minute window unpinned. Measured 2026-12-17: `gh pr checks
+    --json` exits 0 on pending checks, and with no check reported it
+    exits 1 with `no checks reported` (none at all) or `no required
+    checks reported` (none required); the watch reads both as no
+    result. Claude ruled a rerun also closes older self-pin PRs
+    (Decision 8). Open for the live run or later, none in the design:
+    `gh pr checks` under a `GITHUB_TOKEN` with `checks: read` alone is
+    untested; a failed `gh pr create` leaves the branch pushed, so a
+    rerun's push is rejected; the PR body says auto-merge is on before
+    the call; `gh pr list` reads 30 PRs at most; a third tag push
+    cancels a waiting run; a rerun whose check still fails files a
+    second SC3.1 issue; a failed check waits for the other's result, up
+    to 25 minutes, before its issue. Session 232
     (2026-12-17, in a loop, plan `f8cff30`, branch
     `session-232-self-pin-sp2`, PR #269 stacked on #268):
     `sp2-open-pr` built at `d3c1d6d` and `a8053a2` (suite 4000), both

@@ -3,19 +3,28 @@
 The self-pin workflow runs this script on every tag push, with the tag as its
 one argument. It reads the pins and refuses; for a newer release tag it moves
 each pin on a new branch, opens the self-pin PR, turns on auto-merge for that
-PR alone and closes an older self-pin PR. The watch and the App's one-time
-setup come with the later unit.
+PR alone and closes an older self-pin PR. It then watches `test` and
+`contracts` on that PR for 25 minutes, files a needs-ruling issue when one does
+not pass, and waits up to 5 minutes for the merge when both pass.
+
+The App's one-time setup, made by the user: a GitHub App with no webhook,
+installed on JJandDjango/sdlc-kit alone, with Contents, Workflows and
+Pull requests read and write and Metadata read. Its id goes in the repo
+variable SELF_PIN_APP_ID and its private key in the repo secret
+SELF_PIN_APP_KEY.
 """
 import json
 import os
 import re
 import subprocess
 import sys
+import time
 
 PINNED_FILES = (
     ".github/workflows/sdlc.yml",
     "docs/usage/restricted-environments.md",
 )
+CHECKS = ("test", "contracts")
 RELEASE_TAG = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+")
 SELF_PIN_HEAD = re.compile(r"self-pin/(v[0-9]+\.[0-9]+\.[0-9]+)")
 THEORY = (
@@ -28,6 +37,14 @@ def run(argv):
     return subprocess.run(
         argv, capture_output=True, text=True, encoding="utf-8", errors="replace"
     )
+
+
+def sleep(seconds):
+    time.sleep(seconds)
+
+
+def clock():
+    return time.monotonic()
 
 
 def is_release_tag(tag):
@@ -126,6 +143,13 @@ def open_pr(tag, version, newest, repo, bot, listed, as_app):
     if merging.returncode != 0:
         return failed("gh pr merge", merging)
     print(f"Self-pin: PR #{number} opened for {tag} ({name(newest)} to {tag}); auto-merge on.")
+    ended = close_older(tag, version, number, listed, as_app)
+    if ended:
+        return ended
+    return watch(tag, number, repo)
+
+
+def close_older(tag, version, number, listed, as_app):
     for pr in listed:
         older = SELF_PIN_HEAD.fullmatch(pr["headRefName"])
         if not older or tuple(int(n) for n in older.group(1)[1:].split(".")) >= version:
@@ -136,6 +160,82 @@ def open_pr(tag, version, newest, repo, bot, listed, as_app):
         if closing.returncode != 0:
             return failed("gh pr close", closing)
         print(f"Self-pin: PR #{pr['number']} closed; superseded by #{number}.")
+    return 0
+
+
+def read_checks(number):
+    """The result of each check: True passed, False failed, None no result yet; or the failed gh call."""
+    answer = run(["gh", "pr", "checks", str(number), "--required", "--json", "name,bucket"])
+    if answer.returncode == 1 and not answer.stdout.strip() and re.search(
+        r"no (required )?checks reported on the '.*' branch", answer.stderr
+    ):
+        return {}, None
+    if answer.returncode != 0:
+        return None, failed("gh pr checks", answer)
+    buckets = {entry["name"]: entry["bucket"] for entry in json.loads(answer.stdout or "[]")}
+    results = {}
+    for check in CHECKS:
+        bucket = buckets.get(check)
+        if bucket in ("pass", "skipping"):
+            results[check] = True
+        elif bucket in ("fail", "cancel"):
+            results[check] = False
+    return results, None
+
+
+def wait(seconds, read):
+    """Read, then sleep 30 s and read again until read answers or the window ends; the last answer."""
+    start = clock()
+    slept = 0
+    while True:
+        answer = read()
+        if answer is not None or slept * 30 >= seconds or clock() - start >= seconds:
+            return answer
+        sleep(30)
+        slept += 1
+
+
+def watch(tag, number, repo):
+    outcome = {}
+
+    def read():
+        results, stopped = read_checks(number)
+        outcome["stopped"] = stopped
+        outcome["results"] = results
+        return True if stopped is not None or len(results) == len(CHECKS) else None
+
+    wait(25 * 60, read)
+    if outcome["stopped"] is not None:
+        return outcome["stopped"]
+    results = outcome["results"]
+    bad = [check for check in CHECKS if results.get(check) is not True]
+    if bad:
+        title = f"Self-pin {tag}: {' and '.join(bad)} failed on PR #{number}"
+        body = f"PR #{number} stays open and unmerged. Run: {run_url(repo)}."
+        filed = run(["gh", "issue", "create", "--label", "needs-ruling", "--title", title, "--body", body])
+        if filed.returncode != 0:
+            return failed("gh issue create", filed)
+        print(title)
+        return 0
+    print(f"Self-pin: test and contracts passed on PR #{number}.")
+    merged = {}
+
+    def read_state():
+        viewed = run(["gh", "pr", "view", str(number), "--json", "state"])
+        if viewed.returncode != 0:
+            merged["stopped"] = failed("gh pr view", viewed)
+            return True
+        try:
+            return True if json.loads(viewed.stdout).get("state") == "MERGED" else None
+        except (ValueError, AttributeError):
+            return None
+
+    if wait(5 * 60, read_state) is not True:
+        print(f"Self-pin: PR #{number} passed its checks but did not merge in 5 minutes.", file=sys.stderr)
+        return 1
+    if "stopped" in merged:
+        return merged["stopped"]
+    print(f"Self-pin: PR #{number} merged.")
     return 0
 
 
@@ -198,7 +298,10 @@ def main(argv):
             if merging.returncode != 0:
                 return failed("gh pr merge", merging)
             print(f"Self-pin: PR #{pr['number']} is open for {tag}; watching it again.")
-            return 0
+            ended = close_older(tag, version, pr["number"], listed, as_app)
+            if ended:
+                return ended
+            return watch(tag, pr["number"], repo)
     bot = os.environ.get("SELF_PIN_BOT", "sdlc-self-pin[bot]")
     return open_pr(tag, version, newest, repo, bot, listed, as_app)
 
