@@ -16,7 +16,7 @@ Session 225 re-signed the requirements (r8 signs r7, issue #256) and self-wrappe
 ## 3. Steps
 1. Design rows r6 `Confirmed against requirements r7` and r7 `Signed: solution half. The engineer seat signs r6`; the design state file's `requirements_revision` moves to r7, its terms copied again.
 2. Close #257 with a comment naming #259's answer.
-3. `/sdlc intake docs/features/self-pin.md`.
+3. `/sdlc intake docs/features/self-pin.md`. Found at I4: `sp1-read-pins` holds four checks and no `+`, past the contract's three sketch entries (schema `maxItems: 3`). Way back to the design's Units: SC4.2+SC4.3 joined (r8), E1 to E5 again (r9, 0 OPEN), E6 stops for the engineer seat's signature, E7, then intake again.
 4. Wrap: commit, push, PR stacked on #255, backlog Next 41 moved on; `plan.md` out in the last commit.
 
 ## 4. Where Claude stops for the user

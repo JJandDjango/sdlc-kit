@@ -9,6 +9,8 @@
 | 2026-12-16 | Johnathan Hyden | r7: Signed: solution half. The engineer seat signs r6 |
 | 2026-12-16 | Johnathan Hyden | r8: Units: `sp1-read-pins` joins SC4.2 and SC4.3 with `+`, so its four checks fit a contract unit's three sketch entries |
 | 2026-12-16 | Johnathan Hyden | r9: Measured: the checks before signing, on the solution half: 0 findings; Scope against the release unit's paths: covered; ready checks 11 to 15: 0 OPEN |
+| 2026-12-16 | Johnathan Hyden | r10: The solution half finished: 12 sections written, 0 OPEN |
+| 2026-12-16 | Johnathan Hyden | r11: Signed: solution half. The engineer seat signs r10 |
 
 # self-pin - The self-pin PR opens and merges with no click
 

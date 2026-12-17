@@ -1,8 +1,8 @@
 schema: spec-interview-state/2
 id: self-pin
 started: 2026-12-14
-phase: solution
-next: E6
+phase: complete
+next: null
 requirements_revision: r7
 origin: feature
 title: The self-pin PR opens and merges with no click
@@ -134,3 +134,5 @@ history:
   - {at: "2026-12-16", event: "design confirm: requirements r3 to r7, terms copied again (unchanged); confirmed (r6) and the solution half signed (r7 signs r6) on the engineer seat's \"Confirmed\" (stop #259, same question as #257)"}
   - {at: "2026-12-16", event: "way back to Units (S6): intake's I4 found sp1-read-pins with four checks and no +, past the sketch's three entries; SC4.2+SC4.3 joined on Claude's recommendation (r8)"}
   - {at: "2026-12-16", event: "checks before signing: 0 findings, Scope covered, 0 OPEN (r9)"}
+  - {at: "2026-12-16", event: "solution half signed (r11 signs r10), on the engineer seat's \"Yes\" (stop #260)"}
+  - {at: "2026-12-16", event: "output complete (no Google Docs form: a loop session)"}
