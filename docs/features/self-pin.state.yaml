@@ -1,8 +1,8 @@
 schema: spec-interview-state/2
 id: self-pin
 started: 2026-12-14
-phase: request
-next: P6
+phase: complete
+next: null
 origin: feature
 title: The self-pin PR opens and merges with no click
 seats: {po: Johnathan Hyden}
@@ -109,3 +109,5 @@ history:
   - {at: "2026-12-15T16:21:00", event: "output complete (no Google Docs form: the user's standing rule, a real Google Doc or no offer)"}
   - {at: "2026-12-16T23:00:00", event: "way back to Non-goals, Acceptance criteria and Description on G1.3 items 7 and 8 (stop #263): non-goal 1 widened; SC3.1 and SC3.2 joined as SC3.1, and SC3.2 is now the failed run, with its message and scenario, so SC3 keeps three checks (r10); the checks before signing run again from P1"}
   - {at: "2026-12-16T23:20:00", event: "checks before signing: 56 findings (CL006 49, CL008 7); existing behavior read against its five sources, all hold; ready checks 1 to 8: 0 OPEN; Gherkin stamped r10, current (r11)"}
+  - {at: "2026-12-16T23:40:00", event: "request half signed (r13 signs r12): the PO seat's \"Yes\" (stop #264)"}
+  - {at: "2026-12-16T23:40:30", event: "output complete (no Google Docs form: a loop session)"}

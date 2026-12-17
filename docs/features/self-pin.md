@@ -11,6 +11,8 @@
 | 2026-12-16 | intake | r9: Ready: contract `self-pin` validates ready-green, derived from r7; the PO seat (Johnathan Hyden) signed the request half at r7 (r8) |
 | 2026-12-16 | Johnathan Hyden | r10: G1.3 items 7 and 8: the first non-goal also names closing an older self-pin PR, deleting its branch and filing the `needs-ruling` issues; SC3.1 and SC3.2 join as SC3.1, and SC3.2 is now a run that fails before its PR merges, with its message and scenario, so SC3 keeps three checks; the Description says so |
 | 2026-12-16 | Johnathan Hyden | r11: Measured: the checks before signing, on the request half: 56 findings (CL006 49, CL008 7); ready checks 1 to 8: 0 OPEN |
+| 2026-12-16 | Johnathan Hyden | r12: The request half finished: 11 sections written, 0 OPEN |
+| 2026-12-16 | Johnathan Hyden | r13: Signed: request half. The PO seat signs r12 |
 
 # self-pin - The self-pin PR opens and merges with no click
 
@@ -126,7 +128,7 @@ SC1.3's title is the one the hand-made self-pin PRs carry (PR #243); the other s
 
 ### Gherkin
 
-`[PO seat · derived from r10]`
+`[PO seat · derived from r12]`
 
 ```gherkin
 Scenario: SC1.1 A release tag opens the self-pin PR
