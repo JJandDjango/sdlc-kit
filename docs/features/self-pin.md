@@ -8,6 +8,7 @@
 | 2026-12-15 | Johnathan Hyden | r6: Measured: the checks before signing, on the request half: 44 findings (CL006 40, CL008 4); ready checks 1 to 8: 0 OPEN |
 | 2026-12-15 | Johnathan Hyden | r7: The request half finished: 11 sections written, 0 OPEN |
 | 2026-12-15 | Johnathan Hyden | r8: Signed: request half. The PO seat signs r7 |
+| 2026-12-16 | intake | r9: Ready: contract `self-pin` validates ready-green, derived from r7; the PO seat (Johnathan Hyden) signed the request half at r7 (r8) |
 
 # self-pin - The self-pin PR opens and merges with no click
 

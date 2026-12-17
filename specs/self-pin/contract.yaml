@@ -1,0 +1,133 @@
+# Task contract - G0 definition-of-ready (ADR 0005 fields, ADR 0006 encoding).
+# Contracts are immutable to implementers once ready (write-surface rule, ADR 0010).
+
+id: self-pin
+
+title: The self-pin PR opens and merges with no click
+
+intent: >-
+  Today Claude opens the self-pin PR by hand after each release, and the user
+  merges it by hand (PR #243). After this task, a push of a release tag opens
+  the self-pin PR, and the PR merges with no step from the user. The CI of the
+  kit and `docs/usage/restricted-environments.md` then read the new tag on
+  main, and `test` and `contracts` still gate every merge. The workflow
+  changes each pin to the new tag on a new branch and opens the self-pin PR
+  into main. The workflow sets that PR, and no other PR, to merge once `test`
+  and `contracts` pass on it. When a check does not pass, the PR stays open
+  and does not merge, and a `needs-ruling` issue names it. A pinned file with
+  no pin opens no PR, and the workflow files the same kind of issue. A tag
+  that is not a release tag, or is not later than the pinned tag, opens
+  nothing. A tag that every pin reads already opens nothing too, and the run
+  prints one line for each of the three.
+
+scope:
+  - .github/workflows/self-pin.yml
+  - .github/scripts/self_pin.py
+  - tests/test_self_pin.py
+  - .github/workflows/sdlc.yml
+  - CONTRIBUTING.md
+  - CHANGELOG.md
+  - pyproject.toml
+  - skills/sdlc/init.py
+
+non_goals:
+  - >-
+    The self-pin can push its branch, open the self-pin PR and turn on
+    `auto-merge` for that PR, and nothing else.
+  - >-
+    No change to the `protect-main` rules of main, and nothing goes around
+    them.
+  - >-
+    No other release step runs by itself: the merge of the release PR, the tag
+    and the CHANGELOG are by hand as today.
+  - >-
+    No self-pin in a consumer repo: `/sdlc init` scaffolds no such workflow,
+    and a consumer changes its own pins.
+  - >-
+    No `docs/backlog.md` or CHANGELOG line in the self-pin PR: the release PR
+    closes its own Next.
+
+decomposition:
+  - unit: sp1-read-pins
+    id: sp1-read-pins
+    confirmed_by: [user]
+    done_means: >-
+      The workflow reads the pin in each pinned file. For a tag that is not a
+      release tag, the workflow shows its line and opens nothing. The workflow
+      also opens nothing when the tag is not later than the pin, or each pin
+      reads it. When a pinned file has no pin, the workflow opens a
+      needs-ruling issue.
+    acceptance_sketch:
+      - >-
+        verify that a tag not of the form `v{major}.{minor}.{patch}` opens no
+        PR and no issue on its push. Verify that the run shows
+        `Self-pin: {tag} is not a release tag; no PR opened.` (SC4.1)
+      - >-
+        verify that a release tag not later than the pinned tag opens no PR and
+        no issue. Verify that the run shows
+        `Self-pin: {tag} is not newer than the pinned {pin}; no PR opened.`
+        Verify that a release tag every pin reads already opens no PR and no
+        issue. Verify that the run shows
+        `Self-pin: every pin already reads {tag}; no PR opened.` (SC4.2, SC4.3)
+      - >-
+        verify that a pinned file that holds no pin opens no PR. Verify that the
+        run opens a `needs-ruling` issue named
+        `Self-pin {tag}: {file} holds no pin; no PR opened.` (SC3.3)
+  - unit: sp2-open-pr
+    id: sp2-open-pr
+    depends_on: [sp1-read-pins]
+    confirmed_by: [user]
+    done_means: >-
+      The workflow changes each pin to the new tag on a new branch and opens
+      the self-pin PR into main. The workflow sets that PR, and no other PR, to
+      merge when its checks pass. The workflow closes a self-pin PR of a tag
+      before the new tag.
+    acceptance_sketch:
+      - >-
+        verify that a push of a release tag later than the pinned tag opens one
+        PR into main within a 30-minute window. Verify that its diff changes the
+        pin in `.github/workflows/sdlc.yml` and the pin in
+        `docs/usage/restricted-environments.md` from the pinned tag to the new
+        tag. Verify that the diff changes no line but the pins, and leaves
+        `CHANGELOG.md` and `docs/backlog.md` as they are (SC1.1, SC1.2)
+      - >-
+        verify that the name of the self-pin PR reads
+        `Self-pin: the kit's own workflow and usage page take the {tag} tag`.
+        Verify that the content of the PR names the tag and the SHA the tag
+        points at (SC1.3)
+      - >-
+        verify that the `protect-main` rules of main are unchanged, and that
+        `bypass_actors` gets no new entry. Verify that the workflow turns on
+        `auto-merge` for no PR but the self-pin PR the run opens (SC2.3)
+  - unit: sp3-watch-checks
+    id: sp3-watch-checks
+    depends_on: [sp2-open-pr]
+    confirmed_by: [user]
+    done_means: >-
+      On each tag push, the workflow runs as the App. When test or contracts
+      does not pass on the self-pin PR within a 25-minute window, the PR stays
+      open. Then a needs-ruling issue names the PR.
+    acceptance_sketch:
+      - >-
+        verify that `test` and `contracts` start on the last SHA of the
+        self-pin PR with no step from the user. Verify that the PR merges into
+        main with no step from the user once both checks pass on that SHA
+        (SC2.1, SC2.2)
+      - >-
+        verify that when `test` or `contracts` does not pass on a self-pin PR,
+        the PR stays open and does not merge. Verify that an open
+        `needs-ruling` issue named `Self-pin {tag}: {check} failed on PR #{n}`
+        then names the PR. Verify that `/cairn status` lists it under
+        `Waiting on you` (SC3.1, SC3.2)
+
+dependencies: []
+
+entities:
+  - pin
+  - needs-ruling
+  - release-unit
+  - consumer
+
+provenance:
+  origin: human-request
+  ref: docs/features/self-pin.md
