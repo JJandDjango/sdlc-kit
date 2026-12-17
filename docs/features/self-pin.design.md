@@ -7,6 +7,8 @@
 | 2026-12-14 | intake | r5: Parked: OPEN: Ready check 4: the standing line "No new authorizations are added." does not hold: the self-pin needs a credential that opens and merges its PR (Decision 4); the first line bounds it. |
 | 2026-12-16 | Johnathan Hyden | r6: Confirmed against requirements r7 |
 | 2026-12-16 | Johnathan Hyden | r7: Signed: solution half. The engineer seat signs r6 |
+| 2026-12-16 | Johnathan Hyden | r8: Units: `sp1-read-pins` joins SC4.2 and SC4.3 with `+`, so its four checks fit a contract unit's three sketch entries |
+| 2026-12-16 | Johnathan Hyden | r9: Measured: the checks before signing, on the solution half: 0 findings; Scope against the release unit's paths: covered; ready checks 11 to 15: 0 OPEN |
 
 # self-pin - The self-pin PR opens and merges with no click
 
@@ -163,7 +165,7 @@ No endpoint table.
 
 | Unit | Checks | Done means | Tests by check id and kind | Retirements |
 | :-- | :-- | :-- | :-- | :-- |
-| `sp1-read-pins` | SC4.1, SC4.2, SC4.3, SC3.3 | The workflow reads the pin in each pinned file. For a tag that is not a release tag, the workflow shows its line and opens nothing. The workflow also opens nothing when the tag is not later than the pin, or each pin reads it. When a pinned file has no pin, the workflow opens a needs-ruling issue. | SC4.1 to SC4.3 and SC3.3 automated in `tests/test_self_pin.py` through a fake `run` | none: new files |
+| `sp1-read-pins` | SC4.1, SC4.2+SC4.3, SC3.3 | The workflow reads the pin in each pinned file. For a tag that is not a release tag, the workflow shows its line and opens nothing. The workflow also opens nothing when the tag is not later than the pin, or each pin reads it. When a pinned file has no pin, the workflow opens a needs-ruling issue. | SC4.1 to SC4.3 and SC3.3 automated in `tests/test_self_pin.py` through a fake `run` | none: new files |
 | `sp2-open-pr` | SC1.1+SC1.2, SC1.3, SC2.3 | The workflow changes each pin to the new tag on a new branch and opens the self-pin PR into main. The workflow sets that PR, and no other PR, to merge when its checks pass. The workflow closes a self-pin PR of a tag before the new tag. | SC1.1 to SC1.3 and SC2.3 automated in the same file: the diff, the title, the body, and the PR number of each gh call | none: new code |
 | `sp3-watch-checks` | SC2.1+SC2.2, SC3.1+SC3.2 | On each tag push, the workflow runs as the App. When test or contracts does not pass on the self-pin PR within a 25-minute window, the PR stays open. Then a needs-ruling issue names the PR. | SC3.1 and SC3.2 automated on a fake clock (pass, fail, no result, a merge that does not come); the workflow file read by the same tests (every tag, the permissions, the concurrency, the timeout); SC2.1 and SC2.2 a manual receipt: the self-pin run of kit 0.25.1's tag, with its log, the PR's checks, the merge with no click, and the ruleset read again by `gh api`; the release unit: kit 0.25.1 in `CHANGELOG.md`, `pyproject.toml` and `skills/sdlc/init.py` | the hand step of the release recipe, "then a self-pin through its own PR" (`CONTRIBUTING.md:10`); no test pins it |
 
