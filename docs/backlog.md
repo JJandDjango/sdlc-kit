@@ -737,16 +737,23 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     unchanged; on the user's word (issue #242) the stack merged into
     main in order (#234, #235, #236, #237), tag `v0.25.0` at `82fa83b`
     (#237's merge), and the self-pin PR moves the kit's own pins to it.
-41. `/sdlc g1 self-pin` again, on requirements r12 and design r16, then
-    the build of `sp1-read-pins`, `sp2-open-pr` and `sp3-watch-checks`
-    (kit 0.25.1, whose tag's self-pin run is the live receipt). Session
-    229 (2026-12-16, in a loop, plan `1e20c40`, same branch, PR #262):
-    R1 read ready-green, G1.1 and G1.2 read no schema and no hard core in
-    scope; Claude drafted all 11 G1.3 items as checked (item 9 as not
-    applicable: the design records no reason for no property spec) and
-    asked the user to sign them (stop #266); no reply in 55 minutes, so
-    the session self-wrapped with no review recorded. Answer #266, then
-    run `/sdlc g1 self-pin` from R5. Session
+41. The build of self-pin's `sp1-read-pins`, from its approve-tests, then
+    `sp2-open-pr` and `sp3-watch-checks` (kit 0.25.1, whose tag's
+    self-pin run is the live receipt; the user makes the GitHub App of
+    the design's Interfaces before that tag). G1 passed on requirements
+    r12 and design r16. Session 230 (2026-12-17, in a loop, plan
+    `8980453`, same branch, PR #262): the user signed G1.3 with all 11
+    items checked (stop #267; #266 closed as replaced) and `g1-check`
+    reads `g1-green`. For `sp3-watch-checks`, a gap the design's Risks do
+    not name: with one run going and one waiting, a third tag push
+    cancels the waiting run under GitHub's concurrency rule (Claude's
+    reading, not tested), so that run opens no PR and files no issue.
+    Session 229 (2026-12-16, in a loop, plan `1e20c40`, same branch,
+    PR #262): R1 read ready-green, G1.1 and G1.2 read no schema and no
+    hard core in scope; Claude drafted all 11 G1.3 items as checked (item
+    9 as not applicable: the design records no reason for no property
+    spec) and asked the user to sign them (stop #266); no reply in 55
+    minutes, so the session self-wrapped with no review recorded. Session
     228 (2026-12-16, in a loop, plan `d930a7f`, same branch, PR #262)
     fixed G1.3 items 7 and 8: non-goal 1 now also names closing an older
     self-pin PR, deleting its branch and filing the `needs-ruling`
