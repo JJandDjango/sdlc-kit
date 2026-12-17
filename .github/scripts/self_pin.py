@@ -70,7 +70,11 @@ def main(argv):
         for path in bare:
             title = f"Self-pin {tag}: {path} holds no pin; no PR opened."
             body = f"No line in the file installs the kit from its git URL at a tag. Run: {url}."
-            run(["gh", "issue", "create", "--label", "needs-ruling", "--title", title, "--body", body])
+            filed = run(["gh", "issue", "create", "--label", "needs-ruling", "--title", title, "--body", body])
+            if filed.returncode != 0:
+                last = (filed.stderr.strip().splitlines() or [""])[-1]
+                print(f"Self-pin: gh issue create failed (exit {filed.returncode}): {last}", file=sys.stderr)
+                return 1
             print(title)
         return 0
 

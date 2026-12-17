@@ -331,6 +331,30 @@ def test_sc3_3_each_file_with_no_pin_gets_its_own_issue(monkeypatch, capsys):
     assert_reads_only(fake, issues_ok=True)
 
 
+@pytest.mark.parametrize("sdlc,fails_on", [
+    (sdlc_text("v0.25.0"), USAGE_MD),   # one file with no pin, and its issue fails
+    ("name: sdlc\n", SDLC_YML),         # two files with no pin: the first issue fails
+    ("name: sdlc\n", USAGE_MD),         # ... or the second
+], ids=["only-issue", "first-of-two", "second-of-two"])
+def test_sc3_3_a_failed_issue_create_exits_1_and_never_shows_that_title(
+        monkeypatch, capsys, sdlc, fails_on):
+    # The title line says an issue waits on the user: a run that filed none may not show it.
+    title = no_pin_title("v0.25.1", fails_on)
+    answer = FakeRepo.answer
+
+    def failing(self, argv):
+        if argv[:3] == ["gh", "issue", "create"] and option(argv, "--title") == title:
+            return self.done(argv, 1, "", "could not add label: 'needs-ruling' not found\n")
+        return answer(self, argv)
+
+    monkeypatch.setattr(FakeRepo, "answer", failing)
+    code, out, fake = go(monkeypatch, capsys, "v0.25.1", {SDLC_YML: sdlc, USAGE_MD: "# page\n"})
+    assert title in [option(i, "--title") for i in fake.issues()]
+    assert title not in out
+    assert code == 1
+    assert_reads_only(fake, issues_ok=True)
+
+
 @pytest.mark.parametrize("content", [
     'pip install "git+https://github.com/JJandDjango/sdlc-kit.git"\n',
     'pip install "git+https://github.com/JJandDjango/sdlc-kit.git@main"\n',
