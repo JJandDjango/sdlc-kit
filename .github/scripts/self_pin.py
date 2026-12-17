@@ -187,10 +187,11 @@ def main(argv):
             else:
                 os.environ["GH_TOKEN"] = run_token
 
-    listing = run(["gh", "pr", "list", "--state", "open", "--json", "number,headRefName"])
+    listing = run(["gh", "pr", "list", "--state", "open", "--json", "number,headRefName,isCrossRepository"])
     if listing.returncode != 0:
         return failed("gh pr list", listing)
-    listed = json.loads(listing.stdout or "[]")
+    # Anyone can name a fork's branch self-pin/{tag}: only this repository's own PRs count.
+    listed = [pr for pr in json.loads(listing.stdout or "[]") if pr.get("isCrossRepository") is False]
     for pr in listed:
         if pr["headRefName"] == f"self-pin/{tag}":
             merging = as_app(["gh", "pr", "merge", str(pr["number"]), "--auto", "--merge"])

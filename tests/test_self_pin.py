@@ -497,10 +497,19 @@ def open_words(argv):
     return tuple(argv[:3])
 
 
-def open_json(prs):
-    items = ", ".join(
-        '{"number": %d, "headRefName": "%s"}' % (p["number"], p["headRefName"]) for p in prs)
-    return "[" + items + "]"
+def open_json(prs, argv):
+    """gh's answer: each PR with the fields the call asked for and no other. A PR of the table
+    with `fork` set has its head branch in another repository."""
+    asked = open_option(argv, "--json").split(",")
+    items = []
+    for p in prs:
+        held = {
+            "number": str(p["number"]),
+            "headRefName": f'"{p["headRefName"]}"',
+            "isCrossRepository": "true" if p.get("fork") else "false",
+        }
+        items.append("{" + ", ".join(f'"{k}": {held[k]}' for k in asked if k in held) + "}")
+    return "[" + ", ".join(items) + "]"
 
 
 class OpenFake:
@@ -557,7 +566,7 @@ class OpenFake:
         if argv[:3] == ["gh", "issue", "create"]:
             return self.done(argv, 0, f"{SERVER}/{REPO}/issues/301\n")
         if argv[:3] == ["gh", "pr", "list"]:
-            return self.done(argv, 0, open_json(self.open_prs) + "\n")
+            return self.done(argv, 0, open_json(self.open_prs, argv) + "\n")
         if argv[:3] == ["gh", "pr", "create"]:
             return self.done(argv, 0, f"{SERVER}/{REPO}/pull/{self.pr_number}\n")
         return self.done(argv)
@@ -908,7 +917,31 @@ def test_sc2_3_a_rerun_for_a_tag_with_an_open_pr_opens_no_second_pr(monkeypatch,
     assert open_read(tmp_path, SDLC_YML) == open_sdlc_text("v0.25.0").encode()
 
 
+@pytest.mark.parametrize("own", [
+    [],
+    [{"number": 250, "headRefName": "self-pin/v0.25.1"}],
+], ids=["fork-alone", "fork-beside-own"])
+def test_sc2_3_a_fork_pr_with_the_tags_branch_name_never_gets_auto_merge(
+        monkeypatch, capsys, tmp_path, own):
+    """Anyone can name a fork's branch self-pin/{tag}; only this repository's branch is ours."""
+    fork = {"number": 66, "headRefName": "self-pin/v0.25.1", "fork": True}
+    out, fake, _ = open_go(monkeypatch, capsys, tmp_path, open_prs=[fork, *own])
+    assert [c[3] for _, c in open_merges(fake)] == ["250"]
+    assert len(fake.find("gh", "pr", "create")) == (0 if own else 1)
+    assert not any("#66" in line for line in out), out
+
+
 # The older self-pin PR closes ---------------------------------------------------------------
+
+
+def test_sp2_a_fork_pr_with_an_older_tags_branch_name_is_never_closed(
+        monkeypatch, capsys, tmp_path):
+    open_prs = [{"number": 66, "headRefName": "self-pin/v0.25.0", "fork": True},
+                {"number": 249, "headRefName": "self-pin/v0.25.0"}]
+    out, fake, _ = open_go(monkeypatch, capsys, tmp_path, open_prs=open_prs)
+    assert [c[3] for _, c in fake.find("gh", "pr", "close")] == ["249"]
+    assert not any("#66" in line for line in out), out
+
 
 OPEN_OLDER = [
     {"number": 249, "headRefName": "self-pin/v0.25.0"},    # before the new tag: closes
