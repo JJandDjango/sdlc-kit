@@ -3,7 +3,7 @@ id: self-pin
 started: 2026-12-14
 phase: complete
 next: null
-requirements_revision: r3
+requirements_revision: r7
 origin: feature
 title: The self-pin PR opens and merges with no click
 seats: {engineer: Johnathan Hyden}
@@ -131,3 +131,4 @@ history:
   - {at: "2026-12-14", event: "checks before signing: 0 findings, Scope covered, 0 OPEN (r2)"}
   - {at: "2026-12-14", event: "solution half signed (r4 signs r3), on the engineer seat's \"Signed\" (issue #250)"}
   - {at: "2026-12-14", event: "output complete (no Google Docs form: a loop session; the text is on PR #249)"}
+  - {at: "2026-12-16", event: "design confirm: requirements r3 to r7, terms copied again (unchanged); confirmed (r6) and the solution half signed (r7 signs r6) on the engineer seat's \"Confirmed\" (stop #259, same question as #257)"}
