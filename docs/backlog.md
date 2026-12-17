@@ -737,13 +737,22 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     unchanged; on the user's word (issue #242) the stack merged into
     main in order (#234, #235, #236, #237), tag `v0.25.0` at `82fa83b`
     (#237's merge), and the self-pin PR moves the kit's own pins to it.
-41. Answer issue #257 (the engineer seat confirms self-pin's design
-    against requirements r7 and signs the solution half again), by
-    `/sdlc:product-specification-interview self-pin design`, whose DESIGN
-    CONFIRM asks it again. Then `/sdlc intake docs/features/self-pin.md`
-    runs again, then G1 and the build of `sp1-read-pins`, `sp2-open-pr`
-    and `sp3-watch-checks` (kit 0.25.1, whose tag's self-pin run is the
-    live receipt). Session 225 (2026-12-15, in a loop, plan `9597253`,
+41. Run G1 for self-pin (`/sdlc g1 self-pin`), then the build of
+    `sp1-read-pins`, `sp2-open-pr` and `sp3-watch-checks` (kit 0.25.1,
+    whose tag's self-pin run is the live receipt). Session 226
+    (2026-12-16, in a loop, plan `0d71d59`, same branch): the engineer
+    seat confirmed the design against requirements r7 (r6, r7 signs r6;
+    stop #259, #257 closed). Intake then found `sp1-read-pins` with four
+    checks and no `+`, past a unit's three sketch entries (schema
+    `maxItems: 3`): the design's Units row joined SC4.2+SC4.3 (r8), the
+    checks ran again (r9, 0 OPEN) and the seat signed (r11 signs r10,
+    stop #260). Intake: `specs/self-pin/contract.yaml` ready-green
+    (`bab74d5`), three units kept by the user (stop #261), entities
+    `pin`, `needs-ruling`, `release-unit`, `consumer`; `Ready:` rows
+    (requirements r9, design r12); 53 lang-check findings rewritten to 0
+    with no dictionary change. Advisory: the design's checks before
+    signing (E3) do not test a unit past three checks with no `+`; intake
+    found it at I4. Session 225 (2026-12-15, in a loop, plan `9597253`,
     branch `session-225-self-pin-resign` stacked on #255): the PO seat's
     checks ran again (r6: 44 findings, CL006 40 and CL008 4, as at r2;
     ready check 4 holds on Non-goals line 52, so its OPEN went: 0 OPEN),
