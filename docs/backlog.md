@@ -737,11 +737,36 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     unchanged; on the user's word (issue #242) the stack merged into
     main in order (#234, #235, #236, #237), tag `v0.25.0` at `82fa83b`
     (#237's merge), and the self-pin PR moves the kit's own pins to it.
-41. The build of self-pin's `sp2-open-pr`, from its write-tests, then
-    `sp3-watch-checks` (kit 0.25.1, whose tag's
-    self-pin run is the live receipt; the user makes the GitHub App of
-    the design's Interfaces before that tag). G1 passed on requirements
-    r12 and design r16. Session 231 (2026-12-17, in a loop, plan
+41. The build of self-pin's `sp3-watch-checks`, from its write-tests
+    (kit 0.25.1, whose tag's self-pin run is the live receipt; the
+    user makes the GitHub App of the design's Interfaces before that
+    tag). G1 passed on requirements r12 and design r16. Session 232
+    (2026-12-17, in a loop, plan `f8cff30`, branch
+    `session-232-self-pin-sp2`, PR #269 stacked on #268):
+    `sp2-open-pr` built at `d3c1d6d` and `a8053a2` (suite 4000), both
+    verifiers PASS in round 2 (12 of 12 mutations caught). Round 1's
+    Dev verifier passed it with an advisory that Claude raised to
+    blocking: the open-PR list named no repository, so a fork's branch
+    `self-pin/{tag}` would have got auto-merge on this public repo;
+    the list now reads `isCrossRepository`, a field the design's
+    Sources row does not name yet. Claude answered the questions of
+    QA, the QA verifier and the Developer from the design: the tests
+    stay in `tests/test_self_pin.py`; sp2 pins the failures of its own
+    git and gh calls (exit 1, no later write, no untrue line), and
+    SC3.2 stays with sp3. The first green run rewrote the kit's real
+    pins: three sp1 cases with a newer tag ran in the repo's folder,
+    so every test of the file now runs in a temp folder. For
+    `sp3-watch-checks`: draft its tests alone and append them at
+    placement, since `prove.py` reads red only when every test of the
+    file fails; a rerun that finds its own PR open closes no older
+    self-pin PR, so a first run that failed at a close leaves that PR
+    open; a failed `gh pr create` leaves the branch pushed, so a
+    rerun's push is rejected; the PR body says auto-merge is on before
+    the call that turns it on; `gh pr list` reads 30 PRs at most; the
+    push uses the App's token only through the workflow's checkout
+    step (the design does not settle the first four). Merge order:
+    #247, #249, #255, #262, #268, #269.
+    Session 231 (2026-12-17, in a loop, plan
     `5dc239b`, branch `session-231-self-pin-sp1`, PR #268 stacked on
     #262): `sp1-read-pins` built at `b424bee` and `e4b09f8` (suite 3921),
     both verifiers PASS in round 2 (12 of 12 mutations caught). QA's two
@@ -752,8 +777,7 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     For `sp3-watch-checks`: no test pins the exit code of a failed
     `git show`. For any later amendment: `prove.py` places the scratch
     draft over the committed test file, so copy an amended test file to
-    the scratch draft before the two-key. Merge order: #247, #249, #255,
-    #262, #268. Session 230 (2026-12-17, in a loop, plan
+    the scratch draft before the two-key. Session 230 (2026-12-17, in a loop, plan
     `8980453`, same branch, PR #262): the user signed G1.3 with all 11
     items checked (stop #267; #266 closed as replaced) and `g1-check`
     reads `g1-green`. For `sp3-watch-checks`, a gap the design's Risks do

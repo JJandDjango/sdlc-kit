@@ -1,9 +1,12 @@
 """Self-pin: move the kit's own pins to a release tag.
 
 The self-pin workflow runs this script on every tag push, with the tag as its
-one argument. This unit reads the pins and refuses; the PR, the watch and the
-App's one-time setup come with the later units.
+one argument. It reads the pins and refuses; for a newer release tag it moves
+each pin on a new branch, opens the self-pin PR, turns on auto-merge for that
+PR alone and closes an older self-pin PR. The watch and the App's one-time
+setup come with the later unit.
 """
+import json
 import os
 import re
 import subprocess
@@ -14,6 +17,11 @@ PINNED_FILES = (
     "docs/usage/restricted-environments.md",
 )
 RELEASE_TAG = re.compile(r"v[0-9]+\.[0-9]+\.[0-9]+")
+SELF_PIN_HEAD = re.compile(r"self-pin/(v[0-9]+\.[0-9]+\.[0-9]+)")
+THEORY = (
+    "a release tag is the user's word for its self-pin, so the kit's own CI and "
+    "usage page take the tag every consumer pins to."
+)
 
 
 def run(argv):
@@ -43,6 +51,94 @@ def name(version):
     return "v{}.{}.{}".format(*version)
 
 
+def failed(label, result):
+    last = (result.stderr.strip().splitlines() or [""])[-1]
+    print(f"Self-pin: {label} failed (exit {result.returncode}): {last}", file=sys.stderr)
+    return 1
+
+
+def run_url(repo):
+    return "{}/{}/actions/runs/{}".format(
+        os.environ.get("GITHUB_SERVER_URL", ""),
+        repo,
+        os.environ.get("GITHUB_RUN_ID", ""),
+    )
+
+
+def move_pins(path, repo, version):
+    pattern = re.compile(
+        re.escape(f"git+https://github.com/{repo}.git@").encode()
+        + rb"v([0-9]+)\.([0-9]+)\.([0-9]+)(?![0-9A-Za-z_+\-]|\.[0-9])"
+    )
+
+    def move(match):
+        if tuple(int(n) for n in match.groups()) >= version:
+            return match.group(0)
+        return match.group(0)[: match.start(1) - match.start(0) - 1] + name(version).encode()
+
+    with open(path, "rb") as f:
+        old = f.read()
+    new = pattern.sub(move, old)
+    if new == old:
+        return False
+    with open(path, "wb") as f:
+        f.write(new)
+    return True
+
+
+def open_pr(tag, version, newest, repo, bot, listed, as_app):
+    sha = run(["git", "rev-list", "-n", "1", tag])
+    if sha.returncode != 0:
+        return failed("git rev-list", sha)
+    branch = f"self-pin/{tag}"
+    made = run(["git", "checkout", "-b", branch, "origin/main"])
+    if made.returncode != 0:
+        return failed("git checkout", made)
+    for path in PINNED_FILES:
+        if move_pins(path, repo, version):
+            added = run(["git", "add", "--", path])
+            if added.returncode != 0:
+                return failed("git add", added)
+    url = run_url(repo)
+    title = f"Self-pin: the kit's own workflow and usage page take the {tag} tag"
+    first = f"The {tag} tag points at {sha.stdout.strip()[:12]}. This PR moves each pin from {name(newest)} to {tag}:"
+    message = f"{title}\n\n{first}\n\nContract: self-pin\nTheory: {THEORY}"
+    committed = run(
+        ["git", "-c", f"user.name={bot}", "-c", f"user.email={bot}@users.noreply.github.com",
+         "commit", "-m", message]
+    )
+    if committed.returncode != 0:
+        return failed("git commit", committed)
+    pushed = run(["git", "push", "origin", branch])
+    if pushed.returncode != 0:
+        return failed("git push", pushed)
+    body = "\n".join(
+        [first]
+        + [f"- {path}" for path in PINNED_FILES]
+        + [f"Opened by the self-pin workflow: {url}. Auto-merge is on; test and contracts gate it."]
+    )
+    opened = as_app(["gh", "pr", "create", "--base", "main", "--head", branch, "--title", title, "--body", body])
+    found = re.search(r"/pull/([0-9]+)", opened.stdout)
+    if opened.returncode != 0 or not found:
+        return failed("gh pr create", opened)
+    number = int(found.group(1))
+    merging = as_app(["gh", "pr", "merge", str(number), "--auto", "--merge"])
+    if merging.returncode != 0:
+        return failed("gh pr merge", merging)
+    print(f"Self-pin: PR #{number} opened for {tag} ({name(newest)} to {tag}); auto-merge on.")
+    for pr in listed:
+        older = SELF_PIN_HEAD.fullmatch(pr["headRefName"])
+        if not older or tuple(int(n) for n in older.group(1)[1:].split(".")) >= version:
+            continue
+        closing = as_app(
+            ["gh", "pr", "close", str(pr["number"]), "--comment", f"Superseded by #{number} ({tag}).", "--delete-branch"]
+        )
+        if closing.returncode != 0:
+            return failed("gh pr close", closing)
+        print(f"Self-pin: PR #{pr['number']} closed; superseded by #{number}.")
+    return 0
+
+
 def main(argv):
     tag = argv[0]
     repo = os.environ.get("GITHUB_REPOSITORY", "JJandDjango/sdlc-kit")
@@ -55,26 +151,18 @@ def main(argv):
     for path in PINNED_FILES:
         shown = run(["git", "show", f"origin/main:{path}"])
         if shown.returncode != 0:
-            last = (shown.stderr.strip().splitlines() or [""])[-1]
-            print(f"Self-pin: git show failed (exit {shown.returncode}): {last}", file=sys.stderr)
-            return 1
+            return failed("git show", shown)
         pins[path] = find_pins(shown.stdout, repo)
 
     bare = [path for path in PINNED_FILES if not pins[path]]
     if bare:
-        url = "{}/{}/actions/runs/{}".format(
-            os.environ.get("GITHUB_SERVER_URL", ""),
-            repo,
-            os.environ.get("GITHUB_RUN_ID", ""),
-        )
+        url = run_url(repo)
         for path in bare:
             title = f"Self-pin {tag}: {path} holds no pin; no PR opened."
             body = f"No line in the file installs the kit from its git URL at a tag. Run: {url}."
             filed = run(["gh", "issue", "create", "--label", "needs-ruling", "--title", title, "--body", body])
             if filed.returncode != 0:
-                last = (filed.stderr.strip().splitlines() or [""])[-1]
-                print(f"Self-pin: gh issue create failed (exit {filed.returncode}): {last}", file=sys.stderr)
-                return 1
+                return failed("gh issue create", filed)
             print(title)
         return 0
 
@@ -86,7 +174,33 @@ def main(argv):
     if version <= newest:
         print(f"Self-pin: {tag} is not newer than the pinned {name(newest)}; no PR opened.")
         return 0
-    return 0
+
+    run_token = os.environ.get("GH_TOKEN")
+
+    def as_app(argv):
+        os.environ["GH_TOKEN"] = os.environ.get("SELF_PIN_TOKEN", "")
+        try:
+            return run(argv)
+        finally:
+            if run_token is None:
+                os.environ.pop("GH_TOKEN", None)
+            else:
+                os.environ["GH_TOKEN"] = run_token
+
+    listing = run(["gh", "pr", "list", "--state", "open", "--json", "number,headRefName,isCrossRepository"])
+    if listing.returncode != 0:
+        return failed("gh pr list", listing)
+    # Anyone can name a fork's branch self-pin/{tag}: only this repository's own PRs count.
+    listed = [pr for pr in json.loads(listing.stdout or "[]") if pr.get("isCrossRepository") is False]
+    for pr in listed:
+        if pr["headRefName"] == f"self-pin/{tag}":
+            merging = as_app(["gh", "pr", "merge", str(pr["number"]), "--auto", "--merge"])
+            if merging.returncode != 0:
+                return failed("gh pr merge", merging)
+            print(f"Self-pin: PR #{pr['number']} is open for {tag}; watching it again.")
+            return 0
+    bot = os.environ.get("SELF_PIN_BOT", "sdlc-self-pin[bot]")
+    return open_pr(tag, version, newest, repo, bot, listed, as_app)
 
 
 if __name__ == "__main__":
