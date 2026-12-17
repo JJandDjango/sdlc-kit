@@ -737,14 +737,59 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     unchanged; on the user's word (issue #242) the stack merged into
     main in order (#234, #235, #236, #237), tag `v0.25.0` at `82fa83b`
     (#237's merge), and the self-pin PR moves the kit's own pins to it.
-41. Run self-pin's PO seat checks before signing again
-    (`docs/features/self-pin.md`, by the requirements interview), so ready
-    check 4's OPEN goes: its Non-goals line 52 bounds the new
-    authorization, which the new check 4 accepts. Then the engineer seat
-    confirms the design against that revision, and
-    `/sdlc intake docs/features/self-pin.md` runs again, then G1 and the
-    build of `sp1-read-pins`, `sp2-open-pr` and `sp3-watch-checks` (kit
-    0.25.1, whose tag's self-pin run is the live receipt). Session 224
+41. The build of self-pin's `sp1-read-pins`, from its approve-tests, then
+    `sp2-open-pr` and `sp3-watch-checks` (kit 0.25.1, whose tag's
+    self-pin run is the live receipt; the user makes the GitHub App of
+    the design's Interfaces before that tag). G1 passed on requirements
+    r12 and design r16. Session 230 (2026-12-17, in a loop, plan
+    `8980453`, same branch, PR #262): the user signed G1.3 with all 11
+    items checked (stop #267; #266 closed as replaced) and `g1-check`
+    reads `g1-green`. For `sp3-watch-checks`, a gap the design's Risks do
+    not name: with one run going and one waiting, a third tag push
+    cancels the waiting run under GitHub's concurrency rule (Claude's
+    reading, not tested), so that run opens no PR and files no issue.
+    Session 229 (2026-12-16, in a loop, plan `1e20c40`, same branch,
+    PR #262): R1 read ready-green, G1.1 and G1.2 read no schema and no
+    hard core in scope; Claude drafted all 11 G1.3 items as checked (item
+    9 as not applicable: the design records no reason for no property
+    spec) and asked the user to sign them (stop #266); no reply in 55
+    minutes, so the session self-wrapped with no review recorded. Session
+    228 (2026-12-16, in a loop, plan `d930a7f`, same branch, PR #262)
+    fixed G1.3 items 7 and 8: non-goal 1 now also names closing an older
+    self-pin PR, deleting its branch and filing the `needs-ruling`
+    issues; SC3.1 and SC3.2 joined as SC3.1 and SC3.2 is now a run that
+    fails before its PR merges (`Self-pin {tag}: the run failed`), so
+    SC3 keeps three checks under ready check 3 (the Next had named it
+    SC3.4); the design's last workflow step, `if: failure() ||
+    cancelled()`, files it with the run's `GITHUB_TOKEN` and no
+    checkout, for a release-form tag alone. Both seats signed (stop
+    #264: requirements r13 signs r12, design r17 signs r16); intake
+    re-authored the contract on the user's word (stop #265), ready-green
+    (`f42ebcf`, Ready rows r14 and r18), lang-check 7 findings rewritten
+    to 0. Session 227 (2026-12-16, in a
+    loop, plan `748ef6e`, same branch, PR #262): G1.1 and G1.2 read no
+    schema and no hard core in scope; the user signed G1.3 on Claude's
+    readings (stop #263) with 7 and 8 unchecked, on requirements r9 and
+    design r12; `g1-check` reads G1.3 failed (RS301). Session 226
+    (2026-12-16, in a loop, plan `0d71d59`, same branch): the engineer
+    seat confirmed the design against requirements r7 (r6, r7 signs r6;
+    stop #259, #257 closed). Intake then found `sp1-read-pins` with four
+    checks and no `+`, past a unit's three sketch entries (schema
+    `maxItems: 3`): the design's Units row joined SC4.2+SC4.3 (r8), the
+    checks ran again (r9, 0 OPEN) and the seat signed (r11 signs r10,
+    stop #260). Intake: `specs/self-pin/contract.yaml` ready-green
+    (`bab74d5`), three units kept by the user (stop #261), entities
+    `pin`, `needs-ruling`, `release-unit`, `consumer`; `Ready:` rows
+    (requirements r9, design r12); 53 lang-check findings rewritten to 0
+    with no dictionary change. Advisory: the design's checks before
+    signing (E3) do not test a unit past three checks with no `+`; intake
+    found it at I4. Session 225 (2026-12-15, in a loop, plan `9597253`,
+    branch `session-225-self-pin-resign` stacked on #255): the PO seat's
+    checks ran again (r6: 44 findings, CL006 40 and CL008 4, as at r2;
+    ready check 4 holds on Non-goals line 52, so its OPEN went: 0 OPEN),
+    and the PO seat signed (r8 signs r7, issue #256: "Yes"). No section's
+    text changed; the design names no OPEN; the self-wrap came on #257's
+    timer, with the design untouched. Session 224
     (2026-12-15, in a loop, plan `9a6dade`): the user kept
     `ready-check-4` at I5 (issue #254); unit `rc4-bounded-line` built
     (`891f682`, ready check 4 at `signing.md:64` now takes "a line that
