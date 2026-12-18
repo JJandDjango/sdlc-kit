@@ -1,0 +1,22 @@
+# Glossary term - vocabulary layer (ADR 0017 V1).
+# Born draft at planned-wrap's intake (session 235) from the Terms of
+# docs/features/planned-wrap.md at r3.
+
+term: planned-wrap
+
+name: Planned wrap
+
+definition: >-
+  The loop's own wrap of a session that has a team run in flight, which
+  marks the run so the next session restarts it without asking.
+
+kind: entity
+
+relations:
+  is_a: [wrap]
+
+status: draft
+since: 2026-12-18
+
+sources:
+  - docs/features/planned-wrap.md
