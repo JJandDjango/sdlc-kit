@@ -1,0 +1,17 @@
+schema: spec-interview-state/2
+id: planned-wrap
+started: 2026-12-18
+phase: opening
+next: O4
+requirements_revision: r3
+origin: feature
+title: A wrap mid-unit restarts unasked
+answers:
+  terms:
+    - {name: planned wrap, definition: "the loop's own wrap of a session that has a team run in flight, which marks the run so the next session restarts it without asking."}
+    - {name: wrapped run, definition: "a team run whose session left it mid-task by a planned wrap, with no stop written."}
+    - {name: restart, definition: "(amends `restart`) an `/sdlc execute` in a fresh session that starts a stopped, abandoned or wrapped run again at the task where it ended."}
+open: []
+history:
+  - {at: 2026-12-18, event: design read, requirements r3 signed by r4}
+  - {at: 2026-12-18, event: id confirmed}
