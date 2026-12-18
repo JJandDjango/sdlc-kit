@@ -46,6 +46,7 @@ non_goals:
 decomposition:
   - unit: pw1-mark
     id: pw1-mark
+    confirmed_by: [user]
     done_means: >-
       At a planned wrap, the task command writes a record in the run folder of
       the unit. Its restart reads that run with no stop record as a wrapped
@@ -77,6 +78,7 @@ decomposition:
   - unit: pw2-restart-flow
     id: pw2-restart-flow
     depends_on: [pw1-mark]
+    confirmed_by: [user]
     done_means: >-
       A wrapped run starts again at its task with no question. The session
       first shows one line that names the unit, the task and the round. No
@@ -96,6 +98,7 @@ decomposition:
   - unit: pw3-loop-wrap
     id: pw3-loop-wrap
     depends_on: [pw2-restart-flow]
+    confirmed_by: [user]
     done_means: >-
       At a planned wrap, the session writes the record for its own unit before
       the sentinel. The kit 0.26.0 release ships the change.

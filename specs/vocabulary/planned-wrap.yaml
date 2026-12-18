@@ -1,6 +1,7 @@
 # Glossary term - vocabulary layer (ADR 0017 V1).
 # Born draft at planned-wrap's intake (session 235) from the Terms of
-# docs/features/planned-wrap.md at r3.
+# docs/features/planned-wrap.md at r3; ratified by the user 2026-12-18
+# (class-S flip; the PR merge is the outer record, ADR 0025).
 
 term: planned-wrap
 
@@ -15,7 +16,7 @@ kind: entity
 relations:
   is_a: [wrap]
 
-status: draft
+status: ratified
 since: 2026-12-18
 
 sources:
