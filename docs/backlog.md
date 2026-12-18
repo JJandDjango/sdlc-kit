@@ -745,7 +745,15 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     workflow's `GITHUB_TOKEN` starts no workflow, so the checks never run:
     it needs a fine-grained token or a GitHub App token as a repo secret,
     which the user makes. The release PR then closes its own Next.
-42. G1 for planned-wrap, then the build: `/sdlc g1 planned-wrap`. Its
+42. The build of planned-wrap, after Next 41's merge:
+    `/sdlc execute planned-wrap pw1-mark`, then `pw2-restart-flow` and
+    `pw3-loop-wrap`. G1 passed (session 236, 2026-12-18, in a loop, plan
+    `c97b1e0`, same branch): G1.1 and G1.2 had nothing in scope, and G1.3
+    was signed with all 11 items checked by the user (issue #278) over
+    requirements r3 and design r3 (`.sdlc/g1/planned-wrap.yaml`). On item
+    8, the design's two edges with no check id (a mark that does not
+    parse reads as absent; `task.py wrap` with no git repository exits 1)
+    go into pw1's and pw3's test lists. Its
     requirements are signed at r3 (Next 38, session 197); its design is
     signed at r3 (r4) against requirements r3 (session 234, 2026-12-18,
     plan `2e54799`, the engineer seat on Claude's recommendations from
