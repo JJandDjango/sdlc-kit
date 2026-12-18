@@ -745,12 +745,20 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     workflow's `GITHUB_TOKEN` starts no workflow, so the checks never run:
     it needs a fine-grained token or a GitHub App token as a repo secret,
     which the user makes. The release PR then closes its own Next.
-42. Write the design document for planned-wrap:
-    `/sdlc:product-specification-interview planned-wrap design` (the
-    engineer seat's interview), then intake, G1 and the build. Its
-    requirements are signed at r3 (Next 38, session 197). The design
-    names the unit that writes run-restart's amendment line (Decision 1);
-    intake drafts the two new terms and the amended `restart`.
+42. Intake for planned-wrap, then G1 and the build:
+    `/sdlc intake docs/features/planned-wrap.md`. Its requirements are
+    signed at r3 (Next 38, session 197); its design is signed at r3 (r4)
+    against requirements r3 (session 234, 2026-12-18, in a loop, plan
+    `2e54799`, branch `session-234-planned-wrap-design`, the engineer
+    seat on Claude's recommendations from S1). Three units in order:
+    `pw1-mark` (`task.py wrap` writes `wrapped.json`; `restart` reads
+    `wrapped`), `pw2-restart-flow` (R1 and E2), `pw3-loop-wrap` (L5,
+    run-restart's amendment lines with no revision row, kit 0.26.0).
+    Intake drafts the two new terms and the amended `restart`. Watch
+    intake's ready check 4: the unasked restart is no new authorization
+    (the design's Constraints), but intake parked self-pin at r5 on the
+    same line. The build waits for Next 41's merge, since 0.25.1 rides
+    the open stack.
 
 ## Next actions
 

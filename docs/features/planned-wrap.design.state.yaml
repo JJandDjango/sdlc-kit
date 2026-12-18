@@ -1,8 +1,8 @@
 schema: spec-interview-state/2
 id: planned-wrap
 started: 2026-12-18
-phase: solution
-next: E6
+phase: complete
+next: null
 requirements_revision: r3
 origin: feature
 title: A wrap mid-unit restarts unasked
@@ -108,3 +108,6 @@ history:
   - {at: 2026-12-18, event: materials confirmed}
   - {at: 2026-12-18, event: opening complete, document written as r1}
   - {at: 2026-12-18, event: "S1 to S12 drafted on the engineer seat's word: Go with your recommendations on all of these"}
+  - {at: 2026-12-18, event: "checks before signing: 0 findings, 0 OPEN (r2)"}
+  - {at: 2026-12-18, event: solution half signed}
+  - {at: 2026-12-18, event: "output complete; no Google Docs form offered (the user's standing rule: a real Google Doc or no offer)"}
