@@ -745,20 +745,21 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     workflow's `GITHUB_TOKEN` starts no workflow, so the checks never run:
     it needs a fine-grained token or a GitHub App token as a repo secret,
     which the user makes. The release PR then closes its own Next.
-42. Intake for planned-wrap, then G1 and the build:
-    `/sdlc intake docs/features/planned-wrap.md`. Its requirements are
-    signed at r3 (Next 38, session 197); its design is signed at r3 (r4)
-    against requirements r3 (session 234, 2026-12-18, in a loop, plan
-    `2e54799`, branch `session-234-planned-wrap-design`, the engineer
-    seat on Claude's recommendations from S1). Three units in order:
-    `pw1-mark` (`task.py wrap` writes `wrapped.json`; `restart` reads
-    `wrapped`), `pw2-restart-flow` (R1 and E2), `pw3-loop-wrap` (L5,
-    run-restart's amendment lines with no revision row, kit 0.26.0).
-    Intake drafts the two new terms and the amended `restart`. Watch
-    intake's ready check 4: the unasked restart is no new authorization
-    (the design's Constraints), but intake parked self-pin at r5 on the
-    same line. The build waits for Next 41's merge, since 0.25.1 rides
-    the open stack.
+42. G1 for planned-wrap, then the build: `/sdlc g1 planned-wrap`. Its
+    requirements are signed at r3 (Next 38, session 197); its design is
+    signed at r3 (r4) against requirements r3 (session 234, 2026-12-18,
+    plan `2e54799`, the engineer seat on Claude's recommendations from
+    S1). Intake (session 235, 2026-12-18, in a loop, plan `7d1dd4b`, the
+    same branch `session-234-planned-wrap-design`, draft PR #276) found
+    nothing standing, ready check 4 included (no credential and no tool),
+    and wrote `specs/planned-wrap/contract.yaml` ready-green with one
+    `Ready:` row (r5) in each table. Three units in order, each kept and
+    confirmed by the user (issue #277): `pw1-mark`, `pw2-restart-flow`,
+    `pw3-loop-wrap` (kit 0.26.0). The user ratified `planned-wrap` and
+    `wrapped-run` and amended `restart` to name a wrapped run. The
+    contract's intent, non-goals and sketches are in dictionary words
+    (51 lang-check findings to 0), each check's meaning kept. The build
+    waits for Next 41's merge, since 0.25.1 rides the open stack.
 
 ## Next actions
 
