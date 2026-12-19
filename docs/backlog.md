@@ -737,8 +737,14 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     unchanged; on the user's word (issue #242) the stack merged into
     main in order (#234, #235, #236, #237), tag `v0.25.0` at `82fa83b`
     (#237's merge), and the self-pin PR moves the kit's own pins to it.
-45. Build resume-session's ks1: `/sdlc execute resume-session
-    ks1-resume-mode`, then ks2 and ks3 in order. The kit ships
+45. Build resume-session's ks2: `/sdlc execute resume-session
+    ks2-kit-skill`, then ks3. ks1 is built (session 242, PR #295 on
+    `session-242-resume-session-ks1`, stacked on #290): `herdr_start.py
+    --resume [--no-loop]`, 18 tests in `tests/test_herdr_start_resume.py`,
+    Two-Key PASS (the QA verifier's by the user's ruling on issue #294,
+    advisory 34). The session also added the new test file to the scope
+    (issue #291) and rewrote the contract in the controlled words (issue
+    #292: 45 lang-check findings that failed CI on #288 and #290). The kit ships
     `/resume-session`, and it turns the session loop on when it is off
     (the user, session 237, 2026-12-18). Requirements signed at r4 on r3
     (session 238, PR #282). Design signed at r8 on r7 (session 240, PR
@@ -1181,6 +1187,19 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     (`herdr/herdr_loop.py:28-34`; seen in session 197 after session 195's
     `/exit`). CHANGELOG 0.24.0 states it right. (Numbered 31 on PR #226,
     33 at its merge with main.)
+34. The QA verifier's mutation run at two-key reads one test file, the
+    unit's red-proven one. A unit whose old path an existing test file pins
+    (ks1: no `--resume`, pinned by `tests/test_herdr_start.py`, which
+    passes at base and so cannot join a red proof) reads FAIL on a mutation
+    that the other file catches (session 242: `resume-always-on`, 36 cases
+    failing there; the user ruled PASS on issue #294). The fix: the run
+    takes every test file of the contract scope that the mutated file's
+    tests live in, or the draft names them.
+35. ks1's Dev verifier advisory (session 242): the module docstring of
+    `herdr/herdr_start.py` still says the start "prints at most one line"
+    and its usage names neither `--resume` nor `--no-loop`; line 4's "the
+    step `/resume-session` gains" reads stale until ks2 ships the skill.
+    ks2 or ks3 can fix it, since both touch the start's pages.
 
 ## Open questions
 
