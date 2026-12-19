@@ -737,16 +737,18 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     unchanged; on the user's word (issue #242) the stack merged into
     main in order (#234, #235, #236, #237), tag `v0.25.0` at `82fa83b`
     (#237's merge), and the self-pin PR moves the kit's own pins to it.
-45. Run resume-session's intake: `/sdlc intake
-    docs/features/resume-session.md`. The kit ships `/resume-session`,
-    and it turns the session loop on when it is off (the user, session
-    237, 2026-12-18). Requirements signed at r4 on r3 (session 238,
-    PR #282). Design signed at r4 on r3 (session 239,
-    `docs/features/resume-session.design.md`, branch
-    `session-239-resume-session-design`, stacked on PR #282): two units,
-    `ks1-resume-mode` (`herdr_start.py --resume`) and `ks2-kit-skill`
-    (the skill, the launcher types `/sdlc:resume-session`, ADR 0044, kit
-    0.26.0), 0 OPEN. Then `/sdlc execute` builds ks1, then ks2.
+45. Run resume-session's G1: `/sdlc g1 resume-session`. The kit ships
+    `/resume-session`, and it turns the session loop on when it is off
+    (the user, session 237, 2026-12-18). Requirements signed at r4 on r3
+    (session 238, PR #282). Design signed at r8 on r7 (session 240: the
+    intake found ks1 at four sketch entries and ks2 at six, against the
+    schema's three, so r5 cut the units to three). The contract
+    `specs/resume-session/contract.yaml` reads ready-green (session 240,
+    branch `session-240-resume-session-intake`, stacked on PR #286):
+    `ks1-resume-mode` (`herdr_start.py --resume`), `ks2-kit-skill` (the
+    skill, ADR 0044) and `ks3-restart-goes-on` (the go-on rule, the
+    launcher types `/sdlc:resume-session`, kit 0.26.0). Then
+    `/sdlc execute` builds ks1, ks2, then ks3.
 41. Open and merge the self-pin PR with no click (the user, session 197:
     "Are self pin PRs worth my time?"). A workflow on a `v*` tag push
     moves the pins in `.github/workflows/sdlc.yml` and
