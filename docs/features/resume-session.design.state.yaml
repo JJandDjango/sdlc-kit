@@ -1,8 +1,8 @@
 schema: spec-interview-state/2
 id: resume-session
 started: 2026-12-18
-phase: complete
-next: null
+phase: solution
+next: E6
 requirements_revision: r3
 origin: feature
 title: The kit ships /resume-session, which turns the loop on
@@ -25,8 +25,8 @@ answers:
     - "herdr/herdr_start.py: --resume and --no-loop, and the module docstring"
     - "herdr/herdr_loop.py: restart types /sdlc:resume-session; the docstrings"
     - "tests/test_herdr_start.py: ks1's checks"
-    - "tests/test_resume_session_skill.py (new): ks2's checks"
-    - "tests/test_herdr_loop.py, tests/test_herdr_loop_follow.py, tests/test_herdr_loop_pane.py, tests/test_herdr_loop_sidebar.py, tests/test_herdr_loop_stops.py: the typed command amended"
+    - "tests/test_resume_session_skill.py (new): ks2's and ks3's checks"
+    - "tests/test_herdr_loop.py, tests/test_herdr_loop_follow.py, tests/test_herdr_loop_pane.py, tests/test_herdr_loop_sidebar.py, tests/test_herdr_loop_stops.py: the typed command amended (ks3)"
     - "herdr/README.md: the Start feature names the kit's skill"
     - "docs/usage/session-loop.md: The launcher starts itself names the kit's skill"
     - "docs/components.md: the session-loop row"
@@ -63,18 +63,23 @@ answers:
     - "The skill passes python -m prompt_lang"
   units:
     - id: ks1-resume-mode
-      checks: "SC2.1, SC2.2, SC2.3, SC3.1+SC3.2"
+      checks: "SC2.1+SC2.2, SC2.3, SC3.1+SC3.2"
       done_means: "With `--resume`, the start turns the loop on when it is off, also after `/sdlc loop off`. The start then shows the line of `loop.py on` before its own line. With `--no-loop` and the loop off, the start shows one line and writes no file."
       tests: "all automated in tests/test_herdr_start.py, fake run and the real loop.py on a temporary repo"
       retirements: "none: with no option every line and check stays"
     - id: ks2-kit-skill
-      checks: "SC1.1, SC1.2+SC1.3, SC4.1, SC4.2+SC4.3, SC5.1, SC5.2"
-      done_means: "The kit's plugin ships `/resume-session`, which reads the state of any project. The skill runs the start with `--resume` only when `HERDR_PANE_ID` is set in a kit repo. The launcher types `/sdlc:resume-session`, and no kit page has a step to change a skill of the user."
-      tests: "automated in tests/test_resume_session_skill.py (text pins, the typed command, the pages); manual receipts: headless claude -p runs with --plugin-dir for SC4.1, SC4.2, SC4.3 and SC5.2, a live herdr restart for SC1.1 to SC1.3; the release unit"
+      checks: "SC4.1, SC4.2+SC4.3, SC5.2"
+      done_means: "The kit's plugin ships `/resume-session`, which reads the state of any project. The skill runs the start with `--resume` only when `HERDR_PANE_ID` is set in a kit repo."
+      tests: "automated in tests/test_resume_session_skill.py (the skill's text pins); manual receipts: headless claude -p runs with --plugin-dir for SC4.1, SC4.2, SC4.3 and SC5.2; the ADR 0044"
+      retirements: "none: the skill and its test file are new"
+    - id: ks3-restart-goes-on
+      checks: "SC1.1, SC1.2+SC1.3, SC5.1"
+      done_means: "With the loop on, the skill shows no question and starts the first Next, or the wrap when Next is `(none)`. The launcher types `/sdlc:resume-session`, and no kit page has a step to change a skill of the user."
+      tests: "automated in tests/test_resume_session_skill.py (the go-on rule and the L5 wrap, the typed command, the pages); manual receipt: a live herdr restart for SC1.1 to SC1.3; the release unit"
       retirements: "the typed /resume-session (herdr/herdr_loop.py:144) and its pins in five launcher test files, amended; the README's step for a user's own skill and the usage page's line, unpinned"
-  order: "ks1-resume-mode, then ks2-kit-skill: the skill calls the resume mode; ks2 carries the release, the pages and the receipts"
+  order: "ks1-resume-mode, then ks2-kit-skill, then ks3-restart-goes-on: the skill calls the resume mode; ks3 adds the go-on rule to ks2's skill, makes the launcher type it, and carries the release, the pages and the live receipt"
   risks_and_cost:
-    text: "Plugin name under --plugin-dir; headless against interactive resolution; a user's own copy no longer reached by the launcher; two copies on this machine can drift; no-Cairn read by the model; the loop on in every herdr pane of a kit repo; the self-pin after 0.25.1; cost about 0.8M to 1.1M agent tokens for two units, six headless runs and one live sitting."
+    text: "Plugin name under --plugin-dir; headless against interactive resolution; a user's own copy no longer reached by the launcher; two copies on this machine can drift; no-Cairn read by the model; the loop on in every herdr pane of a kit repo; the self-pin after 0.25.1; cost about 1.1M to 1.6M agent tokens for three units, six headless runs and one live sitting."
   cases:
     - {case: "An ambiguity in the requirements", answer: "yes", asked: "the engineer seat, on Claude's recommendation (2026-12-18)", decided: "no-loop with the loop on acts as no argument; no Cairn skill reads as none listed or a status call that fails"}
     - {case: "More than one solution", answer: "yes", asked: "the engineer seat, on Claude's recommendation (2026-12-18)", decided: "the loop step in herdr_start.py --resume; the launcher types /sdlc:resume-session"}
@@ -89,7 +94,7 @@ answers:
     - {q: "No Cairn skill", a: "none listed, or a status call that fails"}
     - {q: "ADR 0043's line", a: "ADR 0044, written in ks2"}
     - {q: "--resume outside a pane or a kit repo", a: "prints nothing; the skill's gates come first"}
-    - {q: "The release", a: "kit 0.26.0, from ks2, after 0.25.1"}
+    - {q: "The release", a: "kit 0.26.0, from ks3, after 0.25.1"}
   links_out:
     - "docs/features/resume-session.md"
     - "~/.claude/skills/resume-session/SKILL.md"
@@ -102,6 +107,7 @@ answers:
     - "Measured 2026-12-18 (session 239): the probe's four headless runs."
     - "Read, not run: herdr_start.py:172, :174 and :186, the three places --resume changes."
     - "From O5 on, the engineer seat took Claude's recommendation on each answer: Go with your recommendations (2026-12-18, session 239)."
+    - "Session 240's intake found ks1 at four sketch entries and ks2 at six, against the schema's three; r5 cuts the units to three. The draft check first read CL006 1 (asks); rewritten as shows, r6 reads 0."
 open: []
 history:
   - {at: 2026-12-18, event: "design read: requirements r3, signed at r4"}
@@ -113,3 +119,5 @@ history:
   - {at: 2026-12-18, event: "checks before signing: 0 findings, Scope covered, ready checks 11 to 15 0 OPEN, not stale (r2)"}
   - {at: 2026-12-18, event: "solution half signed (Signed, issue #285): r4 signs r3"}
   - {at: 2026-12-18, event: "output complete; the Google Docs form not offered (a real Doc or none, and google_workspace did not connect)"}
+  - {at: 2026-12-18, event: "intake (session 240) found ks1 at four sketch entries and ks2 at six, against the schema's three: back to Units on the delegation, cut to three units (r5)"}
+  - {at: 2026-12-18, event: "checks before signing: 0 findings, Scope covered, ready checks 11 to 15 0 OPEN, not stale (r6)"}
