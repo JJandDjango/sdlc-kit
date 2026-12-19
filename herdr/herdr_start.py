@@ -23,6 +23,14 @@ never `os.kill(pid, 0)`, which ends the process there) or naming a pane whose
 foreground process has `herdr_loop.py` in its argv (a live launcher prints
 nothing). When `loop.json` is absent it then runs the kit's
 `loop.py on --no-start`; the start never writes the loop's files itself.
+
+With `--resume` (the kit's `/resume-session` runs it so) the checks change. It
+prints nothing and writes nothing unless `HERDR_PANE_ID` is set and
+`.sdlc/config.yaml` is at the repo root. A loop that is off, also by
+`/sdlc loop off`, is turned on by `loop.py on --no-start`, whose line the start
+shows first, unless `--no-loop` keeps it off: the start then prints
+`The session loop stays off (no-loop).` and touches nothing. A `loop.py` that
+fails ends in the cannot-start line, with no herdr call.
 """
 
 import json
@@ -157,32 +165,57 @@ def launcher_alive(run, herdr, folder):
                for entry in processes)
 
 
+def failed(code):
+    """Print the cannot-start line for exit `code`; return 0."""
+    say(f"herdr-loop: cannot start the launcher (herdr exit {code})")
+    return 0
+
+
 def main(argv, run):
-    """Start the launcher for this pane when the checks pass; return 0."""
+    """Start the launcher for this pane when the checks pass; return 0.
+
+    With `--resume` the start also turns the loop on when it is off (`--no-loop`
+    keeps it off), and it prints nothing outside a herdr pane of a kit repo.
+    """
+    resume = "--resume" in argv
+    no_loop = resume and "--no-loop" in argv
     pane = os.environ.get("HERDR_PANE_ID")
     if not pane:
-        say("herdr-loop: not in a herdr pane; no launcher started")
+        if not resume:
+            say("herdr-loop: not in a herdr pane; no launcher started")
         return 0
     herdr = os.environ.get("HERDR_BIN_PATH") or "herdr"
 
+    if resume:
+        code, output = run(["git", "rev-parse", "--show-toplevel"])
+        if code != 0 or not output.strip() or not (
+                Path(output.strip()) / ".sdlc" / "config.yaml").is_file():
+            return 0
     code, output = run(["git", "rev-parse", "--absolute-git-dir"])
     if code != 0 or not output.strip():
         return 0
     folder = Path(output.strip()) / "sdlc-loop"
-    if not folder.is_dir():
-        return 0
-    if (folder / "off.json").exists():
-        say("herdr-loop: the loop was turned off by /sdlc loop off; "
-            "no launcher started")
-        return 0
+    if resume:
+        if not (folder / "loop.json").exists():
+            if no_loop:
+                say("The session loop stays off (no-loop).")
+                return 0
+            code, output = run([sys.executable, LOOP_TOOL, "on", "--no-start"])
+            if code != 0:
+                return failed(code)
+            if output.strip():
+                say(output.strip())
+    else:
+        if not folder.is_dir():
+            return 0
+        if (folder / "off.json").exists():
+            say("herdr-loop: the loop was turned off by /sdlc loop off; "
+                "no launcher started")
+            return 0
     if launcher_alive(run, herdr, folder):
         return 0
 
-    def failed(code):
-        say(f"herdr-loop: cannot start the launcher (herdr exit {code})")
-        return 0
-
-    if not (folder / "loop.json").exists():
+    if not resume and not (folder / "loop.json").exists():
         code, _ = run([sys.executable, LOOP_TOOL, "on", "--no-start"])
         if code != 0:
             return failed(code)
