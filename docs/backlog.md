@@ -738,16 +738,23 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     main in order (#234, #235, #236, #237), tag `v0.25.0` at `82fa83b`
     (#237's merge), and the self-pin PR moves the kit's own pins to it.
 45. Restart the ks3 build of resume-session: `/sdlc execute resume-session
-    ks3-restart-goes-on` reads the run as abandoned at task green (E6, round
-    1), the last unit, with kit 0.26.0. Session 244 (branch
+    ks3-restart-goes-on` reads the run as stopped at task green (E6, round
+    1) on a question (issue #301), the last unit, with kit 0.26.0. The
+    answer is the user's ruling on #301. Claude recommended that green
+    stands (suite 3979 passed, no code changed in the second run), as on
+    #297: on a yes the session ends task green by hand (`task.py end --task
+    green`) and goes on at E7, receipts, with no third Developer run. #301
+    held only a note (advisory 36). Session 245 (branch
     `session-244-resume-session-ks3`, stacked on #298's branch, no PR yet)
-    stopped the Developer there at the user's word, to free the machine: the
-    suite on every core cost frames in a game. QA's 19 tests in
-    `tests/test_resume_session_restart.py` are approved and proved red, and
-    stand untracked in the tree. The scope names that file (`2284cb3`, issue
-    #299, which also ruled that no test pins the 0.26.0 release files). The
-    Developer's partial edits stand uncommitted in eight files; the five
-    launcher test files are not amended yet. ks2 is built
+    restarted the run at green. The Developer stopped on the five launcher
+    test files behind its wall (issue #300); on the user's yes the
+    test-retirer amended their 52 tests to `/sdlc:resume-session` and retired
+    none (advisory 37). #301 got no reply in 55 minutes, so the session
+    self-wrapped. The unit stands uncommitted in the tree: the Developer's
+    edits in eight files, the five amended launcher test files, and QA's 19
+    tests in the untracked `tests/test_resume_session_restart.py` (approved
+    and proved red; the scope names the file, `2284cb3`, issue #299, which
+    also ruled that no test pins the 0.26.0 release files). ks2 is built
     (session 243, PR #298 on `session-243-resume-session-ks2`, stacked on
     #295): `skills/resume-session/SKILL.md` and ADR 0044, 19 tests in
     `tests/test_resume_session_skill.py`, Two-Key PASS (QA verifier 9 of 9
@@ -1224,7 +1231,16 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     only on a non-zero exit). A two-key restart runs both verifiers again,
     so the session closed two-key on both PASS grades by the user's ruling.
     The fix: the members' prompts tell a question from a note, and say that
-    the Bash tool shows no line for exit 0.
+    the Bash tool shows no line for exit 0. Session 245 hit it again: the
+    Developer's one entry beside a passing suite was a note on a chained
+    command the hook refused (issue #301), and the stop, unanswered,
+    self-wrapped the session.
+37. The execute flow has no task for a design's Retirements (session 245):
+    ks3's row names five launcher test files, which the wall bars the
+    Developer from, so the Developer stopped at green (issue #300). The
+    session ran the test-retirer by hand, with the new `herdr_loop.py` as its
+    overlay and its test command cut to the five files. The fix: a retire
+    task before green when the unit's row lists retirements.
 
 ## Open questions
 
