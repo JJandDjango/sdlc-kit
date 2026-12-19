@@ -737,8 +737,17 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     unchanged; on the user's word (issue #242) the stack merged into
     main in order (#234, #235, #236, #237), tag `v0.25.0` at `82fa83b`
     (#237's merge), and the self-pin PR moves the kit's own pins to it.
-45. Build resume-session's ks3: `/sdlc execute resume-session
-    ks3-restart-goes-on`, the last unit, with kit 0.26.0. ks2 is built
+45. Restart the ks3 build of resume-session: `/sdlc execute resume-session
+    ks3-restart-goes-on` reads the run as abandoned at task green (E6, round
+    1), the last unit, with kit 0.26.0. Session 244 (branch
+    `session-244-resume-session-ks3`, stacked on #298's branch, no PR yet)
+    stopped the Developer there at the user's word, to free the machine: the
+    suite on every core cost frames in a game. QA's 19 tests in
+    `tests/test_resume_session_restart.py` are approved and proved red, and
+    stand untracked in the tree. The scope names that file (`2284cb3`, issue
+    #299, which also ruled that no test pins the 0.26.0 release files). The
+    Developer's partial edits stand uncommitted in eight files; the five
+    launcher test files are not amended yet. ks2 is built
     (session 243, PR #298 on `session-243-resume-session-ks2`, stacked on
     #295): `skills/resume-session/SKILL.md` and ADR 0044, 19 tests in
     `tests/test_resume_session_skill.py`, Two-Key PASS (QA verifier 9 of 9
