@@ -1,0 +1,115 @@
+schema: spec-interview-state/2
+id: resume-session
+started: 2026-12-18
+phase: complete
+next: null
+requirements_revision: r3
+origin: feature
+title: The kit ships /resume-session, which turns the loop on
+seats: {engineer: Johnathan Hyden}
+answers:
+  terms:
+    - {name: kit repo, definition: "a repo with `.sdlc/config.yaml` at its root, which `/sdlc` laid down."}
+    - {name: ready state, definition: "the report `/resume-session` prints at a session's start: what was last done, what is next and what waits on the user."}
+  materials:
+    - {source: material, item: "docs/features/resume-session.md, requirements r3, signed at r4 (session 238)"}
+    - {source: material, item: "the probe of session 239: a bare slash command reaches a user-global skill over a plugin skill of the same name; the namespaced name always reaches the plugin's"}
+    - {source: material, item: "~/.claude/skills/resume-session/SKILL.md, steps 1 to 5 with step 3a"}
+    - {source: material, item: "herdr/herdr_start.py:160-206: HERDR_PANE_ID, the loop folder, off.json, a live launcher, then loop.py on --no-start with its output dropped"}
+    - {source: material, item: "herdr/herdr_loop.py:139-145: restart types /clear, then /resume-session"}
+    - {source: material, item: "herdr/README.md:96-117 (Start) and docs/usage/session-loop.md:33-57"}
+    - {source: material, item: "decisions/0043: the kit's core (taskcontract/, skills/, workflows/, hooks/) imports nothing from herdr/ and runs no herdr command"}
+    - {source: material, item: "docs/features/launcher-finds-pane.design.md: the start's design, lf4"}
+  scope:
+    - "skills/resume-session/SKILL.md (new): the kit's /resume-session, named sdlc:resume-session: the whole resume, git alone with no Cairn skill, one loop step in a herdr pane in a kit repo, the go-on rule and the L5 wrap"
+    - "herdr/herdr_start.py: --resume and --no-loop, and the module docstring"
+    - "herdr/herdr_loop.py: restart types /sdlc:resume-session; the docstrings"
+    - "tests/test_herdr_start.py: ks1's checks"
+    - "tests/test_resume_session_skill.py (new): ks2's checks"
+    - "tests/test_herdr_loop.py, tests/test_herdr_loop_follow.py, tests/test_herdr_loop_pane.py, tests/test_herdr_loop_sidebar.py, tests/test_herdr_loop_stops.py: the typed command amended"
+    - "herdr/README.md: the Start feature names the kit's skill"
+    - "docs/usage/session-loop.md: The launcher starts itself names the kit's skill"
+    - "docs/components.md: the session-loop row"
+    - "decisions/0044-the-kits-resume-session-starts-the-herdr-launcher.md (new)"
+    - "CHANGELOG.md, pyproject.toml, skills/sdlc/init.py: kit 0.26.0"
+  out_of_scope:
+    - "The user's own skills folder (~/.claude/skills/): never written; the user-global copy's retirement is the user's"
+    - "Cairn's repo and skills"
+    - "/handoff-session, /commit-session and /end-session; the loop's wrap stays L5"
+    - "hooks/: unchanged; the SessionStart go-on rule stays on the backlog (advisory 26)"
+    - "workflows/tools/loop.py and skills/sdlc/flows/loop.md: unchanged"
+    - "herdr_start.py with no option: unchanged"
+    - "herdr/herdr_seat.py and .sdlc/config.yaml: unchanged; no new key"
+  interfaces:
+    text: "The skill's lines in six cases, drawn in the document; the loop step python {plugin}/herdr/herdr_start.py --resume [--no-loop] with a table of its cases, lines and writes; it exits 0 on every path; no endpoint table."
+  sources:
+    - {fact: "The loop is on", read_from: "loop.json in {git folder}/sdlc-loop/, read after the loop step", when_two_disagree: "the file wins over the SessionStart line"}
+    - {fact: "The session runs in a herdr pane", read_from: "HERDR_PANE_ID", when_two_disagree: "one source"}
+    - {fact: "The repo is a kit repo", read_from: ".sdlc/config.yaml at the repo root", when_two_disagree: "one source"}
+    - {fact: "A launcher is alive", read_from: "launcher.json's pid, a running python process, or its pane's argv", when_two_disagree: "either one reads alive"}
+    - {fact: "The kit's folder", read_from: "two folders above the folder holding the skill's SKILL.md", when_two_disagree: "the skill's own folder wins over the SessionStart line"}
+    - {fact: "Last done, Next and Waiting on you", read_from: "/cairn status, else STATE.md, else handoff_report.md; with no Cairn skill, git log -3 and git status", when_two_disagree: "the spine order wins"}
+    - {fact: "A Cairn skill is there", read_from: "the session's list of skills holds cairn, and its status call returns", when_two_disagree: "a listed skill whose call fails reads as no skill"}
+    - {fact: "The argument no-loop", read_from: "the skill's first argument, the exact word no-loop", when_two_disagree: "one source"}
+    - {fact: "Which copy a slash command reaches", read_from: "Claude Code's name resolution, measured", when_two_disagree: "the namespaced name always reaches the plugin's skill"}
+  constraints:
+    - "ADR 0043 gives way for one step only; ADR 0044 records it"
+    - "Only loop.py writes loop.json and off.json"
+    - "The loop step runs only after both gates"
+    - "herdr_start.py: standard library, the run seam, exit 0 on every path, at most two lines with --resume"
+    - "herdr_start.py with no option keeps every check and line"
+    - "The launcher changes only the command it types"
+    - "Every shell call in the skill is one segment"
+    - "The skill passes python -m prompt_lang"
+  units:
+    - id: ks1-resume-mode
+      checks: "SC2.1, SC2.2, SC2.3, SC3.1+SC3.2"
+      done_means: "With `--resume`, the start turns the loop on when it is off, also after `/sdlc loop off`. The start then shows the line of `loop.py on` before its own line. With `--no-loop` and the loop off, the start shows one line and writes no file."
+      tests: "all automated in tests/test_herdr_start.py, fake run and the real loop.py on a temporary repo"
+      retirements: "none: with no option every line and check stays"
+    - id: ks2-kit-skill
+      checks: "SC1.1, SC1.2+SC1.3, SC4.1, SC4.2+SC4.3, SC5.1, SC5.2"
+      done_means: "The kit's plugin ships `/resume-session`, which reads the state of any project. The skill runs the start with `--resume` only when `HERDR_PANE_ID` is set in a kit repo. The launcher types `/sdlc:resume-session`, and no kit page has a step to change a skill of the user."
+      tests: "automated in tests/test_resume_session_skill.py (text pins, the typed command, the pages); manual receipts: headless claude -p runs with --plugin-dir for SC4.1, SC4.2, SC4.3 and SC5.2, a live herdr restart for SC1.1 to SC1.3; the release unit"
+      retirements: "the typed /resume-session (herdr/herdr_loop.py:144) and its pins in five launcher test files, amended; the README's step for a user's own skill and the usage page's line, unpinned"
+  order: "ks1-resume-mode, then ks2-kit-skill: the skill calls the resume mode; ks2 carries the release, the pages and the receipts"
+  risks_and_cost:
+    text: "Plugin name under --plugin-dir; headless against interactive resolution; a user's own copy no longer reached by the launcher; two copies on this machine can drift; no-Cairn read by the model; the loop on in every herdr pane of a kit repo; the self-pin after 0.25.1; cost about 0.8M to 1.1M agent tokens for two units, six headless runs and one live sitting."
+  cases:
+    - {case: "An ambiguity in the requirements", answer: "yes", asked: "the engineer seat, on Claude's recommendation (2026-12-18)", decided: "no-loop with the loop on acts as no argument; no Cairn skill reads as none listed or a status call that fails"}
+    - {case: "More than one solution", answer: "yes", asked: "the engineer seat, on Claude's recommendation (2026-12-18)", decided: "the loop step in herdr_start.py --resume; the launcher types /sdlc:resume-session"}
+    - {case: "A solution unconventional to the codebase", answer: "yes", asked: "the engineer seat, on Claude's recommendation (2026-12-18)", decided: "the skill names herdr in its one loop step, against ADR 0043's line; ADR 0044 records it"}
+    - {case: "A change to a public contract", answer: "yes", asked: "the engineer seat, on Claude's recommendation (2026-12-18)", decided: "the typed command, herdr_start.py's two options, the plugin's new skill"}
+  decisions:
+    - {q: "Where the skill lives and its name", a: "skills/resume-session/SKILL.md, sdlc:resume-session"}
+    - {q: "What the launcher types", a: "/sdlc:resume-session"}
+    - {q: "Where the loop step lives", a: "herdr_start.py --resume, with --no-loop"}
+    - {q: "What --resume shows", a: "loop.py on's line when it turned the loop on, then the start's line"}
+    - {q: "no-loop with the loop on", a: "acts as no argument"}
+    - {q: "No Cairn skill", a: "none listed, or a status call that fails"}
+    - {q: "ADR 0043's line", a: "ADR 0044, written in ks2"}
+    - {q: "--resume outside a pane or a kit repo", a: "prints nothing; the skill's gates come first"}
+    - {q: "The release", a: "kit 0.26.0, from ks2, after 0.25.1"}
+  links_out:
+    - "docs/features/resume-session.md"
+    - "~/.claude/skills/resume-session/SKILL.md"
+    - "herdr/herdr_start.py, herdr/herdr_loop.py, herdr/README.md, docs/usage/session-loop.md"
+    - "skills/sdlc/flows/loop.md"
+    - "decisions/0043-the-herdr-tools-ship-in-the-kits-opt-in-herdr-folder.md"
+    - "docs/features/launcher-finds-pane.design.md"
+    - "docs/backlog.md Next 45 and advisory 26"
+  notes:
+    - "Measured 2026-12-18 (session 239): the probe's four headless runs."
+    - "Read, not run: herdr_start.py:172, :174 and :186, the three places --resume changes."
+    - "From O5 on, the engineer seat took Claude's recommendation on each answer: Go with your recommendations (2026-12-18, session 239)."
+open: []
+history:
+  - {at: 2026-12-18, event: "design read: requirements r3, signed at r4"}
+  - {at: 2026-12-18, event: id confirmed}
+  - {at: 2026-12-18, event: "seats: engineer Johnathan Hyden (Me, issue #283)"}
+  - {at: 2026-12-18, event: "materials confirmed: Go with your recommendations (issue #284)"}
+  - {at: 2026-12-18, event: opening complete, document written as r1}
+  - {at: 2026-12-18, event: "S1 to S12 drafted on the delegation"}
+  - {at: 2026-12-18, event: "checks before signing: 0 findings, Scope covered, ready checks 11 to 15 0 OPEN, not stale (r2)"}
+  - {at: 2026-12-18, event: "solution half signed (Signed, issue #285): r4 signs r3"}
+  - {at: 2026-12-18, event: "output complete; the Google Docs form not offered (a real Doc or none, and google_workspace did not connect)"}

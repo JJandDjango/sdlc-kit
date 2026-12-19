@@ -737,21 +737,16 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     unchanged; on the user's word (issue #242) the stack merged into
     main in order (#234, #235, #236, #237), tag `v0.25.0` at `82fa83b`
     (#237's merge), and the self-pin PR moves the kit's own pins to it.
-45. Write resume-session's design: the kit ships `/resume-session`, and
-    it turns the session loop on when it is off (the user, session 237,
-    2026-12-18: "if an automated loop isn't on when /resume-session is
-    called then have it turned on", and the skill "should become part
-    of" Cairn or the kit "for other people to be able to use"). The kit
-    is the home: its launcher types `/resume-session`
-    (`herdr/herdr_loop.py`) and ships no such skill (advisory 26).
-    Requirements signed at r4 on r3 (session 238,
-    `docs/features/resume-session.md`, branch
-    `session-237-resume-session-requirements`): five criteria, 13
-    checks, 0 OPEN, and the PO seat took Claude's drafts from O2 on. Next:
-    `/sdlc:product-specification-interview resume-session design`. Its
-    first question (Decisions item 6): whether the launcher's bare
-    `/resume-session` reaches the plugin's `sdlc:resume-session` beside
-    a user-global copy of the same name. Measure it there.
+45. Run resume-session's intake: `/sdlc intake
+    docs/features/resume-session.md`. The kit ships `/resume-session`,
+    and it turns the session loop on when it is off (the user, session
+    237, 2026-12-18). Requirements signed at r4 on r3 (session 238,
+    PR #282). Design signed at r4 on r3 (session 239,
+    `docs/features/resume-session.design.md`, branch
+    `session-239-resume-session-design`, stacked on PR #282): two units,
+    `ks1-resume-mode` (`herdr_start.py --resume`) and `ks2-kit-skill`
+    (the skill, the launcher types `/sdlc:resume-session`, ADR 0044, kit
+    0.26.0), 0 OPEN. Then `/sdlc execute` builds ks1, then ks2.
 41. Open and merge the self-pin PR with no click (the user, session 197:
     "Are self pin PRs worth my time?"). A workflow on a `v*` tag push
     moves the pins in `.github/workflows/sdlc.yml` and
