@@ -6,6 +6,8 @@
 | 2026-12-18 | Johnathan Hyden | r4: Signed: solution half. The engineer seat signs r3 |
 | 2026-12-18 | Johnathan Hyden | r5: Units cut to three, each of at most three sketch entries, as the contract's schema holds: `ks1-resume-mode` joins SC2.1+SC2.2; `ks2-kit-skill` keeps SC4.1, SC4.2+SC4.3 and SC5.2; the new `ks3-restart-goes-on` takes SC1.1, SC1.2+SC1.3 and SC5.1, with the release. Scope, Order, Risks and cost, and Decisions 9 follow |
 | 2026-12-18 | Johnathan Hyden | r6: Measured: the checks before signing, on the solution half: 0 findings; Scope against the release unit's paths: covered; ready checks 11 to 15: 0 OPEN |
+| 2026-12-18 | Johnathan Hyden | r7: The solution half finished: 12 sections written, 0 OPEN |
+| 2026-12-18 | Johnathan Hyden | r8: Signed: solution half. The engineer seat signs r7 |
 
 # resume-session - The kit ships /resume-session, which turns the loop on
 
