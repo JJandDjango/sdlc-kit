@@ -1,8 +1,8 @@
 schema: spec-interview-state/2
 id: resume-session
 started: 2026-12-18
-phase: solution
-next: E6
+phase: complete
+next: null
 requirements_revision: r3
 origin: feature
 title: The kit ships /resume-session, which turns the loop on
@@ -111,3 +111,5 @@ history:
   - {at: 2026-12-18, event: opening complete, document written as r1}
   - {at: 2026-12-18, event: "S1 to S12 drafted on the delegation"}
   - {at: 2026-12-18, event: "checks before signing: 0 findings, Scope covered, ready checks 11 to 15 0 OPEN, not stale (r2)"}
+  - {at: 2026-12-18, event: "solution half signed (Signed, issue #285): r4 signs r3"}
+  - {at: 2026-12-18, event: "output complete; the Google Docs form not offered (a real Doc or none, and google_workspace did not connect)"}
