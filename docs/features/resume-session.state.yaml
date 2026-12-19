@@ -1,8 +1,8 @@
 schema: spec-interview-state/2
 id: resume-session
 started: 2026-12-18
-phase: request
-next: P6
+phase: complete
+next: null
 origin: feature
 title: The kit ships /resume-session, which turns the loop on
 seats: {po: Johnathan Hyden}
@@ -103,3 +103,5 @@ history:
   - {at: "2026-12-18T23:15", event: opening complete, document written as r1}
   - {at: "2026-12-18T23:25", event: "Q1 to Q15 drafted on the PO seat's word: five criteria, four non-goals, three prerequisites, 13 checks, four messages, two terms, 13 scenarios accepted; Q3, Q6, Q7 and Q13 skipped (feature)"}
   - {at: "2026-12-18T23:30", event: "checks before signing: 42 findings (CL006 35, CL008 7), 0 OPEN (r2); existing behavior read against its five sources, all hold"}
+  - {at: "2026-12-18T23:40", event: "request half signed (r4 signs r3), the PO seat's word \"Signed\" on issue #281's question"}
+  - {at: "2026-12-18T23:40", event: "output complete (no Google Docs form: the user's standing rule, a real Google Doc or no offer)"}

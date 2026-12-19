@@ -2,6 +2,8 @@
 | :-: | :-: | :-- |
 | 2026-12-18 | Johnathan Hyden | r1: Created through /sdlc:product-specification-interview. The request half, in progress. PO seat: Johnathan Hyden |
 | 2026-12-18 | Johnathan Hyden | r2: Measured: the checks before signing, on the request half: 42 findings (CL006 35, CL008 7); ready checks 1 to 8: 0 OPEN |
+| 2026-12-18 | Johnathan Hyden | r3: The request half finished: 11 sections written, 0 OPEN |
+| 2026-12-18 | Johnathan Hyden | r4: Signed: request half. The PO seat signs r3 |
 
 # resume-session - The kit ships /resume-session, which turns the loop on
 
@@ -115,7 +117,7 @@ SC2.3's and SC4.3's lines are new; the other two stand today (`workflows/tools/l
 
 ### Gherkin
 
-`[PO seat · derived from r1]`
+`[PO seat · derived from r3]`
 
 ```gherkin
 Scenario: SC1.1 The launcher's restart runs the kit's skill
