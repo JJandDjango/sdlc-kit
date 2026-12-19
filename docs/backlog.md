@@ -737,6 +737,21 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     unchanged; on the user's word (issue #242) the stack merged into
     main in order (#234, #235, #236, #237), tag `v0.25.0` at `82fa83b`
     (#237's merge), and the self-pin PR moves the kit's own pins to it.
+45. Write resume-session's design: the kit ships `/resume-session`, and
+    it turns the session loop on when it is off (the user, session 237,
+    2026-12-18: "if an automated loop isn't on when /resume-session is
+    called then have it turned on", and the skill "should become part
+    of" Cairn or the kit "for other people to be able to use"). The kit
+    is the home: its launcher types `/resume-session`
+    (`herdr/herdr_loop.py`) and ships no such skill (advisory 26).
+    Requirements signed at r4 on r3 (session 238,
+    `docs/features/resume-session.md`, branch
+    `session-237-resume-session-requirements`): five criteria, 13
+    checks, 0 OPEN, and the PO seat took Claude's drafts from O2 on. Next:
+    `/sdlc:product-specification-interview resume-session design`. Its
+    first question (Decisions item 6): whether the launcher's bare
+    `/resume-session` reaches the plugin's `sdlc:resume-session` beside
+    a user-global copy of the same name. Measure it there.
 41. Open and merge the self-pin PR with no click (the user, session 197:
     "Are self pin PRs worth my time?"). A workflow on a `v*` tag push
     moves the pins in `.github/workflows/sdlc.yml` and
@@ -1114,7 +1129,7 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     (session 182); say it in the kit's SessionStart line too
     (`hooks/loop_on.py`), for a user whose skill lacks it. No SC1 check
     covers a restarted session going on with Next: SC1.1 reads only that
-    its ready-state names Next.
+    its ready-state names Next. Next 45 ships the skill in the kit.
 27. The checks before a design's signature hold none for a unit of more
     than three sketch entries; intake has found one five times (the
     latest in session 184, sb1's six).
