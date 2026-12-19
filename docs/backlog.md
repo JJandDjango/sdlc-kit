@@ -747,11 +747,11 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     Requirements signed at r4 on r3 (session 238,
     `docs/features/resume-session.md`, branch
     `session-237-resume-session-requirements`): five criteria, 13
-    checks, 0 OPEN; the PO seat took Claude's drafts from O2 on. Next:
+    checks, 0 OPEN, and the PO seat took Claude's drafts from O2 on. Next:
     `/sdlc:product-specification-interview resume-session design`. Its
     first question (Decisions item 6): whether the launcher's bare
     `/resume-session` reaches the plugin's `sdlc:resume-session` beside
-    a user-global copy of the same name; measure it there.
+    a user-global copy of the same name. Measure it there.
 41. Open and merge the self-pin PR with no click (the user, session 197:
     "Are self pin PRs worth my time?"). A workflow on a `v*` tag push
     moves the pins in `.github/workflows/sdlc.yml` and
