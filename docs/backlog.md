@@ -737,18 +737,24 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     unchanged; on the user's word (issue #242) the stack merged into
     main in order (#234, #235, #236, #237), tag `v0.25.0` at `82fa83b`
     (#237's merge), and the self-pin PR moves the kit's own pins to it.
-45. Run resume-session's G1: `/sdlc g1 resume-session`. The kit ships
+45. Build resume-session's ks1: `/sdlc execute resume-session
+    ks1-resume-mode`, then ks2 and ks3 in order. The kit ships
     `/resume-session`, and it turns the session loop on when it is off
     (the user, session 237, 2026-12-18). Requirements signed at r4 on r3
-    (session 238, PR #282). Design signed at r8 on r7 (session 240: the
-    intake found ks1 at four sketch entries and ks2 at six, against the
-    schema's three, so r5 cut the units to three). The contract
-    `specs/resume-session/contract.yaml` reads ready-green (session 240,
-    branch `session-240-resume-session-intake`, stacked on PR #286):
-    `ks1-resume-mode` (`herdr_start.py --resume`), `ks2-kit-skill` (the
-    skill, ADR 0044) and `ks3-restart-goes-on` (the go-on rule, the
-    launcher types `/sdlc:resume-session`, kit 0.26.0). Then
-    `/sdlc execute` builds ks1, ks2, then ks3.
+    (session 238, PR #282). Design signed at r8 on r7 (session 240, PR
+    #286). The contract `specs/resume-session/contract.yaml` reads
+    ready-green (session 240, PR #288): `ks1-resume-mode` (`herdr_start.py
+    --resume`), `ks2-kit-skill` (the skill, ADR 0044) and
+    `ks3-restart-goes-on` (the go-on rule, the launcher types
+    `/sdlc:resume-session`, kit 0.26.0). G1 is green (session 241, branch
+    `session-241-resume-session-g1`, stacked on PR #288): the user signed
+    all 11 items over requirements r3 and design r7; G1.1 and G1.2 had
+    nothing in scope. On item 8, the design's three edges with no check id
+    go into the test lists: ks1's holds `--resume` with a failed `loop.py
+    on` or herdr call (`herdr-loop: cannot start the launcher (herdr exit
+    {N})`) and `--no-loop` with `loop.json` and no launcher (one starts);
+    ks2's holds a listed `cairn` skill whose `status` call fails (read as
+    no skill).
 41. Open and merge the self-pin PR with no click (the user, session 197:
     "Are self pin PRs worth my time?"). A workflow on a `v*` tag push
     moves the pins in `.github/workflows/sdlc.yml` and
