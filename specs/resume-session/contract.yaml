@@ -1,0 +1,137 @@
+# Task contract - G0 definition-of-ready (ADR 0005 fields, ADR 0006 encoding).
+# Contracts are immutable to implementers once ready (write-surface rule, ADR 0010).
+
+id: resume-session
+
+title: The kit ships /resume-session, which turns the loop on
+
+intent: >-
+  Today the launcher restarts a session by typing `/resume-session`, but the
+  kit ships no such skill: each user writes their own and adds the start of
+  the launcher to it by hand. After this task the plugin of the kit ships
+  `/resume-session`, and the launcher types `/sdlc:resume-session`. In a
+  herdr pane of a kit repo the skill turns the session loop on when it is
+  off, unless the argument `no-loop` keeps it off, and starts a launcher when
+  none is alive. With the loop on, a session the launcher restarts reports
+  its ready state and starts the first Next in the same turn. In every kit
+  repo the loop is then on after each resume, with no skill of the user to
+  write or change.
+
+scope:
+  - skills/resume-session/SKILL.md
+  - herdr/herdr_start.py
+  - herdr/herdr_loop.py
+  - tests/test_herdr_start.py
+  - tests/test_resume_session_skill.py
+  - tests/test_herdr_loop.py
+  - tests/test_herdr_loop_follow.py
+  - tests/test_herdr_loop_pane.py
+  - tests/test_herdr_loop_sidebar.py
+  - tests/test_herdr_loop_stops.py
+  - herdr/README.md
+  - docs/usage/session-loop.md
+  - docs/components.md
+  - decisions/0044-the-kits-resume-session-starts-the-herdr-launcher.md
+  - CHANGELOG.md
+  - pyproject.toml
+  - skills/sdlc/init.py
+
+non_goals:
+  - No new authorizations are added.
+  - "No loop step in Cairn: Cairn's skills gain no dependency on the kit."
+  - >-
+    No end-of-session skills in the kit: `/handoff-session`,
+    `/commit-session` and `/end-session` stay the user's own, and the loop's
+    wrap (L5) stays the kit's wrap.
+  - No loop turned on outside a herdr pane, where no launcher can restart the session.
+
+decomposition:
+  - unit: ks1-resume-mode
+    id: ks1-resume-mode
+    confirmed_by: [user]
+    done_means: >-
+      With `--resume`, the start turns the loop on when it is off, also after
+      `/sdlc loop off`. The start then shows the line of `loop.py on` before
+      its own line. With `--no-loop` and the loop off, the start shows one line
+      and writes no file.
+    acceptance_sketch:
+      - >-
+        verify that with `HERDR_PANE_ID` set, `.sdlc/config.yaml` at the repo
+        root and no `loop.json`, `/resume-session` runs `loop.py on`, shows
+        `session loop on; a launcher may now restart this repo's sessions` and
+        the launcher's start line, and `loop.json` exists after. Verify that
+        after `/sdlc loop off`, a `/resume-session` turns the loop on again,
+        `off.json` is gone and a launcher starts (SC2.1, SC2.2)
+      - >-
+        verify that `/resume-session no-loop` with the loop off shows
+        `The session loop stays off (no-loop).`, writes no `loop.json`, leaves
+        `off.json` as it was and starts no launcher (SC2.3)
+      - >-
+        verify that with `loop.json` present and no launcher alive,
+        `/resume-session` runs `herdr_start.py` and shows
+        `herdr-loop: launcher started in tab {tab}, watching pane {pane}`.
+        Verify that with `loop.json` present and a launcher alive,
+        `/resume-session` starts no second launcher and shows no launcher line
+        (SC3.1, SC3.2)
+  - unit: ks2-kit-skill
+    id: ks2-kit-skill
+    depends_on: [ks1-resume-mode]
+    confirmed_by: [user]
+    done_means: >-
+      The kit's plugin ships `/resume-session`, which reads the state of any
+      project. The skill runs the start with `--resume` only when
+      `HERDR_PANE_ID` is set in a kit repo.
+    acceptance_sketch:
+      - >-
+        verify that with `HERDR_PANE_ID` unset, `/resume-session` in a kit repo
+        runs neither `loop.py` nor `herdr_start.py`, shows no loop line and
+        writes no file under `{git folder}/sdlc-loop/` (SC4.1)
+      - >-
+        verify that in a repo with no `.sdlc/config.yaml`, `/resume-session`
+        reports the ready state from the spine it finds (`/cairn status`,
+        `STATE.md`, `handoff_report.md`, or the one-line cold start) and writes
+        no loop file. Verify that on a Cairn 2.0 spine with no Cairn skill
+        installed, `/resume-session` shows
+        `No /cairn skill here: the ready state reads git alone.` and reports
+        the last three commits and the working tree (SC4.2, SC4.3)
+      - >-
+        verify that on a machine with no `resume-session` skill of its own,
+        installing the kit's plugin makes `/resume-session` available with no
+        file copied by hand (SC5.2)
+  - unit: ks3-restart-goes-on
+    id: ks3-restart-goes-on
+    depends_on: [ks2-kit-skill]
+    confirmed_by: [user]
+    done_means: >-
+      With the loop on, the skill shows no question and starts the first Next,
+      or the wrap when Next is `(none)`. The launcher types
+      `/sdlc:resume-session`, and no kit page has a step to change a skill of
+      the user.
+    acceptance_sketch:
+      - >-
+        verify that in a kit repo with no user-global or project
+        `resume-session` skill, the launcher's restart runs the kit's skill,
+        which prints a ready-state report holding Last done, Next and Waiting
+        on you (SC1.1)
+      - >-
+        verify that with the loop on and Next not `(none)`, the ready-state
+        report holds no question and the same turn starts the first Next.
+        Verify that with the loop on and Next `(none)`, the session starts no
+        work and runs the loop's wrap, which files the pick issue (SC1.2, SC1.3)
+      - >-
+        verify that the herdr README and the usage pages name the kit's
+        `/resume-session` and hold no step asking a user to add to their own
+        `/resume-session` (SC5.1)
+
+dependencies: []
+
+entities:
+  - session-loop
+  - launcher
+  - wrap
+  - pane-id
+  - claude-pane
+
+provenance:
+  origin: human-request
+  ref: docs/features/resume-session.md
