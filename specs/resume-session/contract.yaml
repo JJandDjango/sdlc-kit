@@ -22,6 +22,7 @@ scope:
   - herdr/herdr_start.py
   - herdr/herdr_loop.py
   - tests/test_herdr_start.py
+  - tests/test_herdr_start_resume.py
   - tests/test_resume_session_skill.py
   - tests/test_herdr_loop.py
   - tests/test_herdr_loop_follow.py
