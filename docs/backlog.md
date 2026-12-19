@@ -740,8 +740,8 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
 45. Run resume-session's intake: `/sdlc intake
     docs/features/resume-session.md`. The kit ships `/resume-session`,
     and it turns the session loop on when it is off (the user, session
-    237, 2026-12-18). Requirements signed at r4 on r3 (session 238, PR
-    #282). Design signed at r4 on r3 (session 239,
+    237, 2026-12-18). Requirements signed at r4 on r3 (session 238,
+    PR #282). Design signed at r4 on r3 (session 239,
     `docs/features/resume-session.design.md`, branch
     `session-239-resume-session-design`, stacked on PR #282): two units,
     `ks1-resume-mode` (`herdr_start.py --resume`) and `ks2-kit-skill`
