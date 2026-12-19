@@ -737,8 +737,16 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     unchanged; on the user's word (issue #242) the stack merged into
     main in order (#234, #235, #236, #237), tag `v0.25.0` at `82fa83b`
     (#237's merge), and the self-pin PR moves the kit's own pins to it.
-45. Build resume-session's ks2: `/sdlc execute resume-session
-    ks2-kit-skill`, then ks3. ks1 is built (session 242, PR #295 on
+45. Build resume-session's ks3: `/sdlc execute resume-session
+    ks3-restart-goes-on`, the last unit, with kit 0.26.0. ks2 is built
+    (session 243, PR #298 on `session-243-resume-session-ks2`, stacked on
+    #295): `skills/resume-session/SKILL.md` and ADR 0044, 19 tests in
+    `tests/test_resume_session_skill.py`, Two-Key PASS (QA verifier 9 of 9
+    mutations caught; the user confirmed its exit code on issue #297). The
+    Dev verifier's four wording advisories on the skill go to ks3, which
+    rewrites the go-on rule: the cold-start's go-on against the wait
+    constraint, no way named to read `HERDR_PANE_ID`, `--no-loop` with the
+    loop on, and the no-skill bullet's place. ks1 is built (session 242, PR #295 on
     `session-242-resume-session-ks1`, stacked on #290): `herdr_start.py
     --resume [--no-loop]`, 18 tests in `tests/test_herdr_start_resume.py`,
     Two-Key PASS (the QA verifier's by the user's ruling on issue #294,
@@ -1200,6 +1208,14 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     and its usage names neither `--resume` nor `--no-loop`; line 4's "the
     step `/resume-session` gains" reads stale until ks2 ships the skill.
     ks2 or ks3 can fix it, since both touch the start's pages.
+36. A member's `questions` that only confirm stop the run like a real one
+    (session 243): the Developer's two at green (issue #296: plain text,
+    and the go-on rule waits for ks3) and the QA verifier's beside its
+    two-key PASS (issue #297: no exit-code line, which the Bash tool prints
+    only on a non-zero exit). A two-key restart runs both verifiers again,
+    so the session closed two-key on both PASS grades by the user's ruling.
+    The fix: the members' prompts tell a question from a note, and say that
+    the Bash tool shows no line for exit 0.
 
 ## Open questions
 
