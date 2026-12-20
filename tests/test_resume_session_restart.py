@@ -155,6 +155,16 @@ def test_sc1_2_the_go_on_rule_stands_inside_instructions_after_the_report_is_nam
     assert text.index("**Resume**") < at, "the go-on rule must follow the report it goes on from"
 
 
+def test_sc1_1_the_report_is_written_before_the_first_tool_call_of_nexts_work():
+    # The live restart of 2026-12-20: the session started Next's work and wrote no report.
+    body = _body(_text())
+    assert _lines_with(body, "**Resume**", "before any work", "also when the loop is on",
+                       "no tool call of Next's work comes before it"), "step 7 sets no order"
+    go_on = _lines_with(body, *GO_ON)
+    assert go_on and "Write the whole report of step 7 first" in go_on[0], (
+        "the go-on rule does not put the report first")
+
+
 def test_sc1_2_the_loop_reads_as_on_from_loop_json_after_the_loop_step():
     body = _body(_text())
     lines = _lines_with(body, "`loop.json`", "sdlc-loop/", "after the loop step", "loop is on")

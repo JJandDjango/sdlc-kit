@@ -128,8 +128,8 @@ the start of `launcher-finds-pane`):
        herdr-loop: not in a herdr pane; no launcher started
        herdr-loop: cannot start the launcher (herdr exit {N})
 
-   With a live launcher it prints nothing, and without `--resume` it prints
-   nothing in a repo where no loop has run.
+   With a live launcher it prints no line of its own, and without `--resume`
+   it prints nothing in a repo where no loop has run.
 
    `/sdlc:resume-session` runs it with `--resume`, and the checks change.
    Outside a herdr pane, or with no `.sdlc/config.yaml` at the repo root, it

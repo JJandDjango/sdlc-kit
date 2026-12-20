@@ -42,13 +42,13 @@ step is the only part that needs the kit.
 
 6. Adopt a persona if the project's `CLAUDE.md` declares one, for example an Orchestrator with a directives block: confirm with the persona's own line, such as `Operating as **Orchestrator**.` Otherwise go on without one.
 
-7. Report the ready state, no longer than the state needs. Head it `**Resume**` with a short status, then Last done, Next and Waiting on you, each `(none)` when empty. Add what step 5 flagged, then `Ready.`
+7. Report the ready state, no longer than the state needs. Write the report as a message before any work, also when the loop is on: no tool call of Next's work comes before it. Head it `**Resume**` with a short status, then Last done, Next and Waiting on you, each `(none)` when empty. Add what step 5 flagged, then `Ready.`
 
 8. The loop is on when `loop.json` stands in `{git folder}/sdlc-loop/`, read after the loop step. Get the git folder with `git rev-parse --absolute-git-dir`.
 
 9. `loop.json` wins over the SessionStart line, which was read before the loop step could turn the loop on.
 
-10. When the loop is on and Next is not `(none)`, the report holds no question, and the same turn starts the first Next.
+10. When the loop is on and Next is not `(none)`, the report holds no question, and the same turn starts the first Next. Write the whole report of step 7 first, then make the first tool call of that work.
 
 11. When the loop is on and Next is `(none)`, the session starts no work: it runs the wrap (L5) in `{plugin}/skills/sdlc/flows/loop.md`, which files the pick issue.
 </instructions>
