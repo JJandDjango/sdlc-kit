@@ -76,9 +76,10 @@ closing message asks nothing; the issue stays open, and your next
 session's `/cairn status` lists it under Waiting on you. The loop stays
 off until you turn it on again.
 
-🟢 **The wrap.** The wrap commits, pushes, then writes its sentinel last;
-with the commit not on the remote it writes none. With Next empty it files
-one `Pick the next deliverable` issue and the loop stops (l1).
+🟢 **The wrap.** The wrap commits, pushes, marks a unit run in flight with
+`task.py wrap`, then writes its sentinel last; with the commit not on the
+remote it writes none. With Next empty it files one `Pick the next
+deliverable` issue and the loop stops (l1).
 
 🟢 **The restart and the stops.** The launcher restarts the pane within 60
 seconds of a `continue` sentinel, and types nothing on any other. Two

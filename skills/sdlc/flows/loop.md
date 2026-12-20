@@ -42,6 +42,8 @@ L4. REPLY - While the L3 stop waits, the user answers in the session, never on t
 L5. WRAP - At the end of a session in a loop: commit the work, push the branch, then RUN `/cairn status` and read its Next.
     Pass Next as `/cairn status` prints it: when it prints `(none)`, pass `(none)`.
     Do NOT name a deliverable yourself: the loop never picks one.
+    When this session runs `/sdlc execute {contract} {unit}` and the run has not ended, RUN python `{plugin}/workflows/tools/task.py wrap --unit {contract}/{unit}`, one Bash call, after the push and before `loop.py wrap`.
+    On exit 1, SHOW its line and go on with the wrap.
     RUN `python {plugin}/workflows/tools/loop.py wrap --plan-step {step} --task {task} --next "{next}"`, one Bash call; it writes the sentinel last, after the push.
     Then SHOW the closing message. The closing message asks nothing: it holds no question.
 

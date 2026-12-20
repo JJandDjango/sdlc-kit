@@ -1,13 +1,13 @@
 ---
 name: sdlc-flow-restart
-description: The Restart flow of /sdlc execute - a stopped run takes the user's answer and starts again at the stopped task, in a fresh session.
+description: The Restart flow of /sdlc execute - a stopped run takes the user's answer, an abandoned run takes the user's word, a wrapped run takes none, and each starts again at its task, in a fresh session.
 ---
 
 <purpose>
 The Restart flow of the `/sdlc` skill: a run of `/sdlc execute {contract} {unit}`
-that stopped, or was left abandoned, starts again here. Loaded by
+that stopped, was left abandoned or was left wrapped, starts again here. Loaded by
 {skill-dir}/flows/execute.md at E2, when the JSON line of `task.py restart`
-holds `state` as `stopped` or `abandoned`; its constraints bind here.
+holds `state` as `stopped`, `abandoned` or `wrapped`; its constraints bind here.
 {skill-dir} is the directory holding SKILL.md, and {contract}, {unit},
 {scratch}, {model}, {effort} and {answer} are as E2 holds them. A restart
 reads only the unit's run folder, the progress records and the branch, never
@@ -26,6 +26,9 @@ R1. HOLD the JSON line of E2 as {stop}, and its `task` as {task}, `operator` as 
         Execution did not restart: {contract} unit {unit} stays abandoned at {task}.
     Then STOP, with no PR. No `--go` runs and nothing is removed.
     On yes, HOLD {answer} as `null`: E2 holds the raw `--answer` text, and no member takes an answer on an abandoned run. R1 runs no command. Go on to R4, R5 and R6; R2 and R3 are for a stopped run.
+    When `state` is `wrapped`, SHOW each entry of `progress` on its own line, then SHOW:
+        Execution restarted after a planned wrap: {contract} unit {unit}, task {task}, round {n}.
+    Then HOLD {answer} as `null`: a wrapped run takes no answer. R1 asks nothing and runs no command. Go on to R4, R5 and R6; R2 and R3 are for a stopped run.
 R2. SHOW each entry of `progress` on its own line, then SHOW:
     Execution stopped: {contract} unit {unit}, task {task}, round {n} of 3: {text}. Your answer?
     The user's answer comes from `--answer` first, else from chat. A headless session ends its turn at that question, and the user launches `/sdlc execute` again with `--answer`.
@@ -44,7 +47,7 @@ On no, SHOW:
     Execution did not restart: {contract} unit {unit} stays stopped at {task}. The design may need revisiting.
 Then STOP, with no PR: a stop of kind `fail` ruled not enough restarts nothing. No `--go` runs and the stop record stays.
 
-R4. RUN `python {skill-dir}/../../workflows/tools/task.py restart --unit {contract}/{unit} --go --scratch {scratch}`, one Bash call, for a stop of any kind but `fail` and for an abandoned run, never `--fresh`. It removes the stop record and a leftover task file of this unit, and writes the kept draft test file under {scratch}/draft.
+R4. RUN `python {skill-dir}/../../workflows/tools/task.py restart --unit {contract}/{unit} --go --scratch {scratch}`, one Bash call, for a stop of any kind but `fail`, for an abandoned run and for a wrapped run, never `--fresh`. It removes the stop record and a leftover task file of this unit, and writes the kept draft test file under {scratch}/draft.
     On yes, RUN `python {skill-dir}/../../workflows/tools/task.py restart --unit {contract}/{unit} --go --fresh --scratch {scratch}`, one Bash call. It does the same, and clears the failed rounds of the channel of {task}. HOLD {reasons} as `[]` so the member's reasons start empty (round 1); the FAIL reasons ride in the answer's `stopped` value as R3 builds it.
 
 R5. HOLD the values {kept} holds, under the flow's names. `draft` is {draft}: its `test_file` is {testFile} and its `interface` is {note}; `draft-file` is the copy of the draft now at {scratch}/draft/{testFile}. `receipts` is {receipts} and `commit` is {sha}. A key {kept} lacks is not kept yet, and its step runs when it comes.
@@ -59,5 +62,5 @@ R6. Continue at the step of {task}, with the round `task.py start` prints there.
     commit: E8
     two-key: E9
     Then each later step runs as execute.md says. When {task} is `approve-commit` (receipts) or `commit` (orchestrator), the task has no member: SHOW the answer, then RUN the command of its step by the answer.
-    On an abandoned run there is no answer to show: the step runs as execute.md says.
+    On an abandoned run there is no answer to show, nor on a wrapped run: the step runs as execute.md says.
 </instructions>

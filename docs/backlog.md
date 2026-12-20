@@ -789,14 +789,52 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     user accepted SC1.1 as it stands (issue #306): the restarted session goes
     on by itself, and Claude Code condenses its report (Next actions 40). Next
     41's branch holds main since session 247 and is kit 0.26.1 there (PR #270).
-41. The release of kit 0.26.1 and self-pin's live receipt, waiting on the
-    user: make the GitHub App of the design's Interfaces
-    (`SELF_PIN_APP_ID`, `SELF_PIN_APP_KEY`), merge #270, which carries the
-    whole stack (#247 to #270), then tag `v0.26.1` at its merge. The
-    self-pin run of that tag is the receipt of SC1.1, SC2.1 and SC2.2,
-    read from its log, the PR's checks, the merge with no click and the
-    ruleset read again by `gh api`. Kit 0.26.0 shipped first (session 247),
-    so the 0.25.1 that the signed design names became 0.26.1.
+42. [x] Build planned-wrap's three units by `/sdlc execute planned-wrap
+    {unit}`. pw3 is built (session 251, 2026-12-20, in a loop, plan
+    `d8691b3`, PR #316 stacked on #315): `pw3-loop-wrap` at `cb0f5df`, 17
+    tests (22 cases) appended to `tests/test_planned_wrap.py`, suite 4311,
+    both verifiers PASS in round 1 (the QA verifier ran 5 of its 14
+    mutations within the 600 s cap, 5 caught; the Orchestrator ran all 14
+    in the background, 14 of 14 caught, exit 0). It releases kit 0.27.0: the
+    signed design gives pw3 the next version once 0.26.0 and 0.26.1
+    shipped first (`docs/features/planned-wrap.design.md:139`). QA and the
+    Dev verifier asked whether the user accepts that; Claude ruled it from
+    the design with no stop, and the PR asks for the user's yes. pw2 is
+    built (session 250, plan `3af0e7c`, PR #315 stacked on #314):
+    `pw2-restart-flow` at `39ab190`, 11 tests, both verifiers PASS in round
+    1 (7 of 7). pw1 is built (session 249, plan `7ccee74`, PR #314 stacked
+    on #276): `pw1-mark` at `a438717`, 37 tests (49 cases), both verifiers
+    PASS in round 1 (7 of 7). G1 passed (session 236, plan `c97b1e0`):
+    G1.3 signed with all 11 items checked by the user (issue #278) over
+    requirements r3 and design r3. The requirements are signed at r3
+    (session 197), the design at r3 (r4) (session 234); intake wrote the
+    contract ready-green (session 235, draft PR #276), and the user
+    confirmed the three units (issue #277).
+48. The release of planned-wrap as kit 0.27.0. The stack (#276, #314, #315
+    and #316, each on the one before) waits for the user's review and
+    merge: the user's click is the approval. Merge it in one merge, as
+    0.26.0's stack went (Next 46), or retarget each upper PR to main before
+    its lower branch is deleted. Then tag `v0.27.0` at the merge. The
+    self-pin App opens and merges its PR. Then SC1.1's manual receipt: the
+    first planned wrap in this repo's loop after the release, whose next
+    session shows `Execution restarted after a planned wrap: ...` and asks
+    nothing. The Dev verifier's three advisories on `cb0f5df` are fixed at
+    `13ad266` (session 252).
+41. [x] The release of kit 0.26.1 and self-pin's live receipt (session 249,
+    2026-12-20, the user's yes on issue #312). The App `sdlc-kit-self-pin`
+    (id 6315797, private, no webhook; Contents, Workflows and Pull requests
+    read and write) is installed on this repository alone, its id in the
+    Actions variable `SELF_PIN_APP_ID`, its key in the secret
+    `SELF_PIN_APP_KEY`. `v0.26.1` is tagged at `83bca41`, #270's merge, which
+    carried the whole stack (#247 to #270) into main in session 248 on the
+    user's word. The tag's run (50669428465) is the receipt of SC1.1, SC2.1
+    and SC2.2: it opened PR #313, which moved the two pins and nothing else,
+    `test` and `contracts` passed, and the App merged it with no click at
+    `f055b96`, three minutes after the tag. The ruleset read again by `gh
+    api` still requires both checks, and its
+    `require_extra_approval_for_unattributed_changes` did not block the
+    App's commit. Kit 0.26.0 shipped first (session 247), so the 0.25.1 that
+    the signed design names became 0.26.1.
 47. [x] Build self-pin's three units (the history of Next 41). Session 233 (2026-12-17, in a loop, plan `bcc1cbe`, branch
     `session-233-self-pin-sp3`, PR #270 stacked on #269):
     `sp3-watch-checks` built at `bce40e3` (suite 4106), Dev verifier
@@ -929,12 +967,6 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     0 OPEN; one risk, main's ruleset's undocumented
     `require_extra_approval_for_unattributed_changes`, measured at the
     first live run.
-42. Write the design document for planned-wrap:
-    `/sdlc:product-specification-interview planned-wrap design` (the
-    engineer seat's interview), then intake, G1 and the build. Its
-    requirements are signed at r3 (Next 38, session 197). The design
-    names the unit that writes run-restart's amendment line (Decision 1);
-    intake drafts the two new terms and the amended `restart`.
 
 ## Next actions
 
@@ -1405,6 +1437,23 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     nothing. A message that ends a turn is kept whole, so a fix would put the
     report in the closing message, which is a change to the signed SC1.2.
     Grade a live receipt by the billed tokens too, not by the kept text alone.
+41. [x] `pw1-mark`'s Dev verifier advisories (session 249), taken by
+    `pw3-loop-wrap` at `cb0f5df` (session 251),
+    which adds to the same test file: no test holds the user's ruling on
+    issue #311 (`task.py wrap` on a `run.json` that does not parse marks
+    nothing and prints the `has no run.json` line); and `task.py`'s
+    docstring says a file that does not parse is absent "except to
+    `restart`, which reports it", though `restart` reads such a
+    `wrapped.json` as absent and reports nothing.
+42. A team member cannot run the whole suite or a long mutation run
+    (session 249): the suite takes about 460 s now and has taken 761 s, a
+    foreground call is killed at 600 s, and the wall refuses the Developer
+    any narrower pytest command. In session 249 the Developer checked by
+    hand and the session ran the suite, and the QA verifier ran from a
+    session copy of `qa-verifier.js` whose two-key command carries
+    `PYTEST_ADDOPTS="-n auto"` (one serial run of `test_planned_wrap.py`
+    takes 213 s). The fix in the kit: the members' prompts say so, and
+    `.sdlc/config.yaml`'s `test.file` runs with `-n auto` (item 18).
 
 ## Open questions
 

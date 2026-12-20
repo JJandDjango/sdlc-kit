@@ -1,0 +1,136 @@
+# Task contract - G0 definition-of-ready (ADR 0005 fields, ADR 0006 encoding).
+# Contracts are immutable to implementers once ready (write-surface rule, ADR 0010).
+
+id: planned-wrap
+
+title: A wrap mid-unit restarts unasked
+
+intent: >-
+  Today a session that wraps with a team run at a task leaves the run
+  abandoned. The next session then shows `Restart at {task}?` and starts
+  nothing before the user's word. After this task the loop's own wrap writes
+  a record for the session's own team run. The next session's
+  `/sdlc execute` for that unit then starts the run again at its task, with
+  no question to the user. The session first shows one line that names the
+  unit, the task and the round. No task that was done before the wrap runs
+  again. A stopped run still waits for the user's answer. A run whose
+  session ends without the loop's wrap still shows `Restart at {task}?`, and
+  each restart removes the record.
+
+scope:
+  - workflows/tools/task.py
+  - skills/sdlc/flows/restart.md
+  - skills/sdlc/flows/execute.md
+  - skills/sdlc/flows/loop.md
+  - docs/usage/the-team.md
+  - docs/usage/session-loop.md
+  - docs/features/run-restart.md
+  - tests/test_planned_wrap.py
+  - CHANGELOG.md
+  - pyproject.toml
+  - skills/sdlc/init.py
+
+non_goals:
+  - No unit of the task adds a `permissions` entry, secrets or a tool.
+  - >-
+    No restart without the user's answer for a run stopped on a question, an
+    error or the failure of a third round. No restart without the user's
+    answer for a run whose session ends without the loop's wrap.
+  - >-
+    No planned wrap outside a loop: a wrap the user starts by hand marks
+    nothing.
+  - >-
+    No change to when a session wraps: the context hook and the session pick
+    the time, as today.
+
+decomposition:
+  - unit: pw1-mark
+    id: pw1-mark
+    confirmed_by: [user]
+    done_means: >-
+      At a planned wrap, the task command writes a record in the run folder of
+      the unit. Its restart reads that run with no stop record as a wrapped
+      run. Each restart then removes that record, and every other run reads as
+      before.
+    acceptance_sketch:
+      - >-
+        verify a run with a stop record of kind question or error at the
+        loop's wrap. Verify that its restart shows `Execution stopped:
+        {contract} unit {unit}, task {task}, round {n} of 3: {text}. Your
+        answer?` and starts nothing before the answer. Verify that a run
+        stopped by the failure of a third round at the loop's wrap waits for
+        the answer. Verify that the restart then shows `Is that answer enough
+        to give {task} three fresh rounds?`, as today (SC3.1, SC3.2)
+      - >-
+        verify an abandoned run: its session exits, closes by hand or runs a
+        self-wrap at a task, without the loop's wrap. Verify that its restart
+        shows `Execution was abandoned: {contract} unit {unit}, task {task},
+        round {n}. Restart at {task}?` and starts nothing before the user's
+        word (SC4.1)
+      - >-
+        verify that each restart removes the record of the planned wrap.
+        Verify a run that restarts after a planned wrap, then ends at a task
+        without the loop's wrap. Verify that its next restart shows
+        `Restart at {task}?`. Verify that a session on another branch reads a
+        run with the record from one branch. Verify that the session shows
+        `Execution did not restart: the run stopped on branch {branch}; this
+        session is on {current}.` and starts nothing (SC4.2, SC4.3)
+  - unit: pw2-restart-flow
+    id: pw2-restart-flow
+    depends_on: [pw1-mark]
+    confirmed_by: [user]
+    done_means: >-
+      A wrapped run starts again at its task with no question. The session
+      first shows one line that names the unit, the task and the round. No
+      task that was done runs again.
+    acceptance_sketch:
+      - >-
+        verify that the restart of a wrapped run runs no task that was done
+        before the wrap. Verify that the values the earlier tasks kept stand as
+        kept: the draft, the interface note and the base `commit` (SC1.2)
+      - >-
+        verify that the restart of a wrapped run shows `Execution restarted
+        after a planned wrap: {contract} unit {unit}, task {task}, round {n}.`
+        before the task starts. Verify that the line names the unit, the task
+        and the round of the run at the wrap. Verify that each entry of the
+        restart's `progress` shows on its own line before that line, as for an
+        abandoned run today (SC2.1, SC2.2)
+  - unit: pw3-loop-wrap
+    id: pw3-loop-wrap
+    depends_on: [pw2-restart-flow]
+    confirmed_by: [user]
+    done_means: >-
+      At a planned wrap, the session writes the record for its own unit before
+      the sentinel. The kit 0.26.0 release ships the change.
+    acceptance_sketch:
+      - >-
+        verify a planned wrap with a team run at a task. Verify that the next
+        session's `/sdlc execute {contract} {unit}` starts that task. Verify
+        that the session shows no `Restart at {task}?` and no other question
+        to the user (SC1.1)
+      - >-
+        verify that the loop's wrap with no team run at a task writes no
+        record. Verify that the wrap still runs `git commit` and `git push`,
+        then writes the sentinel last, as today (SC1.3)
+
+dependencies: []
+
+entities:
+  - session-loop
+  - wrap
+  - self-wrap
+  - sentinel
+  - team-run
+  - abandoned-run
+  - stopped-run
+  - stop-record
+  - restart
+  - task
+  - round
+  - progress-record
+  - planned-wrap
+  - wrapped-run
+
+provenance:
+  origin: human-request
+  ref: docs/features/planned-wrap.md

@@ -1,0 +1,113 @@
+schema: spec-interview-state/2
+id: planned-wrap
+started: 2026-12-18
+phase: complete
+next: null
+requirements_revision: r3
+origin: feature
+title: A wrap mid-unit restarts unasked
+seats: {engineer: Johnathan Hyden}
+answers:
+  terms:
+    - {name: planned wrap, definition: "The loop's own wrap of a session that has a team run in flight, which marks the run so the next session restarts it without asking."}
+    - {name: wrapped run, definition: "A team run whose session left it mid-task by a planned wrap, with no stop written."}
+    - {name: restart, definition: "An `/sdlc execute` in a fresh session that starts a stopped, abandoned or wrapped run again at the task where it ended.", amends: restart}
+  materials:
+    - {source: material, item: "docs/features/planned-wrap.md r3, signed at r4: SC1 to SC4, 10 checks, Decisions 1 to 3, the three terms"}
+    - {source: material, item: "workflows/tools/task.py: restart reads run.json and stop.json in sdlc-run/{contract}/{unit}/ under the git folder; no stop record reads abandoned (:508-515); another branch refuses with SC4.3's line (:494-497); --go removes the stop record and the task file (:579-587)"}
+    - {source: material, item: "skills/sdlc/flows/restart.md R1 (:19-28): an abandoned run shows its progress, then asks Restart at {task}?"}
+    - {source: material, item: "skills/sdlc/flows/loop.md L5 (:42-46) and workflows/tools/loop.py cmd_wrap (:276-305): the wrap checks the push and writes sentinel.json last; it reads no run folder"}
+    - {source: material, item: "docs/usage/the-team.md:351-360 (rs4) and docs/features/run-restart.md:48 and :56, the SC5 and non-goal Decision 1's amendment line points from"}
+    - {source: material, item: "tests: tests/test_restart.py, tests/test_restart_sources.py, tests/test_loop_files.py, tests/test_loop_rules.py"}
+  scope:
+    - "workflows/tools/task.py: a new wrap command writes the planned wrap's mark, wrapped.json, into a unit's run folder; restart reads a marked run with no stop record as wrapped; restart --go removes the mark with the stop record and the task file; the module docstring"
+    - "skills/sdlc/flows/restart.md: R1 takes a wrapped run: the progress, the restarted line, then R4, R5 and R6 with no question"
+    - "skills/sdlc/flows/execute.md: E2 loads restart.md when the state is wrapped too"
+    - "skills/sdlc/flows/loop.md: L5 runs task.py wrap for the session's own unit run in flight, after the push and before loop.py wrap"
+    - "docs/usage/the-team.md: a wrapped run, beside the abandoned run (rs4, :351-360)"
+    - "docs/usage/session-loop.md: the wrap marks the session's own run in flight"
+    - "docs/features/run-restart.md: one amendment line under SC5 (:48) and one under the non-goal at :56 (requirements Decision 1)"
+    - "tests/test_planned_wrap.py (new): every check"
+    - "CHANGELOG.md, pyproject.toml, skills/sdlc/init.py: kit 0.26.0, from pw3-loop-wrap"
+  out_of_scope:
+    - "The launcher, herdr/herdr_loop.py: from the requirements, confirmed"
+    - "workflows/tools/loop.py: unchanged; it runs no other tool and reads no run folder"
+    - "L6, the self-wrap: unchanged, so a self-wrap marks nothing (SC4.1)"
+    - "task.py start, end, fail, stop and keep: unchanged; end --run removes the mark with the run folder"
+    - "The context hook and the session's choice of a stopping point (requirements non-goal 4)"
+    - "The vocabulary: intake drafts the terms; the build writes no term"
+  interfaces: "the mark wrapped.json {at}; task.py wrap --unit and its three lines; restart's JSON state wrapped with abandoned's keys, its edges; R1's progress and restarted line; L5's new rule; run-restart's two amendment lines; no endpoint table"
+  sources:
+    - {fact: "a unit run in flight at the wrap", read_from: "the session's own /sdlc execute {contract} {unit}, and that unit's run.json", when_two_disagree: "no run.json: nothing is marked"}
+    - {fact: "the run was left by a planned wrap", read_from: "wrapped.json in the unit's run folder", when_two_disagree: "a stop record wins; a mark that does not parse reads as absent"}
+    - {fact: "the task at the wrap and at the restart", read_from: "sdlc-task.json when it names this unit, else run.json's task", when_two_disagree: "the task file wins, as today"}
+    - {fact: "the round", read_from: "rounds.json", when_two_disagree: "the task's own round wins when higher, as today"}
+    - {fact: "the run's branch and the session's", read_from: "run.json's branch; git branch --show-current", when_two_disagree: "they must match, else SC4.3's line"}
+    - {fact: "the progress lines", read_from: "the progress records, through disagreements", when_two_disagree: "the run record wins; the lines only report"}
+    - {fact: "the kept values", read_from: "run.json's kept and the run folder's draft/", when_two_disagree: "one source"}
+    - {fact: "the loop is on", read_from: "loop.json in {git folder}/sdlc-loop/", when_two_disagree: "one source"}
+  constraints:
+    - "Only L5 marks a run (requirements Decision 2)"
+    - "The session names its own unit: the wrap never searches the run folders"
+    - "A stop record wins over the mark (requirements Decision 3)"
+    - "The mark is used once: restart --go removes it; end --run removes it with the folder"
+    - "task.py writes the mark whole, under the git folder, untracked"
+    - "loop.py is unchanged and the sentinel is still written last (SC1.3)"
+    - "No new authorization: no credential and no new tool"
+    - "Every command one Bash call; new lines in the controlled register"
+    - "No herdr call in the kit's core (ADR 0043)"
+  units:
+    - id: pw1-mark
+      checks: "SC3.1+SC3.2, SC4.1, SC4.2+SC4.3"
+      done_means: "At a planned wrap, the task command writes a record in the run folder of the unit. Its restart reads that run with no stop record as a wrapped run. Each restart then removes that record, and every other run reads as before."
+      tests: "SC3.1, SC3.2, SC4.1, SC4.2, SC4.3 automated in tests/test_planned_wrap.py through task.py in a scratch git repository"
+      retirements: "none"
+    - id: pw2-restart-flow
+      checks: "SC1.2, SC2.1+SC2.2"
+      done_means: "A wrapped run starts again at its task with no question. The session first shows one line that names the unit, the task and the round. No task that was done runs again."
+      tests: "SC1.2 automated (restart --go on a marked run keeps the kept values); SC2.1 and SC2.2 automated (R1's lines verbatim and in order; E2's state list)"
+      retirements: "E2's stopped-or-abandoned line, replaced; no test pins it"
+    - id: pw3-loop-wrap
+      checks: "SC1.1, SC1.3"
+      done_means: "At a planned wrap, the session writes the record for its own unit before the sentinel. The kit 0.26.0 release ships the change."
+      tests: "SC1.1 automated (L5's line; wrap then restart reads wrapped) and a manual receipt (the first planned wrap in this repo's loop after the release); SC1.3 automated; the release unit: kit 0.26.0"
+      retirements: "L5's line, replaced; no test pins it"
+  order: "pw1-mark, pw2-restart-flow, pw3-loop-wrap: the reader before the writer; pw3 is the release unit and writes run-restart's amendment lines"
+  risks_and_cost: "a session with no unit in hand marks nothing (safe); a failed loop.py wrap after the mark; two sessions in one repo; intake's ready check 4 on authorization; the 0.25.1 version on the open stack; about 1.9M agent tokens (3 x rs4's 634K, docs/session-metrics.md:68)"
+  cases:
+    - {case: "An ambiguity in the requirements", answer: "yes", asked: "the engineer seat, on Claude's recommendation (2026-12-18, issue #274)", decided: "a unit run in flight is the session's own run, named by the session"}
+    - {case: "More than one solution", answer: "yes", asked: "the engineer seat, on Claude's recommendation (2026-12-18)", decided: "a mark file of its own written by task.py wrap from L5"}
+    - {case: "A solution unconventional to the codebase", answer: "no"}
+    - {case: "A change to a public contract: routes, a gateway definition, events, a schema", answer: "yes", asked: "the engineer seat, on Claude's recommendation (2026-12-18)", decided: "restart's JSON line gains the state wrapped; its readers change in pw2, before pw3 writes a mark"}
+  decisions:
+    - {q: "the mark", a: "wrapped.json {at} in the run folder, by task.py wrap --unit"}
+    - {q: "where L5 marks", a: "after the push, before loop.py wrap; exit 1 shows its line and the wrap goes on"}
+    - {q: "how restart reads it", a: "wrapped with abandoned's keys; a stop record wins; an unparseable mark reads as absent"}
+    - {q: "used once", a: "restart --go removes it; end --run removes the folder"}
+    - {q: "R1 on wrapped", a: "progress, the restarted line, answer null, then R4 to R6"}
+    - {q: "run-restart's amendment lines", a: "written by pw3-loop-wrap with no revision row: they change no check, and a text row would mark run-restart's contract stale"}
+    - {q: "the release", a: "kit 0.26.0 from pw3-loop-wrap, after 0.25.1"}
+  links_out:
+    - "docs/features/planned-wrap.md"
+    - "docs/backlog.md Next 42 and Next 38"
+    - "docs/features/run-restart.md :48, :56, :92-94"
+    - "skills/sdlc/flows/restart.md, execute.md E2, loop.md L5 and L6"
+    - "workflows/tools/task.py run_state and restart; workflows/tools/loop.py cmd_wrap"
+    - "docs/usage/the-team.md:351-360; docs/usage/session-loop.md"
+    - "d6a3a5f"
+    - "ADR 0043"
+  notes:
+    - "SC4.3 is a regression check of today's code (task.py:494-497); SC3.1 and SC3.2 hold through run_state's order (:499-507)"
+    - "no test pins E2's or L5's replaced lines"
+    - "From S1 on, the engineer seat took Claude's recommendations (2026-12-18, issue #274)"
+open: []
+history:
+  - {at: 2026-12-18, event: design read, requirements r3 signed by r4}
+  - {at: 2026-12-18, event: id confirmed}
+  - {at: 2026-12-18, event: engineer seat confirmed}
+  - {at: 2026-12-18, event: materials confirmed}
+  - {at: 2026-12-18, event: opening complete, document written as r1}
+  - {at: 2026-12-18, event: "S1 to S12 drafted on the engineer seat's word: Go with your recommendations on all of these"}
+  - {at: 2026-12-18, event: "checks before signing: 0 findings, 0 OPEN (r2)"}
+  - {at: 2026-12-18, event: solution half signed}
+  - {at: 2026-12-18, event: "output complete; no Google Docs form offered (the user's standing rule: a real Google Doc or no offer)"}
