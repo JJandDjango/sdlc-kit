@@ -7,7 +7,7 @@ Install `textual>=8.2,<9`, `pytest>=8`, `pytest-xdist>=3`, `jsonschema>=4.18` an
 
 ## Workflow
 - Every change is a PR; main's ruleset requires one.
-- A release is a PR, a merge commit, an annotated tag at the merge, then a self-pin through its own PR.
+- A release is a PR, a merge commit, and an annotated tag at the merge; then the self-pin PR, which moves the kit's pins to the tag, opens and merges itself (`.github/scripts/self_pin.py`).
 - A feature starts as a feature document from `/sdlc:product-specification-interview`, never a request typed from a sketch.
 - `plan.md` lives on the work branch; its last commit removes it, so main holds no plan.
 - A handoff mid-work stays in that work's own folder, never a top-level file.
@@ -17,7 +17,7 @@ Install `textual>=8.2,<9`, `pytest>=8`, `pytest-xdist>=3`, `jsonschema>=4.18` an
 
 ## Delegation
 - The signed feature and design documents are the gate: no approval before the final PR review. Claude commits units and records approvals `--by claude`.
-- The user holds seat signatures, each release and tag, the work PR's merge, and any ruling that changes a signed contract sentence, a ratified term or an ADR.
+- The user holds seat signatures, each release and tag (the self-pin PR that follows the tag opens and merges itself; `.github/scripts/self_pin.py` holds the App's one-time setup), the work PR's merge, and any ruling that changes a signed contract sentence, a ratified term or an ADR.
 - A reading no document settles is ruled from the documents' purpose and listed at the top of the PR body.
 - Tripwire: an item returns to the user on one escaped defect traced to Claude's approval. Returned: a unit's test list.
 - An amendment of an approved test list is Claude's when a trial shows that each broken copy of the code still fails the amended test; the PR body lists it. Any other amendment is the user's.

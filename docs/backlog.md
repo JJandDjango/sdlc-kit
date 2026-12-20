@@ -780,14 +780,6 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     {N})`) and `--no-loop` with `loop.json` and no launcher (one starts);
     ks2's holds a listed `cairn` skill whose `status` call fails (read as
     no skill).
-41. Open and merge the self-pin PR with no click (the user, session 197:
-    "Are self pin PRs worth my time?"). A workflow on a `v*` tag push
-    moves the pins in `.github/workflows/sdlc.yml` and
-    `docs/usage/restricted-environments.md`, opens the PR and enables
-    auto-merge; `test` and `contracts` stay the gate. A PR opened by the
-    workflow's `GITHUB_TOKEN` starts no workflow, so the checks never run:
-    it needs a fine-grained token or a GitHub App token as a repo secret,
-    which the user makes. The release PR then closes its own Next.
 46. [x] Release 0.26.0: tag `v0.26.0` at `261ce32` (#304's merge). The stack
     (#282 to #303) went to main in one merge, #303's, before Next 41's 0.25.1
     (the user, session 247, 2026-12-20: "until the main branch has the
@@ -797,6 +789,146 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     user accepted SC1.1 as it stands (issue #306): the restarted session goes
     on by itself, and Claude Code condenses its report (Next actions 40). Next
     41's branch holds main since session 247 and is kit 0.26.1 there (PR #270).
+41. The release of kit 0.26.1 and self-pin's live receipt, waiting on the
+    user: make the GitHub App of the design's Interfaces
+    (`SELF_PIN_APP_ID`, `SELF_PIN_APP_KEY`), merge #270, which carries the
+    whole stack (#247 to #270), then tag `v0.26.1` at its merge. The
+    self-pin run of that tag is the receipt of SC1.1, SC2.1 and SC2.2,
+    read from its log, the PR's checks, the merge with no click and the
+    ruleset read again by `gh api`. Kit 0.26.0 shipped first (session 247),
+    so the 0.25.1 that the signed design names became 0.26.1.
+47. [x] Build self-pin's three units (the history of Next 41). Session 233 (2026-12-17, in a loop, plan `bcc1cbe`, branch
+    `session-233-self-pin-sp3`, PR #270 stacked on #269):
+    `sp3-watch-checks` built at `bce40e3` (suite 4106), Dev verifier
+    PASS in round 1, QA verifier PASS (10 of 10 mutations caught); the
+    test list passed in round 2, after round 1 left SC3.2's chain (a
+    `continue-on-error` on a step) and the PR staying open after the
+    25-minute window unpinned. Measured 2026-12-17: `gh pr checks
+    --json` exits 0 on pending checks, and with no check reported it
+    exits 1 with `no checks reported` (none at all) or `no required
+    checks reported` (none required); the watch reads both as no
+    result. Claude ruled a rerun also closes older self-pin PRs
+    (Decision 8). Open for the live run or later, none in the design:
+    `gh pr checks` under a `GITHUB_TOKEN` with `checks: read` alone is
+    untested; a failed `gh pr create` leaves the branch pushed, so a
+    rerun's push is rejected; the PR body says auto-merge is on before
+    the call; `gh pr list` reads 30 PRs at most; a third tag push
+    cancels a waiting run; a rerun whose check still fails files a
+    second SC3.1 issue; a failed check waits for the other's result, up
+    to 25 minutes, before its issue. Session 232
+    (2026-12-17, in a loop, plan `f8cff30`, branch
+    `session-232-self-pin-sp2`, PR #269 stacked on #268):
+    `sp2-open-pr` built at `d3c1d6d` and `a8053a2` (suite 4000), both
+    verifiers PASS in round 2 (12 of 12 mutations caught). Round 1's
+    Dev verifier passed it with an advisory that Claude raised to
+    blocking: the open-PR list named no repository, so a fork's branch
+    `self-pin/{tag}` would have got auto-merge on this public repo;
+    the list now reads `isCrossRepository`, a field the design's
+    Sources row does not name yet. Claude answered the questions of
+    QA, the QA verifier and the Developer from the design: the tests
+    stay in `tests/test_self_pin.py`; sp2 pins the failures of its own
+    git and gh calls (exit 1, no later write, no untrue line), and
+    SC3.2 stays with sp3. The first green run rewrote the kit's real
+    pins: three sp1 cases with a newer tag ran in the repo's folder,
+    so every test of the file now runs in a temp folder. For
+    `sp3-watch-checks`: draft its tests alone and append them at
+    placement, since `prove.py` reads red only when every test of the
+    file fails; a rerun that finds its own PR open closes no older
+    self-pin PR, so a first run that failed at a close leaves that PR
+    open; a failed `gh pr create` leaves the branch pushed, so a
+    rerun's push is rejected; the PR body says auto-merge is on before
+    the call that turns it on; `gh pr list` reads 30 PRs at most; the
+    push uses the App's token only through the workflow's checkout
+    step (the design does not settle the first four). Merge order:
+    #247, #249, #255, #262, #268, #269.
+    Session 231 (2026-12-17, in a loop, plan
+    `5dc239b`, branch `session-231-self-pin-sp1`, PR #268 stacked on
+    #262): `sp1-read-pins` built at `b424bee` and `e4b09f8` (suite 3921),
+    both verifiers PASS in round 2 (12 of 12 mutations caught). QA's two
+    questions were answered by Claude from the design: sp1 owns no test
+    of the workflow file, and a tag equal to the newest pin with another
+    pin older prints SC4.2's line. The Dev verifier failed round 1 on an
+    ignored `gh issue create` failure; Claude added one test (3 cases).
+    For `sp3-watch-checks`: no test pins the exit code of a failed
+    `git show`. For any later amendment: `prove.py` places the scratch
+    draft over the committed test file, so copy an amended test file to
+    the scratch draft before the two-key. Session 230 (2026-12-17, in a loop, plan
+    `8980453`, same branch, PR #262): the user signed G1.3 with all 11
+    items checked (stop #267; #266 closed as replaced) and `g1-check`
+    reads `g1-green`. For `sp3-watch-checks`, a gap the design's Risks do
+    not name: with one run going and one waiting, a third tag push
+    cancels the waiting run under GitHub's concurrency rule (Claude's
+    reading, not tested), so that run opens no PR and files no issue.
+    Session 229 (2026-12-16, in a loop, plan `1e20c40`, same branch,
+    PR #262): R1 read ready-green, G1.1 and G1.2 read no schema and no
+    hard core in scope; Claude drafted all 11 G1.3 items as checked (item
+    9 as not applicable: the design records no reason for no property
+    spec) and asked the user to sign them (stop #266); no reply in 55
+    minutes, so the session self-wrapped with no review recorded. Session
+    228 (2026-12-16, in a loop, plan `d930a7f`, same branch, PR #262)
+    fixed G1.3 items 7 and 8: non-goal 1 now also names closing an older
+    self-pin PR, deleting its branch and filing the `needs-ruling`
+    issues; SC3.1 and SC3.2 joined as SC3.1 and SC3.2 is now a run that
+    fails before its PR merges (`Self-pin {tag}: the run failed`), so
+    SC3 keeps three checks under ready check 3 (the Next had named it
+    SC3.4); the design's last workflow step, `if: failure() ||
+    cancelled()`, files it with the run's `GITHUB_TOKEN` and no
+    checkout, for a release-form tag alone. Both seats signed (stop
+    #264: requirements r13 signs r12, design r17 signs r16); intake
+    re-authored the contract on the user's word (stop #265), ready-green
+    (`f42ebcf`, Ready rows r14 and r18), lang-check 7 findings rewritten
+    to 0. Session 227 (2026-12-16, in a
+    loop, plan `748ef6e`, same branch, PR #262): G1.1 and G1.2 read no
+    schema and no hard core in scope; the user signed G1.3 on Claude's
+    readings (stop #263) with 7 and 8 unchecked, on requirements r9 and
+    design r12; `g1-check` reads G1.3 failed (RS301). Session 226
+    (2026-12-16, in a loop, plan `0d71d59`, same branch): the engineer
+    seat confirmed the design against requirements r7 (r6, r7 signs r6;
+    stop #259, #257 closed). Intake then found `sp1-read-pins` with four
+    checks and no `+`, past a unit's three sketch entries (schema
+    `maxItems: 3`): the design's Units row joined SC4.2+SC4.3 (r8), the
+    checks ran again (r9, 0 OPEN) and the seat signed (r11 signs r10,
+    stop #260). Intake: `specs/self-pin/contract.yaml` ready-green
+    (`bab74d5`), three units kept by the user (stop #261), entities
+    `pin`, `needs-ruling`, `release-unit`, `consumer`; `Ready:` rows
+    (requirements r9, design r12); 53 lang-check findings rewritten to 0
+    with no dictionary change. Advisory: the design's checks before
+    signing (E3) do not test a unit past three checks with no `+`; intake
+    found it at I4. Session 225 (2026-12-15, in a loop, plan `9597253`,
+    branch `session-225-self-pin-resign` stacked on #255): the PO seat's
+    checks ran again (r6: 44 findings, CL006 40 and CL008 4, as at r2;
+    ready check 4 holds on Non-goals line 52, so its OPEN went: 0 OPEN),
+    and the PO seat signed (r8 signs r7, issue #256: "Yes"). No section's
+    text changed; the design names no OPEN; the self-wrap came on #257's
+    timer, with the design untouched. Session 224
+    (2026-12-15, in a loop, plan `9a6dade`): the user kept
+    `ready-check-4` at I5 (issue #254); unit `rc4-bounded-line` built
+    (`891f682`, ready check 4 at `signing.md:64` now takes "a line that
+    bounds each new authorization" when the standing line does not hold),
+    the contract's prose moved into the controlled register (`9424a27`);
+    receipts 3869 passed, dev verifier PASS with 2 advisories; PR #255,
+    stacked on #249. Merge order: #247, #249, #255. Session 222
+    (2026-12-14, in a loop, plan `ec370a0`): intake parked the pair
+    (`e769c81`, one `Parked:` row in each table) on ready check 4: Q9 of
+    the requirements interview lets the standing line "No new
+    authorizations are added." not hold, but ready check 4 still asks
+    for it (`signing.md:64`). The user ruled (issue #251) that the fix
+    goes first, through a small maintenance contract (origin
+    `g9-maintenance`, no G1). Requirements signed
+    at r3 (session 220, PR #247); design
+    signed at r3 (session 221, PR #249, stacked on #247): after a release
+    tag push the self-pin PR opens and merges with no click (the user,
+    session 197: "Are self pin PRs worth my time?"); `test` and
+    `contracts` stay the gate. The credential is a GitHub App the user
+    makes before sp3's tag (Contents, Workflows and Pull requests read
+    and write; `SELF_PIN_APP_ID`, `SELF_PIN_APP_KEY`): the run's
+    `GITHUB_TOKEN` cannot push the pin change to
+    `.github/workflows/sdlc.yml`. The release PR then closes its own
+    Next. Session 221 (2026-12-14, in a loop, plan `67b3645`): the
+    engineer seat took Claude's recommendations from O4 on; 0 findings,
+    0 OPEN; one risk, main's ruleset's undocumented
+    `require_extra_approval_for_unattributed_changes`, measured at the
+    first live run.
 42. Write the design document for planned-wrap:
     `/sdlc:product-specification-interview planned-wrap design` (the
     engineer seat's interview), then intake, G1 and the build. Its
