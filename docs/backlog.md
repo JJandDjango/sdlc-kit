@@ -820,16 +820,14 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     the plugin at 0.27.0, whose next session shows `Execution restarted
     after a planned wrap: ...` and asks nothing. That session records it.
 49. loop-edges, the user's pick (session 252, 2026-12-20): the launcher's
-    open code items as one small contract. Start it as a feature document
-    by interview, then build its units by `/sdlc execute`. It takes Next
-    actions 29 (on Windows a herdr child that holds the pipe stretches a
-    report past 5 seconds), 30 (while `os.replace` cannot move a sentinel,
-    the launcher reads no loop off, exit or hang) and 39 (the free-tab test
-    can type into the user's own shell, and two starts can race before
-    `launcher.json` exists). The user's rulings on issue #321 add three
-    things: a failed `gh` call (24) and a failed `git rev-parse` (32) as
-    pinned criteria of what the code does today, and 39's contract
-    sentence, owned tab and lock.
+    open code items as one small contract. Its requirements document,
+    `docs/features/loop-edges.md`, is signed at r4 (session 253): five
+    criteria, 15 checks, 0 OPEN. Next is its design run,
+    `/sdlc:product-specification-interview loop-edges design`, then intake
+    and its units by `/sdlc execute`. The design names where the record of
+    the own tab stands, since the launcher removes `launcher.json` at every
+    exit. It takes Next actions 29, 30 and 39, and pins 24 and 32 as the
+    code behaves today (issue #321).
 41. [x] The release of kit 0.26.1 and self-pin's live receipt (session 249,
     2026-12-20, the user's yes on issue #312). The App `sdlc-kit-self-pin`
     (id 6315797, private, no webhook; Contents, Workflows and Pull requests
