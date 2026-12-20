@@ -27,7 +27,7 @@ Two house rules, enforced in review:
   (`SELF_PIN_APP_ID`, `SELF_PIN_APP_KEY`) before the first tag push runs
   green.
 
-## 0.26.0 - 2026-12-19 (tag `v0.26.0`)
+## 0.26.0 - 2026-12-20 (tag `v0.26.0`)
 
 - **The kit ships `/sdlc:resume-session`** (`resume-session`, units
   `ks1-resume-mode`, `ks2-kit-skill` and `ks3-restart-goes-on`). The skill
@@ -42,8 +42,9 @@ Two house rules, enforced in review:
   to `/sdlc:resume-session`; its printed lines and exit codes do not change.
   A step the user added to their own `/resume-session` is no longer needed.
 - **The launcher reuses its tab.** `herdr_start.py` runs the launcher in the
-  repo's open `sdlc-loop` tab and opens one only when there is none. Before,
-  each launcher that ended left its tab and the next start opened another.
+  repo's open `sdlc-loop` tab and opens one only when it finds none free (one
+  pane, no agent in it, at the repo's folder). Before, each launcher that
+  ended left its tab and the next start opened another.
 
 ## 0.25.0 - 2026-12-10 (tag `v0.25.0`)
 
