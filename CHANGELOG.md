@@ -17,10 +17,10 @@ Two house rules, enforced in review:
   run folder, and `task.py restart` reads a run with that mark and no
   stop record as `wrapped`. `/sdlc execute` then shows
   `Execution restarted after a planned wrap` and starts the task with
-  no question; a run left with no wrap still asks `Restart at {task}?`. The loop's
-  wrap (L5) runs `task.py wrap` after the push, when its session runs
-  `/sdlc execute` and the run has not ended. Kit `0.26.1` -> `0.27.0`;
-  the contract schema stays at `1.5.0`.
+  no question; a run left with no wrap still asks `Restart at
+  {task}?`. The loop's wrap (L5) runs `task.py wrap` after the push,
+  when its session runs `/sdlc execute` and the run has not ended. Kit
+  `0.26.1` -> `0.27.0`; the contract schema stays at `1.5.0`.
   Delta note: no consumer change.
 
 ## 0.26.1 - 2026-12-20 (tag `v0.26.1`)

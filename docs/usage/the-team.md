@@ -365,8 +365,8 @@ session runs `task.py wrap --unit {contract}/{unit}`, which writes
 {contract} {unit}` shows `Execution restarted after a planned wrap:
 {contract} unit {unit}, task {task}, round {n}.` and starts that task
 with no question. A run with a stop record still waits for the answer,
-and a run left with no wrap still shows `Restart at {task}?`. Each
-restart removes the mark. (pw3)
+and a run left with no wrap still shows `Restart at {task}?`. `task.py
+restart --go` removes the mark; a bare `restart` only reads it. (pw3)
 
 🟢 A restart's first turn holds at most 50K tokens of context, near a
 first start's, and the fourth restart of one unit holds no more than the
