@@ -826,8 +826,10 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     report past 5 seconds), 30 (while `os.replace` cannot move a sentinel,
     the launcher reads no loop off, exit or hang) and 39 (the free-tab test
     can type into the user's own shell, and two starts can race before
-    `launcher.json` exists), plus each criterion the user's rulings on 24,
-    32, 39 and 40 add.
+    `launcher.json` exists). The user's rulings on issue #321 add three
+    things: a failed `gh` call (24) and a failed `git rev-parse` (32) as
+    pinned criteria of what the code does today, and 39's contract
+    sentence, owned tab and lock.
 41. [x] The release of kit 0.26.1 and self-pin's live receipt (session 249,
     2026-12-20, the user's yes on issue #312). The App `sdlc-kit-self-pin`
     (id 6315797, private, no webhook; Contents, Workflows and Pull requests
@@ -1324,7 +1326,10 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     pin it as one: for any stop time, the timer lands 54 to 56 minutes
     later and never at :00 or :30. Item 9 closed in session 169:
     `tests/test_loop_files.py` sweeps every second of one day and the
-    last hour of three month and year ends.
+    last hour of three month and year ends. Item 8 ruled (session 252,
+    issue #321): herdr's half is 32's decision 6, pinned. A failed `gh`
+    call prints one line, files no issue, and the stop goes on as an
+    ordinary stop with no timer. Next 49 pins it.
 25. A timing flake (session 169): `tests/test_pane_renders.py::
     test_sc4_3_a_source_change_renders_within_two_seconds` failed once at
     2.22 s against its 2.0 s bound under `-n auto`, then passed. Session
@@ -1388,8 +1393,10 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     (session 206's G1); rule at lf4 whether the start reuses its tab.
     Session 252's check: decisions 6 and 12 are pinned
     (`tests/test_herdr_loop_pane.py:642`, `tests/test_herdr_start.py:64`),
-    and the start reuses its tab since 0.26.0. Open: the failed `git
-    rev-parse` alone, which needs a ruling.
+    and the start reuses its tab since 0.26.0. The failed `git rev-parse`
+    ruled (issue #321): a failed `git -C {cwd}` call counts that pane as
+    not the repo's, and a failed `--show-toplevel` falls back to the cwd,
+    with no line, as `herdr/herdr_loop.py:232-248` does. Next 49 pins it.
 33. [x] `docs/usage/session-loop.md:66` says `/sdlc loop off` "clears all of
     it", but only a running launcher clears, and only the pane's three
     tokens: the space's `sdlc_loop` stays until a launcher starts again
@@ -1445,8 +1452,11 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     that launcher's pane. No test covers either. And
     `specs/launcher-finds-pane/contract.yaml` still says "from a new tab",
     which the user's ruling of 2026-12-20 replaced: the sentence is the
-    user's to change.
-40. Claude Code condenses a message written between tool calls (session 247,
+    user's to change. Ruled (session 252, issue #321): the sentence reads
+    "from its space's one `sdlc-loop` tab, reused when free, else a new
+    tab". The start reuses only the tab `launcher.json` names as its own,
+    and it takes an atomic lock before it types. Next 49 makes all three.
+40. [x] Claude Code condenses a message written between tool calls (session 247,
     measured on 2.1.353): the screen and the transcript keep one or two
     sentences marked `summary`, and the full text is not kept. So the ready
     state of a restarted session (SC1.1) shows as one sentence, never as its
@@ -1455,6 +1465,8 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     nothing. A message that ends a turn is kept whole, so a fix would put the
     report in the closing message, which is a change to the signed SC1.2.
     Grade a live receipt by the billed tokens too, not by the kept text alone.
+    Closed (session 252, issue #321): no change to SC1.2, as the user
+    accepted SC1.1 on #306. The condensing is Claude Code's, not the kit's.
 41. [x] `pw1-mark`'s Dev verifier advisories (session 249), taken by
     `pw3-loop-wrap` at `cb0f5df` (session 251),
     which adds to the same test file: no test holds the user's ruling on
