@@ -737,24 +737,19 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     unchanged; on the user's word (issue #242) the stack merged into
     main in order (#234, #235, #236, #237), tag `v0.25.0` at `82fa83b`
     (#237's merge), and the self-pin PR moves the kit's own pins to it.
-45. Restart the ks3 build of resume-session: `/sdlc execute resume-session
-    ks3-restart-goes-on` reads the run as stopped at task green (E6, round
-    1) on a question (issue #301), the last unit, with kit 0.26.0. The
-    answer is the user's ruling on #301. Claude recommended that green
-    stands (suite 3979 passed, no code changed in the second run), as on
-    #297: on a yes the session ends task green by hand (`task.py end --task
-    green`) and goes on at E7, receipts, with no third Developer run. #301
-    held only a note (advisory 36). Session 245 (branch
-    `session-244-resume-session-ks3`, stacked on #298's branch, no PR yet)
-    restarted the run at green. The Developer stopped on the five launcher
-    test files behind its wall (issue #300); on the user's yes the
-    test-retirer amended their 52 tests to `/sdlc:resume-session` and retired
-    none (advisory 37). #301 got no reply in 55 minutes, so the session
-    self-wrapped. The unit stands uncommitted in the tree: the Developer's
-    edits in eight files, the five amended launcher test files, and QA's 19
-    tests in the untracked `tests/test_resume_session_restart.py` (approved
-    and proved red; the scope names the file, `2284cb3`, issue #299, which
-    also ruled that no test pins the 0.26.0 release files). ks2 is built
+45. [x] Build resume-session's three units by `/sdlc execute resume-session
+    {unit}`. ks3 is built (session 246, PR #303 on
+    `session-244-resume-session-ks3`, stacked on #298): `e86e854`, 24 tests
+    in `tests/test_resume_session_restart.py`, the suite 3992 passed,
+    Two-Key PASS (QA verifier 7 of 7 mutations caught), kit 0.26.0. The user
+    ruled on issue #301 that the second Developer run's result stands, so no
+    third run was made. The test-retirer amended 52 tests in the five
+    launcher test files and retired none (issue #300). The same branch holds
+    `c38dff8`, the user's bug of 2026-12-20: each launcher that ended left
+    its `sdlc-loop` tab and the next start opened one more; `herdr_start.py`
+    now reuses the repo's open tab (13 test cases, no independent verifier's
+    grade).
+    ks2 is built
     (session 243, PR #298 on `session-243-resume-session-ks2`, stacked on
     #295): `skills/resume-session/SKILL.md` and ADR 0044, 19 tests in
     `tests/test_resume_session_skill.py`, Two-Key PASS (QA verifier 9 of 9
@@ -793,6 +788,12 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     workflow's `GITHUB_TOKEN` starts no workflow, so the checks never run:
     it needs a fine-grained token or a GitHub App token as a repo secret,
     which the user makes. The release PR then closes its own Next.
+46. Release 0.26.0, after Next 41's 0.25.1: merge #282, #286, #288, #290,
+    #295, #298 and #303 in order, each upper PR retargeted to main first,
+    then tag `v0.26.0` on the user's word. Before it: the live restart
+    receipt that the design names for ks3 (a launcher restart reaches the
+    kit's skill, and the report goes on with Next), and Next actions 38's
+    page sweep.
 42. Write the design document for planned-wrap:
     `/sdlc:product-specification-interview planned-wrap design` (the
     engineer seat's interview), then intake, G1 and the build. Its
@@ -1241,6 +1242,15 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     session ran the test-retirer by hand, with the new `herdr_loop.py` as its
     overlay and its test command cut to the five files. The fix: a retire
     task before green when the unit's row lists retirements.
+38. ks3's Dev verifier advisories (session 246), for the 0.26.0 release
+    sweep: `herdr/README.md` item 6 and `docs/usage/session-loop.md` say the
+    start prints nothing in a repo where no loop has run, which holds only
+    without `--resume`, and no page documents `--resume`; the 0.26.0
+    changelog date; `docs/components.md`'s session-loop row lacks
+    `skills/resume-session/SKILL.md`; `herdr_start.py` line 4 (item 35).
+    Three of ks2's four stay open in the skill: no way named to read
+    `HERDR_PANE_ID`, `--no-loop` with the loop on, and the no-skill bullet's
+    place.
 
 ## Open questions
 
