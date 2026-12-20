@@ -818,10 +818,8 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     self-pin App opens and merges its PR. Then SC1.1's manual receipt: the
     first planned wrap in this repo's loop after the release, whose next
     session shows `Execution restarted after a planned wrap: ...` and asks
-    nothing. The Dev verifier's advisories on `cb0f5df`: the 0.27.0 entry
-    in `CHANGELOG.md` and the wrap paragraph in `docs/usage/session-loop.md`
-    each hold one long unwrapped line, and the-team.md's "Each restart
-    removes the mark" holds for `restart --go` only.
+    nothing. The Dev verifier's three advisories on `cb0f5df` are fixed at
+    `13ad266` (session 252).
 41. [x] The release of kit 0.26.1 and self-pin's live receipt (session 249,
     2026-12-20, the user's yes on issue #312). The App `sdlc-kit-self-pin`
     (id 6315797, private, no webhook; Contents, Workflows and Pull requests
