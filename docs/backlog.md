@@ -790,12 +790,21 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     on by itself, and Claude Code condenses its report (Next actions 40). Next
     41's branch holds main since session 247 and is kit 0.26.1 there (PR #270).
 42. The build of planned-wrap: `/sdlc execute planned-wrap
-    pw2-restart-flow`, then `pw3-loop-wrap`, on a branch stacked on
-    `session-249-planned-wrap-pw1`. pw1 is built (session 249, 2026-12-20,
-    in a loop, plan `7ccee74`, PR #314 stacked on #276): `pw1-mark` at
-    `a438717`, 37 tests (49 cases) in `tests/test_planned_wrap.py`, suite
-    4278, both verifiers PASS in round 1 (QA verifier 7 of 7 mutations
-    caught). The installed kit's `task.py` (0.26.0) has no `wrap` yet. pw3's
+    pw3-loop-wrap`, on a branch stacked on `session-250-planned-wrap-pw2`.
+    pw2 is built (session 250, 2026-12-20, in a loop, plan `3af0e7c`, PR
+    #315 stacked on #314): `pw2-restart-flow` at `39ab190`, 11 tests
+    appended to `tests/test_planned_wrap.py`, suite 4289, both verifiers
+    PASS in round 1 (QA verifier 7 of 7 mutations caught). Claude answered
+    QA's two questions from the contract's scope: `execute.md` stays at
+    the 11,991 characters that `tests/test_abandoned.py` and
+    `tests/test_fresh_rounds.py` pin, and the tests join pw1's file,
+    drafted alone and appended at placement. For pw3: draft its tests the
+    same way; and the Dev verifier's advisory, `restart.md`'s description
+    and purpose prose name only the stopped and abandoned runs. pw1 is
+    built (session 249, plan `7ccee74`, PR #314 stacked on #276):
+    `pw1-mark` at `a438717`, 37 tests (49 cases), both verifiers PASS in
+    round 1 (7 of 7). The installed kit's `task.py` (0.26.1) has no `wrap`
+    yet. pw3's
     test list takes pw1's two advisories (Next actions 41); for the members'
     test runs see Next actions 42. Main moved to `f055b96` (kit 0.26.1's
     pins) after the branch was cut. G1 passed (session 236, 2026-12-18, in
