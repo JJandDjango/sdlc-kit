@@ -9,7 +9,7 @@ Two house rules, enforced in review:
   tag. Consumers upgrade by bumping the ref in their committed
   workflow - pull, not push - with this file in hand.
 
-## 0.26.0 - 2026-12-19 (tag `v0.26.0`)
+## 0.26.0 - 2026-12-20 (tag `v0.26.0`)
 
 - **The kit ships `/sdlc:resume-session`** (`resume-session`, units
   `ks1-resume-mode`, `ks2-kit-skill` and `ks3-restart-goes-on`). The skill

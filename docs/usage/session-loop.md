@@ -50,8 +50,11 @@ session loop on; a launcher may now restart this repo's sessions
 herdr-loop: launcher started in tab w9:t4, watching pane w9:pW
 ```
 
-With a launcher alive, or in a repo where no loop has run, the start prints
-nothing. The start always exits 0, and `/sdlc loop on` exits 0 when its start
+With a launcher alive the start prints nothing. In a repo where no loop has
+run, `/sdlc:resume-session` turns the loop on (it runs the start with
+`--resume`), and the start with no option prints nothing.
+`/sdlc:resume-session no-loop` keeps a loop that is off off for that resume
+(`--resume --no-loop`). The start always exits 0, and `/sdlc loop on` exits 0 when its start
 command fails or runs past 30 seconds, with one `loop start failed` line.
 
 🟢 **A fresh session knows.** While the loop is on, each session starts

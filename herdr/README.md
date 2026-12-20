@@ -128,8 +128,18 @@ the start of `launcher-finds-pane`):
        herdr-loop: not in a herdr pane; no launcher started
        herdr-loop: cannot start the launcher (herdr exit {N})
 
-   With a live launcher, or in a repo where no loop has run, it prints
-   nothing. Not measured: whether `herdr pane run` right after `herdr tab
+   With a live launcher it prints nothing, and without `--resume` it prints
+   nothing in a repo where no loop has run.
+
+   `/sdlc:resume-session` runs it with `--resume`, and the checks change.
+   Outside a herdr pane, or with no `.sdlc/config.yaml` at the repo root, it
+   prints nothing and writes nothing. A loop that is off, also by `/sdlc loop
+   off`, is turned on, and the line of `loop.py on` shows before the start's
+   own. With `--resume --no-loop` (`/sdlc:resume-session no-loop`) a loop that
+   is off stays off: the start prints `The session loop stays off (no-loop).`
+   and starts no launcher. With the loop on, `--no-loop` changes nothing.
+
+   Not measured: whether `herdr pane run` right after `herdr tab
    create` waits for the new PowerShell's prompt; the live receipt measures
    it.
 
