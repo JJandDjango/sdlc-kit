@@ -17,6 +17,7 @@ an error or a refusal.
         [--root DIR]
     python workflows/tools/task.py restart --unit {contract}/{unit}
         [--go [--fresh] --scratch DIR] [--root DIR]
+    python workflows/tools/task.py wrap --unit {contract}/{unit} [--root DIR]
 
 `start` checks, in this order, that the repository declares a test command,
 that the root is a git repository and that no task is running, then runs
@@ -29,8 +30,8 @@ channel (write-tests or green) in the unit's rounds file, which holds the
 failed reasons a task; the task's own, when higher.
 
 A unit's records stand in its run folder, `sdlc-run/{contract}/{unit}/` in the
-git folder, made on the first write: `run.json`, `rounds.json` and
-`stop.json`, each written whole, so a killed session leaves the old file or
+git folder, made on the first write: `run.json`, `rounds.json`, `stop.json` and
+`wrapped.json`, each written whole, so a killed session leaves the old file or
 the new one, and `draft/`, QA's kept draft test file. A file that does not
 parse reads as absent, except to `restart`, which reports it. `run.json` holds
 the unit, the branch and HEAD at the unit's first start, the task in hand and
@@ -51,17 +52,29 @@ not two names joined by one `/` included, and one name holding a colon.
 
 `keep` sets one key of `run.json`'s `kept`, replacing its old value: `draft`
 and `receipts` hold the JSON given, parsed; `commit` the text given;
-`draft-file` copies the file into `draft/`. `restart` is read-only: it prints
-one JSON line, the run's state (`none`, `stopped` or `abandoned`) with the
-task, operator, round, stop kind and text, the kept values and `progress`, one
-line for each task before the one in hand whose progress record is not done
-(the run record wins); it refuses on
+`draft-file` copies the file into `draft/`. `wrap` marks the unit's run for a
+planned wrap: it writes `wrapped.json`, one object whose `at` is the local
+time to the second, and nothing else, then prints `Run marked for a planned
+wrap: {contract} unit {unit}, task {task}.`; the task is the task file's when
+that names this unit, else the run record's. It marks a stopped run too, and a
+second `wrap` writes the mark again. It refuses on one line, with nothing
+written, when the root is no git repository or the unit has no `run.json`; a
+`run.json` that does not parse counts as none, so `wrap` refuses on it with the
+same line and never reports it.
+`restart` is read-only: it prints
+one JSON line, the run's state (`none`, `stopped`, `wrapped` or `abandoned`)
+with the task, operator, round, stop kind and text, the kept values and
+`progress`, one line for each task before the one in hand whose progress record
+is not done (the run record wins); a run with no stop record whose
+`wrapped.json` parses as an object reads `wrapped`, with the keys of an
+abandoned run and the stop kind and text null; a stop record wins over the
+mark, and a mark that does not parse reads as absent. It refuses on
 one line when the session is on another branch than the run or a record does
-not parse. With `--go` it also removes the stop record and the task file, the
-task file only when it names this unit, and
+not parse. With `--go` it also removes the stop record, the wrap mark and the
+task file, the task file only when it names this unit, and
 writes the kept draft under the scratch folder; `--fresh` with it also clears
 the failed rounds of the stopped task's channel, so its next three rounds
-count from one.
+count from one. The mark serves one restart: the next run reads `abandoned`.
 
 The script imports the `taskcontract` that sits beside it, whichever package
 of that name the environment holds.
@@ -96,6 +109,7 @@ RUN_DIR = "sdlc-run"
 RUN_FILE = "run.json"
 ROUNDS_FILE = "rounds.json"
 STOP_FILE = "stop.json"
+WRAPPED_FILE = "wrapped.json"
 MAX_ROUNDS = 3
 STOP_KINDS = ["question", "error", "refusal"]
 # The tasks in the order a unit runs them; the tree lists them in another.
@@ -209,6 +223,11 @@ def build_parser() -> argparse.ArgumentParser:
     restart.add_argument("--scratch", metavar="DIR",
                          help="the session's scratch folder; required with --go")
     restart.add_argument("--root", default=".", help=ROOT_HELP)
+    wrap = sub.add_parser(
+        "wrap", help="mark the unit's run for a planned wrap")
+    wrap.add_argument("--unit", required=True, type=unit_arg, metavar="CONTRACT/UNIT",
+                      help="the unit, as {contract}/{unit}")
+    wrap.add_argument("--root", default=".", help=ROOT_HELP)
     return parser
 
 
@@ -470,6 +489,29 @@ def keep(args: argparse.Namespace) -> int:
     return 0
 
 
+def wrap(args: argparse.Namespace) -> int:
+    """Mark the unit's run for a planned wrap: 0 when marked, 1 when the root is
+    no git repository or the unit has no run.json. A stopped run takes the mark
+    too; a second wrap writes it again."""
+    folder = git_folder(args.root)
+    if folder is None:
+        return refuse(f"Nothing marked: no git repository at {args.root}.")
+    run_path = run_folder(folder, args.unit)
+    run = read_object(run_path / RUN_FILE)
+    if run is None:
+        return refuse(f"Nothing marked: unit {args.unit} has no run.json.")
+    # The task file wins, as for restart.
+    running = read_object(folder / TASK_FILE)
+    held = running is not None and running.get("unit") == args.unit \
+        and isinstance(running.get("task"), str)
+    task = running["task"] if held else run.get("task")
+    write_whole(run_path / WRAPPED_FILE,
+                {"at": datetime.now().isoformat(timespec="seconds")})
+    contract, unit = args.unit.split("/")
+    print(f"Run marked for a planned wrap: {contract} unit {unit}, task {task}.")
+    return 0
+
+
 def run_state(args: argparse.Namespace, folder: Path) -> tuple[dict | None, str | None]:
     """The unit's state for `restart`: the line to print, or the refusal's line
     when a record does not parse or the run stopped on another branch."""
@@ -509,7 +551,8 @@ def run_state(args: argparse.Namespace, folder: Path) -> tuple[dict | None, str 
     held = running is not None and running.get("unit") == args.unit \
         and isinstance(running.get("task"), str)
     task = running["task"] if held else run.get("task")
-    return {**state, "state": "abandoned", "task": task,
+    marked = read_object(run_path / WRAPPED_FILE) is not None
+    return {**state, "state": "wrapped" if marked else "abandoned", "task": task,
             "operator": running.get("operator") if held else None,
             "round": round_number(run_path / ROUNDS_FILE, args.unit, task),
             "progress": disagreements(args, task)}, None
@@ -565,9 +608,10 @@ def clear_channel(path: Path, task: object) -> None:
 
 def restart(args: argparse.Namespace) -> int:
     """Print the unit's state as one JSON line: 0 when it reads, 1 when a record
-    does not parse or the run stopped on another branch. With `--go`, a stopped
-    or abandoned run also loses its stop record and, when it names this unit,
-    its task file, and the kept draft is written under the scratch folder;
+    does not parse or the run stopped on another branch. With `--go`, a stopped,
+    wrapped or abandoned run also loses its stop record and its wrap mark and,
+    when it names this unit, its task file, and the kept draft is written under
+    the scratch folder;
     with `--fresh` as well, the failed rounds of the stopped task's channel
     are cleared."""
     folder = git_folder(args.root)
@@ -584,13 +628,13 @@ def restart(args: argparse.Namespace) -> int:
         running = read_object(folder / TASK_FILE)
         if running is not None and running.get("unit") == args.unit:
             remove(folder / TASK_FILE)
-        remove(run_path / STOP_FILE)
+        remove(run_path / STOP_FILE, run_path / WRAPPED_FILE)
     print(json.dumps(state, separators=(",", ":")))
     return 0
 
 
 COMMANDS = {"start": start, "end": end, "fail": fail, "stop": stop,
-            "keep": keep, "restart": restart}
+            "keep": keep, "restart": restart, "wrap": wrap}
 
 
 def main(argv: list[str] | None = None) -> int:
