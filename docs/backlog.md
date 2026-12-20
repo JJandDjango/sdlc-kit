@@ -814,7 +814,7 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     and #316, each on the one before) waits for the user's review and
     merge: the user's click is the approval. Merge it in one merge, as
     0.26.0's stack went (Next 46), or retarget each upper PR to main before
-    its lower branch is deleted. Then tag `v0.27.0` at the merge; the
+    its lower branch is deleted. Then tag `v0.27.0` at the merge. The
     self-pin App opens and merges its PR. Then SC1.1's manual receipt: the
     first planned wrap in this repo's loop after the release, whose next
     session shows `Execution restarted after a planned wrap: ...` and asks
