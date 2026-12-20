@@ -136,7 +136,7 @@ def set_own(monkeypatch, own):
 
 def the_four(pane):
     return [["pane", "send-text", pane, "/clear"], ["pane", "send-keys", pane, "Enter"],
-            ["pane", "send-text", pane, "/resume-session"], ["pane", "send-keys", pane, "Enter"]]
+            ["pane", "send-text", pane, "/sdlc:resume-session"], ["pane", "send-keys", pane, "Enter"]]
 
 
 def assert_usage_refusal(tmp_path, capsys, monkeypatch, own, argv):
@@ -465,7 +465,7 @@ class FindHarness:
 
 def find_the_four(pane):
     return [["pane", "send-text", pane, "/clear"], ["pane", "send-keys", pane, "Enter"],
-            ["pane", "send-text", pane, "/resume-session"], ["pane", "send-keys", pane, "Enter"]]
+            ["pane", "send-text", pane, "/sdlc:resume-session"], ["pane", "send-keys", pane, "Enter"]]
 
 
 def find_assert_refused(h, code, line):

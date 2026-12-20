@@ -87,7 +87,7 @@ def stop_line(message):
 
 def the_four(pane):
     return [["pane", "send-text", pane, "/clear"], ["pane", "send-keys", pane, "Enter"],
-            ["pane", "send-text", pane, "/resume-session"], ["pane", "send-keys", pane, "Enter"]]
+            ["pane", "send-text", pane, "/sdlc:resume-session"], ["pane", "send-keys", pane, "Enter"]]
 
 
 def process_info_json(pane, names):
@@ -358,7 +358,7 @@ def test_sc4_1_the_first_strike_restarts_and_files_nothing(tmp_path, monkeypatch
     assert code == 1
     assert h.creates() and h.creates()[0].time >= T0 + 30 + 60 + 60, \
         "no issue before the third sentinel (the second strike)"
-    second = [c for c in h.typed() if c.argv[2] == "send-text" and c.argv[4] == "/resume-session"]
+    second = [c for c in h.typed() if c.argv[2] == "send-text" and c.argv[4] == "/sdlc:resume-session"]
     assert len(second) == 2 and second[-1].time < h.creates()[0].time, \
         "the first strike still restarts the pane"
     assert h.lines()[-3:-1] == [restarted(PANE, POSITION)] * 2

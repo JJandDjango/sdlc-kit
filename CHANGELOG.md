@@ -9,6 +9,24 @@ Two house rules, enforced in review:
   tag. Consumers upgrade by bumping the ref in their committed
   workflow - pull, not push - with this file in hand.
 
+## 0.26.0 - 2026-12-19 (tag `v0.26.0`)
+
+- **The kit ships `/sdlc:resume-session`** (`resume-session`, units
+  `ks1-resume-mode`, `ks2-kit-skill` and `ks3-restart-goes-on`). The skill
+  reads the project's state, checks git, reports the ready state and, in a
+  herdr pane of a kit repo, runs `herdr_start.py --resume`, which turns the
+  loop on and starts a launcher. With the loop on and Next set, the same
+  turn starts the first Next; with Next `(none)` it runs the wrap. The
+  launcher now types `/sdlc:resume-session`, which a skill of the user's own
+  named `resume-session` cannot shadow. Kit `0.25.0` -> `0.26.0`; the
+  contract schema stays at `1.5.0`.
+  Delta note: the launcher's second typed line changes from `/resume-session`
+  to `/sdlc:resume-session`; its printed lines and exit codes do not change.
+  A step the user added to their own `/resume-session` is no longer needed.
+- **The launcher reuses its tab.** `herdr_start.py` runs the launcher in the
+  repo's open `sdlc-loop` tab and opens one only when there is none. Before,
+  each launcher that ended left its tab and the next start opened another.
+
 ## 0.25.0 - 2026-12-10 (tag `v0.25.0`)
 
 - **The launcher finds its pane and starts itself** (`launcher-finds-pane`,

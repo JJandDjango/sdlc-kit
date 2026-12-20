@@ -81,7 +81,7 @@ def stopped(kind):
 
 def the_four(pane):
     return [["pane", "send-text", pane, "/clear"], ["pane", "send-keys", pane, "Enter"],
-            ["pane", "send-text", pane, "/resume-session"], ["pane", "send-keys", pane, "Enter"]]
+            ["pane", "send-text", pane, "/sdlc:resume-session"], ["pane", "send-keys", pane, "Enter"]]
 
 
 def entry(pane, cwd, agent="claude", status="idle"):

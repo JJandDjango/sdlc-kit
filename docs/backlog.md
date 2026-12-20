@@ -737,6 +737,49 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     unchanged; on the user's word (issue #242) the stack merged into
     main in order (#234, #235, #236, #237), tag `v0.25.0` at `82fa83b`
     (#237's merge), and the self-pin PR moves the kit's own pins to it.
+45. [x] Build resume-session's three units by `/sdlc execute resume-session
+    {unit}`. ks3 is built (session 246, PR #303 on
+    `session-244-resume-session-ks3`, stacked on #298): `e86e854`, 24 tests
+    in `tests/test_resume_session_restart.py`, the suite 3992 passed,
+    Two-Key PASS (QA verifier 7 of 7 mutations caught), kit 0.26.0. The user
+    ruled on issue #301 that the second Developer run's result stands, so no
+    third run was made. The test-retirer amended 52 tests in the five
+    launcher test files and retired none (issue #300). The same branch holds
+    `c38dff8`, the user's bug of 2026-12-20: each launcher that ended left
+    its `sdlc-loop` tab and the next start opened one more; `herdr_start.py`
+    now reuses the repo's open tab (13 test cases, no independent verifier's
+    grade).
+    ks2 is built
+    (session 243, PR #298 on `session-243-resume-session-ks2`, stacked on
+    #295): `skills/resume-session/SKILL.md` and ADR 0044, 19 tests in
+    `tests/test_resume_session_skill.py`, Two-Key PASS (QA verifier 9 of 9
+    mutations caught; the user confirmed its exit code on issue #297). The
+    Dev verifier's four wording advisories on the skill go to ks3, which
+    rewrites the go-on rule: the cold-start's go-on against the wait
+    constraint, no way named to read `HERDR_PANE_ID`, `--no-loop` with the
+    loop on, and the no-skill bullet's place. ks1 is built (session 242, PR #295 on
+    `session-242-resume-session-ks1`, stacked on #290): `herdr_start.py
+    --resume [--no-loop]`, 18 tests in `tests/test_herdr_start_resume.py`,
+    Two-Key PASS (the QA verifier's by the user's ruling on issue #294,
+    advisory 34). The session also added the new test file to the scope
+    (issue #291) and rewrote the contract in the controlled words (issue
+    #292: 45 lang-check findings that failed CI on #288 and #290). The kit ships
+    `/resume-session`, and it turns the session loop on when it is off
+    (the user, session 237, 2026-12-18). Requirements signed at r4 on r3
+    (session 238, PR #282). Design signed at r8 on r7 (session 240, PR
+    #286). The contract `specs/resume-session/contract.yaml` reads
+    ready-green (session 240, PR #288): `ks1-resume-mode` (`herdr_start.py
+    --resume`), `ks2-kit-skill` (the skill, ADR 0044) and
+    `ks3-restart-goes-on` (the go-on rule, the launcher types
+    `/sdlc:resume-session`, kit 0.26.0). G1 is green (session 241, branch
+    `session-241-resume-session-g1`, stacked on PR #288): the user signed
+    all 11 items over requirements r3 and design r7; G1.1 and G1.2 had
+    nothing in scope. On item 8, the design's three edges with no check id
+    go into the test lists: ks1's holds `--resume` with a failed `loop.py
+    on` or herdr call (`herdr-loop: cannot start the launcher (herdr exit
+    {N})`) and `--no-loop` with `loop.json` and no launcher (one starts);
+    ks2's holds a listed `cairn` skill whose `status` call fails (read as
+    no skill).
 41. Open and merge the self-pin PR with no click (the user, session 197:
     "Are self pin PRs worth my time?"). A workflow on a `v*` tag push
     moves the pins in `.github/workflows/sdlc.yml` and
@@ -745,6 +788,15 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     workflow's `GITHUB_TOKEN` starts no workflow, so the checks never run:
     it needs a fine-grained token or a GitHub App token as a repo secret,
     which the user makes. The release PR then closes its own Next.
+46. Release 0.26.0: tag `v0.26.0` on the user's word. The whole stack (#282
+    to #303) goes to main in one merge, #303's, before Next 41's 0.25.1
+    (the user, session 247, 2026-12-20: "until the main branch has the
+    skill"). #288 and #290 fail the required checks alone, so no merge in
+    order could pass. Before the tag: the live restart receipt that the
+    design names for ks3 (a launcher restart reaches the kit's skill, and
+    the report goes on with Next), and Next actions 38's page sweep. Next
+    41's stack then conflicts with main in five files, and its kit version
+    must go past 0.26.0.
 42. Write the design document for planned-wrap:
     `/sdlc:product-specification-interview planned-wrap design` (the
     engineer seat's interview), then intake, G1 and the build. Its
@@ -1114,7 +1166,7 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     (session 182); say it in the kit's SessionStart line too
     (`hooks/loop_on.py`), for a user whose skill lacks it. No SC1 check
     covers a restarted session going on with Next: SC1.1 reads only that
-    its ready-state names Next.
+    its ready-state names Next. Next 45 ships the skill in the kit.
 27. The checks before a design's signature hold none for a unit of more
     than three sketch entries; intake has found one five times (the
     latest in session 184, sb1's six).
@@ -1163,6 +1215,45 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     (`herdr/herdr_loop.py:28-34`; seen in session 197 after session 195's
     `/exit`). CHANGELOG 0.24.0 states it right. (Numbered 31 on PR #226,
     33 at its merge with main.)
+34. The QA verifier's mutation run at two-key reads one test file, the
+    unit's red-proven one. A unit whose old path an existing test file pins
+    (ks1: no `--resume`, pinned by `tests/test_herdr_start.py`, which
+    passes at base and so cannot join a red proof) reads FAIL on a mutation
+    that the other file catches (session 242: `resume-always-on`, 36 cases
+    failing there; the user ruled PASS on issue #294). The fix: the run
+    takes every test file of the contract scope that the mutated file's
+    tests live in, or the draft names them.
+35. ks1's Dev verifier advisory (session 242): the module docstring of
+    `herdr/herdr_start.py` still says the start "prints at most one line"
+    and its usage names neither `--resume` nor `--no-loop`; line 4's "the
+    step `/resume-session` gains" reads stale until ks2 ships the skill.
+    ks2 or ks3 can fix it, since both touch the start's pages.
+36. A member's `questions` that only confirm stop the run like a real one
+    (session 243): the Developer's two at green (issue #296: plain text,
+    and the go-on rule waits for ks3) and the QA verifier's beside its
+    two-key PASS (issue #297: no exit-code line, which the Bash tool prints
+    only on a non-zero exit). A two-key restart runs both verifiers again,
+    so the session closed two-key on both PASS grades by the user's ruling.
+    The fix: the members' prompts tell a question from a note, and say that
+    the Bash tool shows no line for exit 0. Session 245 hit it again: the
+    Developer's one entry beside a passing suite was a note on a chained
+    command the hook refused (issue #301), and the stop, unanswered,
+    self-wrapped the session.
+37. The execute flow has no task for a design's Retirements (session 245):
+    ks3's row names five launcher test files, which the wall bars the
+    Developer from, so the Developer stopped at green (issue #300). The
+    session ran the test-retirer by hand, with the new `herdr_loop.py` as its
+    overlay and its test command cut to the five files. The fix: a retire
+    task before green when the unit's row lists retirements.
+38. ks3's Dev verifier advisories (session 246), for the 0.26.0 release
+    sweep: `herdr/README.md` item 6 and `docs/usage/session-loop.md` say the
+    start prints nothing in a repo where no loop has run, which holds only
+    without `--resume`, and no page documents `--resume`; the 0.26.0
+    changelog date; `docs/components.md`'s session-loop row lacks
+    `skills/resume-session/SKILL.md`; `herdr_start.py` line 4 (item 35).
+    Three of ks2's four stay open in the skill: no way named to read
+    `HERDR_PANE_ID`, `--no-loop` with the loop on, and the no-skill bullet's
+    place.
 
 ## Open questions
 
