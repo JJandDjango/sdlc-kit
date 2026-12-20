@@ -80,7 +80,7 @@ def failed_line(code):
 
 def the_four(pane):
     return [["pane", "send-text", pane, "/clear"], ["pane", "send-keys", pane, "Enter"],
-            ["pane", "send-text", pane, "/resume-session"], ["pane", "send-keys", pane, "Enter"]]
+            ["pane", "send-text", pane, "/sdlc:resume-session"], ["pane", "send-keys", pane, "Enter"]]
 
 
 def process_info_json(pane, names):

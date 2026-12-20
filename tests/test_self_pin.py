@@ -11,7 +11,7 @@ calls of that path and the split of the two tokens (SC1.1, SC1.2, SC1.3, SC2.3);
 in a temp directory that stands for the checkout. sp3, whose helpers start with `watch_`, covers
 the watch of `test` and `contracts` on a fake clock, the merge wait, SC3.1's issue, the exit 1
 lines and the workflow's last step (SC3.2), the workflow file read as parsed YAML, and the
-release of kit 0.25.1. SC2.1 and SC2.2 hold only on GitHub: their receipt is manual.
+release of kit 0.26.1. SC2.1 and SC2.2 hold only on GitHub: their receipt is manual.
 """
 import datetime
 import importlib.util
@@ -2321,7 +2321,7 @@ def test_sp3_contributing_names_the_script_that_holds_the_apps_setup(start):
 
 
 # ---------------------------------------------------------------------------------------
-# the release unit: kit 0.25.1
+# the release unit: kit 0.26.1
 # ---------------------------------------------------------------------------------------
 
 def watch_version(text, pattern, what):
@@ -2330,22 +2330,22 @@ def watch_version(text, pattern, what):
     return tuple(int(x) for x in m.group(1).split("."))
 
 
-def test_sp3_release_pyproject_and_init_read_the_same_kit_version_from_0_25_1_up():
+def test_sp3_release_pyproject_and_init_read_the_same_kit_version_from_0_26_1_up():
     pyproject = (WATCH_ROOT / "pyproject.toml").read_text(encoding="utf-8")
     init = (WATCH_ROOT / "skills" / "sdlc" / "init.py").read_text(encoding="utf-8")
     v_pyproject = watch_version(pyproject, r'^version\s*=\s*"(\d+\.\d+\.\d+)"', "pyproject version")
     v_init = watch_version(init, r'^KIT_VERSION\s*=\s*"(\d+\.\d+\.\d+)"', "KIT_VERSION")
     assert v_pyproject == v_init
-    assert v_pyproject >= (0, 25, 1)
+    assert v_pyproject >= (0, 26, 1)
 
 
-def test_sp3_release_changelog_holds_a_dated_0_25_1_entry_above_0_25_0():
+def test_sp3_release_changelog_holds_a_dated_0_26_1_entry_above_0_26_0():
     text = (WATCH_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    m = re.search(r"^## 0\.25\.1 - (\d{4}-\d{2}-\d{2}) \(tag `v0\.25\.1`\)$", text, re.M)
-    assert m, "no heading `## 0.25.1 - {date} (tag `v0.25.1`)`"
+    m = re.search(r"^## 0\.26\.1 - (\d{4}-\d{2}-\d{2}) \(tag `v0\.26\.1`\)$", text, re.M)
+    assert m, "no heading `## 0.26.1 - {date} (tag `v0.26.1`)`"
     assert datetime.date.fromisoformat(m.group(1)) >= datetime.date(2026, 12, 10)
-    older = re.search(r"^## 0\.25\.0 - ", text, re.M)
+    older = re.search(r"^## 0\.26\.0 - ", text, re.M)
     assert older and m.start() < older.start()
     body = text[m.end():older.start()]
-    assert body.strip(), "the 0.25.1 entry is empty"
-    assert "## 0.25.1" not in text[m.end():]
+    assert body.strip(), "the 0.26.1 entry is empty"
+    assert "## 0.26.1" not in text[m.end():]

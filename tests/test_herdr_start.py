@@ -168,6 +168,8 @@ class StartHarness:
             monkeypatch.setenv("HERDR_BIN_PATH", bin_path)
         self.calls = []        # (kind, argv, cwd); kind is git, loop or herdr
         self.fail = {}         # "tab create" -> exit code of that herdr call
+        self.tabs = []         # the space's tabs, as `herdr tab list` gives them
+        self.panes = []        # the space's panes, as `herdr pane list` gives them
         self.violations = []
 
     def write(self, name, record):
@@ -176,6 +178,16 @@ class StartHarness:
 
     def exists(self, name):
         return (self.folder / name).exists()
+
+    def add_tab(self, tab, *panes, label="sdlc-loop", cwd=None, **more):
+        """Put an open tab in the space; `more` goes into each pane's entry."""
+        self.tabs.append({"tab_id": tab, "label": label, "workspace_id": SPACE,
+                          "pane_count": len(panes), "focused": False,
+                          "agent_status": "unknown"})
+        for pane in panes:
+            self.panes.append({"pane_id": pane, "tab_id": tab, "workspace_id": SPACE,
+                               "cwd": str(self.repo) if cwd is None else str(cwd),
+                               "agent_status": "unknown", **more})
 
     # the seam
     def run(self, argv, cwd=None, **kwargs):
@@ -206,7 +218,14 @@ class StartHarness:
             if self.procs is None:
                 return (1, "")
             return (0, process_info_json(argv[-1], self.procs))
+        if sub in ("tab list", "pane list"):
+            if argv[3:] != ["--workspace", SPACE]:
+                self.violations.append(f"only the session's space is listed: {argv!r}")
+            kind = argv[1] + "s"
+            return (0, json.dumps({"id": f"cli:{argv[1]}:list", "result": {
+                kind: getattr(self, kind), "type": f"{argv[1]}_list"}}))
         if sub == "tab create":
+            self.add_tab(NEWTAB, NEWPANE)
             return (0, json.dumps({"id": "cli:tab:create", "result": {
                 "root_pane": {"pane_id": NEWPANE, "tab_id": NEWTAB},
                 "tab": {"tab_id": NEWTAB, "focused": False}, "type": "tab_created"}}))
@@ -398,6 +417,90 @@ def test_sc5_1_herdr_calls_use_the_binary_named_in_herdr_bin_path(make):
     calls = h.of("herdr")
     assert calls and all(a[0] == "C:/tools/herdr-x.exe" for a in calls), calls
     assert len(h.herdr("tab", "create")) == 1
+
+
+# ----------------------------------------------------------------------------------------
+# the start reuses the repo's open sdlc-loop tab (the user's ruling, 2026-12-20: eight tabs
+# stood open, one for each launcher that had ended; there is to be one)
+
+OLDTAB, OLDPANE = "ws-7:t2", "ws-7:p3"
+
+
+def assert_reused(h, code, out, err, tab=OLDTAB, pane=OLDPANE):
+    assert code == 0 and err == "" and h.violations == []
+    assert out.splitlines() == [started(tab)], "the line names the reused tab"
+    assert h.herdr("tab", "create") == [], "no new tab"
+    runs = h.herdr("pane", "run")
+    assert [r[3] for r in runs] == [pane], "one launcher, in the open tab's pane"
+    assert runs[0][4] == f'python "{load().LAUNCHER}" {SESSION}'
+    assert h.typed() == [] and not [a for a in h.of("herdr") if "focus" in a[1:3]]
+
+
+@pytest.mark.parametrize("loop", [True, False], ids=["loop-on", "loop-file-absent"])
+def test_the_start_runs_the_launcher_in_the_open_sdlc_loop_tab(make, loop):
+    h = make(ran=True, loop=loop)
+    h.add_tab(f"{SPACE}:t1", SESSION, label="1", agent="claude")
+    h.add_tab(OLDTAB, OLDPANE)
+    assert_reused(h, *h.main())
+
+
+def test_resume_runs_the_launcher_in_the_open_sdlc_loop_tab(make):
+    h = make(ran=True, loop=True)
+    (h.repo / ".sdlc").mkdir()
+    (h.repo / ".sdlc" / "config.yaml").write_text("kit: x\n", encoding="utf-8")
+    h.add_tab(OLDTAB, OLDPANE)
+    code = load().main(["--resume"], h.run)
+    out = h.capsys.readouterr()
+    assert_reused(h, code, out.out, out.err)
+
+
+def test_with_several_open_sdlc_loop_tabs_the_start_takes_the_first_and_opens_none(make):
+    h = make(ran=True, loop=True)
+    h.add_tab(OLDTAB, OLDPANE)
+    for n in range(3, 10):
+        h.add_tab(f"{SPACE}:t{n}", f"{SPACE}:p{n + 10}")
+    assert_reused(h, *h.main())
+
+
+def test_each_start_after_a_launcher_ended_uses_the_tab_of_the_first_start(make):
+    # The reported bug: a launcher that ends leaves its tab, and each later start opened one more.
+    h = make(ran=True, loop=True)
+    for _ in range(3):
+        code, out, err = h.main()
+        assert code == 0 and out.splitlines() == [started()] and err == ""
+    assert len(h.herdr("tab", "create")) == 1, "one tab over three starts"
+    assert [r[3] for r in h.herdr("pane", "run")] == [NEWPANE] * 3
+
+
+@pytest.mark.parametrize("which", ["another-label", "another-folder", "a-worktree", "an-agent",
+                                   "two-panes", "no-pane"])
+def test_a_tab_that_is_not_the_repos_idle_launcher_tab_is_left_alone(make, tmp_path, which):
+    # A launcher of another repo in the same space may be live in a tab of the same label, and
+    # on Windows herdr never shows its python: the folder tells the two apart.
+    h = make(ran=True, loop=True)
+    if which == "another-label":
+        h.add_tab(OLDTAB, OLDPANE, label="2")
+    elif which == "another-folder":
+        h.add_tab(OLDTAB, OLDPANE, cwd=tmp_path / "other")
+    elif which == "a-worktree":
+        h.add_tab(OLDTAB, OLDPANE, cwd=h.repo / ".claude" / "worktrees" / "x")
+    elif which == "an-agent":
+        h.add_tab(OLDTAB, OLDPANE, agent="claude")
+    elif which == "two-panes":
+        h.add_tab(OLDTAB, OLDPANE, f"{SPACE}:p4")
+    else:
+        h.add_tab(OLDTAB)
+    code, out, err = h.main()
+    assert_started_one_launcher(h, code, out, err, loop_calls=0)
+
+
+@pytest.mark.parametrize("fails", ["tab list", "pane list"])
+def test_a_failed_list_opens_a_new_tab(make, fails):
+    h = make(ran=True, loop=True)
+    h.add_tab(OLDTAB, OLDPANE)
+    h.fail[fails] = 1
+    code, out, err = h.main()
+    assert_started_one_launcher(h, code, out, err, loop_calls=0)
 
 
 # ----------------------------------------------------------------------------------------
