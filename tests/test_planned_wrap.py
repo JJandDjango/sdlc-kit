@@ -801,3 +801,259 @@ def test_sc4_3_back_on_the_runs_branch_the_same_restart_reads_wrapped(tmp_path):
     assert restart(tmp_path, root)[0] == 1
     git(root, "checkout", "-q", BRANCH)
     assert state_of(tmp_path, root)["state"] == "wrapped"
+
+
+# --- pw2-restart-flow: the flows that restart a wrapped run (SC1.2, SC2.1, SC2.2) ------
+# Part of the suite's own: the flows are read as text (the way tests/test_abandoned.py reads
+# them); `task.py` runs as a subprocess on the fixture repository above.
+#
+# restart.md: R1 gains a `wrapped` branch (the progress entries, one a line, then the
+# restarted line, then R4, R5 and R6 with no question); R4 names the wrapped run for the plain
+# `--go`; R6 says a wrapped run has no answer to show; the purpose block names the `wrapped`
+# state. execute.md: E2 loads restart.md when the state is `wrapped` too, and the file stays
+# exactly as long as the older pins hold it.
+
+EXECUTE = ROOT / "skills" / "sdlc" / "flows" / "execute.md"
+RESTART = ROOT / "skills" / "sdlc" / "flows" / "restart.md"
+CEILING = 12_000
+EXECUTE_CHARS = 11_991
+KEPT_COMMIT = "3f2a1bc"
+
+TASKPY = "python {skill-dir}/../../workflows/tools/task.py"
+PLAIN_GO = f"{TASKPY} restart --unit {{contract}}/{{unit}} --go --scratch {{scratch}}"
+FRESH_GO = f"{TASKPY} restart --unit {{contract}}/{{unit}} --go --fresh --scratch {{scratch}}"
+RESTARTED = ("Execution restarted after a planned wrap: {contract} unit {unit}, "
+             "task {task}, round {n}.")
+ABANDONED_Q = ("Execution was abandoned: {contract} unit {unit}, task {task}, round {n}. "
+               "Restart at {task}?")
+NO_LINE = "Execution did not restart: {contract} unit {unit} stays abandoned at {task}."
+WRAPPED_OPEN = re.compile(
+    r"When `state` is `wrapped`,\s+SHOW each entry of `progress` on its own line, then SHOW:"
+    r"\s*\n\s*" + re.escape(RESTARTED))
+# R6's step of each task, as restart.md lists them today.
+R6_STEPS = {"write-tests": "E3", "approve-tests": "E4", "prove-red": "E5", "green": "E6",
+            "approve-commit": "E7", "commit": "E8", "two-key": "E9"}
+
+
+def read(path: Path) -> str:
+    assert path.is_file(), f"{path.relative_to(ROOT).as_posix()} is not written"
+    return path.read_text(encoding="utf-8")
+
+
+def spans(text: str) -> list[tuple[int, str]]:
+    return [(m.start(), m[1]) for m in re.finditer(r"`([^`\n]+)`", text)
+            if m[1].startswith(("python ", "git ", "rm ", "gh "))]
+
+
+def step(text: str, label: str) -> str:
+    """The text of one instruction step: from its label to the next label (or the end)."""
+    found = re.search(rf"^{label}\. ", text, re.MULTILINE)
+    assert found, f"restart.md has no step {label}"
+    later = re.search(r"^R\d\. ", text[found.end():], re.MULTILINE)
+    return text[found.start():found.end() + later.start()] if later else text[found.start():]
+
+
+def r1() -> str:
+    return step(read(RESTART), "R1")
+
+
+def purpose() -> str:
+    found = re.search(r"<purpose>(.*?)</purpose>", read(RESTART), re.DOTALL)
+    assert found, "restart.md has a <purpose> block"
+    return found[1]
+
+
+def e2_load_states() -> str:
+    """What E2 says the state is when it loads restart.md: the words after `its `state` is`."""
+    text = read(EXECUTE)
+    found = re.search(r"^E2\. .*$", text, re.MULTILINE)
+    assert found, "execute.md has no step E2"
+    load = re.search(r"LOAD \{skill-dir\}/flows/restart\.md when its `state` is ([^;]*);",
+                     found[0])
+    assert load, "E2 has no `LOAD {skill-dir}/flows/restart.md when its `state` is ...;` clause"
+    return load[1]
+
+
+def wrapped_at_green(tmp_path: Path) -> Path:
+    """QA's tasks pass and keep what they hand on; green fails one round; green's second
+    round is in hand; the commit is kept; then the loop's wrap marks the run."""
+    root = make_repo(tmp_path)
+    at_green_round_2(tmp_path, root)
+    assert keep(tmp_path, root, "commit", KEPT_COMMIT) == (0, "", "")
+    marked(tmp_path, root)
+    return root
+
+
+# --- SC2.1: R1 shows the restarted line -------------------------------------------------
+
+def test_sc2_1_restart_md_holds_the_restarted_line_verbatim_once_in_r1_and_under_the_ceiling():
+    text = read(RESTART)
+    assert text.count(RESTARTED) == 1, "the restarted line stands once, verbatim"
+    window = r1()
+    assert RESTARTED in window, "the restarted line stands in R1"
+    assert re.search(r"SHOW:\s*\n\s*" + re.escape(RESTARTED), window), \
+        "R1 SHOWs the restarted line, as it SHOWs the abandoned question"
+    for label in ("R2", "R3", "R4", "R5", "R6"):
+        assert RESTARTED not in step(text, label), f"{label} shows no restarted line"
+    assert len(text) < CEILING, f"restart.md holds {len(text)} of {CEILING} characters"
+
+
+def test_sc2_1_the_wrapped_branch_follows_the_abandoned_branch_and_shows_the_line_before_r4():
+    text = read(RESTART)
+    window = r1()
+    found = WRAPPED_OPEN.search(window)
+    assert found, ("R1 has no `When `state` is `wrapped`, SHOW each entry of `progress` on its "
+                   "own line, then SHOW:` sentence before the restarted line")
+    assert window.count("When `state` is `wrapped`") == 1
+    assert text.count(ABANDONED_Q) == 1 and text.count(NO_LINE) == 1, \
+        "the abandoned question and its no line stand once, as before"
+    assert window.index(ABANDONED_Q) < found.start(), "the wrapped branch comes after the abandoned"
+    assert window.index(NO_LINE) < found.start()
+    assert window.index("On yes, HOLD {answer} as `null`") < found.start(), \
+        "the abandoned branch ends first, so its yes reads first"
+    assert text.index(RESTARTED) < text.index("R4. "), "the line shows before R4 starts the task"
+    assert text.index(RESTARTED) < text.index(PLAIN_GO), "the line shows before any --go runs"
+    assert text.index(RESTARTED) < text.index("R6. "), "the line shows before R6 starts the task"
+
+
+def test_sc2_1_the_line_names_the_run_at_the_wrap_through_the_held_fields():
+    window = r1()
+    assert RESTARTED in window
+    for held in ("`task` as {task}", "`round` as {n}"):
+        assert held in window, f"R1 holds {held}"
+    assert window.index("`round` as {n}") < window.index(RESTARTED)
+    state = e2_load_states()
+    assert "`wrapped`" in state, f"E2 loads restart.md for {state!r}: no `wrapped`"
+
+
+# --- SC2.2: the progress entries show first, one a line ---------------------------------
+
+def test_sc2_2_each_progress_entry_shows_on_its_own_line_before_the_restarted_line(tmp_path):
+    root = wrapped_at_green(tmp_path)
+    got = json.loads(restart(tmp_path, root)[1])
+    assert got["state"] == "wrapped" and isinstance(got["progress"], list)
+    assert all(isinstance(e, str) and e and "\n" not in e for e in got["progress"]), \
+        "each progress entry is one line of text, so it shows on its own line"
+    window = r1()
+    found = WRAPPED_OPEN.search(window)
+    assert found, "R1 shows each entry of `progress` on its own line, then the restarted line"
+    sentence = window[found.start():found.end()]
+    assert sentence.index("SHOW each entry of `progress` on its own line") < sentence.index(
+        RESTARTED)
+    assert sentence.count("SHOW each entry") == 1, "one progress rule, before the one line"
+    assert "task.py" not in sentence and spans(sentence) == []
+
+
+def test_sc2_2_a_wrapped_run_reports_the_progress_lines_of_an_abandoned_run(tmp_path):
+    """`as for an abandoned run today`: the wrapped state carries the abandoned run's lines."""
+    root = make_repo(tmp_path)
+    assert start(tmp_path, root, "write-tests", "qa")[0] == 0
+    assert end(tmp_path, root, "write-tests") == (0, "", "")
+    assert start(tmp_path, root, "green", "developer")[0] == 0
+    for reason in R3[:2]:
+        assert fail(tmp_path, root, "green", reason) == (0, "", "")
+    assert start(tmp_path, root, "green", "developer")[0] == 0
+    before = json.loads(restart(tmp_path, root)[1])
+    assert before["state"] == "abandoned" and before["round"] == 3
+    marked(tmp_path, root)
+    after = json.loads(restart(tmp_path, root)[1])
+    assert after == {**before, "state": "wrapped"}, "the same progress, task and round"
+    assert WRAPPED_OPEN.search(r1()), "R1 shows that progress before the restarted line"
+
+
+# --- done_means, first sentence: a wrapped run starts again at its task with no question -
+
+def test_done_means_a_wrapped_run_asks_nothing_and_goes_on_to_r4_r5_and_r6():
+    window = r1()
+    found = WRAPPED_OPEN.search(window)
+    assert found, "R1 has no wrapped branch"
+    tail = window[found.end():]
+    assert "?" not in tail, "no question follows the restarted line"
+    for word in ("any other reply", "STOP", "headless", "Restart at", "--answer is no"):
+        assert word not in tail, f"the wrapped branch holds {word!r}: it waits for no word"
+    assert re.search(r"HOLD \{answer\} as `null`", tail), "{answer} is held as null"
+    assert "R4, R5 and R6" in tail, "R1 goes on to R4, R5 and R6"
+    assert "R2 and R3" in tail, "R2 and R3 are for a stopped run, never for a wrapped one"
+    assert spans(window) == [] and "task.py" not in window, "R1 runs no command"
+    assert "--go" not in tail and "--fresh" not in tail, "the wrapped branch runs no --go itself"
+
+
+def test_done_means_r4_runs_the_plain_go_for_a_wrapped_run_and_never_fresh(tmp_path):
+    text = read(RESTART)
+    r4 = step(text, "R4")
+    first = r4.split("\n", 1)[0]
+    assert PLAIN_GO in first and re.search(r"never `?--fresh`?", first)
+    assert "wrapped" in first[:first.index("never")], \
+        "R4's plain --go sentence names the wrapped run beside the abandoned run"
+    found = [c for _, c in spans(text) if c.startswith(f"{TASKPY} restart")]
+    assert sorted(found) == sorted([PLAIN_GO, FRESH_GO]), "no new command form: " + repr(found)
+    # That command, run on a wrapped run, is the restart: it removes the mark and keeps the run.
+    root = wrapped_at_green(tmp_path)
+    scratch = tmp_path / "fresh-session" / "scratch"
+    code, out, err = restart(tmp_path, root, "--go", "--scratch", str(scratch))
+    assert (code, err) == (0, "") and json.loads(out)["state"] == "wrapped"
+    assert not mark_path(root).exists()
+
+
+# --- SC1.2: no task that was done runs again; the kept values stand ---------------------
+
+def test_sc1_2_the_restart_of_a_wrapped_run_keeps_every_kept_value_and_runs_no_done_task(
+        tmp_path):
+    root = wrapped_at_green(tmp_path)
+    run_bytes = (run_dir(root) / "run.json").read_bytes()
+    rounds_bytes = (run_dir(root) / "rounds.json").read_bytes()
+    asked = restart(tmp_path, root)
+    got = json.loads(asked[1])
+    assert got["state"] == "wrapped" and (got["task"], got["round"]) == ("green", 2)
+    assert got["kept"] == {**KEPT_AT_GREEN, "commit": KEPT_COMMIT}
+    scratch = tmp_path / "fresh-session" / "scratch"
+    assert restart(tmp_path, root, "--go", "--scratch", str(scratch)) == (0, asked[1], "")
+    assert (scratch / "draft" / "tests" / "test_cli.py").read_bytes() == DRAFT_BYTES
+    assert (run_dir(root) / "run.json").read_bytes() == run_bytes, "the base stands as kept"
+    assert (run_dir(root) / "rounds.json").read_bytes() == rounds_bytes
+    # The task in hand starts at its own round; no earlier task starts again.
+    assert start(tmp_path, root, "green", "developer") == (
+        0, STARTED.format(task="green", operator="Developer", round=2), "")
+    # The flow takes this path: R1 goes on to R4, R5 (the kept values) and R6 (the task).
+    found = WRAPPED_OPEN.search(r1())
+    tail = r1()[found.end():] if found else ""
+    assert "R4, R5 and R6" in tail, "R1 takes a wrapped run through R4, R5 and R6"
+
+
+def test_sc1_2_r5_and_r6_start_a_wrapped_run_at_its_task_and_show_no_answer():
+    text = read(RESTART)
+    r5, r6 = step(text, "R5"), step(text, "R6")
+    for held in ("`draft`", "`draft-file`", "`receipts`", "`commit`", "`base`"):
+        assert held in r5, f"R5 holds {held}"
+    assert "No earlier task and no earlier step runs again" in r6
+    for task, where in R6_STEPS.items():
+        assert re.search(rf"^\s+{task}: {where}$", r6, re.MULTILINE), f"R6 maps {task} to {where}"
+    sentences = [line for line in r6.splitlines() if "no answer to show" in line]
+    assert sentences, "R6 says there is no answer to show"
+    assert all("abandoned" in s and "wrapped" in s for s in sentences), \
+        f"a wrapped run has no answer to show either: {sentences}"
+    assert "as execute.md says" in r6
+
+
+def test_sc1_2_the_purpose_block_names_the_wrapped_state_beside_stopped_and_abandoned():
+    block = purpose()
+    assert "`state` as" in block
+    held = re.search(r"holds `state` as ([^;]*?);", block)
+    assert held, "the purpose says which `state` loads the flow"
+    for state in ("`stopped`", "`abandoned`", "`wrapped`"):
+        assert state in held[1], f"the purpose names {state}: {held[1]!r}"
+
+
+# --- E2 of execute.md loads restart.md for the wrapped state ----------------------------
+
+def test_sc1_2_e2_loads_restart_md_for_wrapped_and_execute_md_keeps_its_exact_length():
+    states = e2_load_states()
+    for state in ("`stopped`", "`abandoned`", "`wrapped`"):
+        assert state in states, f"E2 loads restart.md for {state}: {states!r}"
+    assert "`none`" not in states, "a run with state `none` starts at E3, loading nothing"
+    text = read(EXECUTE)
+    e2 = re.search(r"^E2\. .*$", text, re.MULTILINE)[0]
+    assert "`none` starts at E3" in e2
+    # The older pins (tests/test_abandoned.py, tests/test_fresh_rounds.py) hold this exact
+    # length, so the characters the E2 clause gains are cut elsewhere in the file.
+    assert len(text) == EXECUTE_CHARS, f"execute.md holds {len(text)} characters, not {EXECUTE_CHARS}"
