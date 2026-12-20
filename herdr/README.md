@@ -115,9 +115,11 @@ the start of `launcher-finds-pane`):
    holds `herdr_loop.py` (herdr on Windows lists only the pane's `pwsh`, so
    there the pid finds it); the launcher keeps that file from its watching
    line to every exit. When `loop.json` is absent the
-   start runs `loop.py on --no-start`. It then reads the pane's space, opens
-   a tab there labeled `sdlc-loop` at the repo's top folder, with no focus,
-   and runs `python {kit}\herdr\herdr_loop.py {pane}` in it, naming the
+   start runs `loop.py on --no-start`. It then reads the pane's space and
+   takes the tab there labeled `sdlc-loop` that an ended launcher of the repo
+   left: one pane, at the repo's top folder, with no agent in it. With no such
+   tab it opens one, with no focus. It runs
+   `python {kit}\herdr\herdr_loop.py {pane}` in the tab, naming the
    session's pane, so two Claude panes in the repo never stop it. It prints
    one line and exits 0 on every path:
 
@@ -134,7 +136,7 @@ the start of `launcher-finds-pane`):
 It calls herdr and `gh` by argument lists, never through a shell (Git Bash
 rewrites `/clear`). The launcher types only into the pane it watches: after a
 follow, the old pane gets no keystroke. The start types nothing; it runs the
-launcher's command in the new tab.
+launcher's command in the `sdlc-loop` tab.
 
 ## The tree pane's hook: features
 

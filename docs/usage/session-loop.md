@@ -33,8 +33,9 @@ tracked.
 🟡 **The launcher starts itself.** With no pane to name, the launcher reads the
 one Claude pane of its repo, and follows Claude to another pane within 5
 minutes ([herdr/README.md](../../herdr/README.md), Follow). The start,
-`herdr/herdr_start.py`, opens the launcher in a new tab of the session's
-space, without taking the focus, and names the session's pane to it. Two
+`herdr/herdr_start.py`, runs the launcher in the repo's `sdlc-loop` tab of
+the session's space, or opens that tab when there is none, without taking
+the focus, and names the session's pane to it. Two
 things call it: the step you add to `/resume-session`, and `loop: start:` in
 `.sdlc/config.yaml`, which `/sdlc loop on` runs after its own line. The lines
 the session shows:

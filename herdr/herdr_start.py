@@ -6,9 +6,11 @@ the step `/resume-session` gains or by `loop: start:` in `.sdlc/config.yaml`
 
     python {kit}\\herdr\\herdr_start.py
 
-It starts one launcher, in a new tab of the session's space with the focus left
-where it was, that watches the session's pane. It prints at most one line and
-always exits 0, so a session that calls it never fails on it:
+It starts one launcher, in the repo's `sdlc-loop` tab of the session's space,
+that watches the session's pane. A launcher that ended leaves that tab open and
+the start uses it again; with none it opens one. The focus stays where it was.
+It prints at most one line and always exits 0, so a session that calls it never
+fails on it:
 
     herdr-loop: launcher started in tab {tab}, watching pane {pane}
     herdr-loop: the loop was turned off by /sdlc loop off; no launcher started
@@ -44,6 +46,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 LOOP_TOOL = os.path.normpath(os.path.join(HERE, "..", "workflows", "tools",
                                           "loop.py"))
 LAUNCHER = os.path.join(HERE, "herdr_loop.py")
+LABEL = "sdlc-loop"
 
 
 def real_run(argv, cwd=None, **kwargs):
@@ -165,6 +168,44 @@ def launcher_alive(run, herdr, folder):
                for entry in processes)
 
 
+def same_folder(left, right):
+    """True when the two paths name one folder, by their text."""
+    return (os.path.normcase(os.path.normpath(left))
+            == os.path.normcase(os.path.normpath(right)))
+
+
+def idle_tab(run, herdr, space, repo):
+    """Return (tab id, pane id) of the repo's open `sdlc-loop` tab, or None.
+
+    Call it only once `launcher_alive` has read no launcher for the repo: a
+    launcher that ended leaves its tab at a shell prompt, so each tab of that
+    label at the repo's folder is then free. herdr on Windows never lists a
+    launcher's python, so the folder, not the process, keeps the start out of
+    the live tab of another repo. A split tab, a tab with an agent in it and a
+    failed call all read as no tab.
+    """
+    found = []
+    for kind in ("tab", "pane"):
+        code, output = run([herdr, kind, "list", "--workspace", space])
+        entries = reply(output, kind + "s") if code == 0 else None
+        if not isinstance(entries, list):
+            return None
+        found.append([entry for entry in entries if isinstance(entry, dict)])
+    tabs, panes = found
+    for tab in tabs:
+        name = tab.get("tab_id")
+        if tab.get("label") != LABEL or not isinstance(name, str):
+            continue
+        held = [pane for pane in panes if pane.get("tab_id") == name]
+        if len(held) != 1 or held[0].get("agent"):
+            continue
+        pane, cwd = held[0].get("pane_id"), held[0].get("cwd")
+        if (isinstance(pane, str) and isinstance(cwd, str)
+                and same_folder(cwd, repo)):
+            return name, pane
+    return None
+
+
 def failed(code):
     """Print the cannot-start line for exit `code`; return 0."""
     say(f"herdr-loop: cannot start the launcher (herdr exit {code})")
@@ -226,12 +267,14 @@ def main(argv, run):
     code, output = run(["git", "rev-parse", "--show-toplevel"])
     repo = os.path.normpath(output.strip()) \
         if code == 0 and output.strip() else os.getcwd()
-    code, output = run([herdr, "tab", "create", "--workspace", space, "--cwd",
-                        repo, "--label", "sdlc-loop", "--no-focus"])
-    tab = reply(output, "tab", "tab_id") if code == 0 else None
-    root = reply(output, "root_pane", "pane_id") if code == 0 else None
-    if code != 0 or not isinstance(tab, str) or not isinstance(root, str):
-        return failed(code)
+    tab, root = idle_tab(run, herdr, space, repo) or (None, None)
+    if tab is None:
+        code, output = run([herdr, "tab", "create", "--workspace", space,
+                            "--cwd", repo, "--label", LABEL, "--no-focus"])
+        tab = reply(output, "tab", "tab_id") if code == 0 else None
+        root = reply(output, "root_pane", "pane_id") if code == 0 else None
+        if code != 0 or not isinstance(tab, str) or not isinstance(root, str):
+            return failed(code)
     code, _ = run([herdr, "pane", "run", root, f'python "{LAUNCHER}" {pane}'])
     if code != 0:
         return failed(code)
