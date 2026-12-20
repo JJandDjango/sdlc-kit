@@ -819,6 +819,15 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     planned wrap of an `/sdlc execute` session in this repo's loop, with
     the plugin at 0.27.0, whose next session shows `Execution restarted
     after a planned wrap: ...` and asks nothing. That session records it.
+49. loop-edges, the user's pick (session 252, 2026-12-20): the launcher's
+    open code items as one small contract. Start it as a feature document
+    by interview, then build its units by `/sdlc execute`. It takes Next
+    actions 29 (on Windows a herdr child that holds the pipe stretches a
+    report past 5 seconds), 30 (while `os.replace` cannot move a sentinel,
+    the launcher reads no loop off, exit or hang) and 39 (the free-tab test
+    can type into the user's own shell, and two starts can race before
+    `launcher.json` exists), plus each criterion the user's rulings on 24,
+    32, 39 and 40 add.
 41. [x] The release of kit 0.26.1 and self-pin's live receipt (session 249,
     2026-12-20, the user's yes on issue #312). The App `sdlc-kit-self-pin`
     (id 6315797, private, no webhook; Contents, Workflows and Pull requests
@@ -1325,15 +1334,18 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     cost sb3 a round and a stop, and the user ruled sb3's receipts deselect
     it and run it alone. The fix (a wider bound, or the test alone in the
     declared receipts) is still open.
-26. The loop's go-on rule lives only in the user-global `/resume-session`
+26. [x] The loop's go-on rule lives only in the user-global `/resume-session`
     (session 182); say it in the kit's SessionStart line too
     (`hooks/loop_on.py`), for a user whose skill lacks it. No SC1 check
     covers a restarted session going on with Next: SC1.1 reads only that
-    its ready-state names Next. Next 45 ships the skill in the kit.
+    its ready-state names Next. Next 45 ships the skill in the kit. Closed
+    by 0.26.0 (session 252's check): the kit ships `/sdlc:resume-session`,
+    and `tests/test_resume_session_restart.py` pins its go-on rule (SC1.2,
+    SC1.3).
 27. The checks before a design's signature hold none for a unit of more
     than three sketch entries; intake has found one five times (the
     latest in session 184, sb1's six).
-28. session-loop-sidebar's G1.3 gaps (session 185), checked by the user
+28. [x] session-loop-sidebar's G1.3 gaps (session 185), checked by the user
     with each gap recorded here. Item 8: the design states a failed herdr
     report (one line, 5 seconds, a retry), a `due` in the past
     (`waiting 0m left`) and a half-written `waiting.json` (keeps the last
@@ -1343,7 +1355,9 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     the bad `due` needs a ruling there. Item 9: no property spec. At
     sb1's approve-tests: a token is reported only when its value changes
     or its last report failed. At sb3's: for any `due` and clock, the
-    minutes are the whole minutes left, never below 0.
+    minutes are the whole minutes left, never below 0. Closed (session
+    252's check): `tests/test_herdr_loop_sidebar.py` pins each case, the
+    bad `due` as its Open detail 1.
 29. sb1's two Two-Key advisories (session 188). Closed by sb2
     (`8e6329e`): `herdr_loop.py`'s module docstring named neither the
     sidebar reports nor loop off's exit 0. Open: on Windows
@@ -1372,12 +1386,16 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     after the launcher exits, so `herdr_start.py` leaves one tab for each
     automatic stop, and for each `/sdlc loop off` then `/sdlc loop on`
     (session 206's G1); rule at lf4 whether the start reuses its tab.
-33. `docs/usage/session-loop.md:66` says `/sdlc loop off` "clears all of
+    Session 252's check: decisions 6 and 12 are pinned
+    (`tests/test_herdr_loop_pane.py:642`, `tests/test_herdr_start.py:64`),
+    and the start reuses its tab since 0.26.0. Open: the failed `git
+    rev-parse` alone, which needs a ruling.
+33. [x] `docs/usage/session-loop.md:66` says `/sdlc loop off` "clears all of
     it", but only a running launcher clears, and only the pane's three
     tokens: the space's `sdlc_loop` stays until a launcher starts again
     (`herdr/herdr_loop.py:28-34`; seen in session 197 after session 195's
     `/exit`). CHANGELOG 0.24.0 states it right. (Numbered 31 on PR #226,
-    33 at its merge with main.)
+    33 at its merge with main.) Fixed in session 252.
 34. The QA verifier's mutation run at two-key reads one test file, the
     unit's red-proven one. A unit whose old path an existing test file pins
     (ks1: no `--resume`, pinned by `tests/test_herdr_start.py`, which
@@ -1386,7 +1404,7 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     failing there; the user ruled PASS on issue #294). The fix: the run
     takes every test file of the contract scope that the mutated file's
     tests live in, or the draft names them.
-35. ks1's Dev verifier advisory (session 242): the module docstring of
+35. [x] ks1's Dev verifier advisory (session 242): the module docstring of
     `herdr/herdr_start.py` still says the start "prints at most one line"
     and its usage names neither `--resume` nor `--no-loop`; line 4's "the
     step `/resume-session` gains" reads stale until ks2 ships the skill.
@@ -1409,7 +1427,7 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     session ran the test-retirer by hand, with the new `herdr_loop.py` as its
     overlay and its test command cut to the five files. The fix: a retire
     task before green when the unit's row lists retirements.
-38. ks3's Dev verifier advisories (session 246), for the 0.26.0 release
+38. [x] ks3's Dev verifier advisories (session 246), for the 0.26.0 release
     sweep: `herdr/README.md` item 6 and `docs/usage/session-loop.md` say the
     start prints nothing in a repo where no loop has run, which holds only
     without `--resume`, and no page documents `--resume`; the 0.26.0
@@ -1417,7 +1435,8 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     `skills/resume-session/SKILL.md`; `herdr_start.py` line 4 (item 35).
     Three of ks2's four stay open in the skill: no way named to read
     `HERDR_PANE_ID`, `--no-loop` with the loop on, and the no-skill bullet's
-    place. Done: session 247, `00ce4ae`.
+    place. Done: session 247, `00ce4ae`. The three skill leftovers are in
+    the 0.26.1 skill (session 252's read).
 39. The tab reuse's Dev verifier advisories (session 247, `c38dff8`): the
     start reads a tab as free by its label, its one pane, no agent and the
     repo's folder. So it types the launcher's command into a shell of the

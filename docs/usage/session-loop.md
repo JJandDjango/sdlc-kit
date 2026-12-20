@@ -95,5 +95,7 @@ stop that ends the loop shows its reason until the loop is on again:
 `stopped: two strikes`, `stopped: session exited`, `stopped: no change 60m`,
 `stopped: self-wrap` or `stopped: Next empty`. A pane whose Claude has gone
 has no entry, so `stopped: session exited` shows on the pane's space too.
-`/sdlc loop off` clears all of it. The rows to add to the herdr config are in
+`/sdlc loop off` clears the pane's three tokens when a launcher is running;
+the space's `stopped: session exited` stays until a launcher starts again.
+The rows to add to the herdr config are in
 [herdr/README.md](../../herdr/README.md); the kit never writes that config.
