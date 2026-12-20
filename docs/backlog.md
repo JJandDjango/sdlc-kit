@@ -799,8 +799,9 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     the 11,991 characters that `tests/test_abandoned.py` and
     `tests/test_fresh_rounds.py` pin, and the tests join pw1's file,
     drafted alone and appended at placement. For pw3: draft its tests the
-    same way; and the Dev verifier's advisory, `restart.md`'s description
-    and purpose prose name only the stopped and abandoned runs. pw1 is
+    same way, and take the Dev verifier's advisory: `restart.md`'s
+    description and purpose prose name only the stopped and abandoned
+    runs. pw1 is
     built (session 249, plan `7ccee74`, PR #314 stacked on #276):
     `pw1-mark` at `a438717`, 37 tests (49 cases), both verifiers PASS in
     round 1 (7 of 7). The installed kit's `task.py` (0.26.1) has no `wrap`
@@ -813,7 +814,7 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     was signed with all 11 items checked by the user (issue #278) over
     requirements r3 and design r3 (`.sdlc/g1/planned-wrap.yaml`). On item
     8, the design's two edges with no check id (a mark that does not
-    parse reads as absent; `task.py wrap` with no git repository exits 1)
+    parse reads as absent, and `task.py wrap` with no git repository exits 1)
     are both in pw1's test list. Its
     requirements are signed at r3 (Next 38, session 197); its design is
     signed at r3 (r4) against requirements r3 (session 234, 2026-12-18,
