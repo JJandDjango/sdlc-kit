@@ -788,12 +788,15 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     workflow's `GITHUB_TOKEN` starts no workflow, so the checks never run:
     it needs a fine-grained token or a GitHub App token as a repo secret,
     which the user makes. The release PR then closes its own Next.
-46. Release 0.26.0, after Next 41's 0.25.1: merge #282, #286, #288, #290,
-    #295, #298 and #303 in order, each upper PR retargeted to main first,
-    then tag `v0.26.0` on the user's word. Before it: the live restart
-    receipt that the design names for ks3 (a launcher restart reaches the
-    kit's skill, and the report goes on with Next), and Next actions 38's
-    page sweep.
+46. Release 0.26.0: tag `v0.26.0` on the user's word. The whole stack (#282
+    to #303) goes to main in one merge, #303's, before Next 41's 0.25.1
+    (the user, session 247, 2026-12-20: "until the main branch has the
+    skill"). #288 and #290 fail the required checks alone, so no merge in
+    order could pass. Before the tag: the live restart receipt that the
+    design names for ks3 (a launcher restart reaches the kit's skill, and
+    the report goes on with Next), and Next actions 38's page sweep. Next
+    41's stack then conflicts with main in five files, and its kit version
+    must go past 0.26.0.
 42. Write the design document for planned-wrap:
     `/sdlc:product-specification-interview planned-wrap design` (the
     engineer seat's interview), then intake, G1 and the build. Its
