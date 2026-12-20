@@ -789,49 +789,39 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     user accepted SC1.1 as it stands (issue #306): the restarted session goes
     on by itself, and Claude Code condenses its report (Next actions 40). Next
     41's branch holds main since session 247 and is kit 0.26.1 there (PR #270).
-42. The build of planned-wrap: `/sdlc execute planned-wrap
-    pw3-loop-wrap`, on a branch stacked on `session-250-planned-wrap-pw2`.
-    pw2 is built (session 250, 2026-12-20, in a loop, plan `3af0e7c`,
-    PR #315 stacked on #314): `pw2-restart-flow` at `39ab190`, 11 tests
-    appended to `tests/test_planned_wrap.py`, suite 4289, both verifiers
-    PASS in round 1 (QA verifier 7 of 7 mutations caught). Claude answered
-    QA's two questions from the contract's scope: `execute.md` stays at
-    the 11,991 characters that `tests/test_abandoned.py` and
-    `tests/test_fresh_rounds.py` pin, and the tests join pw1's file,
-    drafted alone and appended at placement. For pw3: draft its tests the
-    same way, and take the Dev verifier's advisory: `restart.md`'s
-    description and purpose prose name only the stopped and abandoned
-    runs. pw1 is
-    built (session 249, plan `7ccee74`, PR #314 stacked on #276):
-    `pw1-mark` at `a438717`, 37 tests (49 cases), both verifiers PASS in
-    round 1 (7 of 7). The installed kit's `task.py` (0.26.1) has no `wrap`
-    yet. pw3's
-    test list takes pw1's two advisories (Next actions 41); for the members'
-    test runs see Next actions 42. Main moved to `f055b96` (kit 0.26.1's
-    pins) after the branch was cut. G1 passed (session 236, 2026-12-18, in
-    a loop, plan
-    `c97b1e0`, same branch): G1.1 and G1.2 had nothing in scope, and G1.3
-    was signed with all 11 items checked by the user (issue #278) over
-    requirements r3 and design r3 (`.sdlc/g1/planned-wrap.yaml`). On item
-    8, the design's two edges with no check id (a mark that does not
-    parse reads as absent, and `task.py wrap` with no git repository exits 1)
-    are both in pw1's test list. Its
-    requirements are signed at r3 (Next 38, session 197); its design is
-    signed at r3 (r4) against requirements r3 (session 234, 2026-12-18,
-    plan `2e54799`, the engineer seat on Claude's recommendations from
-    S1). Intake (session 235, 2026-12-18, in a loop, plan `7d1dd4b`, the
-    same branch `session-234-planned-wrap-design`, draft PR #276) found
-    nothing standing, ready check 4 included (no credential and no tool),
-    and wrote `specs/planned-wrap/contract.yaml` ready-green with one
-    `Ready:` row (r5) in each table. Three units in order, each kept and
-    confirmed by the user (issue #277): `pw1-mark`, `pw2-restart-flow`,
-    `pw3-loop-wrap` (kit 0.26.0). The user ratified `planned-wrap` and
-    `wrapped-run` and amended `restart` to name a wrapped run. The
-    contract's intent, non-goals and sketches are in dictionary words
-    (51 lang-check findings to 0), each check's meaning kept. Main is
-    merged into the branch since session 248. The signed design and the
-    contract's pw3 sketch name kit 0.26.0, which shipped resume-session;
-    0.26.1 is self-pin's, so pw3's release takes the next free number.
+42. [x] Build planned-wrap's three units by `/sdlc execute planned-wrap
+    {unit}`. pw3 is built (session 251, 2026-12-20, in a loop, plan
+    `d8691b3`, PR #316 stacked on #315): `pw3-loop-wrap` at `cb0f5df`, 17
+    tests (22 cases) appended to `tests/test_planned_wrap.py`, suite 4311,
+    both verifiers PASS in round 1 (the QA verifier ran 5 of its 14
+    mutations within the 600 s cap, 5 caught; the Orchestrator ran all 14
+    in the background, 14 of 14 caught, exit 0). It releases kit 0.27.0: the
+    signed design gives pw3 the next version once 0.26.0 and 0.26.1
+    shipped first (`docs/features/planned-wrap.design.md:139`). QA and the
+    Dev verifier asked whether the user accepts that; Claude ruled it from
+    the design with no stop, and the PR asks for the user's yes. pw2 is
+    built (session 250, plan `3af0e7c`, PR #315 stacked on #314):
+    `pw2-restart-flow` at `39ab190`, 11 tests, both verifiers PASS in round
+    1 (7 of 7). pw1 is built (session 249, plan `7ccee74`, PR #314 stacked
+    on #276): `pw1-mark` at `a438717`, 37 tests (49 cases), both verifiers
+    PASS in round 1 (7 of 7). G1 passed (session 236, plan `c97b1e0`):
+    G1.3 signed with all 11 items checked by the user (issue #278) over
+    requirements r3 and design r3. The requirements are signed at r3
+    (session 197), the design at r3 (r4) (session 234); intake wrote the
+    contract ready-green (session 235, draft PR #276), and the user
+    confirmed the three units (issue #277).
+48. The release of planned-wrap as kit 0.27.0. The stack (#276, #314, #315
+    and #316, each on the one before) waits for the user's review and
+    merge: the user's click is the approval. Merge it in one merge, as
+    0.26.0's stack went (Next 46), or retarget each upper PR to main before
+    its lower branch is deleted. Then tag `v0.27.0` at the merge; the
+    self-pin App opens and merges its PR. Then SC1.1's manual receipt: the
+    first planned wrap in this repo's loop after the release, whose next
+    session shows `Execution restarted after a planned wrap: ...` and asks
+    nothing. The Dev verifier's advisories on `cb0f5df`: the 0.27.0 entry
+    in `CHANGELOG.md` and the wrap paragraph in `docs/usage/session-loop.md`
+    each hold one long unwrapped line, and the-team.md's "Each restart
+    removes the mark" holds for `restart --go` only.
 41. [x] The release of kit 0.26.1 and self-pin's live receipt (session 249,
     2026-12-20, the user's yes on issue #312). The App `sdlc-kit-self-pin`
     (id 6315797, private, no webhook; Contents, Workflows and Pull requests
@@ -1449,7 +1439,8 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     nothing. A message that ends a turn is kept whole, so a fix would put the
     report in the closing message, which is a change to the signed SC1.2.
     Grade a live receipt by the billed tokens too, not by the kept text alone.
-41. `pw1-mark`'s Dev verifier advisories (session 249), for `pw3-loop-wrap`,
+41. [x] `pw1-mark`'s Dev verifier advisories (session 249), taken by
+    `pw3-loop-wrap` at `cb0f5df` (session 251),
     which adds to the same test file: no test holds the user's ruling on
     issue #311 (`task.py wrap` on a `run.json` that does not parse marks
     nothing and prints the `has no run.json` line); and `task.py`'s
