@@ -9,6 +9,43 @@ Two house rules, enforced in review:
   tag. Consumers upgrade by bumping the ref in their committed
   workflow - pull, not push - with this file in hand.
 
+## 0.26.1 - 2026-12-20 (tag `v0.26.1`)
+
+- **The self-pin PR opens and merges with no click** (`self-pin`, units
+  `sp1-read-pins`, `sp2-open-pr` and `sp3-watch-checks`). The new
+  `.github/workflows/self-pin.yml` runs on each tag push, as a GitHub App
+  the user makes once, and calls `.github/scripts/self_pin.py`. For a
+  release tag later than the pins it moves each pin on a new branch,
+  opens the self-pin PR, turns on auto-merge for that PR alone and closes
+  an older self-pin PR. It then watches `test` and `contracts` for 25
+  minutes: when both pass it waits up to 5 minutes for the merge; when
+  one does not, the PR stays open and a `needs-ruling` issue names it
+  (SC3.1). A run that stops on an error before the PR merges files a
+  `needs-ruling` issue from the workflow's last step (SC3.2). Kit
+  `0.26.0` -> `0.26.1`; the contract schema stays at `1.5.0`.
+  Delta note: no consumer change. The kit's own repo needs the App
+  (`SELF_PIN_APP_ID`, `SELF_PIN_APP_KEY`) before the first tag push runs
+  green.
+
+## 0.26.0 - 2026-12-20 (tag `v0.26.0`)
+
+- **The kit ships `/sdlc:resume-session`** (`resume-session`, units
+  `ks1-resume-mode`, `ks2-kit-skill` and `ks3-restart-goes-on`). The skill
+  reads the project's state, checks git, reports the ready state and, in a
+  herdr pane of a kit repo, runs `herdr_start.py --resume`, which turns the
+  loop on and starts a launcher. With the loop on and Next set, the same
+  turn starts the first Next; with Next `(none)` it runs the wrap. The
+  launcher now types `/sdlc:resume-session`, which a skill of the user's own
+  named `resume-session` cannot shadow. Kit `0.25.0` -> `0.26.0`; the
+  contract schema stays at `1.5.0`.
+  Delta note: the launcher's second typed line changes from `/resume-session`
+  to `/sdlc:resume-session`; its printed lines and exit codes do not change.
+  A step the user added to their own `/resume-session` is no longer needed.
+- **The launcher reuses its tab.** `herdr_start.py` runs the launcher in the
+  repo's open `sdlc-loop` tab and opens one only when it finds none free (one
+  pane, no agent in it, at the repo's folder). Before, each launcher that
+  ended left its tab and the next start opened another.
+
 ## 0.25.0 - 2026-12-10 (tag `v0.25.0`)
 
 - **The launcher finds its pane and starts itself** (`launcher-finds-pane`,

@@ -50,7 +50,7 @@ P3_QUESTIONS = [
     "1. Does the statement's outcome clause name a state of the world?",
     "2. Are there three to five success criteria, one line each, each an outcome a test can decide?",
     "3. Does every criterion hold two or three checks, each with an id, none marked thin? A thin check, and a check with no confirmed scenario, carries its OPEN from Q15.",
-    "4. Does Non-goals hold the standing line and at least one line specific to this feature?",
+    "4. Does Non-goals hold the standing line, or, when it does not hold, a line that bounds each new authorization, and at least one line specific to this feature?",
     "5. Is every prerequisite marked exists or missing, and does a missing one name its ticket or owner?",
     "6. Is Existing behavior touched listed, or does it say \"none\", and does every entry name the file or step it was measured from and have a regression check? An OPEN from P2 counts here.",
     "7. Is every error message a check rejects with written verbatim?",

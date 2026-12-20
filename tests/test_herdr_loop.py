@@ -199,7 +199,7 @@ def assert_well_formed(h):
 
 def the_four(pane, first_text="/clear"):
     return [["pane", "send-text", pane, first_text], ["pane", "send-keys", pane, "Enter"],
-            ["pane", "send-text", pane, "/resume-session"], ["pane", "send-keys", pane, "Enter"]]
+            ["pane", "send-text", pane, "/sdlc:resume-session"], ["pane", "send-keys", pane, "Enter"]]
 
 
 # Start: the pane, its git folder, the first line.
@@ -288,7 +288,7 @@ def test_sc1_1_types_exactly_resume_session_and_never_the_next(tmp_path, capsys)
     h.at(200, h.turn_loop_off)
     assert h.run_main() == 0
     texts = [c.argv[4] for c in h.typed() if c.argv[2] == "send-text"]
-    assert texts == ["/clear", "/resume-session"]
+    assert texts == ["/clear", "/sdlc:resume-session"]
 
 
 @pytest.mark.parametrize("idle_after, latest", [(0, 10), (20, 60), (45, 60)])
@@ -332,9 +332,9 @@ def test_sc1_1_waits_3_seconds_between_clear_and_resume_session(tmp_path, capsys
     assert h.run_main() == 0
     typed = h.typed()
     gap = typed[2].time - typed[1].time
-    assert 3 <= gap <= 5, f"{gap} seconds between /clear and /resume-session"
+    assert 3 <= gap <= 5, f"{gap} seconds between /clear and /sdlc:resume-session"
     assert typed[1].time - typed[0].time <= 1, "Enter follows /clear at once"
-    assert typed[3].time - typed[2].time <= 1, "Enter follows /resume-session at once"
+    assert typed[3].time - typed[2].time <= 1, "Enter follows /sdlc:resume-session at once"
 
 
 def test_sc1_1_renames_the_sentinel_before_typing_and_replaces_a_leftover(tmp_path, capsys):

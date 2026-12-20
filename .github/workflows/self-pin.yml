@@ -1,0 +1,44 @@
+name: self-pin
+on:
+  push:
+    tags: ["**"]
+permissions:
+  contents: read
+  pull-requests: read
+  checks: read
+  issues: write
+concurrency:
+  group: self-pin
+  cancel-in-progress: false
+jobs:
+  self-pin:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - id: app
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.SELF_PIN_APP_ID }}
+          private-key: ${{ secrets.SELF_PIN_APP_KEY }}
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ steps.app.outputs.token }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: python .github/scripts/self_pin.py "$GITHUB_REF_NAME"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SELF_PIN_TOKEN: ${{ steps.app.outputs.token }}
+          SELF_PIN_BOT: ${{ steps.app.outputs.app-slug }}[bot]
+      - if: ${{ failure() || cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 0
+          gh issue create --label needs-ruling --title "Self-pin $TAG: the run failed" --body "The self-pin run for $TAG failed before its PR merged. Run: $RUN."

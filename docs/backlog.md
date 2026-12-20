@@ -737,15 +737,60 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     unchanged; on the user's word (issue #242) the stack merged into
     main in order (#234, #235, #236, #237), tag `v0.25.0` at `82fa83b`
     (#237's merge), and the self-pin PR moves the kit's own pins to it.
-41. Open and merge the self-pin PR with no click (the user, session 197:
-    "Are self pin PRs worth my time?"). A workflow on a `v*` tag push
-    moves the pins in `.github/workflows/sdlc.yml` and
-    `docs/usage/restricted-environments.md`, opens the PR and enables
-    auto-merge; `test` and `contracts` stay the gate. A PR opened by the
-    workflow's `GITHUB_TOKEN` starts no workflow, so the checks never run:
-    it needs a fine-grained token or a GitHub App token as a repo secret,
-    which the user makes. The release PR then closes its own Next.
-42. The build of planned-wrap, after Next 41's merge:
+45. [x] Build resume-session's three units by `/sdlc execute resume-session
+    {unit}`. ks3 is built (session 246, PR #303 on
+    `session-244-resume-session-ks3`, stacked on #298): `e86e854`, 24 tests
+    in `tests/test_resume_session_restart.py`, the suite 3992 passed,
+    Two-Key PASS (QA verifier 7 of 7 mutations caught), kit 0.26.0. The user
+    ruled on issue #301 that the second Developer run's result stands, so no
+    third run was made. The test-retirer amended 52 tests in the five
+    launcher test files and retired none (issue #300). The same branch holds
+    `c38dff8`, the user's bug of 2026-12-20: each launcher that ended left
+    its `sdlc-loop` tab and the next start opened one more; `herdr_start.py`
+    now reuses the repo's open tab (13 test cases, Dev verifier PASS in
+    session 247, no blocking defect, its advisories are Next actions 39).
+    ks2 is built
+    (session 243, PR #298 on `session-243-resume-session-ks2`, stacked on
+    #295): `skills/resume-session/SKILL.md` and ADR 0044, 19 tests in
+    `tests/test_resume_session_skill.py`, Two-Key PASS (QA verifier 9 of 9
+    mutations caught; the user confirmed its exit code on issue #297). The
+    Dev verifier's four wording advisories on the skill go to ks3, which
+    rewrites the go-on rule: the cold-start's go-on against the wait
+    constraint, no way named to read `HERDR_PANE_ID`, `--no-loop` with the
+    loop on, and the no-skill bullet's place. ks1 is built (session 242, PR #295 on
+    `session-242-resume-session-ks1`, stacked on #290): `herdr_start.py
+    --resume [--no-loop]`, 18 tests in `tests/test_herdr_start_resume.py`,
+    Two-Key PASS (the QA verifier's by the user's ruling on issue #294,
+    advisory 34). The session also added the new test file to the scope
+    (issue #291) and rewrote the contract in the controlled words (issue
+    #292: 45 lang-check findings that failed CI on #288 and #290). The kit ships
+    `/resume-session`, and it turns the session loop on when it is off
+    (the user, session 237, 2026-12-18). Requirements signed at r4 on r3
+    (session 238, PR #282). Design signed at r8 on r7 (session 240, PR
+    #286). The contract `specs/resume-session/contract.yaml` reads
+    ready-green (session 240, PR #288): `ks1-resume-mode` (`herdr_start.py
+    --resume`), `ks2-kit-skill` (the skill, ADR 0044) and
+    `ks3-restart-goes-on` (the go-on rule, the launcher types
+    `/sdlc:resume-session`, kit 0.26.0). G1 is green (session 241, branch
+    `session-241-resume-session-g1`, stacked on PR #288): the user signed
+    all 11 items over requirements r3 and design r7; G1.1 and G1.2 had
+    nothing in scope. On item 8, the design's three edges with no check id
+    go into the test lists: ks1's holds `--resume` with a failed `loop.py
+    on` or herdr call (`herdr-loop: cannot start the launcher (herdr exit
+    {N})`) and `--no-loop` with `loop.json` and no launcher (one starts);
+    ks2's holds a listed `cairn` skill whose `status` call fails (read as
+    no skill).
+46. [x] Release 0.26.0: tag `v0.26.0` at `261ce32` (#304's merge). The stack
+    (#282 to #303) went to main in one merge, #303's, before Next 41's 0.25.1
+    (the user, session 247, 2026-12-20: "until the main branch has the
+    skill"). #288 and #290 fail the required checks alone, so no merge in
+    order could pass. The page sweep and the live restart test are done (PR
+    #304, receipt `RECEIPT_resume-session-ks3_2026-12-20/manual.md`). The
+    user accepted SC1.1 as it stands (issue #306): the restarted session goes
+    on by itself, and Claude Code condenses its report (Next actions 40). Next
+    41's branch holds main since session 247 and is kit 0.26.1 there (PR #270).
+42. The build of planned-wrap, ahead of Next 41 (the user, session 248,
+    issue #310: self-pin is merged and its App waits on them):
     `/sdlc execute planned-wrap pw1-mark`, then `pw2-restart-flow` and
     `pw3-loop-wrap`. G1 passed (session 236, 2026-12-18, in a loop, plan
     `c97b1e0`, same branch): G1.1 and G1.2 had nothing in scope, and G1.3
@@ -766,8 +811,153 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     `pw3-loop-wrap` (kit 0.26.0). The user ratified `planned-wrap` and
     `wrapped-run` and amended `restart` to name a wrapped run. The
     contract's intent, non-goals and sketches are in dictionary words
-    (51 lang-check findings to 0), each check's meaning kept. The build
-    waits for Next 41's merge, since 0.25.1 rides the open stack.
+    (51 lang-check findings to 0), each check's meaning kept. Main is
+    merged into the branch since session 248. The signed design and the
+    contract's pw3 sketch name kit 0.26.0, which shipped resume-session;
+    0.26.1 is self-pin's, so pw3's release takes the next free number.
+41. The release of kit 0.26.1 and self-pin's live receipt, waiting on the
+    user: GitHub shows the form for a new App only after their passkey, at
+    this machine. The App is the one in the design's Interfaces; its id goes
+    in the Actions variable `SELF_PIN_APP_ID`, its key in the secret
+    `SELF_PIN_APP_KEY`. Then tag `v0.26.1` at `83bca41`, #270's merge, which
+    carried the whole stack (#247 to #270) into main in session 248 on the
+    user's word. Push no `v*` tag before the App exists: its self-pin run
+    fails. The run of `v0.26.1` is the receipt of SC1.1, SC2.1 and SC2.2,
+    read from its log, the PR's checks, the merge with no click and the
+    ruleset read again by `gh api`. Kit 0.26.0 shipped first (session 247),
+    so the 0.25.1 that the signed design names became 0.26.1.
+47. [x] Build self-pin's three units (the history of Next 41). Session 233 (2026-12-17, in a loop, plan `bcc1cbe`, branch
+    `session-233-self-pin-sp3`, PR #270 stacked on #269):
+    `sp3-watch-checks` built at `bce40e3` (suite 4106), Dev verifier
+    PASS in round 1, QA verifier PASS (10 of 10 mutations caught); the
+    test list passed in round 2, after round 1 left SC3.2's chain (a
+    `continue-on-error` on a step) and the PR staying open after the
+    25-minute window unpinned. Measured 2026-12-17: `gh pr checks
+    --json` exits 0 on pending checks, and with no check reported it
+    exits 1 with `no checks reported` (none at all) or `no required
+    checks reported` (none required); the watch reads both as no
+    result. Claude ruled a rerun also closes older self-pin PRs
+    (Decision 8). Open for the live run or later, none in the design:
+    `gh pr checks` under a `GITHUB_TOKEN` with `checks: read` alone is
+    untested; a failed `gh pr create` leaves the branch pushed, so a
+    rerun's push is rejected; the PR body says auto-merge is on before
+    the call; `gh pr list` reads 30 PRs at most; a third tag push
+    cancels a waiting run; a rerun whose check still fails files a
+    second SC3.1 issue; a failed check waits for the other's result, up
+    to 25 minutes, before its issue. Session 232
+    (2026-12-17, in a loop, plan `f8cff30`, branch
+    `session-232-self-pin-sp2`, PR #269 stacked on #268):
+    `sp2-open-pr` built at `d3c1d6d` and `a8053a2` (suite 4000), both
+    verifiers PASS in round 2 (12 of 12 mutations caught). Round 1's
+    Dev verifier passed it with an advisory that Claude raised to
+    blocking: the open-PR list named no repository, so a fork's branch
+    `self-pin/{tag}` would have got auto-merge on this public repo;
+    the list now reads `isCrossRepository`, a field the design's
+    Sources row does not name yet. Claude answered the questions of
+    QA, the QA verifier and the Developer from the design: the tests
+    stay in `tests/test_self_pin.py`; sp2 pins the failures of its own
+    git and gh calls (exit 1, no later write, no untrue line), and
+    SC3.2 stays with sp3. The first green run rewrote the kit's real
+    pins: three sp1 cases with a newer tag ran in the repo's folder,
+    so every test of the file now runs in a temp folder. For
+    `sp3-watch-checks`: draft its tests alone and append them at
+    placement, since `prove.py` reads red only when every test of the
+    file fails; a rerun that finds its own PR open closes no older
+    self-pin PR, so a first run that failed at a close leaves that PR
+    open; a failed `gh pr create` leaves the branch pushed, so a
+    rerun's push is rejected; the PR body says auto-merge is on before
+    the call that turns it on; `gh pr list` reads 30 PRs at most; the
+    push uses the App's token only through the workflow's checkout
+    step (the design does not settle the first four). Merge order:
+    #247, #249, #255, #262, #268, #269.
+    Session 231 (2026-12-17, in a loop, plan
+    `5dc239b`, branch `session-231-self-pin-sp1`, PR #268 stacked on
+    #262): `sp1-read-pins` built at `b424bee` and `e4b09f8` (suite 3921),
+    both verifiers PASS in round 2 (12 of 12 mutations caught). QA's two
+    questions were answered by Claude from the design: sp1 owns no test
+    of the workflow file, and a tag equal to the newest pin with another
+    pin older prints SC4.2's line. The Dev verifier failed round 1 on an
+    ignored `gh issue create` failure; Claude added one test (3 cases).
+    For `sp3-watch-checks`: no test pins the exit code of a failed
+    `git show`. For any later amendment: `prove.py` places the scratch
+    draft over the committed test file, so copy an amended test file to
+    the scratch draft before the two-key. Session 230 (2026-12-17, in a loop, plan
+    `8980453`, same branch, PR #262): the user signed G1.3 with all 11
+    items checked (stop #267; #266 closed as replaced) and `g1-check`
+    reads `g1-green`. For `sp3-watch-checks`, a gap the design's Risks do
+    not name: with one run going and one waiting, a third tag push
+    cancels the waiting run under GitHub's concurrency rule (Claude's
+    reading, not tested), so that run opens no PR and files no issue.
+    Session 229 (2026-12-16, in a loop, plan `1e20c40`, same branch,
+    PR #262): R1 read ready-green, G1.1 and G1.2 read no schema and no
+    hard core in scope; Claude drafted all 11 G1.3 items as checked (item
+    9 as not applicable: the design records no reason for no property
+    spec) and asked the user to sign them (stop #266); no reply in 55
+    minutes, so the session self-wrapped with no review recorded. Session
+    228 (2026-12-16, in a loop, plan `d930a7f`, same branch, PR #262)
+    fixed G1.3 items 7 and 8: non-goal 1 now also names closing an older
+    self-pin PR, deleting its branch and filing the `needs-ruling`
+    issues; SC3.1 and SC3.2 joined as SC3.1 and SC3.2 is now a run that
+    fails before its PR merges (`Self-pin {tag}: the run failed`), so
+    SC3 keeps three checks under ready check 3 (the Next had named it
+    SC3.4); the design's last workflow step, `if: failure() ||
+    cancelled()`, files it with the run's `GITHUB_TOKEN` and no
+    checkout, for a release-form tag alone. Both seats signed (stop
+    #264: requirements r13 signs r12, design r17 signs r16); intake
+    re-authored the contract on the user's word (stop #265), ready-green
+    (`f42ebcf`, Ready rows r14 and r18), lang-check 7 findings rewritten
+    to 0. Session 227 (2026-12-16, in a
+    loop, plan `748ef6e`, same branch, PR #262): G1.1 and G1.2 read no
+    schema and no hard core in scope; the user signed G1.3 on Claude's
+    readings (stop #263) with 7 and 8 unchecked, on requirements r9 and
+    design r12; `g1-check` reads G1.3 failed (RS301). Session 226
+    (2026-12-16, in a loop, plan `0d71d59`, same branch): the engineer
+    seat confirmed the design against requirements r7 (r6, r7 signs r6;
+    stop #259, #257 closed). Intake then found `sp1-read-pins` with four
+    checks and no `+`, past a unit's three sketch entries (schema
+    `maxItems: 3`): the design's Units row joined SC4.2+SC4.3 (r8), the
+    checks ran again (r9, 0 OPEN) and the seat signed (r11 signs r10,
+    stop #260). Intake: `specs/self-pin/contract.yaml` ready-green
+    (`bab74d5`), three units kept by the user (stop #261), entities
+    `pin`, `needs-ruling`, `release-unit`, `consumer`; `Ready:` rows
+    (requirements r9, design r12); 53 lang-check findings rewritten to 0
+    with no dictionary change. Advisory: the design's checks before
+    signing (E3) do not test a unit past three checks with no `+`; intake
+    found it at I4. Session 225 (2026-12-15, in a loop, plan `9597253`,
+    branch `session-225-self-pin-resign` stacked on #255): the PO seat's
+    checks ran again (r6: 44 findings, CL006 40 and CL008 4, as at r2;
+    ready check 4 holds on Non-goals line 52, so its OPEN went: 0 OPEN),
+    and the PO seat signed (r8 signs r7, issue #256: "Yes"). No section's
+    text changed; the design names no OPEN; the self-wrap came on #257's
+    timer, with the design untouched. Session 224
+    (2026-12-15, in a loop, plan `9a6dade`): the user kept
+    `ready-check-4` at I5 (issue #254); unit `rc4-bounded-line` built
+    (`891f682`, ready check 4 at `signing.md:64` now takes "a line that
+    bounds each new authorization" when the standing line does not hold),
+    the contract's prose moved into the controlled register (`9424a27`);
+    receipts 3869 passed, dev verifier PASS with 2 advisories; PR #255,
+    stacked on #249. Merge order: #247, #249, #255. Session 222
+    (2026-12-14, in a loop, plan `ec370a0`): intake parked the pair
+    (`e769c81`, one `Parked:` row in each table) on ready check 4: Q9 of
+    the requirements interview lets the standing line "No new
+    authorizations are added." not hold, but ready check 4 still asks
+    for it (`signing.md:64`). The user ruled (issue #251) that the fix
+    goes first, through a small maintenance contract (origin
+    `g9-maintenance`, no G1). Requirements signed
+    at r3 (session 220, PR #247); design
+    signed at r3 (session 221, PR #249, stacked on #247): after a release
+    tag push the self-pin PR opens and merges with no click (the user,
+    session 197: "Are self pin PRs worth my time?"); `test` and
+    `contracts` stay the gate. The credential is a GitHub App the user
+    makes before sp3's tag (Contents, Workflows and Pull requests read
+    and write; `SELF_PIN_APP_ID`, `SELF_PIN_APP_KEY`): the run's
+    `GITHUB_TOKEN` cannot push the pin change to
+    `.github/workflows/sdlc.yml`. The release PR then closes its own
+    Next. Session 221 (2026-12-14, in a loop, plan `67b3645`): the
+    engineer seat took Claude's recommendations from O4 on; 0 findings,
+    0 OPEN; one risk, main's ruleset's undocumented
+    `require_extra_approval_for_unattributed_changes`, measured at the
+    first live run.
 
 ## Next actions
 
@@ -1131,7 +1321,7 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     (session 182); say it in the kit's SessionStart line too
     (`hooks/loop_on.py`), for a user whose skill lacks it. No SC1 check
     covers a restarted session going on with Next: SC1.1 reads only that
-    its ready-state names Next.
+    its ready-state names Next. Next 45 ships the skill in the kit.
 27. The checks before a design's signature hold none for a unit of more
     than three sketch entries; intake has found one five times (the
     latest in session 184, sb1's six).
@@ -1180,6 +1370,64 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     (`herdr/herdr_loop.py:28-34`; seen in session 197 after session 195's
     `/exit`). CHANGELOG 0.24.0 states it right. (Numbered 31 on PR #226,
     33 at its merge with main.)
+34. The QA verifier's mutation run at two-key reads one test file, the
+    unit's red-proven one. A unit whose old path an existing test file pins
+    (ks1: no `--resume`, pinned by `tests/test_herdr_start.py`, which
+    passes at base and so cannot join a red proof) reads FAIL on a mutation
+    that the other file catches (session 242: `resume-always-on`, 36 cases
+    failing there; the user ruled PASS on issue #294). The fix: the run
+    takes every test file of the contract scope that the mutated file's
+    tests live in, or the draft names them.
+35. ks1's Dev verifier advisory (session 242): the module docstring of
+    `herdr/herdr_start.py` still says the start "prints at most one line"
+    and its usage names neither `--resume` nor `--no-loop`; line 4's "the
+    step `/resume-session` gains" reads stale until ks2 ships the skill.
+    ks2 or ks3 can fix it, since both touch the start's pages. Done:
+    session 247, `00ce4ae`.
+36. A member's `questions` that only confirm stop the run like a real one
+    (session 243): the Developer's two at green (issue #296: plain text,
+    and the go-on rule waits for ks3) and the QA verifier's beside its
+    two-key PASS (issue #297: no exit-code line, which the Bash tool prints
+    only on a non-zero exit). A two-key restart runs both verifiers again,
+    so the session closed two-key on both PASS grades by the user's ruling.
+    The fix: the members' prompts tell a question from a note, and say that
+    the Bash tool shows no line for exit 0. Session 245 hit it again: the
+    Developer's one entry beside a passing suite was a note on a chained
+    command the hook refused (issue #301), and the stop, unanswered,
+    self-wrapped the session.
+37. The execute flow has no task for a design's Retirements (session 245):
+    ks3's row names five launcher test files, which the wall bars the
+    Developer from, so the Developer stopped at green (issue #300). The
+    session ran the test-retirer by hand, with the new `herdr_loop.py` as its
+    overlay and its test command cut to the five files. The fix: a retire
+    task before green when the unit's row lists retirements.
+38. ks3's Dev verifier advisories (session 246), for the 0.26.0 release
+    sweep: `herdr/README.md` item 6 and `docs/usage/session-loop.md` say the
+    start prints nothing in a repo where no loop has run, which holds only
+    without `--resume`, and no page documents `--resume`; the 0.26.0
+    changelog date; `docs/components.md`'s session-loop row lacks
+    `skills/resume-session/SKILL.md`; `herdr_start.py` line 4 (item 35).
+    Three of ks2's four stay open in the skill: no way named to read
+    `HERDR_PANE_ID`, `--no-loop` with the loop on, and the no-skill bullet's
+    place. Done: session 247, `00ce4ae`.
+39. The tab reuse's Dev verifier advisories (session 247, `c38dff8`): the
+    start reads a tab as free by its label, its one pane, no agent and the
+    repo's folder. So it types the launcher's command into a shell of the
+    user's own that runs something in a tab of that label, and a second start
+    in the moment before the first launcher writes `launcher.json` types into
+    that launcher's pane. No test covers either. And
+    `specs/launcher-finds-pane/contract.yaml` still says "from a new tab",
+    which the user's ruling of 2026-12-20 replaced: the sentence is the
+    user's to change.
+40. Claude Code condenses a message written between tool calls (session 247,
+    measured on 2.1.353): the screen and the transcript keep one or two
+    sentences marked `summary`, and the full text is not kept. So the ready
+    state of a restarted session (SC1.1) shows as one sentence, never as its
+    three lines. Twelve live sessions billed 147 to 438 output tokens there
+    and kept 86 to 237 characters. Three rewordings of the skill changed
+    nothing. A message that ends a turn is kept whole, so a fix would put the
+    report in the closing message, which is a change to the signed SC1.2.
+    Grade a live receipt by the billed tokens too, not by the kept text alone.
 
 ## Open questions
 
