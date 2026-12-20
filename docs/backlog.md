@@ -810,16 +810,15 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     (session 197), the design at r3 (r4) (session 234); intake wrote the
     contract ready-green (session 235, draft PR #276), and the user
     confirmed the three units (issue #277).
-48. The release of planned-wrap as kit 0.27.0. The stack (#276, #314, #315
-    and #316, each on the one before) waits for the user's review and
-    merge: the user's click is the approval. Merge it in one merge, as
-    0.26.0's stack went (Next 46), or retarget each upper PR to main before
-    its lower branch is deleted. Then tag `v0.27.0` at the merge. The
-    self-pin App opens and merges its PR. Then SC1.1's manual receipt: the
-    first planned wrap in this repo's loop after the release, whose next
-    session shows `Execution restarted after a planned wrap: ...` and asks
-    nothing. The Dev verifier's three advisories on `cb0f5df` are fixed at
-    `13ad266` (session 252).
+48. [x] Release 0.27.0: tag `v0.27.0` at `2fd049d`, #316's merge (session
+    252, 2026-12-20, the user on issue #317: "Merge it for me"). Claude
+    retargeted #314, #315 and #316 to main, and the one merge closed all
+    four PRs of the stack. The self-pin App's PR #318 merged itself at
+    `47c8620`. The Dev verifier's three advisories on `cb0f5df` are fixed
+    at `13ad266`. SC1.1's manual receipt waits for a build: the first
+    planned wrap of an `/sdlc execute` session in this repo's loop, with
+    the plugin at 0.27.0, whose next session shows `Execution restarted
+    after a planned wrap: ...` and asks nothing. That session records it.
 41. [x] The release of kit 0.26.1 and self-pin's live receipt (session 249,
     2026-12-20, the user's yes on issue #312). The App `sdlc-kit-self-pin`
     (id 6315797, private, no webhook; Contents, Workflows and Pull requests
