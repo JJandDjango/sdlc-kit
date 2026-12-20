@@ -46,6 +46,7 @@ A stop writes a stop record: the unit, the task, the round counts, and the quest
 - SC3: After a third failed round, an answer the user rules enough gives the task three fresh rounds; one the user rules not enough starts nothing.
 - SC4: A restart's starting context is at most 50K tokens (a first launch's is near 45K).
 - SC5: A run abandoned mid-task restarts in a fresh session at the task that was running, on the user's word.
+  Amended by planned-wrap (`docs/features/planned-wrap.md`): a run left by the loop's own wrap restarts without the user's word; SC5 holds for every other abandoned run.
 
 ## Non-goals
 
@@ -54,6 +55,7 @@ A stop writes a stop record: the unit, the task, the round counts, and the quest
 - No new authorizations are added.
 - A member that waits on the parent, since a headless session kills a waiting workflow after 10 minutes and keeps its whole context.
 - A restart without the user's answer: the run never relaunches itself in a loop.
+  Amended by planned-wrap (`docs/features/planned-wrap.md`): a run left by the loop's own wrap is the one exception.
 - A restart on another machine or another branch than the one the run stopped on.
 
 ## Prerequisites

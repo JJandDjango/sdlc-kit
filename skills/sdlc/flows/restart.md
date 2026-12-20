@@ -1,11 +1,11 @@
 ---
 name: sdlc-flow-restart
-description: The Restart flow of /sdlc execute - a stopped run takes the user's answer and starts again at the stopped task, in a fresh session.
+description: The Restart flow of /sdlc execute - a stopped run takes the user's answer, an abandoned run takes the user's word, a wrapped run takes none, and each starts again at its task, in a fresh session.
 ---
 
 <purpose>
 The Restart flow of the `/sdlc` skill: a run of `/sdlc execute {contract} {unit}`
-that stopped, or was left abandoned, starts again here. Loaded by
+that stopped, was left abandoned or was left wrapped, starts again here. Loaded by
 {skill-dir}/flows/execute.md at E2, when the JSON line of `task.py restart`
 holds `state` as `stopped`, `abandoned` or `wrapped`; its constraints bind here.
 {skill-dir} is the directory holding SKILL.md, and {contract}, {unit},

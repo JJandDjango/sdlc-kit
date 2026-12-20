@@ -33,7 +33,8 @@ A unit's records stand in its run folder, `sdlc-run/{contract}/{unit}/` in the
 git folder, made on the first write: `run.json`, `rounds.json`, `stop.json` and
 `wrapped.json`, each written whole, so a killed session leaves the old file or
 the new one, and `draft/`, QA's kept draft test file. A file that does not
-parse reads as absent, except to `restart`, which reports it. `run.json` holds
+parse reads as absent, except to `restart`, which reports it, `wrapped.json`
+aside: it reads as absent there too. `run.json` holds
 the unit, the branch and HEAD at the unit's first start, the task in hand and
 the values `keep` holds for later tasks; `start` writes it, and `stop` when
 none stands. `stop.json` holds the latest stop only: a question, an error or

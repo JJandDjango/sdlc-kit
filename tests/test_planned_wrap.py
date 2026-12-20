@@ -1057,3 +1057,341 @@ def test_sc1_2_e2_loads_restart_md_for_wrapped_and_execute_md_keeps_its_exact_le
     # The older pins (tests/test_abandoned.py, tests/test_fresh_rounds.py) hold this exact
     # length, so the characters the E2 clause gains are cut elsewhere in the file.
     assert len(text) == EXECUTE_CHARS, f"execute.md holds {len(text)} characters, not {EXECUTE_CHARS}"
+
+
+# --- pw3-loop-wrap: the loop's wrap marks its own run, and kit 0.27.0 ships it ----------
+# SC1.1 and SC1.3 through loop.md's L5 and through the command L5 runs (read off loop.md's own
+# text, then run on the fixture repository above); the user's rulings and the advisories of
+# pw1 and pw2 as text and through `task.py`. Every name here starts `pw3_` or `PW3_`, so none
+# stands in the sections above.
+
+PW3_LOOP_MD = ROOT / "skills" / "sdlc" / "flows" / "loop.md"
+PW3_RESTART_MD = ROOT / "skills" / "sdlc" / "flows" / "restart.md"
+PW3_TEAM_PAGE = ROOT / "docs" / "usage" / "the-team.md"
+PW3_LOOP_PAGE = ROOT / "docs" / "usage" / "session-loop.md"
+PW3_RUN_RESTART = ROOT / "docs" / "features" / "run-restart.md"
+PW3_CHANGELOG = ROOT / "CHANGELOG.md"
+PW3_PYPROJECT = ROOT / "pyproject.toml"
+PW3_INIT = ROOT / "skills" / "sdlc" / "init.py"
+
+# L5's new rule, as the design gives it with its backticks left out (pw3_flat takes them out of
+# the flow too, so `python `{plugin}/...`` and a plain command both read the same).
+PW3_WRAP_COMMAND = "python {plugin}/workflows/tools/task.py wrap --unit {contract}/{unit}"
+PW3_L5_RULE = ("When this session runs /sdlc execute {contract} {unit} and the run has not "
+               f"ended, RUN {PW3_WRAP_COMMAND}, one Bash call, after the push and before "
+               "loop.py wrap.")
+PW3_L5_EXIT = "On exit 1, SHOW its line and go on with the wrap."
+PW3_LOOP_PY_WRAP = "python {plugin}/workflows/tools/loop.py wrap --plan-step"
+PW3_LOOP_PY_RUN = ('RUN `python {plugin}/workflows/tools/loop.py wrap --plan-step {step} '
+                   '--task {task} --next "{next}"`')
+PW3_RESTARTED_LINE = ("Execution restarted after a planned wrap: {contract} unit {unit}, "
+                      "task {task}, round {n}.")
+
+PW3_SC5_LINE = ("- SC5: A run abandoned mid-task restarts in a fresh session at the task that "
+                "was running, on the user's word.")
+PW3_NON_GOAL_LINE = ("- A restart without the user's answer: the run never relaunches itself "
+                     "in a loop.")
+PW3_AMENDED_SC5 = ("  Amended by planned-wrap (`docs/features/planned-wrap.md`): a run left by "
+                   "the loop's own wrap restarts without the user's word; SC5 holds for every "
+                   "other abandoned run.")
+PW3_AMENDED_NON_GOAL = ("  Amended by planned-wrap (`docs/features/planned-wrap.md`): a run "
+                        "left by the loop's own wrap is the one exception.")
+PW3_SC5_CHECKS = [
+    "- SC5.1: verify that after a session dies mid-task, `/sdlc execute` finds the abandoned "
+    "run, shows the unit and the task that was running, and starts nothing before the user's "
+    "word.",
+    "- SC5.2: verify that on the user's word the restart starts at the task that was running "
+    "and redoes no task the run finished before it.",
+    "- SC5.3: verify that with no stop record and no abandoned run, `/sdlc execute` starts "
+    "the unit at write-tests, round 1, as today.",
+    "- SC5.1: `Execution was abandoned: {contract} unit {unit}, task {task}, round {n}. "
+    "Restart at {task}?`",
+]
+
+
+def pw3_read(path: Path) -> str:
+    assert path.is_file(), f"{path.relative_to(ROOT).as_posix()} is not written"
+    return path.read_text(encoding="utf-8")
+
+
+def pw3_flat(text: str) -> str:
+    """The text with each backtick left out and each whitespace run made one space."""
+    return " ".join(text.replace("`", "").split())
+
+
+def pw3_blocks(text: str) -> list[str]:
+    return [block for block in re.split(r"\n[ \t]*\n", text) if block.strip()]
+
+
+def pw3_l_step(label: str) -> str:
+    """The text of one step of loop.md (L1 to L6), from its label to the next label."""
+    text = pw3_read(PW3_LOOP_MD)
+    assert "<instructions>" in text and "</instructions>" in text, "loop.md has no instructions"
+    block = text.split("<instructions>", 1)[1].split("</instructions>", 1)[0]
+    mine = [part for part in re.split(r"(?m)^(?=L\d+\. )", block)
+            if part.startswith(f"{label}. ")]
+    assert len(mine) == 1, f"loop.md has {len(mine)} steps labelled {label}"
+    return mine[0]
+
+
+def pw3_l5_argv(unit: str = UNIT) -> list[str]:
+    """The argv of the command L5 runs for the planned wrap, read off loop.md's own text:
+    `python` is this interpreter, {plugin} the kit's folder, {contract}/{unit} the unit."""
+    flat = pw3_flat(pw3_l_step("L5"))
+    found = re.search(r"RUN (python \{plugin\}/workflows/tools/task\.py wrap --unit "
+                      r"\{contract\}/\{unit\})", flat)
+    assert found, f"L5 runs no `{PW3_WRAP_COMMAND}`"
+    tokens = found[1].split()
+    assert tokens[0] == "python" and tokens[2:4] == ["wrap", "--unit"], tokens
+    return [sys.executable, tokens[1].replace("{plugin}", ROOT.as_posix()), "wrap", "--unit",
+            unit]
+
+
+def pw3_run_l5(tmp_path: Path, root: Path, unit: str = UNIT):
+    """L5's command, run at the repository's root as the session's Bash call would run it."""
+    argv = pw3_l5_argv(unit)
+    env = {**os.environ, "GIT_CEILING_DIRECTORIES": str(tmp_path), "PYTHONUTF8": "1"}
+    done = subprocess.run(argv, cwd=root, env=env, capture_output=True, encoding="utf-8",
+                          errors="replace", timeout=100, creationflags=NO_WINDOW)
+    return done.returncode, done.stdout, done.stderr
+
+
+# --- SC1.1: the loop's wrap writes the record for its own unit run, before the sentinel ---
+
+def test_sc1_1_l5_runs_task_py_wrap_for_the_sessions_own_unit_run_in_flight():
+    flat = pw3_flat(pw3_l_step("L5"))
+    assert PW3_L5_RULE in flat, f"L5 holds no rule `{PW3_L5_RULE}`"
+    assert PW3_L5_EXIT in flat, f"L5 holds no `{PW3_L5_EXIT}`"
+    assert flat.count("task.py wrap") == 1, "one command marks the run"
+    assert "--root" not in flat, "the command names the unit and nothing more"
+
+
+def test_done_means_l5_writes_the_record_after_the_push_and_before_the_loop_wrap_and_sentinel():
+    flat = pw3_flat(pw3_l_step("L5"))
+    for held in ("push the branch", PW3_L5_RULE, PW3_L5_EXIT, PW3_LOOP_PY_WRAP,
+                 "it writes the sentinel last", "closing message"):
+        assert held in flat, f"L5 lacks {held!r}"
+    order = [flat.index("push the branch"), flat.index(PW3_L5_RULE), flat.index(PW3_L5_EXIT),
+             flat.index(PW3_LOOP_PY_WRAP), flat.index("it writes the sentinel last"),
+             flat.index("closing message")]
+    assert order == sorted(order) and len(set(order)) == 6, \
+        f"push, the record, its exit rule, the loop's wrap, the sentinel, the closing message: {order}"
+
+
+def test_sc1_1_the_l5_command_as_written_marks_the_run_and_the_next_session_reads_it_wrapped(
+        tmp_path):
+    pw3_l5_argv()                                  # the command stands in L5, else nothing to run
+    root = make_repo(tmp_path)
+    at_green_round_2(tmp_path, root)               # a team run at a task, the session's own unit
+    assert pw3_run_l5(tmp_path, root) == (
+        0, WRAPPED_LINE.format(contract=CONTRACT, unit=U, task="green"), "")
+    mark = load(mark_path(root))
+    assert set(mark) == {"at"} and datetime.strptime(mark["at"], "%Y-%m-%dT%H:%M:%S")
+    # The next session's `restart` reads a wrapped run at the task that was running: R1 asks
+    # nothing for that state (pw2), so the session restarts with no question.
+    got = state_of(tmp_path, root)
+    assert (got["state"], got["task"], got["operator"], got["round"]) == (
+        "wrapped", "green", "developer", 2)
+    assert (got["kind"], got["text"]) == (None, None)
+    assert got["kept"] == KEPT_AT_GREEN
+
+
+# --- SC1.3: with no team run at a task the wrap marks nothing ----------------------------
+
+def test_sc1_3_the_l5_command_for_a_unit_with_no_run_writes_nothing_and_exits_1(tmp_path):
+    pw3_l5_argv()
+    root = make_repo(tmp_path)
+    assert start(tmp_path, root, "write-tests", "qa", UNIT2)[0] == 0   # another session's run
+    before = snapshot(root)
+    assert pw3_run_l5(tmp_path, root, UNIT) == (
+        1, "", NO_RUN.format(contract=CONTRACT, unit=U))
+    assert snapshot(root) == before, "nothing written"
+    assert not run_dir(root, UNIT).exists() and not mark_path(root, UNIT2).exists()
+    assert state_of(tmp_path, root, UNIT2)["state"] == "abandoned", \
+        "a run the session does not name stays abandoned and asks"
+    assert PW3_L5_EXIT in pw3_flat(pw3_l_step("L5")), \
+        "on that exit 1, L5 shows the line and the wrap goes on"
+
+
+def test_sc1_3_only_l5_runs_task_py_wrap_and_the_loops_own_wrap_line_names_no_unit():
+    flat_all = pw3_flat(pw3_read(PW3_LOOP_MD))
+    assert len(re.findall(r"task\.py wrap --unit", flat_all)) == 1, "one place marks a run"
+    assert "task.py wrap" in pw3_l_step("L5")
+    for label in ("L1", "L2", "L3", "L4", "L6"):
+        assert "task.py" not in pw3_l_step(label), f"{label} marks nothing (a self-wrap too)"
+    l5, l6 = pw3_l_step("L5"), pw3_l_step("L6")
+    assert " ".join(l5.split()).count(PW3_LOOP_PY_RUN) == 1, "the wrap's own line stands"
+    assert "--unit" not in PW3_LOOP_PY_RUN and "--self" not in l5
+    assert "--self`" in " ".join(l6.split())
+
+
+# --- ruling 1 (issue #311): a run.json that does not parse is no run at the wrap -----------
+
+@pytest.mark.parametrize("held", [b"{not json", b"", b"[1, 2]", b"null", b"42",
+                                  b"\xff\xfe\x00bad"],
+                         ids=["not-json", "empty", "array", "null", "number", "binary"])
+def test_ruling_1_a_run_json_that_does_not_parse_is_no_run_at_the_wrap(tmp_path, held):
+    root = make_repo(tmp_path)
+    assert start(tmp_path, root, "write-tests", "qa")[0] == 0
+    (run_dir(root) / "run.json").write_bytes(held)
+    before = snapshot(root)
+    assert wrap(tmp_path, root) == (1, "", NO_RUN.format(contract=CONTRACT, unit=U)), \
+        "the same `has no run.json` line as a missing file, on stderr"
+    assert snapshot(root) == before, "nothing written"
+    assert not mark_path(root).exists()
+    # The session is shown that line and the wrap goes on (L5, on exit 1).
+    assert PW3_L5_EXIT in pw3_flat(pw3_l_step("L5"))
+
+
+# --- ruling 2: the module docstring says what the code does about a mark that does not parse
+
+def test_ruling_2_the_docstring_names_wrapped_json_beside_its_a_file_that_does_not_parse_rule():
+    import ast
+    doc = ast.get_docstring(ast.parse(TASK_PY.read_text(encoding="utf-8")))
+    assert doc, "task.py has a module docstring"
+    flat = " ".join(doc.split())
+    lead = "A file that does not parse reads as absent"
+    assert lead in flat, f"the docstring has no `{lead}` sentence"
+    start_at = flat.index(lead)
+    first = re.search(r"\.(?=\s|$)", flat[start_at:])
+    assert first, "the sentence ends"
+    second = re.search(r"\.(?=\s|$)", flat[start_at + first.end():])
+    assert second, "a sentence follows it"
+    window = flat[start_at:start_at + first.end() + second.end()]
+    assert "`restart`" in window, "the rule still names restart"
+    assert "`wrapped.json`" in window, (
+        "the sentence on a file that does not parse (or the one after it) names `wrapped.json`: "
+        "restart reads it as absent and reports nothing; " + window)
+    assert "only when it names this unit" in flat, "the --go paragraph stands"
+
+
+# --- ruling 3: restart.md's description and purpose name the wrapped run ----------------
+
+def test_ruling_3_the_description_line_of_restart_md_names_the_wrapped_run():
+    lines = pw3_read(PW3_RESTART_MD).split("\n")
+    assert lines[0] == "---" and lines[1] == "name: sdlc-flow-restart"
+    assert lines[2].startswith("description: The Restart flow"), lines[2]
+    assert lines[3] == "---", "the description stays one line"
+    assert re.search(r"\bstopped\b", lines[2]), lines[2]
+    assert re.search(r"\bwrapped\b", lines[2]), f"the description names no wrapped run: {lines[2]}"
+
+
+def test_ruling_3_the_purpose_of_restart_md_names_the_wrapped_run_beside_the_other_two():
+    found = re.search(r"<purpose>(.*?)</purpose>", pw3_read(PW3_RESTART_MD), re.DOTALL)
+    assert found, "restart.md has a purpose block"
+    flat = " ".join(found[1].split())
+    assert "Loaded by" in flat
+    lead = flat.split("Loaded by", 1)[0]
+    for state in ("stopped", "abandoned", "wrapped"):
+        assert re.search(rf"\b{state}\b", lead), f"the purpose names no {state} run: {lead!r}"
+    assert "never a turn of the stopped session" in flat, "the purpose keeps its sources line"
+
+
+# --- ruling 4: run-restart's amendment lines, with no revision row and no changed check ----
+
+def test_ruling_4_run_restart_holds_one_amendment_line_under_sc5_and_one_under_its_non_goal():
+    text = pw3_read(PW3_RUN_RESTART)
+    lines = text.split("\n")
+    assert lines.count(PW3_SC5_LINE) == 1 and lines.count(PW3_NON_GOAL_LINE) == 1, \
+        "SC5 and the non-goal stand as signed"
+    at, goal = lines.index(PW3_SC5_LINE), lines.index(PW3_NON_GOAL_LINE)
+    assert lines[at + 1] == PW3_AMENDED_SC5, f"the line under SC5 is {lines[at + 1]!r}"
+    assert lines[goal + 1] == PW3_AMENDED_NON_GOAL, \
+        f"the line under the non-goal is {lines[goal + 1]!r}"
+    assert text.count("Amended by planned-wrap") == 2
+
+
+def test_ruling_4_run_restart_gains_no_revision_row_and_no_changed_check():
+    text = pw3_read(PW3_RUN_RESTART)
+    lines = text.split("\n")
+    head = lines[:lines.index("# run-restart - Restart a stopped run in a fresh session")]
+    rows = [line for line in head if re.match(r"\| \d{4}-\d{2}-\d{2} \|", line)]
+    assert len(rows) == 7, f"{len(rows)} revision rows: r1 to r7 stand, none is added"
+    assert rows[-1].startswith("| 2026-11-01 | intake | r7: Ready: contract `run-restart` "
+                               "validates ready-green"), rows[-1]
+    assert "planned-wrap" not in "\n".join(head), "no revision row names planned-wrap"
+    for check in PW3_SC5_CHECKS:
+        assert lines.count(check) == 1, f"the check stands as signed: {check[:40]}"
+    assert text.count("Amended by planned-wrap") == 2, "the two amendment lines are written"
+
+
+# --- ruling 5: kit 0.27.0, the next minor ----------------------------------------------
+
+def pw3_version(path: Path, pattern: str) -> tuple[int, ...]:
+    found = re.search(pattern, pw3_read(path), re.MULTILINE)
+    assert found, f"no version in {path.name}"
+    return tuple(int(part) for part in found[1].split("."))
+
+
+def pw3_entry() -> tuple[str, str, list[str]]:
+    """The 0.27.0 entry of the changelog: its date, its text (whitespace collapsed), and the
+    `## ` headings in order."""
+    text = pw3_read(PW3_CHANGELOG)
+    heads = [line.rstrip() for line in text.splitlines() if line.startswith("## ")]
+    mine = [h for h in heads if h.startswith("## 0.27.0 - ")]
+    assert len(mine) == 1, "no entry heads 0.27.0, or two do"
+    found = re.fullmatch(r"## 0\.27\.0 - (\d{4}-\d{2}-\d{2}) \(tag `v0\.27\.0`\)", mine[0])
+    assert found, f"the heading reads {mine[0]!r}"
+    after = text.split(mine[0], 1)[1]
+    return found[1], " ".join(after.split("\n## ", 1)[0].split()), heads
+
+
+def test_ruling_5_pyproject_and_init_read_kit_0_27_0_or_later_and_agree():
+    # a floor, never the literal: the next release moves both numbers
+    project = pw3_version(PW3_PYPROJECT, r'^version\s*=\s*"(\d+\.\d+\.\d+)"')
+    kit = pw3_version(PW3_INIT, r'^KIT_VERSION\s*=\s*"(\d+\.\d+\.\d+)"')
+    assert kit == project, f"pyproject reads {project}, init.py reads {kit}"
+    assert project >= (0, 27, 0), f"the kit reads {project}: 0.26.1 shipped self-pin, this is 0.27.0"
+
+
+def test_ruling_5_the_changelog_heads_a_dated_0_27_0_entry_above_0_26_1():
+    date, entry, heads = pw3_entry()
+    assert datetime.strptime(date, "%Y-%m-%d") >= datetime(2026, 12, 20)
+    older = [n for n, h in enumerate(heads) if h.startswith("## 0.26.1 - ")]
+    assert older and heads.index(f"## 0.27.0 - {date} (tag `v0.27.0`)") < older[0]
+    assert entry.strip(), "the 0.27.0 entry is empty"
+
+
+def test_ruling_5_the_changelog_entry_names_the_contract_the_units_the_command_and_the_mark():
+    _, entry, _ = pw3_entry()
+    assert "`planned-wrap`" in entry
+    for unit in ("pw1-mark", "pw2-restart-flow", "pw3-loop-wrap"):
+        assert f"`{unit}`" in entry, unit
+    for held in ("`task.py wrap`", "`wrapped.json`", "`wrapped`",
+                 "Execution restarted after a planned wrap",
+                 "`0.26.1` -> `0.27.0`", "`1.5.0`", "Delta note"):
+        assert held in entry, f"the 0.27.0 entry lacks {held}"
+
+
+# --- done_means: the usage pages say it --------------------------------------------------
+
+def test_done_means_the_team_page_names_the_wrapped_state_in_its_state_list():
+    flat = pw3_flat(pw3_read(PW3_TEAM_PAGE))
+    assert "state one of none, stopped, abandoned or wrapped" in flat, \
+        "the page's list of restart's states stops at `abandoned`"
+
+
+def test_done_means_the_team_page_holds_a_wrapped_run_paragraph_beside_the_abandoned_run():
+    flats = [pw3_flat(block) for block in pw3_blocks(pw3_read(PW3_TEAM_PAGE))]
+    mine = [n for n, f in enumerate(flats) if PW3_RESTARTED_LINE in f]
+    assert len(mine) == 1, f"{len(mine)} paragraphs hold the restarted line"
+    para = flats[mine[0]]
+    assert para.startswith("\U0001F7E2 "), "a shipped feature carries the green mark"
+    assert "\U0001F534" not in para
+    for held in ("wrapped run", "task.py wrap", "Restart at {task}?"):
+        assert held in para, f"the paragraph lacks {held!r}"
+    assert para.endswith("(pw3)"), "each paragraph of the page ends with its unit's tag"
+    abandoned = [n for n, f in enumerate(flats) if "Execution was abandoned:" in f]
+    later = [n for n, f in enumerate(flats)
+             if f.startswith("\U0001F7E2 A restart's first turn holds at most 50K tokens")]
+    assert len(abandoned) == 1 and later, (abandoned, later)
+    assert abandoned[0] < mine[0] < later[0], "it stands beside the abandoned run's paragraph"
+
+
+def test_done_means_the_session_loop_page_says_the_wrap_marks_the_run_in_flight():
+    text = pw3_read(PW3_LOOP_PAGE)
+    paras = [pw3_flat(b) for b in pw3_blocks(text) if b.startswith("\U0001F7E2 **The wrap.**")]
+    assert len(paras) == 1, "one paragraph is the wrap's"
+    for held in ("task.py wrap", "in flight", "sentinel"):
+        assert held in paras[0], f"the wrap's paragraph lacks {held!r}"
+    assert "\U0001F534" not in text

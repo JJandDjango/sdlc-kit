@@ -330,7 +330,7 @@ passed task saves what it hands on with `task.py keep --unit
 {contract}/{unit} --key draft|draft-file|receipts|commit --value TEXT`
 (or `--file PATH`), and the task file also names its `unit`. `task.py
 restart --unit {contract}/{unit}` prints one JSON line, its `state` one
-of `none`, `stopped` or `abandoned`, with the task, operator, round,
+of `none`, `stopped`, `abandoned` or `wrapped`, with the task, operator, round,
 kind, text and kept values, and `progress`: one line for each task before
 the task in hand whose progress record is missing or not done, run.json
 winning. R1 and R2 show each line before their question. It changes
@@ -358,6 +358,15 @@ Any other reply starts nothing and shows `Execution did not restart:
 {contract} unit {unit} stays abandoned at {task}.` Nothing marks a run
 live, so a run still going in another session reads as abandoned: answer
 no there. (rs4)
+
+🟢 A run the loop's own wrap left is a wrapped run. At its wrap the
+session runs `task.py wrap --unit {contract}/{unit}`, which writes
+`wrapped.json` in the unit's run folder. The next `/sdlc execute
+{contract} {unit}` shows `Execution restarted after a planned wrap:
+{contract} unit {unit}, task {task}, round {n}.` and starts that task
+with no question. A run with a stop record still waits for the answer,
+and a run left with no wrap still shows `Restart at {task}?`. Each
+restart removes the mark. (pw3)
 
 🟢 A restart's first turn holds at most 50K tokens of context, near a
 first start's, and the fourth restart of one unit holds no more than the

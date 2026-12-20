@@ -9,6 +9,20 @@ Two house rules, enforced in review:
   tag. Consumers upgrade by bumping the ref in their committed
   workflow - pull, not push - with this file in hand.
 
+## 0.27.0 - 2026-12-20 (tag `v0.27.0`)
+
+- **A run the loop's own wrap left restarts with no question**
+  (`planned-wrap`, units `pw1-mark`, `pw2-restart-flow` and
+  `pw3-loop-wrap`). `task.py wrap` writes `wrapped.json` in the unit's
+  run folder, and `task.py restart` reads a run with that mark and no
+  stop record as `wrapped`. `/sdlc execute` then shows
+  `Execution restarted after a planned wrap` and starts the task with
+  no question; a run left with no wrap still asks `Restart at {task}?`. The loop's
+  wrap (L5) runs `task.py wrap` after the push, when its session runs
+  `/sdlc execute` and the run has not ended. Kit `0.26.1` -> `0.27.0`;
+  the contract schema stays at `1.5.0`.
+  Delta note: no consumer change.
+
 ## 0.26.1 - 2026-12-20 (tag `v0.26.1`)
 
 - **The self-pin PR opens and merges with no click** (`self-pin`, units
