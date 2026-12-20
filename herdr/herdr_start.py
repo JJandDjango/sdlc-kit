@@ -1,16 +1,17 @@
 """The start of the SDLC kit's session-loop launcher, for a session's pane.
 
-Run it from the repo root, in the herdr pane that holds the Claude session, by
-the step `/resume-session` gains or by `loop: start:` in `.sdlc/config.yaml`
-({kit} is the kit's folder: a clone, or the plugin's install):
+Run it from the repo root, in the herdr pane that holds the Claude session. The
+kit's `/sdlc:resume-session` runs it with `--resume`, and `loop: start:` in
+`.sdlc/config.yaml` runs it with no option ({kit} is the kit's folder: a clone,
+or the plugin's install):
 
-    python {kit}\\herdr\\herdr_start.py
+    python {kit}\\herdr\\herdr_start.py [--resume [--no-loop]]
 
 It starts one launcher, in the repo's `sdlc-loop` tab of the session's space,
 that watches the session's pane. A launcher that ended leaves that tab open and
 the start uses it again; with none it opens one. The focus stays where it was.
-It prints at most one line and always exits 0, so a session that calls it never
-fails on it:
+It prints at most one of these lines, under `--resume` after the line of
+`loop.py on`, and always exits 0, so a session that calls it never fails on it:
 
     herdr-loop: launcher started in tab {tab}, watching pane {pane}
     herdr-loop: the loop was turned off by /sdlc loop off; no launcher started
@@ -26,7 +27,7 @@ foreground process has `herdr_loop.py` in its argv (a live launcher prints
 nothing). When `loop.json` is absent it then runs the kit's
 `loop.py on --no-start`; the start never writes the loop's files itself.
 
-With `--resume` (the kit's `/resume-session` runs it so) the checks change. It
+With `--resume` the checks change. It
 prints nothing and writes nothing unless `HERDR_PANE_ID` is set and
 `.sdlc/config.yaml` is at the repo root. A loop that is off, also by
 `/sdlc loop off`, is turned on by `loop.py on --no-start`, whose line the start

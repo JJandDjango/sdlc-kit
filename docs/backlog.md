@@ -747,8 +747,8 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     launcher test files and retired none (issue #300). The same branch holds
     `c38dff8`, the user's bug of 2026-12-20: each launcher that ended left
     its `sdlc-loop` tab and the next start opened one more; `herdr_start.py`
-    now reuses the repo's open tab (13 test cases, no independent verifier's
-    grade).
+    now reuses the repo's open tab (13 test cases, Dev verifier PASS in
+    session 247, no blocking defect, its advisories are Next actions 39).
     ks2 is built
     (session 243, PR #298 on `session-243-resume-session-ks2`, stacked on
     #295): `skills/resume-session/SKILL.md` and ADR 0044, 19 tests in
@@ -792,11 +792,11 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     to #303) goes to main in one merge, #303's, before Next 41's 0.25.1
     (the user, session 247, 2026-12-20: "until the main branch has the
     skill"). #288 and #290 fail the required checks alone, so no merge in
-    order could pass. Before the tag: the live restart receipt that the
-    design names for ks3 (a launcher restart reaches the kit's skill, and
-    the report goes on with Next), and Next actions 38's page sweep. Next
-    41's stack then conflicts with main in five files, and its kit version
-    must go past 0.26.0.
+    order could pass. The page sweep and the live restart test are done (PR
+    #304, receipt `RECEIPT_resume-session-ks3_2026-12-20/manual.md`). The
+    tag waits on the user's ruling on SC1.1: the restarted session goes on by
+    itself, but Claude Code condenses its report (Next actions 40). Next 41's
+    branch holds main since session 247 and is kit 0.26.1 there (PR #270).
 42. Write the design document for planned-wrap:
     `/sdlc:product-specification-interview planned-wrap design` (the
     engineer seat's interview), then intake, G1 and the build. Its
@@ -1227,7 +1227,8 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     `herdr/herdr_start.py` still says the start "prints at most one line"
     and its usage names neither `--resume` nor `--no-loop`; line 4's "the
     step `/resume-session` gains" reads stale until ks2 ships the skill.
-    ks2 or ks3 can fix it, since both touch the start's pages.
+    ks2 or ks3 can fix it, since both touch the start's pages. Done:
+    session 247, `00ce4ae`.
 36. A member's `questions` that only confirm stop the run like a real one
     (session 243): the Developer's two at green (issue #296: plain text,
     and the go-on rule waits for ks3) and the QA verifier's beside its
@@ -1253,7 +1254,25 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     `skills/resume-session/SKILL.md`; `herdr_start.py` line 4 (item 35).
     Three of ks2's four stay open in the skill: no way named to read
     `HERDR_PANE_ID`, `--no-loop` with the loop on, and the no-skill bullet's
-    place.
+    place. Done: session 247, `00ce4ae`.
+39. The tab reuse's Dev verifier advisories (session 247, `c38dff8`): the
+    start reads a tab as free by its label, its one pane, no agent and the
+    repo's folder. So it types the launcher's command into a shell of the
+    user's own that runs something in a tab of that label, and a second start
+    in the moment before the first launcher writes `launcher.json` types into
+    that launcher's pane. No test covers either. And
+    `specs/launcher-finds-pane/contract.yaml` still says "from a new tab",
+    which the user's ruling of 2026-12-20 replaced: the sentence is the
+    user's to change.
+40. Claude Code condenses a message written between tool calls (session 247,
+    measured on 2.1.353): the screen and the transcript keep one or two
+    sentences marked `summary`, and the full text is not kept. So the ready
+    state of a restarted session (SC1.1) shows as one sentence, never as its
+    three lines. Twelve live sessions billed 147 to 438 output tokens there
+    and kept 86 to 237 characters. Three rewordings of the skill changed
+    nothing. A message that ends a turn is kept whole, so a fix would put the
+    report in the closing message, which is a change to the signed SC1.2.
+    Grade a live receipt by the billed tokens too, not by the kept text alone.
 
 ## Open questions
 

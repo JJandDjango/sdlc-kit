@@ -23,9 +23,9 @@ step is the only part that needs the kit.
 </variables>
 
 <instructions>
-1. Check the gates. Run `git rev-parse --show-toplevel` to find the repo root. The loop step needs both gates: `HERDR_PANE_ID` set in the environment (outside a herdr pane no launcher can restart the session), and `.sdlc/config.yaml` at the repo root (the repo uses the kit). Without both gates (`HERDR_PANE_ID` set, `.sdlc/config.yaml` at the repo root), run neither `loop.py` nor `herdr_start.py`, show no loop line and write no file under `sdlc-loop/`. In a repo with no `.sdlc/config.yaml`, only resume: show no loop line and write no loop file.
+1. Check the gates. Run `git rev-parse --show-toplevel` to find the repo root. The loop step needs both gates: `HERDR_PANE_ID` set in the environment (outside a herdr pane no launcher can restart the session; read it with `printenv HERDR_PANE_ID` in Bash, where exit 1 means unset, or `$env:HERDR_PANE_ID` in PowerShell), and `.sdlc/config.yaml` at the repo root (the repo uses the kit). Without both gates (`HERDR_PANE_ID` set, `.sdlc/config.yaml` at the repo root), run neither `loop.py` nor `herdr_start.py`, show no loop line and write no file under `sdlc-loop/`. In a repo with no `.sdlc/config.yaml`, only resume: show no loop line and write no loop file.
 
-2. Run the loop step, only behind both gates. {plugin} is the kit folder, two folders above the folder holding this `SKILL.md`; the skill's own folder wins over any other path. From the repo root run `python {plugin}/herdr/herdr_start.py --resume`. When the first argument is the exact word `no-loop`, add the flag `--no-loop` and run `python {plugin}/herdr/herdr_start.py --resume --no-loop` instead, so the loop stays off. Show each line the step prints as it comes. It exits 0 on every path and prints nothing when the loop is on and a launcher is live. Run no herdr command yourself and import nothing from the kit's herdr folder.
+2. Run the loop step, only behind both gates. {plugin} is the kit folder, two folders above the folder holding this `SKILL.md`; the skill's own folder wins over any other path. From the repo root run `python {plugin}/herdr/herdr_start.py --resume`. When the first argument is the exact word `no-loop`, add the flag `--no-loop` and run `python {plugin}/herdr/herdr_start.py --resume --no-loop` instead, so the loop stays off. A loop that is already on stays on: `no-loop` turns nothing off, and `/sdlc loop off` does. Show each line the step prints as it comes. It exits 0 on every path and prints nothing when the loop is on and a launcher is live. Run no herdr command yourself and import nothing from the kit's herdr folder.
 
 3. Find the state. The first doc present wins:
    - A Cairn 2.0 spine: `ARCHITECTURE.md` at the repo root or in `.docs-local/`. It wins even when a leftover `STATE.md` sits beside it.
@@ -35,7 +35,7 @@ step is the only part that needs the kit.
 
 4. Read the state.
    - On a 2.0 spine, call the `cairn` skill with the argument `status` and run `/cairn status`. It prints Last done, Next and Waiting on you, and writes nothing. A listed `cairn` skill whose `status` call fails reads as no skill.
-   - With no skill, write `No /cairn skill here: the ready state reads git alone.` and take the state from git alone.
+     - With no skill, write `No /cairn skill here: the ready state reads git alone.` and take the state from git alone.
    - On `STATE.md` or `handoff_report.md`, read that doc: it is the source of the prior state. Orient beyond it only as the pending task needs, and read no large files in bulk.
 
 5. Check git. Run `git log -3 --oneline` and `git status --short` as two separate shell calls, never chained or piped. Compare the latest commit and the working tree with what the state says was shipped and left uncommitted, and flag each difference.
