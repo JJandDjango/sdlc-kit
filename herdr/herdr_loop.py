@@ -11,9 +11,9 @@ repo; with none or several it names them and exits 2.
 
 While `/sdlc loop on` is in force, the kit writes a sentinel at each wrap. On
 a `continue` sentinel this launcher waits until the pane reads idle or done,
-then types `/clear` and `/resume-session` into it. On a `self-wrap` or `pick`
-sentinel it stops and types nothing. A sentinel of any other kind is left in
-place and ends at the hang check. The files are in `<git folder>/sdlc-loop/`.
+then types `/clear` and `/sdlc:resume-session` into it. On a `self-wrap` or
+`pick` sentinel it stops and types nothing. A sentinel of any other kind is
+left in place and ends at the hang check. The files are in `<git folder>/sdlc-loop/`.
 
 When Claude leaves the watched pane with no sentinel, the launcher looks at
 each poll for the repo's Claude panes, for up to 5 minutes from the first poll
@@ -137,11 +137,11 @@ def wait_idle(run, sleep, herdr, pane, between=None):
 
 
 def restart(run, sleep, herdr, pane):
-    """Type `/clear`, then `/resume-session`, each followed by Enter."""
+    """Type `/clear`, then `/sdlc:resume-session`, each followed by Enter."""
     run([herdr, "pane", "send-text", pane, "/clear"])
     run([herdr, "pane", "send-keys", pane, "Enter"])
     sleep(GAP)
-    run([herdr, "pane", "send-text", pane, "/resume-session"])
+    run([herdr, "pane", "send-text", pane, "/sdlc:resume-session"])
     run([herdr, "pane", "send-keys", pane, "Enter"])
 
 

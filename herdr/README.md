@@ -41,7 +41,7 @@ the start of `launcher-finds-pane`):
 1. 🟢 **Restart** (l2). Within 60 seconds of a `continue` sentinel, the
    launcher waits until the pane reads idle or done (herdr's two ready
    states), types `/clear` and Enter, then 3 seconds later
-   `/resume-session` and Enter, and prints
+   `/sdlc:resume-session` and Enter, and prints
    `herdr-loop: restarted pane {pane} at {position}`.
 2. 🟢 **Quiet ends** (l2). On a `self-wrap` or `pick` sentinel it prints
    `herdr-loop: the loop stopped: {kind}` and exits 0. With the loop
@@ -95,11 +95,11 @@ the start of `launcher-finds-pane`):
 
 6. 🟡 **Start** (contract `launcher-finds-pane`, unit lf4). `herdr_start.py`
    starts the launcher for the pane that runs the session, so you need not
-   open a pane for it. Add this step to your `/resume-session` skill (it
-   lives outside the repo, so the kit never writes it): "In a herdr pane,
-   run `python {kit}\herdr\herdr_start.py` from the repo root and show its
-   line." To have `/sdlc loop on` start it too, add to the repo's
-   `.sdlc/config.yaml`:
+   open a pane for it. The kit's `/sdlc:resume-session` runs it in a herdr
+   pane, from the repo root, and shows its line. A skill of your own named
+   `resume-session` wins the bare `/resume-session`; the launcher types
+   `/sdlc:resume-session`, which always reaches the kit's skill. To have
+   `/sdlc loop on` start it too, add to the repo's `.sdlc/config.yaml`:
 
        loop:
          start: python {kit}/herdr/herdr_start.py
