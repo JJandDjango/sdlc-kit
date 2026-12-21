@@ -1,0 +1,20 @@
+# Glossary term - vocabulary layer (ADR 0017 V1).
+# Born draft at loop-edges' intake (session 255) from the Terms of
+# docs/features/loop-edges.md at r3. Ratification is the human act
+# (class-S flip; the PR merge is the outer record, ADR 0025).
+
+term: start-lock
+
+name: Start lock
+
+definition: >-
+  A claim on a repo that at most one start holds at a time, taken before
+  the start types the launcher's command.
+
+kind: entity
+
+status: draft
+since: 2026-12-20
+
+sources:
+  - docs/features/loop-edges.md
