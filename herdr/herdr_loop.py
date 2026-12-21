@@ -58,6 +58,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime
 from pathlib import Path
@@ -75,19 +76,48 @@ def run_command(argv, cwd=None):
     """Run one command, in `cwd` when given; return (exit code, stdout).
 
     The exit code is 127 when the command cannot start. A sidebar report (an
-    argv with `report-metadata`) that runs past 5 seconds is killed and
-    returns 124.
+    argv with `report-metadata`) writes to a temporary file and is waited on
+    alone: past 5 seconds it is killed and returns 124 at once, whatever
+    process it started still holds the output.
     """
-    limit = REPORT_LIMIT if "report-metadata" in argv else None
+    if "report-metadata" in argv:
+        return run_report(argv, cwd)
     try:
         done = subprocess.run(argv, stdin=subprocess.DEVNULL,
                               stdout=subprocess.PIPE, encoding="utf-8",
-                              errors="replace", cwd=cwd, timeout=limit)
-    except subprocess.TimeoutExpired:
-        return 124, ""
+                              errors="replace", cwd=cwd)
     except OSError:
         return 127, ""
     return done.returncode, done.stdout or ""
+
+
+def run_report(argv, cwd=None):
+    """Run one sidebar report, its stdout in a temporary file; return (code, stdout).
+
+    Only the child is waited on, so a process it started that keeps the
+    output open cannot hold the launcher past the limit.
+    """
+    handle, name = tempfile.mkstemp(prefix="herdr-loop-", suffix=".out")
+    try:
+        try:
+            with os.fdopen(handle, "wb") as out:
+                child = subprocess.Popen(argv, stdin=subprocess.DEVNULL,
+                                         stdout=out, cwd=cwd)
+        except OSError:
+            return 127, ""
+        try:
+            code = child.wait(timeout=REPORT_LIMIT)
+        except subprocess.TimeoutExpired:
+            child.kill()
+            child.wait()
+            return 124, ""
+        with open(name, encoding="utf-8", errors="replace") as text:
+            return code, text.read()
+    finally:
+        try:
+            os.unlink(name)
+        except OSError:
+            pass
 
 
 def say(line):
@@ -449,6 +479,17 @@ def watch(argv, run, sleep, clock, marks):
             return True
         return False
 
+    def put_aside():
+        """Move the sentinel to `sentinel.seen.json`; False when it stays stuck.
+
+        A stuck sentinel is read as none this poll and moved again at the next.
+        """
+        try:
+            os.replace(sentinel, seen)
+        except OSError:
+            return False
+        return True
+
     def between():
         if not loop.exists():
             return True
@@ -490,20 +531,11 @@ def watch(argv, run, sleep, clock, marks):
     while True:
         if aside:
             aside = set_aside()
-            if aside:
-                refresh()
-                sleep(POLL)
-                continue
-        if sentinel.exists():
+        if sentinel.exists() and not aside:
             data = read_json(sentinel)
             kind = data.get("kind") if data else None
-            if kind == "continue" and left is None:
+            if kind == "continue" and left is None and put_aside():
                 position = str(data.get("position", ""))
-                try:
-                    os.replace(sentinel, seen)
-                except OSError:
-                    sleep(POLL)
-                    continue
                 strikes = strikes + 1 if position == previous else 0
                 previous = last = position
                 filed = True
