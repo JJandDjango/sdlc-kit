@@ -831,12 +831,18 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     `specs/loop-edges/contract.yaml`, validates ready-green (session 255,
     issue #328): three units confirmed by the user, five terms ratified and
     `hung` amended. G1 passed (session 256, issue #329): all 11 items
-    checked on the user's one yes, answered together. Next is
-    `/sdlc execute loop-edges le1-launcher` on the kit machine (SC1.1's
-    receipt), then `le2-start`, whose test list must pin a `tab.json` that
-    does not parse or names a gone tab, a `start.lock` whose `at` does not
-    parse, and the lock's removal when herdr fails (G1.3 item 8), then
-    `le3-pins` by the session. It takes Next actions
+    checked on the user's one yes, answered together. `le1-launcher` is
+    built (session 257, draft PR #331, `03ca7b1`): both verifiers PASS in
+    round 1, 7 of 7 mutations caught, SC1.1 proven on the kit machine. The
+    user ruled on issue #330 that a report's temporary file, held by a
+    process the report started, stays in the temp folder with no later
+    cleanup. The module docstring of `herdr/herdr_loop.py` does not yet say
+    the report's file or the stuck sentinel (the Dev verifier's advisory):
+    `le2-start` writes it with its own lock line. Next is
+    `/sdlc execute loop-edges le2-start`, whose test list must pin a
+    `tab.json` that does not parse or names a gone tab, a `start.lock`
+    whose `at` does not parse, and the lock's removal when herdr fails
+    (G1.3 item 8), then `le3-pins` by the session. It takes Next actions
     29, 30 and 39, and pins 24 and 32 as the code behaves today (issue
     #321).
 41. [x] The release of kit 0.26.1 and self-pin's live receipt (session 249,
