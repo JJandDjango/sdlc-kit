@@ -50,6 +50,7 @@ non_goals:
 decomposition:
   - unit: le1-launcher
     id: le1-launcher
+    confirmed_by: [user]
     done_means: >-
       A report returns within 6 seconds, on Windows too. When a sentinel
       stays, the launcher still reads loop off and its two stops.
@@ -74,6 +75,7 @@ decomposition:
   - unit: le2-start
     id: le2-start
     depends_on: [le1-launcher]
+    confirmed_by: [user]
     done_means: >-
       The start runs the launcher only in the tab that its record names, else
       in a new tab. One start at a time holds the start lock, and after 60
@@ -99,6 +101,7 @@ decomposition:
   - unit: le3-pins
     id: le3-pins
     depends_on: [le2-start]
+    confirmed_by: [user]
     done_means: >-
       Tests pin each path that this contract does not change. The contract of
       the launcher states that the start runs the launcher in its one

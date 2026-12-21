@@ -827,8 +827,10 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     delegation (session 254), is signed at r4 (session 255, issue #327):
     three units, 0 findings, 0 OPEN; the own tab's record is `tab.json`,
     and `le3-pins` is built by the session, since the team's red proof
-    takes no test that passes before the build. Next is intake,
-    `/sdlc intake docs/features/loop-edges.md`, then its units by
+    takes no test that passes before the build. Its contract,
+    `specs/loop-edges/contract.yaml`, validates ready-green (session 255,
+    issue #328): three units confirmed by the user, five terms ratified and
+    `hung` amended. Next is G1, `/sdlc g1 loop-edges`, then its units by
     `/sdlc execute`. It takes Next actions
     29, 30 and 39, and pins 24 and 32 as the code behaves today (issue
     #321).

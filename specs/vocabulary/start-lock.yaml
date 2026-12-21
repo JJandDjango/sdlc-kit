@@ -1,6 +1,6 @@
 # Glossary term - vocabulary layer (ADR 0017 V1).
 # Born draft at loop-edges' intake (session 255) from the Terms of
-# docs/features/loop-edges.md at r3. Ratification is the human act
+# docs/features/loop-edges.md at r3; ratified by the user 2026-12-20
 # (class-S flip; the PR merge is the outer record, ADR 0025).
 
 term: start-lock
@@ -13,7 +13,7 @@ definition: >-
 
 kind: entity
 
-status: draft
+status: ratified
 since: 2026-12-20
 
 sources:
