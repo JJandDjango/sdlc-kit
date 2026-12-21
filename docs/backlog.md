@@ -825,7 +825,7 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     criteria, 15 checks, 0 OPEN. Its design,
     `docs/features/loop-edges.design.md`, drafted on the engineer seat's
     delegation (session 254), is signed at r4 (session 255, issue #327):
-    three units, 0 findings, 0 OPEN; the own tab's record is `tab.json`,
+    three units, 0 findings, 0 OPEN. The own tab's record is `tab.json`,
     and `le3-pins` is built by the session, since the team's red proof
     takes no test that passes before the build. Its contract,
     `specs/loop-edges/contract.yaml`, validates ready-green (session 255,
