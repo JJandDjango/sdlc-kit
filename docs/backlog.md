@@ -823,13 +823,13 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     open code items as one small contract. Its requirements document,
     `docs/features/loop-edges.md`, is signed at r4 (session 253): five
     criteria, 15 checks, 0 OPEN. Its design,
-    `docs/features/loop-edges.design.md`, is drafted to r2 on the engineer
-    seat's delegation (session 254): three units, 0 findings, 0 OPEN; the
-    own tab's record is `tab.json`, and `le3-pins` is built by the session,
-    since the team's red proof takes no test that passes before the build.
-    Next is the engineer seat's signature, waiting on issue #326:
-    `/sdlc:product-specification-interview loop-edges design` resumes at
-    E6. Then intake and its units by `/sdlc execute`. It takes Next actions
+    `docs/features/loop-edges.design.md`, drafted on the engineer seat's
+    delegation (session 254), is signed at r4 (session 255, issue #327):
+    three units, 0 findings, 0 OPEN; the own tab's record is `tab.json`,
+    and `le3-pins` is built by the session, since the team's red proof
+    takes no test that passes before the build. Next is intake,
+    `/sdlc intake docs/features/loop-edges.md`, then its units by
+    `/sdlc execute`. It takes Next actions
     29, 30 and 39, and pins 24 and 32 as the code behaves today (issue
     #321).
 41. [x] The release of kit 0.26.1 and self-pin's live receipt (session 249,

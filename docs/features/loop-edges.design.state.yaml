@@ -2,8 +2,8 @@ schema: spec-interview-state/2
 id: loop-edges
 started: 2026-12-20
 requirements_revision: r3
-phase: solution
-next: E6
+phase: complete
+next: null
 origin: feature
 title: The launcher holds at its five edges
 seats: {engineer: Johnathan Hyden}
@@ -98,3 +98,5 @@ history:
   - {at: 2026-12-20T19:20, event: opening complete, document written as r1}
   - {at: 2026-12-20T19:45, event: "S1 to S12 written on the delegation; next E1"}
   - {at: 2026-12-20T19:55, event: "checks before signing: 16 findings, then 0 after the done-means lines were rewritten; 0 OPEN (r2)"}
+  - {at: 2026-12-20T22:30, event: "solution half signed (r4; stop issue #327, #326 superseded)"}
+  - {at: 2026-12-20T22:31, event: "output complete (W1 skipped: the user's standing rule, a Google Doc link or no form)"}
