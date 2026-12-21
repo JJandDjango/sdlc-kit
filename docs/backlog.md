@@ -822,12 +822,16 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
 49. loop-edges, the user's pick (session 252, 2026-12-20): the launcher's
     open code items as one small contract. Its requirements document,
     `docs/features/loop-edges.md`, is signed at r4 (session 253): five
-    criteria, 15 checks, 0 OPEN. Next is its design run,
-    `/sdlc:product-specification-interview loop-edges design`, then intake
-    and its units by `/sdlc execute`. The design names where the record of
-    the own tab stands, since the launcher removes `launcher.json` at every
-    exit. It takes Next actions 29, 30 and 39, and pins 24 and 32 as the
-    code behaves today (issue #321).
+    criteria, 15 checks, 0 OPEN. Its design,
+    `docs/features/loop-edges.design.md`, is drafted to r2 on the engineer
+    seat's delegation (session 254): three units, 0 findings, 0 OPEN; the
+    own tab's record is `tab.json`, and `le3-pins` is built by the session,
+    since the team's red proof takes no test that passes before the build.
+    Next is the engineer seat's signature, waiting on issue #326:
+    `/sdlc:product-specification-interview loop-edges design` resumes at
+    E6. Then intake and its units by `/sdlc execute`. It takes Next actions
+    29, 30 and 39, and pins 24 and 32 as the code behaves today (issue
+    #321).
 41. [x] The release of kit 0.26.1 and self-pin's live receipt (session 249,
     2026-12-20, the user's yes on issue #312). The App `sdlc-kit-self-pin`
     (id 6315797, private, no webhook; Contents, Workflows and Pull requests
