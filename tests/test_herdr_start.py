@@ -420,46 +420,11 @@ def test_sc5_1_herdr_calls_use_the_binary_named_in_herdr_bin_path(make):
 
 
 # ----------------------------------------------------------------------------------------
-# the start reuses the repo's open sdlc-loop tab (the user's ruling, 2026-12-20: eight tabs
-# stood open, one for each launcher that had ended; there is to be one)
+# the start reuses its own sdlc-loop tab (the user's ruling, 2026-12-20: eight tabs stood
+# open, one for each launcher that had ended; there is to be one). Which tab is the own tab
+# is pinned in tests/test_loop_edges_start.py.
 
 OLDTAB, OLDPANE = "ws-7:t2", "ws-7:p3"
-
-
-def assert_reused(h, code, out, err, tab=OLDTAB, pane=OLDPANE):
-    assert code == 0 and err == "" and h.violations == []
-    assert out.splitlines() == [started(tab)], "the line names the reused tab"
-    assert h.herdr("tab", "create") == [], "no new tab"
-    runs = h.herdr("pane", "run")
-    assert [r[3] for r in runs] == [pane], "one launcher, in the open tab's pane"
-    assert runs[0][4] == f'python "{load().LAUNCHER}" {SESSION}'
-    assert h.typed() == [] and not [a for a in h.of("herdr") if "focus" in a[1:3]]
-
-
-@pytest.mark.parametrize("loop", [True, False], ids=["loop-on", "loop-file-absent"])
-def test_the_start_runs_the_launcher_in_the_open_sdlc_loop_tab(make, loop):
-    h = make(ran=True, loop=loop)
-    h.add_tab(f"{SPACE}:t1", SESSION, label="1", agent="claude")
-    h.add_tab(OLDTAB, OLDPANE)
-    assert_reused(h, *h.main())
-
-
-def test_resume_runs_the_launcher_in_the_open_sdlc_loop_tab(make):
-    h = make(ran=True, loop=True)
-    (h.repo / ".sdlc").mkdir()
-    (h.repo / ".sdlc" / "config.yaml").write_text("kit: x\n", encoding="utf-8")
-    h.add_tab(OLDTAB, OLDPANE)
-    code = load().main(["--resume"], h.run)
-    out = h.capsys.readouterr()
-    assert_reused(h, code, out.out, out.err)
-
-
-def test_with_several_open_sdlc_loop_tabs_the_start_takes_the_first_and_opens_none(make):
-    h = make(ran=True, loop=True)
-    h.add_tab(OLDTAB, OLDPANE)
-    for n in range(3, 10):
-        h.add_tab(f"{SPACE}:t{n}", f"{SPACE}:p{n + 10}")
-    assert_reused(h, *h.main())
 
 
 def test_each_start_after_a_launcher_ended_uses_the_tab_of_the_first_start(make):
@@ -468,6 +433,8 @@ def test_each_start_after_a_launcher_ended_uses_the_tab_of_the_first_start(make)
     for _ in range(3):
         code, out, err = h.main()
         assert code == 0 and out.splitlines() == [started()] and err == ""
+        # the launcher removes the start lock at its watching line
+        (h.folder / "start.lock").unlink(missing_ok=True)
     assert len(h.herdr("tab", "create")) == 1, "one tab over three starts"
     assert [r[3] for r in h.herdr("pane", "run")] == [NEWPANE] * 3
 

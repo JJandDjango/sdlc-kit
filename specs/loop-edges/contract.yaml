@@ -29,6 +29,7 @@ scope:
   - tests/test_loop_edges_start.py
   - tests/test_loop_edges_pins.py
   - tests/test_herdr_start.py
+  - tests/test_herdr_start_resume.py
   - CHANGELOG.md
   - pyproject.toml
   - skills/sdlc/init.py
