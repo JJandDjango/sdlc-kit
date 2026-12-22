@@ -47,11 +47,18 @@ aside an old `self-wrap` or `pick` sentinel, as `sentinel.seen.json`. When
 `loop.json` is gone and no sentinel follows, `/sdlc loop off`: it clears the
 pane's three tokens, prints `herdr-loop: the session loop is off` and exits 0.
 A report that fails prints one line, `herdr-loop: sidebar not updated (herdr
-exit N)`, and changes nothing else; a stop's report is tried once.
+exit N)`, and changes nothing else; a stop's report is tried once. A report's
+output goes to a temporary file, not a pipe, under a 5-second limit; past it
+the report reads exit 124.
+
+A stuck sentinel, one that cannot be moved to `sentinel.seen.json`, reads as no
+sentinel for that poll: the loop-off, Claude-gone and 60-minute checks still
+run, and the next poll tries the move again.
 
 From its watching line to every exit it keeps `launcher.json` in the loop
 folder: its own pane (`HERDR_PANE_ID`), its pid and the watched pane. The
-start in `herdr_start.py` reads it to tell a live launcher from none.
+start in `herdr_start.py` reads it to tell a live launcher from none. Once that
+file stands, the launcher removes the start's lock, `start.lock`, there.
 """
 
 import json
@@ -367,6 +374,7 @@ def watch(argv, run, sleep, clock, marks):
         mark.write_text(json.dumps({"pane": own, "pid": os.getpid(),
                                     "watching": pane}), encoding="utf-8")
         marks.append(mark)
+        (folder / "start.lock").unlink()
     except OSError:
         pass
 

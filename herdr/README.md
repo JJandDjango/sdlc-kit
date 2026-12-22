@@ -114,14 +114,13 @@ the start of `launcher-finds-pane`):
    that is a running python process, or a pane whose foreground `argv`
    holds `herdr_loop.py` (herdr on Windows lists only the pane's `pwsh`, so
    there the pid finds it); the launcher keeps that file from its watching
-   line to every exit. When `loop.json` is absent the
-   start runs `loop.py on --no-start`. It then reads the pane's space and
-   takes the tab there labeled `sdlc-loop` that an ended launcher of the repo
-   left: one pane, at the repo's top folder, with no agent in it. With no such
-   tab it opens one, with no focus. It runs
+   line to every exit. With none alive the start takes the start lock
+   (below). When `loop.json` is absent it runs `loop.py on --no-start`. It
+   then reads the pane's space and takes the repo's own tab there, or, with
+   that one not free, opens a tab, with no focus (the own tab, below). It runs
    `python {kit}\herdr\herdr_loop.py {pane}` in the tab, naming the
    session's pane, so two Claude panes in the repo never stop it. It prints
-   one line and exits 0 on every path:
+   at most this one line of its own and exits 0 on every path:
 
        herdr-loop: launcher started in tab {tab}, watching pane {pane}
        herdr-loop: the loop was turned off by /sdlc loop off; no launcher started
@@ -130,6 +129,22 @@ the start of `launcher-finds-pane`):
 
    With a live launcher it prints no line of its own, and without `--resume`
    it prints nothing in a repo where no loop has run.
+
+   **The own tab.** After it types, the start records the tab and its pane in
+   `tab.json` in the loop folder. A later start types into that pane only when
+   herdr's lists show the recorded tab labelled `sdlc-loop`, holding that one
+   pane, with no agent, at the repo's top folder. In every other case it opens
+   a new tab: it types into no other `sdlc-loop` tab, and it closes and
+   renames none.
+
+   **The start lock.** `start.lock` in the loop folder, made with `O_CREAT |
+   O_EXCL`, lets one start at a time go on, so two starts at once start one
+   launcher. A start that meets a lock younger than 60 seconds prints nothing
+   and changes nothing; an older one is stale, and the start takes it over.
+   With the lock held, the start checks for a live launcher again, and with one
+   alive it removes its lock and ends, with nothing typed and no line.
+   The launcher removes the lock at its watching line, and a start that cannot
+   start removes its own.
 
    `/sdlc:resume-session` runs it with `--resume`, and the checks change.
    Outside a herdr pane, or with no `.sdlc/config.yaml` at the repo root, it
@@ -145,8 +160,8 @@ the start of `launcher-finds-pane`):
 
 It calls herdr and `gh` by argument lists, never through a shell (Git Bash
 rewrites `/clear`). The launcher types only into the pane it watches: after a
-follow, the old pane gets no keystroke. The start types nothing; it runs the
-launcher's command in the `sdlc-loop` tab.
+follow, the old pane gets no keystroke. The start sends no text or keys; it
+runs the launcher's command in the repo's own `sdlc-loop` tab or a new one.
 
 ## The tree pane's hook: features
 
