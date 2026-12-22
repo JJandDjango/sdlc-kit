@@ -819,28 +819,31 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     planned wrap of an `/sdlc execute` session in this repo's loop, with
     the plugin at 0.27.0, whose next session shows `Execution restarted
     after a planned wrap: ...` and asks nothing. That session records it.
+    Recorded: session 258 wrapped `loop-edges/le2-start` at write-tests,
+    and session 259 (2026-12-22) showed `Execution restarted after a
+    planned wrap: loop-edges unit le2-start, task write-tests, round 2.`
+    and went on with no question.
 49. loop-edges, the user's pick (session 252, 2026-12-20): the launcher's
     open code items as one small contract. Next is `/sdlc execute
-    loop-edges le2-start`, wrapped at write-tests with three fresh
-    Developer rounds.
-    It is built and pushed (`8f7d45c`, `2d059b5`, `1d48fab`, `f2511b0`,
-    PR #331) but NOT verified: the Dev verifier failed it three times, the
-    last on the lock's local time (session 258). The user's yes on issue
-    #341 rules the fix. First amend the signed design (line 44): `at` in
-    `start.lock` carries its UTC offset, as `2026-12-20T19:30:00-05:00`.
-    Then QA replaces the 14 repeated-hour cases,
-    the Developer drops the reading of `at` both ways, and an
-    `at` more than 60 seconds in the future counts as abandoned. The docs
-    name the cost: two starts either side of a large clock change can both
-    launch. This replaces the rulings on issues #338 to #340. It stands
-    with #333 (the older start tests) and #334 (a second live-launcher
-    check under the lock); #337 accepts that two starts which clear one
-    abandoned lock at the same moment can both launch. The message of
-    `f2511b0` is wrong where it says a dead lock stops no start past 60
-    seconds. Left for later: a loop folder that cannot be written ends the
-    start with no line, a full disk while it writes the lock ends it with
-    a traceback, and a stale lock that cannot be deleted leaves a
-    `.stale` file. Its requirements document,
+    loop-edges le2-start`, stopped at two-key on issue #342: may a full
+    disk while the start writes its lock end it with a traceback, as listed
+    below, or is it fixed now? Claude recommends later. On "later" the run
+    restarts at two-key, where only the QA verifier has not graded.
+    `le2-start` is built (session 259, `6c1db5f` on `8f7d45c`, `2d059b5`,
+    `1d48fab` and `f2511b0`, PR #331): 29 tests (104 cases), the suite green
+    (4418 passed), the Dev verifier PASS with nothing blocking. The design
+    is amended at r6 (`97bd536`) on the user's yes on issue #341: `at` in
+    `start.lock` carries its UTC offset, and an `at` more than 60 seconds in
+    the future counts as abandoned. For the PR review, two readings by
+    Claude that the ruling does not name: the 60-second bound in the future
+    also holds for the file's modified time, and an `at` with no offset does
+    not parse. r6 carries no `Signed:` row. The rulings that stand (#333,
+    #334, #337) are in the design now. Left for later: a loop folder that
+    cannot be written ends the start with no line, a full disk while it
+    writes the lock ends it with a traceback (issue #342), a stale lock that
+    cannot be deleted leaves a `.stale` file, and `herdr/README.md:159` with
+    `docs/usage/session-loop.md:58` say a resume turns the loop on, with no
+    word that a young start lock leaves it off. Its requirements document,
     `docs/features/loop-edges.md`, is signed at r4 (session 253): five
     criteria, 15 checks, 0 OPEN. Its design,
     `docs/features/loop-edges.design.md`, drafted on the engineer seat's
