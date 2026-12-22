@@ -139,11 +139,16 @@ the start of `launcher-finds-pane`):
 
    **The start lock.** `start.lock` in the loop folder, made with `O_CREAT |
    O_EXCL`, lets one start at a time go on, so two starts at once start one
-   launcher. A start that meets a lock younger than 60 seconds prints nothing
-   and changes nothing; an older one is stale, and the start takes it over.
-   A lock time in the hour that repeats when clocks go back is read both ways.
-   The one exception: two starts that remove one stale lock at the same moment
-   can both type.
+   launcher. The lock's age is now less its `at`, the local time with its UTC
+   offset, else (no `at` that parses with an offset) less the file's modified
+   time. A start that meets a lock under 60 seconds old, and at most 60
+   seconds in the future, prints nothing and changes nothing. A lock 60
+   seconds old or more is stale, one more than 60 seconds in the future is
+   abandoned, and the start takes either one over. Two exceptions can type
+   twice: two starts that remove one such lock at the same moment, and two
+   starts either side of a large clock change (the machine's clock set by more
+   than 60 seconds). A clock set back by up to 60 seconds lets a lock stop a
+   start for that much longer.
    With the lock held, the start checks for a live launcher again, and with one
    alive it removes its lock and ends, with nothing typed and no line.
    The launcher removes the lock at its watching line, and a start that cannot

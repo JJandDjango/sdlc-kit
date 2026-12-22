@@ -37,7 +37,9 @@ minutes ([herdr/README.md](../../herdr/README.md), Follow). The start,
 the one it ran in before, when that tab is free, else in a new tab, without
 taking the focus, and names the session's pane to it. Of two starts at once,
 one starts the launcher and the other prints nothing (except that two which
-clear one abandoned lock at the same moment can both start one). Two
+clear one old lock at the same moment, or two either side of a large clock
+change, the machine's clock set by more than 60 seconds, can both start
+one). Two
 things call it: the kit's `/sdlc:resume-session`, and `loop: start:` in
 `.sdlc/config.yaml`, which `/sdlc loop on` runs after its own line. The lines
 the session shows:

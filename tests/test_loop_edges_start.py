@@ -8,20 +8,22 @@ SC4: a start takes `{git folder}/sdlc-loop/start.lock` with `os.open(..., O_CREA
 before it turns the loop on or types, so of two starts one types. The launcher removes the lock
 at its watching line. A lock 60 seconds old or more stops no start.
 
-`at` is local time with no zone, so in the hour that repeats when clocks go back it names two
-moments: the start ignores one still in the future, and the lock is young when one that is left is
-under 60 seconds old (issues #338, #339). Those tests replace `time.time`, `time.localtime` and
-`time.mktime` with a zone of their own.
+`at` is the local time to the second with its UTC offset, so it names one moment (issue #341,
+design r6). The lock's age is now less `at`; an `at` with no offset does not parse, and then the
+file's modified time gives the age. By either time a lock 60 seconds old or more is stale, one
+more than 60 seconds in the future is abandoned, and one between the two is young. The tests
+replace no clock: they set `at` and the file's time from the real one, with a margin at each
+bound.
 
 The tests call `herdr_start.main(argv, run)` with a fake `run` that answers herdr and `git` and
 plays `loop.py on --no-start`; the tab and pane lists are the fake's. The loop files are real
 files in a temp git folder. Where a launcher must run, `herdr_loop.main` runs with fakes too.
 No herdr starts, no process is spawned and nothing is typed into a real pane.
 """
-import calendar
 import datetime as dt
 import json
 import os
+import re
 import threading
 import time
 from pathlib import Path
@@ -75,9 +77,22 @@ def process_info_json(pane, argvs):
                                   "type": "pane_process_info"}})
 
 
-def stamp(age):
-    """The local time `age` seconds ago, as start.lock's `at` holds it."""
+def stamp(age, shift=dt.timedelta(0)):
+    """The moment `age` seconds ago, as start.lock's `at` holds it: to the second, with a UTC
+    offset, which is the machine's own moved by `shift`."""
+    at = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(seconds=age)).astimezone()
+    if shift:
+        at = at.astimezone(dt.timezone(at.utcoffset() + shift))
+    return at.isoformat(timespec="seconds")
+
+
+def no_offset(age):
+    """The local time `age` seconds ago with no UTC offset: an `at` that does not parse."""
     return (dt.datetime.now() - dt.timedelta(seconds=age)).isoformat(timespec="seconds")
+
+
+def lock_text(at):
+    return json.dumps({"pid": DEAD_PID, "at": at})
 
 
 class Harness:
@@ -323,13 +338,14 @@ def assert_own_lock(record, since):
         at = dt.datetime.fromisoformat(record["at"])
     except (TypeError, ValueError):
         pytest.fail(f"`at` is not an ISO time: {record}")
-    assert at.tzinfo is None, f"`at` is local time with no zone: {record}"
-    assert since - dt.timedelta(seconds=1) <= at <= dt.datetime.now() + dt.timedelta(seconds=1), \
+    assert at.tzinfo is not None, f"`at` carries its UTC offset: {record}"
+    assert since - dt.timedelta(seconds=1) <= at <= \
+        dt.datetime.now(dt.timezone.utc) + dt.timedelta(seconds=1), \
         f"`at` is not the time of this start: {record}"
 
 
 def now_to_the_second():
-    return dt.datetime.now().replace(microsecond=0)
+    return dt.datetime.now(dt.timezone.utc).replace(microsecond=0)
 
 
 def assert_stopped_by_the_lock(h, code, lines, err, before):
@@ -713,114 +729,113 @@ def test_sc4_3_a_lock_whose_at_does_not_parse_and_whose_file_is_younger_stops_th
 
 
 # ----------------------------------------------------------------------------------------
-# SC4.3 in the hour that repeats when clocks go back (issue #338)
+# SC4.3: `at` carries its UTC offset (issue #341, design r6)
 
-DAYLIGHT, STANDARD = -4 * 3600, -5 * 3600                  # the zone's offsets from UTC
-CLOCKS_BACK = calendar.timegm((2026, 11, 1, 6, 0, 0))      # local 02:00 becomes 01:00
-
-
-class Zone:
-    """A local zone whose clocks go back one hour at CLOCKS_BACK, stopped at `now`. It stands in
-    for `time.time`, `time.localtime` and `time.mktime`, so the machine's zone plays no part."""
-
-    def __init__(self, now):
-        self.now = float(now)
-
-    def time(self):
-        return self.now
-
-    def localtime(self, secs=None):
-        secs = self.now if secs is None else secs
-        daylight = secs < CLOCKS_BACK
-        wall = time.gmtime(secs + (DAYLIGHT if daylight else STANDARD))
-        return time.struct_time(tuple(wall)[:8] + (int(daylight),))
-
-    def mktime(self, parts):
-        """As C's mktime: tm_isdst 1 reads the wall time as daylight time, 0 as standard time,
-        and -1 takes the earlier moment the wall time names."""
-        wall, isdst = calendar.timegm(tuple(parts)[:6]), tuple(parts)[8]
-        if isdst < 0:
-            isdst = 1 if wall - DAYLIGHT < CLOCKS_BACK else 0
-        return float(wall - (DAYLIGHT if isdst else STANDARD))
-
-    def stamp(self, secs):
-        """The local time at `secs`, as start.lock's `at` holds it."""
-        return time.strftime("%Y-%m-%dT%H:%M:%S", self.localtime(secs))
+HOURS_AHEAD = dt.timedelta(hours=3)
+HOURS_BEHIND = dt.timedelta(hours=-3, minutes=-30)
+MINUTE = dt.timedelta(minutes=1)
 
 
-def lock_in_zone(h, monkeypatch, made, later, mtime_age):
-    """Stop the clock `later` seconds after the UTC time `made` on 2026-11-01 and write the lock
-    a start left at `made`. The file's time is `mtime_age` seconds old; `at` must decide."""
-    then = calendar.timegm((2026, 11, 1, *made))
-    zone = Zone(then + later)
-    for name in ("time", "localtime", "mktime"):
-        monkeypatch.setattr(time, name, getattr(zone, name))
-    h.lock(text=json.dumps({"pid": DEAD_PID, "at": zone.stamp(then)}), mtime_age=mtime_age)
-    return zone
-
-
-@pytest.mark.parametrize("made, later", [
-    ((6, 30, 0), 5),            # at 01:30:00, second pass: the first reading is an hour old
-    ((6, 30, 0), 59),
-    ((5, 30, 0), 5),            # at 01:30:00, first pass: the second reading is still to come
-    ((5, 59, 50), 20),          # made at 01:59:50, the clocks go back, the start is at 01:00:10
-    ((6, 59, 59), 5),           # made at 01:59:59 second pass, the start is past the hour
-], ids=["second-pass-5s", "second-pass-59s", "first-pass-5s", "clocks-go-back-between",
-        "hour-ends-between"])
-def test_sc4_3_a_lock_made_under_60_seconds_ago_in_the_repeated_hour_stops_the_start(
-        make, monkeypatch, made, later):
+@pytest.mark.parametrize("left", ["no-lock", "stale-lock"])
+def test_sc4_3_the_start_writes_at_as_the_local_time_to_the_second_with_its_utc_offset(make, left):
     h = make()
-    lock_in_zone(h, monkeypatch, made, later, mtime_age=3600)
+    if left == "stale-lock":
+        h.lock(age=120)
+    since = now_to_the_second()
+    h.start()
+    record = h.record("start.lock", "after a start that typed")
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}", str(record["at"])), \
+        f"`at` is a time to the second with its UTC offset, got {record['at']!r}"
+    assert_own_lock(record, since)
+    at = dt.datetime.fromisoformat(record["at"])
+    assert at.utcoffset() == at.astimezone().utcoffset(), \
+        f"`at` is the machine's local time, got {record['at']!r}"
+
+
+@pytest.mark.parametrize("shift", [2 * MINUTE, -2 * MINUTE, HOURS_AHEAD, HOURS_BEHIND],
+                         ids=["2-minutes-ahead", "2-minutes-behind", "hours-ahead",
+                              "hours-behind"])
+def test_sc4_3_a_fresh_lock_written_in_another_zones_offset_stops_the_start(make, shift):
+    h = make()
+    h.lock(text=lock_text(stamp(1, shift)), mtime_age=3600)
     before = h.text("start.lock")
-    code, lines, err = h.start()
-    assert h.text("start.lock") == before and h.typed_panes() == [], \
-        f"a lock {later} seconds old was taken over, `at` read one way only: {before} {lines!r}"
-    assert_stopped_by_the_lock(h, code, lines, err, before)
+    assert_stopped_by_the_lock(h, *h.start(), before)
 
 
-@pytest.mark.parametrize("made, later", [
-    ((6, 30, 0), 60),           # at 01:30:00, second pass: readings 60 and 3660 seconds old
-    ((5, 30, 0), 3660),         # at 01:30:00, first pass: readings 3660 and 60 seconds old
-    ((6, 30, 0), 3600),
-    ((4, 59, 59), 3605),        # at 00:59:59, before the repeated hour: it names one moment
-], ids=["second-pass-60s", "first-pass-both-60s-or-more", "second-pass-an-hour",
-        "before-the-repeated-hour"])
-def test_sc4_3_a_lock_60_seconds_old_or_more_in_both_readings_of_at_stops_no_start(
-        make, monkeypatch, made, later):
+@pytest.mark.parametrize("shift", [MINUTE, HOURS_AHEAD, HOURS_BEHIND],
+                         ids=["1-minute-ahead", "hours-ahead", "hours-behind"])
+def test_sc4_3_a_lock_60_seconds_old_written_in_another_zones_offset_stops_no_start(make, shift):
     h = make()
-    zone = lock_in_zone(h, monkeypatch, made, later, mtime_age=0)
-    code, lines, err = h.start()
-    assert (code, lines, err) == (0, [started(NEWTAB)], ""), \
-        f"a lock {later} seconds old stops no start, got {(code, lines, err)!r}"
-    assert h.typed_panes() == [NEWPANE]
-    assert h.record("start.lock", "after a start that typed") == \
-        {"pid": os.getpid(), "at": zone.stamp(zone.now)}, \
-        "the start's own lock, its `at` the local time with no zone"
-    assert h.names() == ["loop.json", "start.lock", "tab.json"], \
-        f"the old lock is removed, not left aside: {h.names()}"
+    h.lock(text=lock_text(stamp(60, shift)), mtime_age=0)
+    since = now_to_the_second()
+    assert_took_over(h, *h.start(), since)
 
 
-@pytest.mark.parametrize("made, later", [
-    ((5, 30, 0), 60),           # at 01:30:00, first pass; the second reading is 3540 seconds ahead
-    ((5, 30, 0), 120),          # the start at 01:32, still the first pass
-    ((5, 30, 0), 3000),         # the clocks went back: at 01:20, 01:30 is still to come
-    ((5, 30, 0), 3599),         # the second reading is 1 second ahead
-    ((5, 59, 59), 60),          # made at 01:59:59, the start is at 01:00:59 second pass
-], ids=["60s", "120s", "clocks-went-back", "1s-before-the-second-reading", "made-at-01-59-59"])
-def test_sc4_3_a_first_pass_lock_60_seconds_old_with_a_second_reading_still_to_come_stops_no_start(
-        make, monkeypatch, made, later):
+@pytest.mark.parametrize("shift", [dt.timedelta(0), HOURS_AHEAD, HOURS_BEHIND],
+                         ids=["local-offset", "hours-ahead", "hours-behind"])
+@pytest.mark.parametrize("ahead", [5, 50])
+def test_sc4_3_an_at_no_more_than_60_seconds_in_the_future_is_young_and_stops_the_start(
+        make, ahead, shift):
     h = make()
-    zone = lock_in_zone(h, monkeypatch, made, later, mtime_age=0)
+    h.lock(text=lock_text(stamp(-ahead, shift)), mtime_age=3600)
     before = h.text("start.lock")
-    code, lines, err = h.start()
-    assert h.typed_panes() == [NEWPANE], \
-        f"a lock {later} seconds old held a start, a reading still to come counted: {before}"
-    assert (code, lines, err) == (0, [started(NEWTAB)], "")
-    assert h.record("start.lock", "after a start that typed") == \
-        {"pid": os.getpid(), "at": zone.stamp(zone.now)}, \
-        "the start's own lock, its `at` the local time with no zone"
-    assert h.names() == ["loop.json", "start.lock", "tab.json"], \
-        f"the old lock is removed, not left aside: {h.names()}"
+    assert_stopped_by_the_lock(h, *h.start(), before)
+
+
+@pytest.mark.parametrize("shift", [dt.timedelta(0), HOURS_AHEAD, HOURS_BEHIND],
+                         ids=["local-offset", "hours-ahead", "hours-behind"])
+@pytest.mark.parametrize("ahead", [90, 86400], ids=["90-seconds", "a-day"])
+def test_sc4_3_an_at_more_than_60_seconds_in_the_future_is_abandoned_and_taken_over(
+        make, ahead, shift):
+    h = make()
+    h.lock(text=lock_text(stamp(-ahead, shift)), mtime_age=0)
+    since = now_to_the_second()
+    assert_took_over(h, *h.start(), since)
+
+
+# an `at` with no offset does not parse: the file's modified time gives the age
+
+@pytest.mark.parametrize("at_age", [1, -5], ids=["at-reads-fresh", "at-reads-just-ahead"])
+def test_sc4_3_an_at_with_no_offset_is_not_read_and_a_file_60_seconds_old_stops_no_start(
+        make, at_age):
+    h = make()
+    h.lock(text=lock_text(no_offset(at_age)), mtime_age=60)
+    since = now_to_the_second()
+    assert_took_over(h, *h.start(), since)
+
+
+@pytest.mark.parametrize("at_age", [7200, -7200], ids=["at-reads-old", "at-reads-far-ahead"])
+def test_sc4_3_an_at_with_no_offset_is_not_read_and_a_younger_file_stops_the_start(make, at_age):
+    h = make()
+    h.lock(text=lock_text(no_offset(at_age)), mtime_age=50)
+    before = h.text("start.lock")
+    assert_stopped_by_the_lock(h, *h.start(), before)
+
+
+# the file's modified time, when it gives the age, follows the same rule in the future
+
+NO_TIME = {"empty": lambda age: "", "not-json": lambda age: "{ not json",
+           "at-with-no-offset": lambda age: lock_text(no_offset(age))}
+
+
+@pytest.mark.parametrize("kind", list(NO_TIME))
+@pytest.mark.parametrize("ahead", [5, 50])
+def test_sc4_3_a_file_time_no_more_than_60_seconds_in_the_future_stops_the_start(
+        make, ahead, kind):
+    h = make()
+    h.lock(text=NO_TIME[kind](7200), mtime_age=-ahead)
+    before = h.text("start.lock")
+    assert_stopped_by_the_lock(h, *h.start(), before)
+
+
+@pytest.mark.parametrize("kind", list(NO_TIME))
+@pytest.mark.parametrize("ahead", [90, 86400], ids=["90-seconds", "a-day"])
+def test_sc4_3_a_file_time_more_than_60_seconds_in_the_future_is_abandoned_and_taken_over(
+        make, ahead, kind):
+    h = make()
+    h.lock(text=NO_TIME[kind](1), mtime_age=-ahead)
+    since = now_to_the_second()
+    assert_took_over(h, *h.start(), since)
 
 
 # ----------------------------------------------------------------------------------------
