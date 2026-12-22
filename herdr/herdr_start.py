@@ -31,7 +31,8 @@ nothing). It then takes the start lock, `sdlc-loop/start.lock`, made with
 `O_CREAT | O_EXCL`, so that one start at a time goes on: a start that meets a
 lock younger than 60 seconds prints nothing, and an older one is stale and
 taken over (two starts that remove one stale lock at the same moment can both
-go on). With the lock held it checks for a live launcher again, since one
+go on). An `at` in the hour that repeats when clocks go back is read both
+ways. With the lock held it checks for a live launcher again, since one
 may have come alive since the first check, and then only removes its lock.
 The launcher removes the lock at its watching line; the start removes it when
 it cannot start. When `loop.json` is absent it then runs the kit's
@@ -244,28 +245,47 @@ def create_lock(lock):
         handle = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
     except OSError:
         return False
-    at = datetime.now().isoformat(timespec="seconds")
+    at = time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(time.time()))
     with os.fdopen(handle, "w", encoding="utf-8") as out:
         json.dump({"pid": os.getpid(), "at": at}, out)
     return True
+
+
+def is_young(at):
+    """True when the local time `at` is under 60 seconds old.
+
+    An `at` in the hour that repeats when clocks go back names two moments;
+    of those, one still in the future is ignored. Any other `at` names one
+    moment, which is young also when it is in the future.
+    """
+    wall = datetime.fromisoformat(at).timetuple()[:6]
+    moments = [time.mktime(wall + (0, 0, dst)) for dst in (0, 1)]
+    # mktime takes a hint that does not fit, and answers an hour off.
+    readings = {moment for moment in moments
+                if time.localtime(moment)[:6] == wall} or {moments[0]}
+    now = time.time()
+    if len(readings) == 2:
+        readings = {moment for moment in readings if moment <= now}
+    return any(now - moment < STALE for moment in readings)
 
 
 def take_lock(lock):
     """Return True when this start now holds the start lock.
 
     A lock 60 seconds old or more, by its `at`, else by the file's modified
-    time, is stale: it is renamed aside, so that one start wins it, and removed.
-    Two starts that remove one stale lock at the same moment can both hold it.
+    time, is stale: it is renamed aside and removed. An `at` in the repeated
+    hour is read both ways. Two starts that remove one stale lock at the same
+    moment can both hold it.
     """
     if create_lock(lock):
         return True
     data = read_json(lock)
     try:
         try:
-            taken = datetime.fromisoformat(data["at"]).timestamp()
+            young = is_young(data["at"])
         except (KeyError, TypeError, ValueError, OverflowError, OSError):
-            taken = lock.stat().st_mtime
-        if time.time() - taken < STALE:
+            young = time.time() - lock.stat().st_mtime < STALE
+        if young:
             return False
         aside = lock.with_name(f"{lock.name}.{os.getpid()}.stale")
         os.rename(lock, aside)

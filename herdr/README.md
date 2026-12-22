@@ -141,6 +141,7 @@ the start of `launcher-finds-pane`):
    O_EXCL`, lets one start at a time go on, so two starts at once start one
    launcher. A start that meets a lock younger than 60 seconds prints nothing
    and changes nothing; an older one is stale, and the start takes it over.
+   A lock time in the hour that repeats when clocks go back is read both ways.
    The one exception: two starts that remove one stale lock at the same moment
    can both type.
    With the lock held, the start checks for a live launcher again, and with one
