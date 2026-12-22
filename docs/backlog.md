@@ -820,7 +820,27 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     the plugin at 0.27.0, whose next session shows `Execution restarted
     after a planned wrap: ...` and asks nothing. That session records it.
 49. loop-edges, the user's pick (session 252, 2026-12-20): the launcher's
-    open code items as one small contract. Its requirements document,
+    open code items as one small contract. Next is `/sdlc execute
+    loop-edges le2-start`, wrapped at write-tests with three fresh
+    Developer rounds.
+    It is built and pushed (`8f7d45c`, `2d059b5`, `1d48fab`, `f2511b0`,
+    PR #331) but NOT verified: the Dev verifier failed it three times, the
+    last on the lock's local time (session 258). The user's yes on issue
+    #341 rules the fix. First amend the signed design (line 44): `at` in
+    `start.lock` carries its UTC offset, as `2026-12-20T19:30:00-05:00`.
+    Then QA replaces the 14 repeated-hour cases,
+    the Developer drops the reading of `at` both ways, and an
+    `at` more than 60 seconds in the future counts as abandoned. The docs
+    name the cost: two starts either side of a large clock change can both
+    launch. This replaces the rulings on issues #338 to #340. It stands
+    with #333 (the older start tests) and #334 (a second live-launcher
+    check under the lock); #337 accepts that two starts which clear one
+    abandoned lock at the same moment can both launch. The message of
+    `f2511b0` is wrong where it says a dead lock stops no start past 60
+    seconds. Left for later: a loop folder that cannot be written ends the
+    start with no line, a full disk while it writes the lock ends it with
+    a traceback, and a stale lock that cannot be deleted leaves a
+    `.stale` file. Its requirements document,
     `docs/features/loop-edges.md`, is signed at r4 (session 253): five
     criteria, 15 checks, 0 OPEN. Its design,
     `docs/features/loop-edges.design.md`, drafted on the engineer seat's
@@ -836,13 +856,8 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     round 1, 7 of 7 mutations caught, SC1.1 proven on the kit machine. The
     user ruled on issue #330 that a report's temporary file, held by a
     process the report started, stays in the temp folder with no later
-    cleanup. The module docstring of `herdr/herdr_loop.py` does not yet say
-    the report's file or the stuck sentinel (the Dev verifier's advisory):
-    `le2-start` writes it with its own lock line. Next is
-    `/sdlc execute loop-edges le2-start`, whose test list must pin a
-    `tab.json` that does not parse or names a gone tab, a `start.lock`
-    whose `at` does not parse, and the lock's removal when herdr fails
-    (G1.3 item 8), then `le3-pins` by the session. It takes Next actions
+    cleanup. After `le2-start` comes `le3-pins`, by the session. The
+    contract takes Next actions
     29, 30 and 39, and pins 24 and 32 as the code behaves today (issue
     #321).
 41. [x] The release of kit 0.26.1 and self-pin's live receipt (session 249,
