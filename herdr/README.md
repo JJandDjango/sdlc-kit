@@ -120,7 +120,7 @@ the start of `launcher-finds-pane`):
    that one not free, opens a tab, with no focus (the own tab, below). It runs
    `python {kit}\herdr\herdr_loop.py {pane}` in the tab, naming the
    session's pane, so two Claude panes in the repo never stop it. It prints
-   at most this one line of its own and exits 0 on every path:
+   at most one of these lines of its own and exits 0 on every path:
 
        herdr-loop: launcher started in tab {tab}, watching pane {pane}
        herdr-loop: the loop was turned off by /sdlc loop off; no launcher started
@@ -141,6 +141,8 @@ the start of `launcher-finds-pane`):
    O_EXCL`, lets one start at a time go on, so two starts at once start one
    launcher. A start that meets a lock younger than 60 seconds prints nothing
    and changes nothing; an older one is stale, and the start takes it over.
+   The one exception: two starts that remove one stale lock at the same moment
+   can both type.
    With the lock held, the start checks for a live launcher again, and with one
    alive it removes its lock and ends, with nothing typed and no line.
    The launcher removes the lock at its watching line, and a start that cannot

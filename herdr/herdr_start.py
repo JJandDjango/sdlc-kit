@@ -30,7 +30,8 @@ foreground process has `herdr_loop.py` in its argv (a live launcher prints
 nothing). It then takes the start lock, `sdlc-loop/start.lock`, made with
 `O_CREAT | O_EXCL`, so that one start at a time goes on: a start that meets a
 lock younger than 60 seconds prints nothing, and an older one is stale and
-taken over. With the lock held it checks for a live launcher again, since one
+taken over (two starts that remove one stale lock at the same moment can both
+go on). With the lock held it checks for a live launcher again, since one
 may have come alive since the first check, and then only removes its lock.
 The launcher removes the lock at its watching line; the start removes it when
 it cannot start. When `loop.json` is absent it then runs the kit's
@@ -41,8 +42,10 @@ prints nothing and writes nothing unless `HERDR_PANE_ID` is set and
 `.sdlc/config.yaml` is at the repo root. A loop that is off, also by
 `/sdlc loop off`, is turned on by `loop.py on --no-start`, whose line the start
 shows first, unless `--no-loop` keeps it off: the start then prints
-`The session loop stays off (no-loop).` and touches nothing. A `loop.py` that
-fails ends in the cannot-start line, with no herdr call.
+`The session loop stays off (no-loop).` and touches nothing. With no launcher
+alive, `loop.py` runs only once the lock is held, so a start that the lock or
+the second check stops turns no loop on. A `loop.py` that fails ends in the
+cannot-start line, with no herdr call after it.
 """
 
 import json
@@ -252,6 +255,7 @@ def take_lock(lock):
 
     A lock 60 seconds old or more, by its `at`, else by the file's modified
     time, is stale: it is renamed aside, so that one start wins it, and removed.
+    Two starts that remove one stale lock at the same moment can both hold it.
     """
     if create_lock(lock):
         return True
