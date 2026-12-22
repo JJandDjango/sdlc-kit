@@ -24,6 +24,7 @@ answers:
     - tests/test_loop_edges_start.py
     - tests/test_loop_edges_pins.py
     - tests/test_herdr_start.py
+    - tests/test_herdr_start_resume.py
     - CHANGELOG.md
     - pyproject.toml
     - skills/sdlc/init.py
@@ -33,11 +34,11 @@ answers:
     - "launcher.json: its keys, its writer and its removal at every exit"
     - "the kit's team (qa.js, qa-verifier.js, prove.py): the pin gap goes on the backlog"
     - "the vocabulary: intake drafts the six terms"
-  interfaces: "tab.json {tab, pane} and start.lock {pid, at} in the loop folder; the start's tab rule; a report's output to a temporary file; a stuck sentinel reads as no sentinel for its poll; no printed line changes (see the document's Interfaces)"
+  interfaces: "tab.json {tab, pane} and start.lock {pid, at} in the loop folder, at with its UTC offset; a second check for a live launcher under the lock; the start's tab rule; a report's output to a temporary file; a stuck sentinel reads as no sentinel for its poll; no printed line changes (see the document's Interfaces)"
   sources:
     - {fact: the own tab, read_from: "tab.json, written by the start", when_two_disagree: "herdr's tab and pane lists win"}
     - {fact: a launcher alive, read_from: launcher.json, when_two_disagree: as today}
-    - {fact: a start in progress, read_from: "start.lock, its at", when_two_disagree: "stale at 60 seconds; an at that does not parse reads by the modified time"}
+    - {fact: a start in progress, read_from: "start.lock, its at", when_two_disagree: "stale at 60 seconds; abandoned at more than 60 seconds in the future; an at that does not parse, or has no UTC offset, reads by the modified time"}
     - {fact: "a report's exit and output", read_from: "the child's exit code and the temporary file", when_two_disagree: "past 5 seconds: 124 and no output"}
     - {fact: a stuck sentinel, read_from: "os.replace failing", when_two_disagree: "the poll reads no sentinel"}
     - {fact: loop off, read_from: loop.json absent, when_two_disagree: "as today; a stuck sentinel holds no launcher past it"}
@@ -56,7 +57,7 @@ answers:
     - {id: le2-start, checks: "SC3.1+SC3.2, SC4.1+SC4.2, SC4.3", done_means: "The start runs the launcher only in the tab that its record names, else in a new tab. One start at a time holds the start lock, and after 60 seconds a lock stops no start.", tests: tests/test_loop_edges_start.py, retirements: "idle_tab's reuse of the first free sdlc-loop tab; tests/test_herdr_start.py:440, :447, :457 retired"}
     - {id: le3-pins, checks: "SC1.2+SC1.3+SC2.3, SC5.1+SC5.2+SC5.3, SC3.3", done_means: "Tests pin each path that this contract does not change. The contract of the launcher states that the start runs the launcher in its one `sdlc-loop` tab again. The kit 0.27.1 release ships the change.", tests: "tests/test_loop_edges_pins.py, proven by prove.py --mutations by the session; the release unit", retirements: "the contract sentence at specs/launcher-finds-pane/contract.yaml:19; no test pins it"}
   order: "le1-launcher, le2-start, le3-pins: le1 first for its kit-machine receipt; le3 last, since its pins read le1's and le2's code and it ships the release"
-  risks_and_cost: "the red proof of SC2.1 and SC2.2 must bound its polls; SC1.1 red only on Windows; two stale-lock removals at once; the own tab's shell; le3 built by the session; about 1.4M agent tokens (two units at about 634K, as run-restart/rs4-abandoned, plus about 150K)"
+  risks_and_cost: "the red proof of SC2.1 and SC2.2 must bound its polls; SC1.1 red only on Windows; two stale-lock removals at once, accepted (issue #337); two starts either side of a large clock change; the own tab's shell; le3 built by the session; about 1.4M agent tokens (two units at about 634K, as run-restart/rs4-abandoned, plus about 150K)"
   cases:
     - {case: 1, answer: "yes", asked: "the engineer seat, on Claude's recommendation (issue #325)", decided: "the own tab's record is tab.json, written by the start; launcher.json keeps its one meaning"}
     - {case: 2, answer: "yes", asked: "the engineer seat, on Claude's recommendation", decided: "a temporary file for a report's output; an O_EXCL lock file"}
@@ -70,10 +71,13 @@ answers:
     - {q: "What does the loop do at a stuck sentinel?", a: "reads no sentinel that poll, runs the loop-off and stop checks, tries the move next poll"}
     - {q: "How are the checks that pass before the build proven?", a: "le3-pins, by the session, through prove.py --mutations; the team's gap goes on the backlog"}
     - {q: "Which release?", a: "kit 0.27.1, from le3-pins"}
+    - {q: "How does the lock's time name one moment?", a: "at carries its UTC offset; more than 60 seconds in the future counts as abandoned (issue #341, in place of #338 to #340)"}
+    - {q: "Does the start check for a live launcher again?", a: "yes, under the lock (issue #334)"}
   links_out:
     - docs/features/loop-edges.md
     - "docs/backlog.md Next 49, Next actions 24, 29, 30, 32, 39"
     - "issue #321"
+    - "issues #333, #334, #337 and #341"
     - "herdr/herdr_loop.py, herdr/herdr_start.py, workflows/tools/loop.py at the cited lines"
     - "specs/launcher-finds-pane/contract.yaml:19; c38dff8"
     - "workflows/tools/prove.py, docs/conventions/prove-py.md, workflows/qa-verifier.js:134"
@@ -100,3 +104,4 @@ history:
   - {at: 2026-12-20T19:55, event: "checks before signing: 16 findings, then 0 after the done-means lines were rewritten; 0 OPEN (r2)"}
   - {at: 2026-12-20T22:30, event: "solution half signed (r4; stop issue #327, #326 superseded)"}
   - {at: 2026-12-20T22:31, event: "output complete (W1 skipped: the user's standing rule, a Google Doc link or no form)"}
+  - {at: 2026-12-22T13:00, event: "amended by hand on the user's yes on issue #341 (r6): the lock's time carries its UTC offset"}

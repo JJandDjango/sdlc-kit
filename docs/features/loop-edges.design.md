@@ -5,6 +5,8 @@
 | 2026-12-20 | Johnathan Hyden | r3: The solution half finished: 12 sections written, 0 OPEN |
 | 2026-12-20 | Johnathan Hyden | r4: Signed: solution half. The engineer seat signs r3 |
 | 2026-12-20 | intake | r5: Ready: contract `loop-edges` validates ready-green, derived from r3, against requirements r3; the engineer seat (Johnathan Hyden) signed the solution half at r3 (r4) |
+| 2026-12-22 | Johnathan Hyden | r6: Amended by hand in kit session 259, against requirements r3, on the user's yes on issue #341, after `le2-start` failed its third round on the lock's local time: `at` in `start.lock` carries its UTC offset, and an `at` more than 60 seconds in the future counts as abandoned (Interfaces, Sources, Risks and cost, Decisions 3 and 8). It replaces the rulings on issues #338 to #340. Three rulings that stand are written in: `tests/test_herdr_start_resume.py` (#333, Scope), the second check for a live launcher (#334, Interfaces, Decision 9) and the accepted stale-lock window (#337, Risks and cost). No check, no `done_means` and no out-of-scope path changes; typed by Claude on the user's word |
+| 2026-12-22 | Johnathan Hyden | r7: Measured: the checks before signing, on the solution half's amendment: 5 findings (CL014 5), each a copied term ratified since r2 and none in the amended text; Scope against the release unit's paths: covered; ready checks 11 to 15: 0 OPEN |
 
 # loop-edges - The launcher holds at its five edges
 
@@ -25,6 +27,7 @@
 - `tests/test_loop_edges_start.py` (new): SC3.1, SC3.2 and SC4.1 to SC4.3.
 - `tests/test_loop_edges_pins.py` (new): SC1.2, SC1.3, SC2.3, SC3.3 and SC5.1 to SC5.3.
 - `tests/test_herdr_start.py`: the three tests that pin the reuse of any free `sdlc-loop` tab (`:440`, `:447`, `:457`), retired in `le2-start`.
+- `tests/test_herdr_start.py` and `tests/test_herdr_start_resume.py`: the four tests that start twice with no launcher remove `start.lock` between the two starts, as the launcher does (issue #333).
 - `CHANGELOG.md`, `pyproject.toml`, `skills/sdlc/init.py`: kit 0.27.1, from `le3-pins`.
 
 ### Out of scope
@@ -41,12 +44,20 @@ Two new files in `{git folder}/sdlc-loop/`, untracked, each written whole:
 
 ```json
 tab.json     {"tab": "w9:t3", "pane": "w9:p7"}
-start.lock   {"pid": 4120, "at": "2026-12-20T19:30:00"}
+start.lock   {"pid": 4120, "at": "2026-12-20T19:30:00-05:00"}
 ```
 
 `tab.json` names the own tab and its one pane. The start writes it after `herdr pane run` exits 0, for a new tab and a reused one, and only the start reads it. It outlives every launcher. A `tab.json` that does not parse reads as absent.
 
-`start.lock` is the start lock. The start creates it with `os.open(path, O_CREAT | O_EXCL | O_WRONLY)` once `launcher_alive` reads no launcher, before it turns the loop on or types anything. A start that cannot create it, and finds it less than 60 seconds old, prints nothing and exits 0. A lock 60 seconds old or more is stale, by its `at`, else by the file's modified time: the start removes it and creates its own. The start removes its lock on each cannot-start path. On success it leaves the lock, and the launcher removes it at its watching line, when it writes `launcher.json`.
+`start.lock` is the start lock. The start creates it with `os.open(path, O_CREAT | O_EXCL | O_WRONLY)` once `launcher_alive` reads no launcher, before it turns the loop on or types anything. `at` is the local time to the second with its UTC offset, so it names one moment, also in the hour that repeats when clocks go back. A start that cannot create the lock reads its age: the time now less its `at`, else less the file's modified time.
+
+| The lock's age | The start |
+| :-- | :-- |
+| under 60 seconds, down to 60 seconds in the future | the lock is young: it prints nothing and exits 0 |
+| 60 seconds or more | the lock is stale: it removes it and creates its own |
+| more than 60 seconds in the future | the lock counts as abandoned: it removes it and creates its own |
+
+An `at` with no UTC offset does not parse, so the file's modified time gives the age. With the lock held, the start checks for a live launcher again, before every later call; with one alive it removes its own lock and exits 0, with nothing typed and no line (issue #334). The start removes its lock on each cannot-start path. On success it leaves the lock, and the launcher removes it at its watching line, when it writes `launcher.json`.
 
 The start's tab rule, after it holds the lock:
 
@@ -76,7 +87,7 @@ No printed line changes and no new line is printed. No endpoint table.
 | :-- | :-- | :-- |
 | The own tab | `tab.json`, written by the start | herdr's tab and pane lists win: a named tab that is gone, relabelled, split, with an agent or at another folder reads as no free tab, and the start opens a new one |
 | A launcher alive | `launcher.json`: its `pid` a running python, or its `pane` running `herdr_loop.py` | As today (`herdr/herdr_start.py:144-169`) |
-| A start in progress | `start.lock`, its `at` | A lock 60 seconds old or more is stale; an `at` that does not parse reads by the file's modified time |
+| A start in progress | `start.lock`, its `at` | A lock 60 seconds old or more is stale, and one more than 60 seconds in the future is abandoned; an `at` that does not parse, or has no UTC offset, reads by the file's modified time |
 | A report's exit and output | the child's exit code and the temporary file | Past 5 seconds the call reads `124` and no output, whatever the file holds |
 | A stuck sentinel | `os.replace` failing on `sentinel.json` | The poll reads no sentinel; `loop.json` and the pane are read at the same poll |
 | Loop off | `loop.json` absent | As today; a stuck sentinel holds no launcher past it |
@@ -113,7 +124,8 @@ No printed line changes and no new line is printed. No endpoint table.
 
 - The red proof of SC2.1 and SC2.2 runs today's loop, which spins at a stuck sentinel and never returns: the tests must bound their polls (a fake `sleep` that stops the run after a count), or the red run waits for `prove.py`'s 600-second limit.
 - SC1.1 is red only on Windows: on POSIX, `subprocess.run` waits for the process, not the pipe, so the test passes there before the build. The red proof runs on the kit machine; CI on Linux runs the test green.
-- Two stale-lock removals at the same moment, 60 seconds after a start that died, can both remove and create: the narrow window types twice at worst, as today. The removal renames the stale lock first, so one start wins the rename.
+- Two stale-lock removals at the same moment, 60 seconds after a start that died, can both remove and create: the narrow window types twice at worst, as today. The removal renames the stale lock first, so one start wins the rename. The user accepts this window (issue #337).
+- Two starts either side of a large clock change (the machine's clock set by more than 60 seconds, not the hour that repeats) can both launch: the second reads the first one's fresh lock as stale or abandoned. The docs name this cost (issue #341). A clock set back by up to 60 seconds lets a lock stop a start for that much longer.
 - A user who works at the own tab's shell after its launcher ended gets the launcher typed there at the next start: the tab is the kit's, labelled `sdlc-loop` by the kit.
 - `le3-pins` is built by the session, not the team (Consult case 3): no Developer or QA verifier grades it. Its proof is the mutation run, and the PR review is its gate.
 - Cost: two team units at about 634K agent tokens each, as `run-restart/rs4-abandoned` (`docs/session-metrics.md:68`), the nearest units in kind, plus about 150K for le3 in the session: about 1.4M in all; one receipt from the kit machine.
@@ -135,11 +147,13 @@ No printed line changes and no new line is printed. No endpoint table.
 
 1. The own tab's record: `tab.json`, `{"tab", "pane"}`, in the loop folder, written by the start after `herdr pane run` exits 0, and read only by the start (requirements Decision 3).
 2. The start reuses a tab only when herdr's lists show the recorded tab labelled `sdlc-loop`, holding the one recorded pane, with no agent, at the repo's folder; else it opens a new tab and records it.
-3. The start lock: `start.lock`, `{"pid", "at"}`, made with `O_CREAT | O_EXCL` before the start turns the loop on or types; removed by the start on a cannot-start path and by the launcher at its watching line; stale at 60 seconds, by `at`, else by the file's modified time; a stale lock is renamed aside, then the start creates its own.
+3. The start lock: `start.lock`, `{"pid", "at"}`, made with `O_CREAT | O_EXCL` before the start turns the loop on or types; removed by the start on a cannot-start path and by the launcher at its watching line; stale at 60 seconds, by `at`, else by the file's modified time; abandoned at more than 60 seconds in the future; a stale or abandoned lock is renamed aside, then the start creates its own.
 4. A sidebar report's output goes to a temporary file under the 5-second limit; past it the call returns `124, ""` with no wait on a pipe.
 5. A stuck sentinel reads as no sentinel for its poll: the loop-off, Claude-gone and 60-minute checks run, and the next poll tries the move again. An old `self-wrap` or `pick` sentinel that cannot be set aside is never read as a reason.
 6. The seven checks that pass before the build are built in `le3-pins` by the session and proven by `prove.py --mutations`; the team's missing path for such a test goes on the backlog.
 7. The release: kit 0.27.1, from `le3-pins`, after 0.27.0.
+8. The lock's time: `at` carries its UTC offset, over a local time read both ways in the repeated hour, which failed three rounds of `le2-start` (issue #341, session 258; it replaces the rulings on issues #338 to #340). The start reads no local time without an offset.
+9. The start checks for a live launcher a second time, under the lock: a launcher can come alive, and remove the earlier lock, between the first check and the lock (issue #334).
 
 ## Traceability
 
@@ -150,6 +164,7 @@ No printed line changes and no new line is printed. No endpoint table.
 - `docs/features/loop-edges.md`: the requirements, signed at r3 (r4)
 - `docs/backlog.md` Next 49, and Next actions 24, 29, 30, 32 and 39
 - Issue #321: the user's four rulings (session 252)
+- Issues #333, #334, #337 and #341: the user's rulings during `le2-start` (session 258)
 - `herdr/herdr_loop.py` `run_command` (`:74-90`), `send` (`:360-371`), the watch loop (`:489-563`); `herdr/herdr_start.py` `launcher_alive` (`:144-169`), `idle_tab` (`:178-207`), `main` (`:216-283`)
 - `workflows/tools/loop.py` `cmd_stop` (`:233-250`), `gh_json` and `file_issue` (`:116-132`)
 - `specs/launcher-finds-pane/contract.yaml:19`; the tab reuse, `c38dff8` (session 247)
