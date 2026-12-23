@@ -828,7 +828,9 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     loop-edges le2-start`, stopped at two-key on issue #342: may a full
     disk while the start writes its lock end it with a traceback, as listed
     below, or is it fixed now? Claude recommends later. On "later" the run
-    restarts at two-key, where only the QA verifier has not graded.
+    restarts at two-key, where only the QA verifier has not graded. Session
+    260 asked it again as issue #343 and got no ruling; one answer closes
+    both issues.
     `le2-start` is built (session 259, `6c1db5f` on `8f7d45c`, `2d059b5`,
     `1d48fab` and `f2511b0`, PR #331): 29 tests (104 cases), the suite green
     (4418 passed), the Dev verifier PASS with nothing blocking. The design
