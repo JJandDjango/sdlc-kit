@@ -825,8 +825,8 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     and went on with no question.
 49. loop-edges, the user's pick (session 252, 2026-12-20): the launcher's
     open code items as one small contract. Next is `loop-edges/le3-pins`,
-    the last unit, built by the session itself and not by `/sdlc execute`;
-    it ships kit 0.27.1.
+    the last unit, built by the session itself and not by `/sdlc execute`.
+    It ships kit 0.27.1.
     `le2-start` is done (session 261, `6c1db5f` on `8f7d45c`, `2d059b5`,
     `1d48fab` and `f2511b0`, PR #331): 29 tests (104 cases), the suite green
     (4418 passed), both verifiers PASS, 23 of 23 mutations caught. The Dev
