@@ -324,7 +324,8 @@ def test_sc5_3_the_start_prints_nothing_and_exits_0(tmp_path, monkeypatch, capsy
 def test_sc3_3_the_launchers_contract_says_the_start_reuses_its_one_sdlc_loop_tab():
     text = LAUNCHER_CONTRACT.read_text(encoding="utf-8")
     intent = " ".join(yaml.safe_load(text)["intent"].split())
-    assert ("from its space's one `sdlc-loop` tab, reused when free, else a new tab"
+    # the whole phrase is one code span there: "reused" and "free" are not dictionary words
+    assert ("`from its space's one sdlc-loop tab, reused when free, else a new tab`"
             in intent), intent
     assert "from a new tab" not in " ".join(text.split())
 
