@@ -16,9 +16,10 @@ intent: >-
   follow to that pane. The loop then goes on. When the user runs
   `/resume-session` in a `herdr` pane with no launcher for the repo, the loop
   is on unless `/sdlc loop off` stopped it. A new launcher then reads that
-  pane from a new tab of its space, and the focus stays where it was. The
-  user's `/sdlc loop on` in a `herdr` pane with no launcher for the repo also
-  starts a new launcher for that pane.
+  pane from its space's one `sdlc-loop` tab, reused when free, else a new
+  tab, and the focus stays where it was. The user's `/sdlc loop on` in a
+  `herdr` pane with no launcher for the repo also starts a new launcher for
+  that pane.
 
 scope:
   - herdr/herdr_loop.py
