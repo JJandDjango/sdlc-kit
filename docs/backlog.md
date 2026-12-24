@@ -824,16 +824,15 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     planned wrap: loop-edges unit le2-start, task write-tests, round 2.`
     and went on with no question.
 49. loop-edges, the user's pick (session 252, 2026-12-20): the launcher's
-    open code items as one small contract. Next is `/sdlc execute
-    loop-edges le2-start`, stopped at two-key on issue #342: may a full
-    disk while the start writes its lock end it with a traceback, as listed
-    below, or is it fixed now? Claude recommends later. On "later" the run
-    restarts at two-key, where only the QA verifier has not graded. Session
-    260 asked it again as issue #343 and got no ruling; one answer closes
-    both issues.
-    `le2-start` is built (session 259, `6c1db5f` on `8f7d45c`, `2d059b5`,
+    open code items as one small contract. Next is `loop-edges/le3-pins`,
+    the last unit, built by the session itself and not by `/sdlc execute`;
+    it ships kit 0.27.1.
+    `le2-start` is done (session 261, `6c1db5f` on `8f7d45c`, `2d059b5`,
     `1d48fab` and `f2511b0`, PR #331): 29 tests (104 cases), the suite green
-    (4418 passed), the Dev verifier PASS with nothing blocking. The design
+    (4418 passed), both verifiers PASS, 23 of 23 mutations caught. The Dev
+    verifier graded it in session 259 and did not run again: no code changed
+    after its PASS, and the user's ruling on issue #342 answered its one
+    question. The design
     is amended at r6 (`97bd536`) on the user's yes on issue #341: `at` in
     `start.lock` carries its UTC offset, and an `at` more than 60 seconds in
     the future counts as abandoned. For the PR review, two readings by
@@ -842,7 +841,10 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     not parse. r6 carries no `Signed:` row. The rulings that stand (#333,
     #334, #337) are in the design now. Left for later: a loop folder that
     cannot be written ends the start with no line, a full disk while it
-    writes the lock ends it with a traceback (issue #342), a stale lock that
+    writes the lock ends it with a traceback, though its docs say it always
+    exits 0 (the user ruled later on issue #342, asked again as #343 and
+    #344; the empty lock left behind is stale after 60 seconds), a stale
+    lock that
     cannot be deleted leaves a `.stale` file, and `herdr/README.md:159` with
     `docs/usage/session-loop.md:58` say a resume turns the loop on, with no
     word that a young start lock leaves it off. Its requirements document,
@@ -861,8 +863,7 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     round 1, 7 of 7 mutations caught, SC1.1 proven on the kit machine. The
     user ruled on issue #330 that a report's temporary file, held by a
     process the report started, stays in the temp folder with no later
-    cleanup. After `le2-start` comes `le3-pins`, by the session. The
-    contract takes Next actions
+    cleanup. The contract takes Next actions
     29, 30 and 39, and pins 24 and 32 as the code behaves today (issue
     #321).
 41. [x] The release of kit 0.26.1 and self-pin's live receipt (session 249,
