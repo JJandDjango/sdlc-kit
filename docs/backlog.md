@@ -823,10 +823,14 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     and session 259 (2026-12-22) showed `Execution restarted after a
     planned wrap: loop-edges unit le2-start, task write-tests, round 2.`
     and went on with no question.
-49. loop-edges, the user's pick (session 252, 2026-12-20): the launcher's
-    open code items as one small contract. Next is `loop-edges/le3-pins`,
-    the last unit, built by the session itself and not by `/sdlc execute`.
-    It ships kit 0.27.1.
+49. [x] loop-edges, the user's pick (session 252, 2026-12-20): the launcher's
+    open code items as one small contract, three units. `le3-pins` is built
+    by the session (session 262, 2026-12-23, plan `8a66f3d`, PR #331) at
+    `fbc4a22` and `572b837`: 12 tests (26 cases) in
+    `tests/test_loop_edges_pins.py`, 15 of 15 mutations caught
+    (`prove.py --mutations`), the suite green (4444 passed). It ships kit
+    0.27.1. No verifier graded it, by the signed design (Consult case 3):
+    the PR review is its gate.
     `le2-start` is done (session 261, `6c1db5f` on `8f7d45c`, `2d059b5`,
     `1d48fab` and `f2511b0`, PR #331): 29 tests (104 cases), the suite green
     (4418 passed), both verifiers PASS, 23 of 23 mutations caught. The Dev
@@ -866,6 +870,11 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     cleanup. The contract takes Next actions
     29, 30 and 39, and pins 24 and 32 as the code behaves today (issue
     #321).
+50. The release of loop-edges as kit 0.27.1. PR #331 waits for the user's
+    review and merge: the user's click is the approval. Then tag `v0.27.1`
+    at the merge, and the self-pin App opens and merges its PR. The PR
+    review reads `le3-pins`, which no verifier graded, and the readings by
+    Claude that the PR body lists.
 41. [x] The release of kit 0.26.1 and self-pin's live receipt (session 249,
     2026-12-20, the user's yes on issue #312). The App `sdlc-kit-self-pin`
     (id 6315797, private, no webhook; Contents, Workflows and Pull requests
@@ -1352,7 +1361,7 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     a stale kept draft shadows the committed test: e7's QA verifier
     deleted it to pass its baseline. Clear or refresh the draft before
     two-key.
-24. session-loop's G1.3 gaps (session 168), checked by the user with each
+24. [x] session-loop's G1.3 gaps (session 168), checked by the user with each
     gap recorded here. Item 8: two external dependencies have no failure
     criterion: herdr failing under the launcher's pane calls, and `gh`
     unreachable or signed out (only the missing label has one); the loop
@@ -1365,7 +1374,8 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     last hour of three month and year ends. Item 8 ruled (session 252,
     issue #321): herdr's half is 32's decision 6, pinned. A failed `gh`
     call prints one line, files no issue, and the stop goes on as an
-    ordinary stop with no timer. Next 49 pins it.
+    ordinary stop with no timer. Next 49 pins it. Closed: `le3-pins`
+    (session 262).
 25. A timing flake (session 169): `tests/test_pane_renders.py::
     test_sc4_3_a_source_change_renders_within_two_seconds` failed once at
     2.22 s against its 2.0 s bound under `-n auto`, then passed. Session
@@ -1399,16 +1409,17 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     minutes are the whole minutes left, never below 0. Closed (session
     252's check): `tests/test_herdr_loop_sidebar.py` pins each case, the
     bad `due` as its Open detail 1.
-29. sb1's two Two-Key advisories (session 188). Closed by sb2
+29. [x] sb1's two Two-Key advisories (session 188). Closed by sb2
     (`8e6329e`): `herdr_loop.py`'s module docstring named neither the
     sidebar reports nor loop off's exit 0. Open: on Windows
     `subprocess.run`'s timeout waits for the pipe after the kill, so a
     child of herdr that holds the pipe would stretch a report past 5
-    seconds; not seen on a real herdr.
-30. While `os.replace` cannot move a sentinel, the launcher only tries the
+    seconds; not seen on a real herdr. Closed: `le1-launcher` (session 257).
+30. [x] While `os.replace` cannot move a sentinel, the launcher only tries the
     move again: it reads no loop off, exit or hang until the move succeeds.
     0.23.0 has this for a `continue` sentinel, sb2's set-aside at start for
     an old `self-wrap` or `pick` one (session 190); not seen on a real run.
+    Closed: `le1-launcher` (session 257).
 31. A PR review packet (the user, session 201: a large diff goes unread,
     and the final PR review is the only human gate). Trace each signed
     criterion to its test, receipt and hunks; list the hunks no criterion
@@ -1432,7 +1443,9 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     and the start reuses its tab since 0.26.0. The failed `git rev-parse`
     ruled (issue #321): a failed `git -C {cwd}` call counts that pane as
     not the repo's, and a failed `--show-toplevel` falls back to the cwd,
-    with no line, as `herdr/herdr_loop.py:232-248` does. Next 49 pins it.
+    with no line, as `herdr/herdr_loop.py:232-248` does. `le3-pins`
+    (session 262) pins the failed `--absolute-git-dir`, as SC5.3 says. Open:
+    no test pins the other two, and no check of loop-edges names them.
 33. [x] `docs/usage/session-loop.md:66` says `/sdlc loop off` "clears all of
     it", but only a running launcher clears, and only the pane's three
     tokens: the space's `sdlc_loop` stays until a launcher starts again
@@ -1480,7 +1493,7 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     `HERDR_PANE_ID`, `--no-loop` with the loop on, and the no-skill bullet's
     place. Done: session 247, `00ce4ae`. The three skill leftovers are in
     the 0.26.1 skill (session 252's read).
-39. The tab reuse's Dev verifier advisories (session 247, `c38dff8`): the
+39. [x] The tab reuse's Dev verifier advisories (session 247, `c38dff8`): the
     start reads a tab as free by its label, its one pane, no agent and the
     repo's folder. So it types the launcher's command into a shell of the
     user's own that runs something in a tab of that label, and a second start
@@ -1492,6 +1505,7 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     "from its space's one `sdlc-loop` tab, reused when free, else a new
     tab". The start reuses only the tab `launcher.json` names as its own,
     and it takes an atomic lock before it types. Next 49 makes all three.
+    Closed: `le2-start` (session 261) and `le3-pins` (session 262).
 40. [x] Claude Code condenses a message written between tool calls (session 247,
     measured on 2.1.353): the screen and the transcript keep one or two
     sentences marked `summary`, and the full text is not kept. So the ready
@@ -1520,6 +1534,21 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     `PYTEST_ADDOPTS="-n auto"` (one serial run of `test_planned_wrap.py`
     takes 213 s). The fix in the kit: the members' prompts say so, and
     `.sdlc/config.yaml`'s `test.file` runs with `-n auto` (item 18).
+43. The team has no path for a test that passes before the build (loop-edges'
+    design, Decision 6): `prove.py`'s red proof wants every test to fail, and
+    the QA verifier reads a test of today's code as a defect. `le3-pins` was
+    built by the session for that reason, proven by mutations alone.
+44. loop-edges' leftovers in `herdr/herdr_start.py`. A loop folder that cannot
+    be written ends the start with no line. A full disk while it writes the
+    lock ends it with a traceback, though its docs say it always exits 0 (the
+    user ruled later: issues #342, #343 and #344). A stale lock that cannot be
+    deleted leaves a `.stale` file. And `herdr/README.md:159` with
+    `docs/usage/session-loop.md:58` say a resume turns the loop on, with no
+    word that a young start lock leaves it off.
+45. At the launcher's start, a sidebar report that fails goes again at once,
+    not 2 seconds later: `watch` refreshes the sidebar before its loop and
+    again in the first poll (session 262). A herdr that hangs costs two
+    5-second waits there, and the line can print twice.
 
 ## Open questions
 
