@@ -1,4 +1,4 @@
-# Session 269 plan: g2-design-architecture's gd1-red-record
+# Session 270 plan: g2-design-architecture's gd1-red-record
 
 **Deliverable:** unit `gd1-red-record` built by the execution team, both verifiers PASS, with a draft PR; on `session-263-gates-next`.
 
@@ -23,10 +23,10 @@ The requirements are `docs/features/g2-design-architecture.md` (r4 signs r3), th
 7. Wrap: backlog Next 51 moves to `gd2-green-holds`, the metrics row, `plan.md` out in the last commit, `loop.py wrap`.
 
 ## 4. Where Claude stops for the user
-Only on an agent's open question, or after the last round of a failed check.
+Only on a real concern: a change to ratified text with no clear winner, a failed check with no honest fix, or a recommendation Claude is unsure of. The user delegated the rest on 2026-12-25, until all gate items are resolved: Claude merges green PRs, takes its own recommended answers and signs in the user's name.
 
 ## 5. Where Claude goes on alone
-Each task of the run, the commits, the push, the draft PR and the wrap. The merge is the user's.
+Each task of the run, the commits, the push, the draft PR, the merges and the wrap. Issue #354 is ruled: its three recommended answers stand, and QA's 54-test draft of session 269 is the start of `write-tests`. PR #331 (kit 0.27.1) merges once an independent verifier passes `le3-pins`, its one unit with no grade.
 
 ## 6. What could go wrong, already ruled
 This feature's own build does not run under G2: it is on the exempt list. The suite can run past the 600 s foreground cap; it then runs in the background.
@@ -35,7 +35,7 @@ This feature's own build does not run under G2: it is on the exempt list. The su
 About 634K agent tokens, by the design's estimate from `run-restart/rs4-abandoned`.
 
 ## 8. Not in this session
-`gd2-green-holds` to `gd6-venue-release`; the merge of PR #331.
+`gd2-green-holds` to `gd6-venue-release`.
 
 ## 9. Words
 - **Unit:** one slice of a contract, built and graded on its own.
