@@ -882,7 +882,9 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     feature, through its own interview. First step: a feature list for G2
     that the user strikes. Claude's recommendation is G2.5 (the red run)
     first, since `prove.py` already proves a red run and the engine ran the
-    condition by hand.
+    condition by hand. The list is proposed, ten features and one advised
+    strike, and waits for the user's ruling:
+    `NOTES_g2-feature-list_2026-12-24.md`.
 41. [x] The release of kit 0.26.1 and self-pin's live receipt (session 249,
     2026-12-20, the user's yes on issue #312). The App `sdlc-kit-self-pin`
     (id 6315797, private, no webhook; Contents, Workflows and Pull requests
