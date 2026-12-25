@@ -459,11 +459,13 @@ def sha256_of(path: Path) -> str | None:
         return None
 
 
-def last_record(root: Path, feature_id: str, condition: str) -> dict | None:
-    """The last record of the condition in the feature's record file; a file
-    that is absent or cannot be read counts as no record."""
+def last_record(root: Path, feature_id: str, condition: str,
+                folder: Path = G1_DIR) -> dict | None:
+    """The last record of the condition in the feature's record file, in the
+    gate's folder; a file that is absent or cannot be read counts as no
+    record."""
     try:
-        doc = yaml.safe_load((root / G1_DIR / f"{feature_id}.yaml").read_text(encoding="utf-8"))
+        doc = yaml.safe_load((root / folder / f"{feature_id}.yaml").read_text(encoding="utf-8"))
     except (OSError, ValueError, yaml.YAMLError):  # a date no calendar holds is a ValueError
         return None
     records = doc.get("records") if isinstance(doc, dict) else None
@@ -1566,18 +1568,19 @@ def _existing(path: Path) -> dict:
     return doc
 
 
-def _write(path: Path, doc: dict) -> None:
+def _write(path: Path, doc: dict, folder: Path = G1_DIR) -> None:
     """The record file and its folder, UTF-8 with LF on every platform. The
     folder is committed, so it gets no `.gitignore`. The text is made whole
     before the folder or the file is touched; Unreadable with the reason
-    for a record that cannot be written."""
+    for a record that cannot be written, which names it in the gate's
+    folder."""
     try:
         data = yaml.safe_dump(doc, sort_keys=False, allow_unicode=True).encode("utf-8")
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
     except (OSError, ValueError) as exc:
         raise Unreadable(f"the record cannot be written: "
-                         f"{(G1_DIR / path.name).as_posix()} ({_reason(exc)})") from None
+                         f"{(folder / path.name).as_posix()} ({_reason(exc)})") from None
 
 
 def _no_contract(feature_id: str) -> str:

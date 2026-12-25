@@ -1,0 +1,266 @@
+schema: spec-interview-state/2
+id: g2-design-architecture
+started: 2026-12-24
+requirements_revision: r3
+phase: complete
+next: null
+origin: feature
+title: The design locked and each unit proven red before its code
+seats:
+  engineer: Johnathan Hyden
+answers:
+  materials:
+  - docs/features/g2-design-architecture.md, signed at r3 (r4)
+  - NOTES_g2-design-choices_2026-12-24.md, ten choices and two questions
+  - NOTES_g2-feature-list_2026-12-24.md, the ruled list
+  delegation: 'The engineer seat''s "Yes, go with all of your recommendations" (session 267, 2026-12-24, at O4, issue #350): Claude drafted O5 and S1 to S12; every drafted part is shown at the signature.'
+  scope:
+  - taskcontract/g2.py
+  - taskcontract/g1.py
+  - taskcontract/__main__.py
+  - taskcontract/progress.py
+  - taskcontract/tree.py
+  - taskcontract/data/g2-items.yaml
+  - taskcontract/data/gates.yaml
+  - taskcontract/data/tasks.yaml
+  - taskcontract/schemas/boundary-declaration.schema.json
+  - taskcontract/schemas/threat-model.schema.json
+  - workflows/tools/prove.py
+  - workflows/qa.js
+  - workflows/qa-verifier.js
+  - skills/sdlc/flows/g2.md
+  - skills/sdlc/flows/g1.md
+  - skills/sdlc/flows/execute.md
+  - skills/sdlc/SKILL.md
+  - specs/boundaries.yaml
+  - specs/baselines/schemas/
+  - .sdlc/config.yaml
+  - docs/usage/g2.md
+  - docs/usage/g1.md
+  - docs/gates.md
+  - docs/gates/G2-design-architecture.md
+  - docs/conventions/prove-py.md
+  - SDLC.md
+  - README.md
+  - decisions/0045-g2-proves-a-unit-red-and-holds-its-design.md
+  - tests/test_g2_red_record.py
+  - tests/test_g2_green.py
+  - tests/test_g2_review.py
+  - tests/test_g2_declarations.py
+  - tests/test_g2_tree.py
+  - tests/test_g2_release.py
+  - tests/test_g1_flow.py
+  - tests/test_g1_release.py
+  - tests/test_g1_tree.py
+  - CHANGELOG.md
+  - pyproject.toml
+  - skills/sdlc/init.py
+  out_of_scope:
+  - 'The engine repository: it takes G2 when it pins a kit release that carries it. From the requirements, confirmed.'
+  - '`workflows/developer.js` and `workflows/dev-verifier.js`: the Developer still never reads the tests, and the Dev verifier''s grade is unchanged.'
+  - '`workflows/tools/task.py`: it already keeps the whole draft, and its `start` already prints the line of a refused `progress start`.'
+  - '`prove.py` with none of the three new options: each call reads and prints as today.'
+  - '`skills/sdlc/templates/`: a new consumer starts with no G2 and turns it on by hand, as with G1.'
+  - 'The vocabulary: intake drafts the requirements'' eleven terms; the build writes no term.'
+  interfaces: 'see the document''s Interfaces: the test list, prove.py''s --list, --unit and --record, .sdlc/g2/{contract}.yaml, specs/boundaries.yaml, the threat model, g2-record review, g2-check, the refusals, the tree, /sdlc g2, /sdlc execute and the 15th message'
+  sources:
+  - fact: G2 active for a feature
+    read_from: '`active_gates` and `g2.exempt` in `.sdlc/config.yaml`, and the contract''s `provenance.origin`'
+    when_two_disagree: The exempt list and an origin of `g8-escape` or `g9-maintenance` win over `active_gates`; a config that cannot be read refuses, as for G1
+  - fact: A unit's checks (SC2.1)
+    read_from: the `SC{n}.{m}` ids in the unit's `acceptance_sketch` in `specs/{contract}/contract.yaml`
+    when_two_disagree: The contract wins over the requirements document and over the test list
+  - fact: The tests that ran and their results (SC1.1, SC1.3)
+    read_from: the junit file of `prove.py`'s own run, else the command's exit code
+    when_two_disagree: 'The run wins over the test list: a listed test that did not run covers no check'
+  - fact: A behavior pin and its mutation (SC2.2, SC2.3)
+    read_from: the test list's `pin`
+    when_two_disagree: 'The run wins: a declared behavior pin that fails on an assertion is recorded as red'
+  - fact: A check that a manual receipt proves (SC2.1)
+    read_from: the test list's `receipts`
+    when_two_disagree: A test and a receipt for one check both stand
+  - fact: The test file's hash (SC1.2)
+    read_from: sha256 of the file at its path, CRLF read as LF
+    when_two_disagree: 'The file on disk wins over the record: a different hash, or no file, gives message 2'
+  - fact: A unit's red record
+    read_from: the unit's last `G2.5` record in `.sdlc/g2/{contract}.yaml`
+    when_two_disagree: The last record wins
+  - fact: The revisions of a design review (SC3.1, SC3.3)
+    read_from: the `Ready:` rows of the two documents, as G1.3 reads them (`taskcontract/g1.py:857`)
+    when_two_disagree: 'The documents win: a review of other revisions counts as absent'
+  - fact: G2.3's 7 items
+    read_from: '`taskcontract/data/g2-items.yaml`'
+    when_two_disagree: G2's page wins; a test holds the two equal
+  - fact: The trust boundaries and public contracts (SC4.1 to SC4.3)
+    read_from: '`specs/boundaries.yaml`'
+    when_two_disagree: A file that cannot be read counts as absent
+  - fact: The scope they are held against
+    read_from: '`scope` in `specs/{contract}/contract.yaml`'
+    when_two_disagree: The contract wins over the design's Scope
+  - fact: A threat model (SC4.1)
+    read_from: the file that the entry's `threat_model` names
+    when_two_disagree: 'The file wins: absent, or refused by its schema, reads as no threat model'
+  - fact: An abuse case's check (SC4.1)
+    read_from: the contract it names, under `specs/`
+    when_two_disagree: 'The contract wins: a check that no unit of it names is no check'
+  - fact: A committed baseline (SC4.2)
+    read_from: '`HEAD`, by `git cat-file -e HEAD:{path}`'
+    when_two_disagree: '`HEAD` wins over the working tree'
+  - fact: A hard core in scope (G2.1)
+    read_from: '`specs/components.yaml`, as G1.2 reads it'
+    when_two_disagree: As G1.2
+  - fact: A unit done (G2.5)
+    read_from: the tree's own reading of the unit
+    when_two_disagree: As the tree reads it today
+  constraints:
+  - G1's lines, exit codes and record files do not change, and G1's refusal prints first.
+  - With G2 absent from `active_gates`, no command, flow or tree line changes (SC5.3).
+  - '`prove.py` writes one file outside its scratch folder, the record, and only with `--record` and a red run that holds.'
+  - 'No agent writes a red record or an item''s answer: the script that ran the tests writes the first, and a person''s word gives the second.'
+  - A refused call writes nothing; every check comes before the first write.
+  - A record file only grows and is written whole, UTF-8 with LF, as G1's is.
+  - '`g2-check`, `progress` and the tree run no test and no tool but `git`.'
+  - A new JSON schema lints clean under Spectral, since `g1.schemas` names `taskcontract/schemas/*.json`.
+  - The standard library, PyYAML and jsonschema only; every shell call one command; no window opens from a spawn.
+  - No new authorization (non-goal 1).
+  units:
+  - id: gd1-red-record
+    checks:
+    - SC1.3
+    - SC2.1
+    - SC2.2+SC2.3
+    done_means: A unit gets a red record only when its red run holds. Each check of the unit has a test or a manual receipt. Each behavior pin has a mutation that its test reports.
+    tests: All four automated in `tests/test_g2_red_record.py`, through `prove.py` on a small git repository that the test makes, with real pytest runs and one command that is not pytest
+    retirements: none
+  - id: gd2-green-holds
+    checks:
+    - SC1.1
+    - SC1.2
+    done_means: The `green` task of a unit starts only with a current red record. The unit ships with that red record.
+    tests: 'SC1.2 automated in `tests/test_g2_green.py`, through `progress start` and `done`; SC1.1 automated there on the record''s keys and on E5 and E8 of the flow, and a manual receipt: the first unit that the team builds under an active G2 shows the record in its commit'
+    retirements: The blocking defect for a test of today's code (`workflows/qa-verifier.js:134`), kept for an undeclared test alone; E5's read and write of the draft, replaced by `cp`; no test pins either sentence (read 2026-12-24)
+  - id: gd3-design-review
+    checks:
+    - SC3.1
+    - SC3.2+SC3.3
+    done_means: A design review records one answer for each of the 7 items of G2.3. The gate reads only the last design review of the current documents.
+    tests: 'SC3.2 and SC3.3 automated in `tests/test_g2_review.py`, through `g2-record review` and `g2-check`; SC3.1 automated there on the record and on the flow''s text, and a manual receipt: a live `/sdlc g2` review with a person'
+    retirements: none
+  - id: gd4-declarations
+    checks:
+    - SC4.1
+    - SC4.2
+    - SC4.3
+    done_means: The repository declares each trust boundary and each public contract, or declares none. The gate names each trust boundary with no threat model and each public contract with no baseline.
+    tests: All three automated in `tests/test_g2_declarations.py`, through `g2-check` on a git repository that the test makes
+    retirements: none
+  - id: gd5-tree-refusal
+    checks:
+    - SC5.2
+    - SC5.3
+    done_means: No task of a feature starts before G2.1 to G2.4 are done. The tree shows the five conditions of G2.
+    tests: Both automated in `tests/test_g2_tree.py`; the unchanged cases stay pinned by `tests/test_g1_tree.py`
+    retirements: The tree's readings that know G1 alone (`taskcontract/tree.py:709`, `:802`, `:1301`), made to read each active gate; `tests/test_g1_tree.py:616-623` pins an active G2 with no reading, retired
+  - id: gd6-venue-release
+    checks:
+    - SC5.1
+    done_means: One command takes a feature through G2. The kit 0.28.0 release ships the gate, and this repository runs it.
+    tests: 'SC5.1 automated in `tests/test_g2_release.py`, on the two flows'' text and on `g2-check`''s exit codes; the release unit: kit 0.28.0 in `CHANGELOG.md`, `pyproject.toml` and `skills/sdlc/init.py`'
+    retirements: '`skills/sdlc/flows/g1.md:64`, kept for a feature with no active G2; the pins of an inactive G2 in this repository (`tests/test_g1_release.py:182`, `:624`, `:708`, `:770`), retired'
+  order: '`gd1-red-record`, `gd2-green-holds`, `gd3-design-review`, `gd4-declarations`, `gd5-tree-refusal`, then `gd6-venue-release`. This is the ruled order (F1 to F4 with F10, then F5, then F6 and F7) with one change: F9, the venue, is split. Its exempt list and `g2-check` come with `gd1` and `gd2`, which need them; its refusal, its tree lines and its command come last, since each reads all of G2.1 to G2.4. G2 goes active in this repository in `gd6` alone, so no unit of this feature waits on a gate half built.'
+  risks_and_cost:
+  - 'The gate''s own build does not run under it: this feature is on the exempt list. The next feature, G3, is the first to pass it, and the two manual receipts come from there.'
+  - A green task now fails on a changed test file. The QA verifier's red run comes after the draft is final, and `cp` keeps its bytes; a hand edit after it needs a new red run, which is the point.
+  - '`prove.py` runs the file once more for each behavior pin. A file of 10 pins at 30 seconds a run adds 5 minutes, and the whole call must end within the 10 minutes that a foreground call gets. A unit near that cap is split.'
+  - 'A weak mutation: QA writes the pin''s mutation, and QA could pick a trivial one. The QA verifier reads each `pin` at approve-tests, and Two-Key''s own mutations stay.'
+  - A sketch that mentions another unit's check makes this unit owe it a test. Message 3 names the check, and the fix is the contract's text.
+  - 'A public contract left out of `specs/boundaries.yaml` passes G2.2: a person catches it at item 5 of the review. A stale baseline passes too, since G4.5 compares and G2.2 only looks.'
+  - A check named by an abuse case may belong to a closed contract whose test was since removed; G2 does not run it.
+  - '`.sdlc/progress/` is not committed, so a fresh clone knows no unit as done: there G2.5 can read `to do` for a unit whose test file a later unit changed. No task is refused by it.'
+  - '`progress done {contract}/{unit}` closes a unit by hand with no red record: G2.5 refuses `green` alone, as signed.'
+  - A test command that is not pytest gets one result for the file and no behavior pins. This holds for the .NET profile until the kit reads its results.
+  - 'Cost: six team units at about 634K agent tokens each, as `run-restart/rs4-abandoned` (`docs/session-metrics.md:68`): about 3.8M in all. G1, the nearest feature in kind, took ten units.'
+  cases:
+  - case: 1. An ambiguity in the requirements
+    answer: 'yes'
+    asked: 'the engineer seat, on Claude''s recommendation ("Yes, go with all of your recommendations", 2026-12-24, issue #350)'
+    decided: 'SC4.1''s "check of the contract" reads as a check of any contract under `specs/`, named `{contract}/{check}`: a threat model outlives one feature, and a second feature at the same trust boundary would else prove every old abuse case again. A unit whose sketch names no check gets a 15th message'
+  - case: 2. More than one solution
+    answer: 'yes'
+    asked: 'the engineer seat, on Claude''s recommendation (2026-12-24, issue #350)'
+    decided: '`prove.py` writes the red record, over a `taskcontract` command that an agent feeds with results. Behavior pins are proven alone, each by its own mutation, over "the whole file passes first". One record file for a feature, over one for each condition. One declaration file, over two keys in `.sdlc/config.yaml`'
+  - case: 3. A solution unconventional to the codebase
+    answer: 'yes'
+    asked: 'the engineer seat, on Claude''s recommendation (2026-12-24, issue #350)'
+    decided: '`prove.py` writes a file in the repository for the first time, with `--record` alone, during a task whose agent is else read-only there'
+  - case: '4. A change to a public contract: routes, a gateway definition, events, a schema'
+    answer: 'yes'
+    asked: 'the engineer seat, on Claude''s recommendation (2026-12-24, issue #350)'
+    decided: Two new JSON schemas, one new committed record file, three options on `prove.py` and two new `taskcontract` commands. The contract schema stays at 1.5.0, and no existing file's shape changes
+  decisions:
+  - 'The record file: `.sdlc/g2/{contract}.yaml`, committed, a `records` list that only grows, for red records and design reviews.'
+  - '`prove.py` writes the red record through `taskcontract/g2.py`. The options are `--list FILE`, `--unit {contract}/{unit}` and the flag `--record`. The drafted choice was `--record {contract}/{unit}` alone; the split lets QA see a missing test in its own run, one round earlier.'
+  - A behavior pin has one mutation in the test list. Its own test must fail in that run, and a run that breaks before the tests start catches nothing.
+  - 'The declarations: `specs/boundaries.yaml`, with `trust_boundaries` and `public_contracts`; an empty list says none.'
+  - 'The homes: `specs/threats/{boundary}.yaml` for threat models and `specs/baselines/` for baselines (ADR 0010). A baseline is a file or a folder, and it is committed when it stands in `HEAD`.'
+  - 'The design review: `g2-record review`, G1.3''s writer with the 7 items; `/sdlc g2 {id}` asks a person each one.'
+  - G2.1 reads `done` with no hard core in scope and `to do` with one, with no message of its own (F8 is struck).
+  - 'The refusals stand in `progress.py` after G1''s: message 12, then messages 1 and 2 for `green`.'
+  - The hash reads CRLF as LF, so a checkout on Windows makes no record stale.
+  - 'The release: kit 0.28.0, from `gd6-venue-release`, after 0.27.1. `g2.exempt` names the 19 features on `g1.exempt`, the ten with a record under `.sdlc/g1/`, and this one.'
+  - 'The kit''s own declaration, which the engineer seat''s signature rules. One public contract, `file-schemas` (`taskcontract/schemas/`), with a copy of the folder as its baseline. One trust boundary, `declared-commands`: the kit starts commands that a repository''s files name, in `taskcontract/declaration.py`, `taskcontract/g1.py`, `taskcontract/pane.py`, and `prove.py`, `receipts.py` and `loop.py` under `workflows/tools/`. It gets no threat model now, so the first feature that touches one of those files writes it.'
+  - 'The ratified text: `docs/gates/G2-design-architecture.md` takes the six changes that the requirements list, in `gd6`, with ADR 0045 as the reason; ADR 0045 also amends ADR 0011 on check ids.'
+  - G2.5 shows in `g2-check` and never counts for its exit code.
+  links_out:
+  - '`docs/features/g2-design-architecture.md`: the requirements, signed at r3 (r4)'
+  - '`NOTES_g2-design-choices_2026-12-24.md` and `NOTES_g2-feature-list_2026-12-24.md`'
+  - '`docs/backlog.md` Next 51, and Next actions 43 and 47'
+  - 'Issues #346 and #347 (the feature list), #348 (the requirements) and #350 (this design)'
+  - '`docs/gates/G2-design-architecture.md`: the five conditions, the 7 items and the five triggers'
+  - ADR 0007 (hard cores), ADR 0010 (protected paths), ADR 0011 (check ids) and ADR 0038 (G1's records and refusals)
+  - '`workflows/tools/prove.py` `prove_red` (`:226`), `mutate` (`:247`), `run_all` (`:310`); `workflows/qa.js:28-60`; `workflows/qa-verifier.js:120-149`'
+  - '`taskcontract/g1.py` `last_record` (`:462`), `_overlap` (`:625`), `derived_from` (`:857`), `record_review` (`:1400`), `_existing` (`:1549`), `_write` (`:1569`); `taskcontract/progress.py:245-255`; `taskcontract/tree.py:709`, `:802`, `:1301`'
+  - '`skills/sdlc/flows/g1.md`, `skills/sdlc/flows/execute.md`'
+  notes:
+  - 'O5 to S12 were drafted by Claude on the engineer seat''s "Yes, go with all of your recommendations" (session 267, 2026-12-24, issue #350), from the ten choices and two questions of `NOTES_g2-design-choices_2026-12-24.md`; every drafted part is shown at the signature.'
+  - 'Not read for this design: `workflows/dev-verifier.js` and the whole of `taskcontract/tree.py`. `gd5`''s size rests on its docstring and its function list.'
+  - 'The draft check first read 11 findings (CL006 11) in the done-means lines, then 0: the lines were rewritten in dictionary words.'
+  terms:
+  - name: red run
+    definition: One run of a unit's tests before its code, which holds when each test but a behavior pin fails on an assertion.
+  - name: red record
+    definition: 'The committed proof of a unit''s red run: the test file, its hash, each test and its result.'
+  - name: test list
+    definition: The tests drafted for one unit, each with the check it proves, and the checks a manual receipt proves.
+  - name: behavior pin
+    definition: A test that passes before the unit's code, that the test list declares, and that a mutation makes fail.
+  - name: mutation
+    definition: One change to a line of code, made on a copy to see whether a test fails.
+  - name: manual receipt
+    definition: The record of a live run by which a person or a session proves a check that no test can prove.
+  - name: design review
+    definition: A person's pass over G2.3's 7 items against a feature's design document and its decision records, at the revisions its contract was derived from, signed with the name and the seat.
+  - name: trust boundary
+    definition: A place where data or control passes between two parts, one of which does not trust the other.
+  - name: threat model
+    definition: The threats to one trust boundary under the six STRIDE kinds, each with its abuse cases.
+  - name: abuse case
+    definition: One way to misuse a trust boundary, which a check of the contract proves the system refuses.
+  - name: baseline
+    definition: The committed copy of a public contract as it stood before the feature's code.
+open: []
+history:
+- at: 2026-12-24T21:54
+  event: 'design read: requirements r3, signed by the PO seat (r4)'
+- at: 2026-12-24T21:54
+  event: id confirmed
+- at: 2026-12-24T22:21
+  event: 'engineer seat named; the seat delegates the draft to Claude: Yes, go with all of your recommendations (issue 350)'
+- at: 2026-12-24T22:27
+  event: opening complete, document written as r1
+- at: 2026-12-24T22:27
+  event: S1 to S12 drafted by Claude under the delegation
+- at: 2026-12-24T22:33
+  event: 'solution half signed (the seat''s Yes, issue #351)'
+- at: 2026-12-24T22:33
+  event: output complete; the Google Docs form not offered

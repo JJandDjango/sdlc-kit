@@ -1,0 +1,245 @@
+# Task contract - G0 definition-of-ready (ADR 0005 fields, ADR 0006 encoding).
+# Contracts are immutable to implementers once ready (write-surface rule, ADR 0010).
+
+id: g2-design-architecture
+
+title: The design locked and each unit proven red before its code
+
+intent: >-
+  Today no gate reads a design, and no committed file records that a unit was
+  red before its code. After this task the `green` task of a unit starts only
+  with a current red record, and the unit is committed with it. Each check of
+  a unit has a test or a manual receipt. A test that passes before the code
+  stands only as a behavior pin with a mutation that its test reports. Before
+  the first task of a feature starts, a human records a design review against
+  the 7 items of G2.3. Before that task, each trust boundary in scope has a
+  threat model, and each public contract in scope has a committed baseline. A
+  repository may declare none of either. The command `/sdlc g2 {id}` is the
+  venue of the gate, and `g2-check` reads its verdict. The tree shows each of
+  the five conditions of G2 as the gate reads it.
+
+scope:
+  - taskcontract/g2.py
+  - taskcontract/g1.py
+  - taskcontract/__main__.py
+  - taskcontract/progress.py
+  - taskcontract/tree.py
+  - taskcontract/data/g2-items.yaml
+  - taskcontract/data/gates.yaml
+  - taskcontract/data/tasks.yaml
+  - taskcontract/schemas/boundary-declaration.schema.json
+  - taskcontract/schemas/threat-model.schema.json
+  - workflows/tools/prove.py
+  - workflows/qa.js
+  - workflows/qa-verifier.js
+  - skills/sdlc/flows/g2.md
+  - skills/sdlc/flows/g1.md
+  - skills/sdlc/flows/execute.md
+  - skills/sdlc/SKILL.md
+  - specs/boundaries.yaml
+  - specs/baselines/schemas/
+  - .sdlc/config.yaml
+  - docs/usage/g2.md
+  - docs/usage/g1.md
+  - docs/gates.md
+  - docs/gates/G2-design-architecture.md
+  - docs/conventions/prove-py.md
+  - SDLC.md
+  - README.md
+  - decisions/0045-g2-proves-a-unit-red-and-holds-its-design.md
+  - tests/test_g2_red_record.py
+  - tests/test_g2_green.py
+  - tests/test_g2_review.py
+  - tests/test_g2_declarations.py
+  - tests/test_g2_tree.py
+  - tests/test_g2_release.py
+  - tests/test_g1_flow.py
+  - tests/test_g1_release.py
+  - tests/test_g1_tree.py
+  - CHANGELOG.md
+  - pyproject.toml
+  - skills/sdlc/init.py
+
+non_goals:
+  - No unit of the task adds a new `authorization`.
+  - >-
+    No model check of a design (F8, `Next actions 47`). A hard core in scope
+    reads `to do` at G2.1 and stops the feature at G2.
+  - >-
+    No red run of all units of a feature at once. The red run goes unit by
+    unit (F2).
+  - >-
+    No `criteria.yaml` and no `REQ-` id. A check keeps its id in the
+    contract, such as `SC1.1` (F10).
+  - >-
+    No agent records its signature on a design review. An agent drafts a
+    note on an item, and only a human records the signature.
+  - >-
+    The kit ships no tool that reads a public contract from code, or that
+    compares it with its baseline. G4.5 holds that work.
+  - >-
+    No lock on a red record, a threat model or a baseline against the agent
+    that writes the code. G4.6 holds that lock.
+  - >-
+    No G2 for a feature whose first task starts before the gate is in the
+    repository. The exempt list names each one.
+
+decomposition:
+  - unit: gd1-red-record
+    id: gd1-red-record
+    confirmed_by: [user]
+    done_means: >-
+      A unit gets a red record only when its red run holds. Each check of the
+      unit has a test or a manual receipt. Each behavior pin has a mutation
+      that its test reports.
+    acceptance_sketch:
+      - >-
+        verify that a red run with no test leaves no red record. Verify the
+        same for a run with a test that is skipped. Verify the same for a test
+        that stops on an error other than an `assertion`. Verify that
+        `prove.py` reads such a run as it does today (SC1.3)
+      - >-
+        verify a unit with a check that has no test and no manual receipt in
+        its test list. Verify that the unit gets no red record. Verify that
+        the red run prints `G2.5: check {check} of {unit} has no test and no
+        manual receipt` with the id of that check (SC2.1)
+      - >-
+        verify a test that passes before the code, and that the test list
+        declares as a behavior pin. Verify that the red run accepts the test
+        when a mutation makes it red, and that the red record marks it as a
+        behavior pin. Verify that with no such entry in the test list, the
+        run leaves no red record. Verify that the run then prints `G2.5:
+        {test} passes before the code and is not declared a behavior pin`.
+        Verify that for a behavior pin that no mutation makes red, the run
+        prints `G2.5: no mutation makes the behavior pin {test} fail` (SC2.2,
+        SC2.3)
+  - unit: gd2-green-holds
+    id: gd2-green-holds
+    depends_on: [gd1-red-record]
+    confirmed_by: [user]
+    done_means: >-
+      The `green` task of a unit starts only with a current red record. The
+      unit ships with that red record.
+    acceptance_sketch:
+      - >-
+        verify that a unit is committed with its red record. Verify that the
+        red record names the test file, the `sha256` of that file and each test
+        of the run. Verify that the red record shows each test as red, or as a
+        behavior pin (SC1.1)
+      - >-
+        verify that the gate rejects a start or a done of the `green` task
+        while the unit has no red record. Verify that the error is `{unit}
+        cannot start green: it has no red record; prove its tests red first`.
+        Verify that the gate also rejects the call while the test file does
+        not match the `sha256` in the red record. Verify that the error is then
+        `{unit} cannot start green: {file} changed after its red record; prove
+        its tests red again` (SC1.2)
+  - unit: gd3-design-review
+    id: gd3-design-review
+    depends_on: [gd2-green-holds]
+    confirmed_by: [user]
+    done_means: >-
+      A design review records one answer for each of the 7 items of G2.3. The
+      gate reads only the last design review of the current documents.
+    acceptance_sketch:
+      - >-
+        verify that the design review needs an answer from a human for each of
+        the 7 items of G2.3, one at a time. Verify that it records the name of
+        the human and the seat. Verify that it records the revision of the
+        requirements document and of the design document that the contract is
+        from (SC3.1)
+      - >-
+        verify that an item that is not checked shows `G2.3: item {n} {item} is
+        unchecked in {section}` under G2.3. Verify that G2.3 then reads
+        `failed` until a later design review checks each item. Verify that a
+        design review of an earlier revision than that of the contract counts
+        as absent. Verify that G2.3 then reads `to do` (SC3.2, SC3.3)
+  - unit: gd4-declarations
+    id: gd4-declarations
+    depends_on: [gd3-design-review]
+    confirmed_by: [user]
+    done_means: >-
+      The repository declares each trust boundary and each public contract, or
+      declares none. The gate names each trust boundary with no threat model
+      and each public contract with no baseline.
+    acceptance_sketch:
+      - >-
+        verify a trust boundary in the scope of the feature with no threat
+        model. Verify that G2.4 reads `failed` with `G2.4: trust boundary
+        {boundary} has no threat model`. Verify that for an abuse case that
+        names no check of a contract, G2.4 reads `failed`. Verify that the
+        error is then `G2.4: abuse case {case} of {boundary} names no check`
+        (SC4.1)
+      - >-
+        verify a public contract in the scope of the feature with no committed
+        baseline. Verify that G2.2 reads `failed` with `G2.2: public contract
+        {contract} has no committed baseline` (SC4.2)
+      - >-
+        verify that G2.4 and G2.2 read `done` in a repository that declares no
+        trust boundary and no public contract. Verify that with no entry for
+        the first, G2.4 reads `failed` with `G2.4: no trust boundary is
+        declared; declare each one, or declare none`. Verify that with no
+        entry for the other, G2.2 reads `failed` with `G2.2: no public
+        contract is declared; declare each one, or declare none` (SC4.3)
+  - unit: gd5-tree-refusal
+    id: gd5-tree-refusal
+    depends_on: [gd4-declarations]
+    confirmed_by: [user]
+    done_means: >-
+      No task of a feature starts before G2.1 to G2.4 are done. The tree shows
+      the five conditions of G2.
+    acceptance_sketch:
+      - >-
+        verify that the gate rejects a start or a done of any task while one
+        of G2.1 to G2.4 is not `done`. Verify that the error is `{unit} cannot
+        start: {condition} has not passed for {feature}`. Verify that the
+        refusal of G1 stands before that error, in the same words as today
+        (SC5.2)
+      - >-
+        verify that the tree shows an active gate G2 with its five conditions
+        and the errors of each one that reads `failed`. Verify that a feature
+        on the exempt list prints as today. Verify the same for a repository
+        where G2 is not an active gate (SC5.3)
+  - unit: gd6-venue-release
+    id: gd6-venue-release
+    depends_on: [gd5-tree-refusal]
+    confirmed_by: [user]
+    done_means: >-
+      One command takes a feature through G2. The kit 0.28.0 release ships the
+      gate, and this repository runs it.
+    acceptance_sketch:
+      - >-
+        verify that `/sdlc g1` names `/sdlc g2 {id}` as the next step where G2
+        is an active gate. Verify that when G2.1 to G2.4 read `done`, `/sdlc g2
+        {id}` ends on `The design of {id} has passed G2. Next step: the first
+        unit's approve-tests.` Verify that else it ends on `The design of {id}
+        has not passed G2. Fix each line above, then run /sdlc g2 {id} again.`
+        (SC5.1)
+
+dependencies: []
+
+entities:
+  - red-run
+  - red-record
+  - test-list
+  - behavior-pin
+  - mutation
+  - manual-receipt
+  - design-review
+  - trust-boundary
+  - threat-model
+  - abuse-case
+  - baseline
+  - public-contract
+  - hard-core
+  - check
+  - condition
+  - active-gate
+  - venue
+  - task
+  - tree
+  - revision
+
+provenance:
+  origin: human-request
+  ref: docs/features/g2-design-architecture.md

@@ -1,0 +1,140 @@
+schema: spec-interview-state/2
+id: g2-design-architecture
+started: 2026-12-24
+phase: complete
+next: null
+origin: feature
+title: The design locked and each unit proven red before its code
+seats: {po: Johnathan Hyden}
+answers:
+  materials:
+    - "NOTES_g2-feature-list_2026-12-24.md, the user's ruling (session 264, issues #346 and #347): nine features kept, F8 struck for now"
+    - "docs/gates/G2-design-architecture.md, the gate's page"
+    - "docs/backlog.md, Next 51 and Next actions 43 and 47"
+  delegation: "The PO seat's \"Go with all of your recommendations\" (session 265, 2026-12-24, at O2, after issue #348): Claude drafted O2 to Q15; every drafted part is shown at the signature."
+  statement:
+    text: "As a developer, I want a design gate, so that before a unit's code is written its design has been reviewed, its trust boundaries and public contracts are fixed, and each of its tests is known to fail without that code."
+    source: "Claude's draft, on the PO seat's delegation"
+  description:
+    text: "G2, the design gate, takes four of its five conditions into force, and the red run (G2.5) comes first. A red run that holds leaves a committed red record: the tests that ran, that each failed, and the hash of the test file. A unit's `green` task cannot start without a current one. Each check of the unit, such as SC1.1, needs a test. A test that passes before the code is allowed only when the unit's test list declares it a behavior pin and a mutation makes it fail. Before a feature's first task, a named person reviews the design against G2.3's 7 items. Each trust boundary has a threat model whose abuse cases are checks of the contract (G2.4), and each public contract has a committed baseline (G2.2); a repository may declare none of either. `/sdlc g2 {id}` is the venue, `g2-check` reads the verdict, the tree shows each condition, and an exempt list leaves out the features whose work started before the gate."
+    source: "Claude's draft, on the PO seat's delegation"
+  background:
+    text: "In session 263 (2026-12-24) the user ranked the gates that are only specified above every other backlog feature, in order from G2 (`docs/backlog.md`, Next 51). G2's page ratified its five conditions on 2026-07-24, and none is built. In session 264 the user ruled the feature list (`NOTES_g2-feature-list_2026-12-24.md`): nine features kept, and F8, a design-level model check, struck for now. The red run comes first because `prove.py` already does most of it. Its proof stays in a scratch folder, and a task's status in `.sdlc/progress/`, which git ignores, so no commit shows that a unit was red. loop-edges' `le3-pins`, whose tests pin what the code does today, was built outside the team for want of a path (Next actions 43)."
+    source: material
+  existing_behavior:
+    - {text: "`prove.py` without `--mutations` holds red when every pytest test fails on an assertion, or when another command exits 1. A test that passes, is skipped or ends on another error fails the run. It writes nothing outside its scratch folder.", source: "`workflows/tools/prove.py:10-11`, `:21-25`, `:226-244`", from: material}
+    - {text: "Nothing enforces the order of a unit's seven tasks. The one refusal is G1's, on a task's start and on a done: `{unit} cannot start: G1 has not passed for {feature}`.", source: "`taskcontract/data/tasks.yaml:1-6`; `taskcontract/progress.py:243-255`", from: material}
+    - {text: "The QA verifier reads a test that asserts only what the code does today as a defect.", source: "`workflows/qa-verifier.js:134`; backlog Next actions 43", from: material}
+    - {text: "QA's test list names the check each test proves, and no script reads the list for a check that has no test.", source: "`workflows/qa.js:40`, `:102`", from: material}
+    - {text: "`/sdlc g1` ends a passed gate on `G1 has passed for {id}. Next step: the first unit's approve-tests.`", source: "`skills/sdlc/flows/g1.md:64`", from: material}
+    - {text: "The tree shows G2 as the inactive next gate after an active G1, its five conditions `to do`. A feature that `g1.exempt` names prints as under G0 alone.", source: "`taskcontract/tree.py:48-59`; `taskcontract/data/gates.yaml:35-43`", from: material}
+  success_criteria:
+    - {id: SC1, text: "No code of a unit is written before its tests are proven red, and the proof is committed with the unit."}
+    - {id: SC2, text: "Each check of a unit has a test, and a test that passes before the code stands only as a behavior pin that a mutation makes fail."}
+    - {id: SC3, text: "Before a feature's first task starts, a named person has reviewed its design against G2.3's 7 items."}
+    - {id: SC4, text: "Before a feature's first task starts, each trust boundary it touches has a threat model, and each public contract it touches has a committed baseline."}
+    - {id: SC5, text: "One command takes a feature through G2, and the tree shows each of its five conditions as the gate reads it."}
+  non_goals:
+    - "No new authorizations are added."
+    - "No design-level model check (F8, Next actions 47): a declared hard core reads `to do` at G2.1 and keeps G2 shut for the features that touch it."
+    - "No red run of a whole feature at once: the red run goes unit by unit (F2)."
+    - "No `criteria.yaml` and no `REQ-` ids: a check keeps its id, such as SC1.1, in the contract (F10)."
+    - "No agent signs a design review: an agent may draft a reading of an item, and only a person signs."
+    - "No bundled tool that extracts or compares a public contract, and no comparison with its baseline: that is G4.5's."
+    - "No lock on a red record, a threat model or a baseline against the agent that writes the code: that is G4.6's."
+    - "No G2 for a feature whose first task started before the gate: the exempt list names each one."
+  out_of_scope:
+    - "The engine repository: it takes G2 when it pins a kit release that carries it."
+  prerequisites:
+    - {item: "`prove.py`, which proves a test file red and mutations caught (`workflows/tools/prove.py`)", exists: true}
+    - {item: "G2's page, with its five conditions and G2.3's 7 items (`docs/gates/G2-design-architecture.md`)", exists: true}
+    - {item: "G1's venue, records, exempt list and refusal, the pattern for G2's (`taskcontract/g1.py`, ADR 0038)", exists: true}
+    - {item: "a record of hard cores (`specs/components.yaml`)", exists: true}
+    - {item: "a home for baselines (`specs/baselines/`, ADR 0010)", exists: true}
+    - {item: "a declaration of trust boundaries and public contracts, and a home for threat models", exists: false, owner: "this feature, in its design"}
+    - {item: "a person to sign a design review (the user)", exists: true}
+    - {item: "kit 0.27.1 released, before this feature's own release", exists: false, owner: "the user, PR #331"}
+  checks:
+    - {id: SC1.1, text: "verify that a unit's commit holds its red record, which names the test file, the file's hash, each test that ran and that each one but a behavior pin failed."}
+    - {id: SC1.2, text: "verify that a start or a done of a unit's `green` task is refused with message 1 while the unit has no red record, and with message 2 while its test file no longer matches the record's hash."}
+    - {id: SC1.3, text: "verify that a red run with no test, or with a test that is skipped or fails on anything but an assertion, leaves no red record, as `prove.py` reads such a run today.", regression_for: "existing behavior 1"}
+    - {id: SC2.1, text: "verify that a unit with a check that its test list gives neither a test nor a manual receipt gets no red record, and message 3 names the check.", regression_for: "existing behavior 4"}
+    - {id: SC2.2, text: "verify that a test that passes before the code is accepted when the test list declares it a behavior pin and a mutation makes it fail, and the red record marks it as a behavior pin."}
+    - {id: SC2.3, text: "verify that a test that passes before the code with no such declaration leaves no red record and prints message 4, and a behavior pin that no mutation makes fail prints message 5.", regression_for: "existing behavior 3"}
+    - {id: SC3.1, text: "verify that the design review asks a person each of G2.3's 7 items, one at a time, and records the person's name, the seat and the revisions the contract was derived from."}
+    - {id: SC3.2, text: "verify that an item left unchecked shows message 6 under G2.3, which reads failed until a later review checks every item."}
+    - {id: SC3.3, text: "verify that a design review of older revisions than the contract's counts as absent, and G2.3 then reads to do."}
+    - {id: SC4.1, text: "verify that G2.4 fails with message 7 for a trust boundary in the feature's scope with no threat model, and with message 8 for an abuse case that names no check of the contract."}
+    - {id: SC4.2, text: "verify that G2.2 fails with message 9 for a public contract in the feature's scope with no committed baseline."}
+    - {id: SC4.3, text: "verify that a repository that declares no trust boundary and no public contract passes G2.4 and G2.2, and one with a declaration absent fails that condition with message 10 or 11."}
+    - {id: SC5.1, text: "verify that `/sdlc g1` names `/sdlc g2 {id}` as the next step where G2 is active, and `/sdlc g2 {id}` ends on message 13 when G2.1 to G2.4 read done, else on message 14.", regression_for: "existing behavior 5"}
+    - {id: SC5.2, text: "verify that a start or a done of any task is refused with message 12 while one of G2.1 to G2.4 is not done, and that G1's refusal comes first, word for word as today.", regression_for: "existing behavior 2"}
+    - {id: SC5.3, text: "verify that the tree shows an active G2 with its five conditions and the messages of each that failed, and that a feature on the exempt list, or a repository with no active G2, prints as today.", regression_for: "existing behavior 6"}
+  error_messages:
+    - {n: 1, check: SC1.2, text: "{unit} cannot start green: it has no red record; prove its tests red first"}
+    - {n: 2, check: SC1.2, text: "{unit} cannot start green: {file} changed after its red record; prove its tests red again"}
+    - {n: 3, check: SC2.1, text: "G2.5: check {check} of {unit} has no test and no manual receipt"}
+    - {n: 4, check: SC2.3, text: "G2.5: {test} passes before the code and is not declared a behavior pin"}
+    - {n: 5, check: SC2.3, text: "G2.5: no mutation makes the behavior pin {test} fail"}
+    - {n: 6, check: SC3.2, text: "G2.3: item {n} {item} is unchecked in {section}"}
+    - {n: 7, check: SC4.1, text: "G2.4: trust boundary {boundary} has no threat model"}
+    - {n: 8, check: SC4.1, text: "G2.4: abuse case {case} of {boundary} names no check"}
+    - {n: 9, check: SC4.2, text: "G2.2: public contract {contract} has no committed baseline"}
+    - {n: 10, check: SC4.3, text: "G2.4: no trust boundary is declared; declare each one, or declare none"}
+    - {n: 11, check: SC4.3, text: "G2.2: no public contract is declared; declare each one, or declare none"}
+    - {n: 12, check: SC5.2, text: "{unit} cannot start: {condition} has not passed for {feature}"}
+    - {n: 13, check: SC5.1, text: "The design of {id} has passed G2. Next step: the first unit's approve-tests."}
+    - {n: 14, check: SC5.1, text: "The design of {id} has not passed G2. Fix each line above, then run /sdlc g2 {id} again."}
+  decisions:
+    - "Ruled by the user (session 264, issues #346 and #347): F1 to F7, F9 and F10 are kept, and F8 is struck for now. The build order is F1 to F4 with F9 and F10, then F5, then F6 and F7."
+    - "Origin: a feature, not a bug fix (Claude's recommendation on issue #348, taken by the PO seat's delegation)."
+    - "Three rulings of the list change ratified text: the red run goes by unit, not by feature (F2, the page's G2.5); a behavior pin passes before the code (F4, the page's \"zero criterion tests pass\"); and a check keeps its SC id (F10, ADR 0011)."
+    - "Found in this interview: F7 also changes ratified text. G2.2 says the list of surfaces is \"mechanically derived, not hand-declared\"; F7 has a person declare each public contract, or none. G2.3's item 5 is where a person catches one left out."
+    - "Drafted by Claude, a change to G2.5's coverage clause: a check that the test list proves by a manual receipt counts as covered. Units such as launcher-finds-pane's lf3 and lf4 need a live run that no test can make."
+    - "Drafted by Claude, a change to G2.5's \"fail or error - both count\": only a failed assertion is red, as `prove.py` reads a pytest run today. For a test command the kit cannot read test by test, exit 1 is red, and the record holds the file's one result."
+    - "Drafted by Claude: G2.1 to G2.4 refuse a feature's first task, not `green` alone, so a design finding comes back before any test is written. G2.5 refuses `green` alone, since a unit's red run needs its tests."
+    - "Drafted by Claude: a unit's red record is held to its test file's hash until the unit is done. A later unit may change that file, and the done unit stays done."
+    - "Drafted by Claude: the exempt list names each feature whose first task started before G2 is active, this one included, as G1's list did. A contract of origin `g8-escape` or `g9-maintenance` has no G2, as it has no G1."
+    - "The word pin is ratified as a tool's version and settings, so F4's test takes the name behavior pin. The page's public surface is the ratified term public contract, and this document uses that name."
+    - "Open, for the design: where the red record, the design review, the declarations and the threat models stand, and which command writes each."
+    - "Open, for the design: `prove.py --mutations` first wants every test in the file to pass, so a file that holds red tests and behavior pins needs a way to prove the pins alone."
+  notes:
+    - "O2 to Q15 were drafted by Claude on the PO seat's \"Go with all of your recommendations\" (session 265, 2026-12-24); every drafted part is shown at the signature."
+  terms:
+    - {name: red run, definition: "One run of a unit's tests before its code, which holds when each test but a behavior pin fails on an assertion."}
+    - {name: red record, definition: "The committed proof of a unit's red run: the test file, its hash, each test and its result."}
+    - {name: test list, definition: "The tests drafted for one unit, each with the check it proves, and the checks a manual receipt proves."}
+    - {name: behavior pin, definition: "A test that passes before the unit's code, that the test list declares, and that a mutation makes fail."}
+    - {name: mutation, definition: "One change to a line of code, made on a copy to see whether a test fails."}
+    - {name: manual receipt, definition: "The record of a live run by which a person or a session proves a check that no test can prove."}
+    - {name: design review, definition: "A person's pass over G2.3's 7 items against a feature's design document and its decision records, at the revisions its contract was derived from, signed with the name and the seat."}
+    - {name: trust boundary, definition: "A place where data or control passes between two parts, one of which does not trust the other."}
+    - {name: threat model, definition: "The threats to one trust boundary under the six STRIDE kinds, each with its abuse cases."}
+    - {name: abuse case, definition: "One way to misuse a trust boundary, which a check of the contract proves the system refuses."}
+    - {name: baseline, definition: "The committed copy of a public contract as it stood before the feature's code."}
+  gherkin:
+    - {check: SC1.1, name: "The commit holds the red record", given: "a unit whose red run held", when: "the unit is committed", then: "the commit holds its red record, which names the test file, the file's hash, each test that ran and that each one but a behavior pin failed", status: accepted}
+    - {check: SC1.2, name: "Green waits for a current red record", given: "a unit with no red record, or one whose test file no longer matches the record's hash", when: "a start or a done of its `green` task is recorded", then: "the call is refused with message 1 where there is no record, and with message 2 where the file changed", status: accepted}
+    - {check: SC1.3, name: "A run that is not red leaves no record", given: "a red run with no test, or with a test that is skipped or fails on anything but an assertion", when: "the run ends", then: "it leaves no red record", status: accepted}
+    - {check: SC2.1, name: "A check with no test is named", given: "a unit with a check that its test list gives neither a test nor a manual receipt", when: "the red run ends", then: "the unit gets no red record, and message 3 names the check", status: accepted}
+    - {check: SC2.2, name: "A proven behavior pin is accepted", given: "a test that passes before the code, declared a behavior pin in the test list, and a mutation that makes it fail", when: "the red run ends", then: "the test is accepted, and the red record marks it as a behavior pin", status: accepted}
+    - {check: SC2.3, name: "An unproven pass is refused", given: "a test that passes before the code with no declaration, or a behavior pin that no mutation makes fail", when: "the red run ends", then: "the unit gets no red record, and message 4 names the undeclared test or message 5 the behavior pin", status: accepted}
+    - {check: SC3.1, name: "A person answers the 7 items", given: "a feature at its design review", when: "the review runs", then: "it asks a person each of G2.3's 7 items, one at a time, and records the person's name, the seat and the revisions the contract was derived from", status: accepted}
+    - {check: SC3.2, name: "An unchecked item fails G2.3", given: "a design review that leaves an item unchecked", when: "G2.3 is read", then: "it shows message 6 and reads failed until a later review checks every item", status: accepted}
+    - {check: SC3.3, name: "An older review counts as absent", given: "a design review of older revisions than the contract's", when: "G2.3 is read", then: "the review counts as absent, and G2.3 reads to do", status: accepted}
+    - {check: SC4.1, name: "A trust boundary needs a threat model with checks", given: "a trust boundary in the feature's scope with no threat model, or an abuse case that names no check of the contract", when: "G2.4 is read", then: "it fails with message 7 for the trust boundary, or message 8 for the abuse case", status: accepted}
+    - {check: SC4.2, name: "A public contract needs a baseline", given: "a public contract in the feature's scope with no committed baseline", when: "G2.2 is read", then: "it fails with message 9", status: accepted}
+    - {check: SC4.3, name: "None declared passes, nothing declared fails", given: "one repository that declares no trust boundary and no public contract, and one with a declaration absent", when: "G2.4 and G2.2 are read", then: "the first passes both, and the second fails the condition with message 10 or 11", status: accepted}
+    - {check: SC5.1, name: "G1 leads to G2, and G2 to the first unit", given: "a feature for which G2 is active", when: "`/sdlc g1` passes, and then `/sdlc g2 {id}` runs", then: "the first names `/sdlc g2 {id}` as the next step, and the second ends on message 13 when G2.1 to G2.4 read done, else on message 14", status: accepted}
+    - {check: SC5.2, name: "No task starts before the design passes", given: "a feature with one of G2.1 to G2.4 not done", when: "a start or a done of any task is recorded", then: "the call is refused with message 12, and where G1 has not passed either, with G1's line first, word for word as today", status: accepted}
+    - {check: SC5.3, name: "The tree shows G2", given: "one feature with G2 active, one on the exempt list, and a repository with no active G2", when: "the tree is printed", then: "the first shows G2 with its five conditions and the messages of each that failed, and the other two print as today", status: accepted}
+open: []
+history:
+  - {at: 2026-12-24T21:08, event: id confirmed}
+  - {at: 2026-12-24T21:08, event: "opening asked (stop issue #348)"}
+  - {at: 2026-12-24T21:49, event: "the PO seat's \"Go with all of your recommendations\"; O2 to Q15 drafted"}
+  - {at: 2026-12-24T21:49, event: opening complete, document written as r1}
+  - {at: 2026-12-24T21:49, event: request half drafted through Q15}
+  - {at: 2026-12-24T21:50, event: "checks before signing: 62 findings (CL006 50, CL008 12), 0 OPEN (r2); existing behavior read against its six sources, all hold"}
+  - {at: 2026-12-24T21:52, event: "request half signed (r4, stop issue #349)"}
+  - {at: 2026-12-24T21:52, event: "output complete (no Google Docs form: the user's standing rule, a real Google Doc or none)"}

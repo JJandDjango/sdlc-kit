@@ -870,11 +870,45 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     cleanup. The contract takes Next actions
     29, 30 and 39, and pins 24 and 32 as the code behaves today (issue
     #321).
-50. The release of loop-edges as kit 0.27.1. PR #331 waits for the user's
-    review and merge: the user's click is the approval. Then tag `v0.27.1`
-    at the merge, and the self-pin App opens and merges its PR. The PR
-    review reads `le3-pins`, which no verifier graded, and the readings by
-    Claude that the PR body lists.
+51. The remaining gates, in order, starting with G2 (the user, session 263).
+    The run is delegated since session 270 (the user, 2026-12-25): Claude
+    merges green PRs, takes its own recommended answers and signs in the
+    user's name, and stops only for a real concern. Next step: `/sdlc execute
+    g2-design-architecture gd2-green-holds`. `gd1-red-record` is built
+    (session 270, `4f51c05` to `35d4ca4`): `prove.py` takes `--list`,
+    `--unit` and `--record`. For `gd2`'s test list: the changes to
+    `workflows/qa.js` and `workflows/qa-verifier.js` (issue #354), with one
+    test-list entry for each printed name. The record's keys are already
+    pinned by `tests/test_g2_red_record.py`, so a test of them there is a
+    behavior pin. A run of `prove.py --record` on this repository's own files
+    needs `-n auto` or a split, since one file can pass the 10-minute cap.
+    The readings for G1.3 found these for the units' test lists, none with an
+    SC check. `gd3`: the refusals of `g2-record review`. `gd4`: the
+    `unreadable` lines, and a git that cannot run, read as no baseline
+    (message 9). `gd5`: a `g2.exempt` that is not a list refuses, as
+    `g1.exempt` does (`taskcontract/g1.py`, `config_fault`), where
+    `taskcontract/g2.py` now reads it as exempting nothing. `gd6`: the usage
+    page says which baseline a new public contract gets.
+    In `gd4`, run `g1-record lint g2-design-architecture` after
+    each change to its two new schemas: they match `g1.schemas`, so G1.1 reads
+    `to do` and G1 refuses each later task until then. The user signed the
+    design in session
+    267 (`docs/features/g2-design-architecture.design.md`, r4 signs r3): six
+    units, `gd1-red-record` to `gd6-venue-release`, and a 15th message, for
+    kit 0.28.0. The user signed the
+    requirements in session 265 (`docs/features/g2-design-architecture.md`,
+    r4 signs r3): five criteria, 15 checks, the red run (G2.5) first, and six
+    changes to ratified text, listed under its Decisions. Seven of the 57 conditions are enforced in this repo: G0.1
+    to G0.3, G1.1 to G1.3 and G4.12. Fifty are only specified: G2 has 5, G3 3,
+    G4 11, G5 7, G6 3, G7 5, G8 3, G9 4, G10 3, PL-DOC 3 and PL-PIPE 3. Each
+    gate is one feature, through its own interview. The user ruled G2's feature
+    list in session 264 (`NOTES_g2-feature-list_2026-12-24.md`): nine features
+    kept, F8 struck for now (Next actions 47).
+50. [x] The release of loop-edges as kit 0.27.1 (session 270, 2026-12-25,
+    under the user's delegation). An independent verifier reviewed `le3-pins`
+    and found one false changelog sentence, fixed at `359a61d`. PR #331
+    merged at `d817c24`, which closed #319 too, `v0.27.1` is tagged there,
+    and the App's PR #355 merged itself.
 41. [x] The release of kit 0.26.1 and self-pin's live receipt (session 249,
     2026-12-20, the user's yes on issue #312). The App `sdlc-kit-self-pin`
     (id 6315797, private, no webhook; Contents, Workflows and Pull requests
@@ -1554,6 +1588,30 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     not 2 seconds later: `watch` refreshes the sidebar before its loop and
     again in the first poll (session 262). A herdr that hangs costs two
     5-second waits there, and the line can print twice.
+46. English steps that translate to code (the user, session 263, for later):
+    an LLM writes logic in fixed English phrases, a checker rejects any line
+    that matches none, and a program translates the steps to Python and then
+    other languages. The phrases, the construct taxonomy, the sources and a
+    first trial are in `NOTES_english-steps_2026-12-24.md`. A feature
+    document once it becomes work, in a repo of its own on Claude's
+    recommendation.
+47. G2.1's design-level model check, F8 of G2's feature list (struck for now
+    by the user, session 264): a model of the chosen design that TLC or the P
+    checker passes, for each hard core. Neither the kit nor the engine
+    declares a hard core, so nothing would use it. Build it when a repo
+    declares its first: until then a declared hard core reads `to do` at
+    G2.1 and keeps G2 shut for the features that touch it. G1.2's checker
+    code (`taskcontract/g1.py`) is the start.
+48. The red run of G2.5 can still record a behavior pin with no proof in
+    two rare cases (`gd1-red-record`, session 270). A test that depends on
+    something outside the export, or that is flaky, fails in the pin run
+    whatever the mutation does: a run of the fresh export with no mutation
+    first would show it, at one more run a pin. A `setUp` of `unittest` that
+    fails counts as the test's own failure. One message is wrong, with no
+    record left: a run that `pytest.exit` ends names a test `?`. Also open:
+    no test covers a pin whose name spans two classes with different ids
+    (`workflows/tools/prove.py`, `prove_unit`), and `docs/conventions/prove-py.md`
+    step 3 does not say that such a pin gets no run.
 
 ## Open questions
 
