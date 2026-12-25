@@ -26,7 +26,7 @@ verifier proves the mutations.
 | :-: | :-- | :-: |
 | 1 | **Command**: `python workflows/tools/prove.py --scratch DIR --test PATH [--at REV] [--mutations FILE]`, run from the repository root, prints one compact JSON object. It exits 0 only when red holds, or every mutation is caught. | 🟢 |
 | 2 | **Setup**: exports REV (default HEAD) afresh into `DIR/export/` each run, and copies the draft from `DIR/draft/PATH` over `export/PATH` when one sits there; else the committed file at PATH runs. The repository is never changed. | 🟢 |
-| 3 | **Red run**: runs `test.build` when declared, then `test.file` with `{file}` as PATH, or `test.command` when no `file` is declared, from the export's root. `red_ok`: for a pytest command every test failed on an assertion, none on a fixture, import or collection error; for any other command the run exited 1. | 🟢 |
+| 3 | **Red run**: runs `test.build` when declared, then `test.file` with `{file}` as PATH, or `test.command` when no `file` is declared, from the export's root. `red_ok`: for a pytest command every test failed on an assertion, none on a fixture, import or collection error; for any other command the run exited 1. With `--list`, a proven behavior pin passes instead, and `red_ok` also needs no G2.5 line. | 🟢 |
 | 4 | **Green run**: retired in `e2-scripts` with the prototype (the package copy, the green run, the package probe). | retired |
 | 5 | **Mutation loop**: with `--mutations`, a JSON list of `{name, file, old, new}`, `file` relative to the export's root. The unmutated export must pass first. Each mutation is applied, run, and restored byte for byte, even after a crash; `caught_by` lists failing ids for pytest and PATH otherwise, or "not caught". Refuses an `old` that matches zero times or more than once. | 🟢 |
 | 6 | **Compact output**: each run prints the summary line, failing ids and first assertion line only. The full log goes to `DIR/logs/<run>.log`, and the JSON names its path. | 🟢 |
@@ -38,7 +38,7 @@ verifier proves the mutations.
 ## The red run of a unit and the red record
 
 Since g2-design-architecture's `gd1-red-record` the script proves one unit's
-red run and writes its record (G2.5,
+red run and, with `--record`, writes its record (G2.5,
 [design Interfaces](../features/g2-design-architecture.design.md)). With none
 of the three options below, each call reads and prints as before.
 
@@ -64,41 +64,45 @@ three goes with `--mutations`. The test list:
  "receipts": [{"check": "SC3.1", "receipt": "a live run on the kit machine"}]}
 ```
 
-`name` is the test's name without its case part, `test_x` or `Class::test_x`,
-and one entry covers every case. `checks` may be empty. A test with a `pin`
-is a behavior pin, and `pin` is its one mutation. A receipt with a blank text
-covers nothing.
+`name` is the test's name without its case part: `test_x`, or `Class::test_x`
+in a class named Test*. One entry covers every case. `checks` may be empty. A
+test with a `pin` is a behavior pin, and `pin` is its one mutation. A receipt
+with a blank text covers nothing.
 
 The run, in order:
 
 1. The unit's checks are the `SC{n}.{m}` ids in its `acceptance_sketch`. With
    none, nothing runs.
-2. The file runs once. A behavior pin passes, and every other test fails on an
-   assertion. A declared pin whose cases all fail on an assertion is an
-   ordinary red test.
-3. For each pin whose cases all pass, the mutation is applied, the file runs
-   (`logs/pin-1.log`, `logs/pin-2.log`, ...) and the file is restored. The
-   pin's own test must fail. Another test's failure, a broken import, a skip
-   and a timeout catch nothing.
-4. A check counts when a test that ran names it, or a receipt does.
+2. The test file runs once. For the run to hold, each behavior pin passes and
+   every other test fails on an assertion. A declared pin whose cases all fail
+   on an assertion is an ordinary red test.
+3. For each pin whose cases all pass, the mutation is applied, the test file
+   runs (`logs/pin-1.log`, `logs/pin-2.log`, ...) and the mutated file is
+   restored. A mutation is refused, and nothing runs for it, when its `file` is
+   no file of the export or its `old` does not match exactly one place. The
+   pin's own test must fail, in at least one of its cases. Another test's
+   failure, a fixture error, a run that breaks before the tests start (a syntax
+   error, a failed import), a skip and a timeout catch nothing.
+4. A check counts when a test that ran names it, or a receipt with a text does.
 
 Each message goes to stderr on its own line, all of them in one run:
 
 | Message | When |
 | :-- | :-- |
 | `G2.5: {unit} names no check; name each check it delivers in its acceptance_sketch` | The sketch names no check. |
-| `G2.5: check {check} of {unit} has no test and no manual receipt` | No test that ran and no receipt names the check. |
+| `G2.5: check {check} of {unit} has no test and no manual receipt` | No test that ran and no receipt with a text names the check. |
 | `G2.5: {test} passes before the code and is not declared a behavior pin` | A test with no `pin` passes. |
 | `G2.5: no mutation makes the behavior pin {test} fail` | The mutation does not apply, or the pin's own test does not fail under it. |
 
-stdout stays one JSON object, with the keys `ok`, `scratch`, `red`, `pins`
-(one `{name, applied, caught, log}` for each pin run), `messages` and
-`record`. Exit 0 the red run holds, 1 it does not. These refusals exit 2 with
-one line, before anything runs:
+stdout stays one JSON object, with the keys `ok`, `scratch`, `red`, `pins`,
+`messages` and `record`. `pins` holds `{name, applied, caught, log}` for each
+pin run, and `{name, applied: false, caught: false, error}` for each refused
+mutation. Exit 0 the red run holds, 1 it does not. These refusals exit 2 with
+one line, before the build or a test runs:
 
 - `prove.py: cannot read the test list {file}: {reason}`
 - `prove.py: no unit {unit} in specs/{contract}/contract.yaml`
-- `prove.py: {contract}: G2 is not active`, with `--record` alone. G2 is active
+- `prove.py: {contract}: G2 is not active`, only with `--record`. G2 is active
   when `active_gates` lists `G2`, `g2.exempt` does not name the contract and
   its `provenance.origin` is neither `g8-escape` nor `g9-maintenance`.
 
@@ -107,7 +111,8 @@ red, every listed test counts as run, and a behavior pin is never proven.
 
 **The record file**, `.sdlc/g2/{contract}.yaml`, is the one file the script
 writes outside `DIR`, and it is meant to be committed. Its `records` list only
-grows; a file that cannot be parsed is left as it is, and the call exits 2.
+grows. When a run would append to a file that cannot be read as a mapping with
+a `records` list, the file is left as it is and the call exits 2.
 
 ```yaml
 records:
@@ -125,9 +130,9 @@ records:
       - {check: SC3.1, receipt: a live run on the kit machine}
 ```
 
-`tests` holds one entry for each test that ran, a parametrized one for each
-case. Under a command that is not pytest it holds one entry, named by the
-`--test` path.
+`tests` holds one entry for each test that ran, and for a parametrized test one
+for each case. Under a command that is not pytest it holds one entry, named by
+the `--test` path.
 
 ## Readings the build chose where the list was silent
 

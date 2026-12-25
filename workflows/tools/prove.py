@@ -25,7 +25,8 @@ Without --mutations the script proves red. stdout is one compact JSON object:
   ok, scratch, red{summary, red_ok, log, passed?, skipped?, not_assertion?, timeout?}
 `red_ok` holds when every pytest test fails on an assertion, or when another
 command exits 1; a build that exits non-zero gives red_ok false and a summary
-`build: exit N: {last line}`.
+`build: exit N: {last line}`. With --list, a proven behavior pin passes
+instead, and `red_ok` also needs no G2.5 line.
 
 With --mutations FILE (a JSON list of {name, file, old, new}; `file` is
 relative to the export root) it proves the mutations and not red. It first
