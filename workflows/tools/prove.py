@@ -1,6 +1,8 @@
 """Prove a test file red, or prove mutations caught, on an export of the repository.
 
 usage: prove.py --scratch DIR --test PATH [--at REV] [--mutations FILE] [--timeout SECONDS]
+       prove.py --scratch DIR --test PATH [--at REV] [--timeout SECONDS]
+                --list FILE --unit {contract}/{unit} [--record]
 
 Run from the repository root. PATH is a file from the root (forward slashes,
 relative, no `..` part). The script reads the repository's declared test
@@ -8,10 +10,11 @@ command from its `.sdlc/config.yaml` (the `taskcontract` beside this script),
 exports REV (default HEAD) to DIR/export/, copies the draft DIR/draft/PATH
 over export/PATH when that file exists, and runs the commands from the export
 root with no shell. The repository's tree and index are never changed and
-nothing is written outside DIR. The run is `test.file` with `{file}` replaced
-by PATH, or `test.command` when no `file` is declared; a declared `test.build`
-runs first, before every run. An `argv[0]` that names a file in the export
-runs that file, ahead of a program of the same name on PATH.
+nothing is written outside DIR, but for the red record of `--record`. The run
+is `test.file` with `{file}` replaced by PATH, or `test.command` when no
+`file` is declared; a declared `test.build` runs first, before every run. An
+`argv[0]` that names a file in the export runs that file, ahead of a program
+of the same name on PATH.
 
 Only a pytest command (the word `pytest` in its argv, or `pytest` or `py.test`
 as its program) gets `--tb=short`, a junit file and `-p no:cacheprovider`,
@@ -34,8 +37,22 @@ restores the file byte for byte. stdout is
 Each `log` prints relative to the scratch folder; each run's full output is
 DIR/logs/<run>.log and the build's is DIR/logs/build.log.
 
-exit: 0 red holds, or every mutation is caught; 1 a check failed; 2 usage;
-254 git, a build or the test command never started.
+With --list and --unit it proves one unit's red run (G2.5). FILE is the test
+list, JSON {tests: [{name, checks, pin?: {file, old, new}}], receipts?:
+[{check, receipt}]}, and `name` is a test's id without its case part. A test
+with a `pin` is a behavior pin: it may pass, and then the pin is applied as
+its one mutation, in a run logged as pin-<n>, which the pin's own test must
+fail. A pin that fails on an assertion is an ordinary red test. Each
+`SC<n>.<m>` in the unit's `acceptance_sketch` needs a test that ran or a
+receipt. Each G2.5 line goes to stderr, and stdout is
+  ok, scratch, red{as above}, pins: [{name, applied, caught, log} |
+  {name, applied: false, caught: false, error}], messages, record
+With --record, a run that holds appends the unit's red record to
+.sdlc/g2/{contract}.yaml and names it in `record`.
+
+exit: 0 red holds, or every mutation is caught; 1 a check failed; 2 usage, or
+a test list, unit or record the call cannot use; 254 git, a build or the test
+command never started.
 """
 
 from __future__ import annotations
@@ -55,7 +72,9 @@ from typing import NamedTuple
 # The plugin root goes first, so the taskcontract beside this script wins.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from taskcontract import g2  # noqa: E402
 from taskcontract.declaration import read_test  # noqa: E402
+from taskcontract.g1 import Unreadable, read_config  # noqa: E402
 
 SPAWN_FAILED = 254
 LINE_CAP = 200
@@ -79,6 +98,21 @@ class Plan(NamedTuple):
     selected: list[str]
     test: str
     timeout: int
+
+
+class Listed(NamedTuple):
+    """The test list: the checks and the behavior pin under each test's name,
+    and the manual receipts as given."""
+    checks: dict[str, list[str]]
+    pins: dict[str, dict]
+    receipts: list[dict]
+
+
+class Unit(NamedTuple):
+    """The unit a test list is of, and the checks its contract gives it."""
+    contract: str
+    name: str
+    checks: list[str]
 
 
 def clip(line: str) -> str:
@@ -224,7 +258,11 @@ def passes(run: dict) -> bool:
 
 
 def prove_red(plan: Plan, scratch: Path) -> dict:
-    run = run_stage(plan, "red")
+    return red_facts(run_stage(plan, "red"), scratch)
+
+
+def red_facts(run: dict, scratch: Path) -> dict:
+    """The `red` object of the red stage."""
     out = {"summary": run["summary"], "red_ok": False, "log": rel(run["log"], scratch)}
     if run["built"] and not run["timeout"]:
         if run["pytest"]:
@@ -244,22 +282,32 @@ def prove_red(plan: Plan, scratch: Path) -> dict:
     return out
 
 
-def mutate(spec: dict, n: int, plan: Plan, scratch: Path) -> dict:
-    """Apply one mutation to the export, run, restore; return its record."""
-    result = {"name": spec["name"]}
+def run_mutated(spec: dict, label: str, plan: Plan) -> tuple[dict | None, str]:
+    """Apply one mutation to the export, run it as `label`, restore.
+
+    Returns the stage's facts, or None and why the mutation was refused.
+    """
     path = (plan.export / spec["file"]).resolve()
     if not path.is_relative_to(plan.export) or not path.is_file():
-        return {**result, "applied": False, "error": f"{spec['file']} is not a file under the export"}
+        return None, f"{spec['file']} is not a file under the export"
     original = path.read_bytes()
     text = original.decode("utf-8", "replace")
     matches = text.count(spec["old"])
     if matches != 1:
-        return {**result, "applied": False, "error": f"old matches {matches} places, not 1"}
+        return None, f"old matches {matches} places, not 1"
     try:
         path.write_bytes(text.replace(spec["old"], spec["new"], 1).encode("utf-8"))
-        run = run_stage(plan, f"mutation-{n}")
+        return run_stage(plan, label), ""
     finally:
         path.write_bytes(original)
+
+
+def mutate(spec: dict, n: int, plan: Plan, scratch: Path) -> dict:
+    """Apply one mutation to the export, run, restore; return its record."""
+    result = {"name": spec["name"]}
+    run, error = run_mutated(spec, f"mutation-{n}", plan)
+    if run is None:
+        return {**result, "applied": False, "error": error}
     if run["timeout"]:
         caught = ["(timeout)"]
     elif run["pytest"]:
@@ -291,6 +339,154 @@ def load_mutations(path: str | None) -> list[dict] | None:
     return items
 
 
+def bare(case_id: str) -> str:
+    """A test's id without its case part, the name a test list gives it."""
+    return case_id.partition("[")[0]
+
+
+def prove_pin(name: str, pin: dict, n: int, plan: Plan, scratch: Path) -> dict:
+    """Apply a behavior pin's mutation, run, restore; return its `pins` entry.
+
+    It is caught only when the run reports a failure of the pin's own test.
+    Another test's failure, an error outside the test, a skip and a run that
+    times out or never reaches the test catch nothing.
+    """
+    run, error = run_mutated(pin, f"pin-{n}", plan)
+    if run is None:
+        return {"name": name, "applied": False, "caught": False, "error": error}
+    caught = any(bare(c["id"]) == name and c["outcome"] == "failed" and c["kind"] != "error"
+                 for c in run["cases"])
+    return {"name": name, "applied": True, "caught": caught, "log": rel(run["log"], scratch)}
+
+
+def parse_list(doc: object) -> Listed:
+    """The test list from its JSON; ValueError with why it is none."""
+    if not isinstance(doc, dict) or not isinstance(doc.get("tests"), list):
+        raise ValueError("it is no object with a `tests` list")
+    receipts = doc.get("receipts", [])
+    if not isinstance(receipts, list) or not all(
+            isinstance(r, dict) and isinstance(r.get("check"), str) for r in receipts):
+        raise ValueError("`receipts` is no list of entries that each name a `check`")
+    checks: dict[str, list[str]] = {}
+    pins: dict[str, dict] = {}
+    for n, test in enumerate(doc["tests"], 1):
+        if not isinstance(test, dict) or not isinstance(test.get("name"), str):
+            raise ValueError(f"test {n} has no string `name`")
+        name, held = test["name"], test.get("checks", [])
+        if not isinstance(held, list) or not all(isinstance(c, str) for c in held):
+            raise ValueError(f"`checks` of test {n} is no list of strings")
+        checks[name] = list(dict.fromkeys([*checks.get(name, []), *held]))
+        if "pin" in test:
+            pin = test["pin"]
+            if not isinstance(pin, dict) or not all(
+                    isinstance(pin.get(k), str) for k in ("file", "old", "new")):
+                raise ValueError(f"`pin` of test {n} needs `file`, `old` and `new`")
+            pins.setdefault(name, pin)
+    return Listed(checks, pins, receipts)
+
+
+def load_list(path: str) -> Listed:
+    try:
+        return parse_list(json.loads(Path(path).read_text(encoding="utf-8")))
+    except (OSError, ValueError) as err:
+        reason = " ".join(str(err).splitlines())
+        raise Usage(f"cannot read the test list {path}: {reason}") from err
+
+
+def find_unit(root: Path, value: str, record: bool) -> Unit:
+    """The unit `{contract}/{unit}` names; Usage when there is none, or when a
+    record is asked for and G2 is not active for the contract."""
+    contract_id, _, name = value.partition("/")
+    contract = g2.read_contract(root, contract_id)
+    unit = g2.unit_of(contract, name)
+    if unit is None:
+        raise Usage(f"no unit {name} in specs/{contract_id}/contract.yaml")
+    if record and not g2.is_active(read_config(root), contract_id, contract):
+        raise Usage(f"{contract_id}: G2 is not active")
+    return Unit(contract_id, name, g2.unit_checks(unit))
+
+
+def record_tests(run: dict, listed: Listed, test: str) -> list[dict]:
+    """The `tests` of the record of a run that holds: one entry for each case
+    that ran, or one for the file when the command is not pytest."""
+    if not run["pytest"]:
+        checks = list(dict.fromkeys(c for held in listed.checks.values() for c in held))
+        return [{"name": test, "checks": checks, "result": "red"}]
+    entries = []
+    for case in run["cases"]:
+        name = bare(case["id"])
+        entry = {"name": case["id"], "checks": list(listed.checks.get(name, [])),
+                 "result": "red"}
+        if case["outcome"] == "passed":  # in a run that holds, only a proven pin passes
+            entry.update(result="behavior pin", mutation=dict(listed.pins[name]))
+        entries.append(entry)
+    return entries
+
+
+def prove_unit(plan: Plan, scratch: Path, listed: Listed,
+               unit: Unit) -> tuple[dict, dict]:
+    """The red run of a unit, each passing behavior pin proven, and coverage.
+
+    Returns the result, its `record` still None, and the red stage's facts.
+    """
+    run = run_stage(plan, "red")
+    red = red_facts(run, scratch)
+    pins, undeclared, unproven = [], [], []
+    if run["pytest"]:
+        cases: dict[str, list[dict]] = {}
+        for case in run["cases"]:
+            cases.setdefault(bare(case["id"]), []).append(case)
+        ran = [name for name, held in cases.items()
+               if any(c["outcome"] != "skipped" for c in held)]
+        holds = bool(cases)
+        proving = []  # the behavior pins whose every case passed
+        for name, held in cases.items():
+            passed = [c["outcome"] == "passed" for c in held]
+            asserted = all(c["outcome"] == "failed" and c["kind"] == "assertion" for c in held)
+            if name not in listed.pins:
+                holds = holds and asserted
+                if any(passed):
+                    undeclared.append(name)
+            elif all(passed):
+                proving.append(name)
+            else:
+                holds = holds and asserted
+        for name in (n for n in listed.pins if n in proving):
+            pins.append(prove_pin(name, listed.pins[name], len(pins) + 1, plan, scratch))
+        unproven = [p["name"] for p in pins if not p["caught"]]
+    else:  # one result for the file: no pin can be shown alone
+        ran, unproven, holds = list(listed.checks), list(listed.pins), red["red_ok"]
+    covered = {check for name in ran for check in listed.checks.get(name, [])}
+    covered.update(r["check"] for r in listed.receipts
+                   if isinstance(r.get("receipt"), str) and r["receipt"].strip())
+    messages = [g2.UNCOVERED.format(check=check, unit=unit.name)
+                for check in unit.checks if check not in covered]
+    messages += [g2.UNDECLARED.format(test=name) for name in undeclared]
+    messages += [g2.UNPROVEN.format(test=name) for name in unproven]
+    red["red_ok"] = holds and not messages
+    return {"ok": red["red_ok"], "scratch": str(scratch), "red": red, "pins": pins,
+            "messages": messages, "record": None}, run
+
+
+def no_check(scratch: Path, unit: Unit) -> dict:
+    """The result for a unit that names no check, for which nothing runs."""
+    red = {"summary": "not run: the unit names no check", "red_ok": False}
+    return {"ok": False, "scratch": str(scratch), "red": red, "pins": [],
+            "messages": [g2.NO_CHECK_NAMED.format(unit=unit.name)], "record": None}
+
+
+def write_record(root: Path, unit: Unit, base: str, test: str, digest: str | None,
+                 tests: list[dict], receipts: list[dict]) -> str:
+    """Append the unit's red record; return the record file's path."""
+    short = git(root, "rev-parse", "--short", base).stdout.decode("utf-8", "replace").strip()
+    proof = {"unit": unit.name, "base": short, "file": test, "sha256": digest,
+             "tests": tests, "receipts": receipts}
+    try:
+        return g2.record_red(root, unit.contract, proof)
+    except Unreadable as exc:
+        raise Usage(str(exc)) from exc
+
+
 def rel(path: Path, scratch: Path) -> str:
     """`path` relative to the scratch folder, with forward slashes."""
     return path.relative_to(scratch).as_posix()
@@ -309,6 +505,13 @@ def export_commit(root: Path, sha: str, export: Path) -> None:
 
 def run_all(args: argparse.Namespace) -> tuple[dict, bool]:
     root, scratch = Path.cwd().resolve(), Path(args.scratch).resolve()
+    if args.list is not None or args.unit is not None or args.record:
+        if args.list is None or args.unit is None:
+            raise Usage("--list and --unit go together, and --record needs both")
+        if args.mutations is not None:
+            raise Usage("--list, --unit and --record do not go with --mutations")
+        if "/" not in args.unit:
+            raise Usage(f"--unit {args.unit} is not {{contract}}/{{unit}}")
     if not inside_repository(args.test):
         raise Usage(f"--test {args.test} is not a path inside the repository")
     if git(root, "rev-parse", "--git-dir").returncode != 0:
@@ -328,6 +531,12 @@ def run_all(args: argparse.Namespace) -> tuple[dict, bool]:
         if kind.returncode != 0 or kind.stdout.strip() != b"blob":
             raise Usage(f"no draft at {draft} and no {args.test} at {args.at}")
     specs = load_mutations(args.mutations)
+    listed = unit = None
+    if args.list is not None:
+        listed = load_list(args.list)
+        unit = find_unit(root, args.unit, args.record)
+        if not unit.checks:
+            return no_check(scratch, unit), False
     export, logs = scratch / "export", scratch / "logs"
     export_commit(root, sha, export)
     logs.mkdir(parents=True, exist_ok=True)
@@ -337,6 +546,14 @@ def run_all(args: argparse.Namespace) -> tuple[dict, bool]:
     selected = ([word.replace("{file}", args.test) for word in declared.file]
                 if declared.file else list(declared.command))
     plan = Plan(export, logs, declared.build, selected, args.test, args.timeout)
+    if unit is not None:
+        digest = g2.file_hash(export / args.test)  # of the file as placed, before it runs
+        result, run = prove_unit(plan, scratch, listed, unit)
+        if args.record and result["ok"]:
+            result["record"] = write_record(root, unit, sha, args.test, digest,
+                                            record_tests(run, listed, args.test),
+                                            listed.receipts)
+        return result, result["ok"]
     if specs is None:
         red = prove_red(plan, scratch)
         return {"ok": red["red_ok"], "scratch": str(scratch), "red": red}, red["red_ok"]
@@ -354,6 +571,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--test", required=True, help="the test file's path from the repository root")
     parser.add_argument("--at", default="HEAD", help="the git revision to export (default HEAD)")
     parser.add_argument("--mutations", help="JSON list of {name, file, old, new}")
+    parser.add_argument("--list", help="the test list of a unit, JSON")
+    parser.add_argument("--unit", help="{contract}/{unit}, the unit the test list is of")
+    parser.add_argument("--record", action="store_true",
+                        help="write the red record when the red run holds")
     parser.add_argument("--timeout", type=int, default=600, help="seconds one command may take")
     args = parser.parse_args(argv)
     try:
@@ -364,6 +585,8 @@ def main(argv: list[str] | None = None) -> int:
     except SpawnFailed as err:
         print(f"prove.py: {err}", file=sys.stderr)
         return SPAWN_FAILED
+    for message in result.get("messages", []):
+        print(message, file=sys.stderr)
     print(json.dumps(result, separators=(",", ":"), ensure_ascii=False))
     return 0 if holds else 1
 

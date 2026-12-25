@@ -35,6 +35,100 @@ verifier proves the mutations.
 | 9 | **Team wiring**: QA's and the QA verifier's workflows (`workflows/qa.js`, `workflows/qa-verifier.js`, since `e4-team`) name this one command for the red proof and the mutation proof. The `spec-channel-drafter.js` brief that first named it retired in `e4-team`. | 🟢 |
 | 10 | **Home**: `workflows/tools/prove.py`, tracked and shipped in the plugin. | 🟢 |
 
+## The red run of a unit and the red record
+
+Since g2-design-architecture's `gd1-red-record` the script proves one unit's
+red run and writes its record (G2.5,
+[design Interfaces](../features/g2-design-architecture.design.md)). With none
+of the three options below, each call reads and prints as before.
+
+```
+python workflows/tools/prove.py --scratch DIR --test PATH [--at REV]
+    [--list FILE --unit {contract}/{unit} [--record]]
+```
+
+| Option | What it takes |
+| :-- | :-- |
+| `--list FILE` | The unit's test list, JSON in UTF-8. |
+| `--unit {contract}/{unit}` | The unit of `specs/{contract}/contract.yaml` that the list is of. |
+| `--record` | No value. A red run that holds writes the red record. |
+
+`--list` and `--unit` go together, `--record` needs both, and none of the
+three goes with `--mutations`. The test list:
+
+```json
+{"tests": [
+   {"name": "test_sc1_1_report_ends", "checks": ["SC1.1"]},
+   {"name": "test_sc1_2_line_unchanged", "checks": ["SC1.2"],
+    "pin": {"file": "pkg/mod.py", "old": "print(line)", "new": "print(line + '.')"}}],
+ "receipts": [{"check": "SC3.1", "receipt": "a live run on the kit machine"}]}
+```
+
+`name` is the test's name without its case part, `test_x` or `Class::test_x`,
+and one entry covers every case. `checks` may be empty. A test with a `pin`
+is a behavior pin, and `pin` is its one mutation. A receipt with a blank text
+covers nothing.
+
+The run, in order:
+
+1. The unit's checks are the `SC{n}.{m}` ids in its `acceptance_sketch`. With
+   none, nothing runs.
+2. The file runs once. A behavior pin passes, and every other test fails on an
+   assertion. A declared pin whose cases all fail on an assertion is an
+   ordinary red test.
+3. For each pin whose cases all pass, the mutation is applied, the file runs
+   (`logs/pin-1.log`, `logs/pin-2.log`, ...) and the file is restored. The
+   pin's own test must fail. Another test's failure, a broken import, a skip
+   and a timeout catch nothing.
+4. A check counts when a test that ran names it, or a receipt does.
+
+Each message goes to stderr on its own line, all of them in one run:
+
+| Message | When |
+| :-- | :-- |
+| `G2.5: {unit} names no check; name each check it delivers in its acceptance_sketch` | The sketch names no check. |
+| `G2.5: check {check} of {unit} has no test and no manual receipt` | No test that ran and no receipt names the check. |
+| `G2.5: {test} passes before the code and is not declared a behavior pin` | A test with no `pin` passes. |
+| `G2.5: no mutation makes the behavior pin {test} fail` | The mutation does not apply, or the pin's own test does not fail under it. |
+
+stdout stays one JSON object, with the keys `ok`, `scratch`, `red`, `pins`
+(one `{name, applied, caught, log}` for each pin run), `messages` and
+`record`. Exit 0 the red run holds, 1 it does not. These refusals exit 2 with
+one line, before anything runs:
+
+- `prove.py: cannot read the test list {file}: {reason}`
+- `prove.py: no unit {unit} in specs/{contract}/contract.yaml`
+- `prove.py: {contract}: G2 is not active`, with `--record` alone. G2 is active
+  when `active_gates` lists `G2`, `g2.exempt` does not name the contract and
+  its `provenance.origin` is neither `g8-escape` nor `g9-maintenance`.
+
+A test command that is not pytest gives one result for the file: exit 1 is
+red, every listed test counts as run, and a behavior pin is never proven.
+
+**The record file**, `.sdlc/g2/{contract}.yaml`, is the one file the script
+writes outside `DIR`, and it is meant to be committed. Its `records` list only
+grows; a file that cannot be parsed is left as it is, and the call exits 2.
+
+```yaml
+records:
+  - condition: G2.5
+    at: "2026-12-26T10:12:44Z"
+    head: 3f2a1b0
+    unit: le1-launcher
+    base: 3f2a1b0        # the commit exported
+    file: tests/test_x.py
+    sha256: 9c1e...      # the file that ran, CRLF read as LF
+    tests:
+      - {name: test_sc1_1_report_ends, checks: [SC1.1], result: red}
+      - {name: test_sc1_2_line_unchanged, checks: [SC1.2], result: behavior pin, mutation: {file: pkg/mod.py, old: print(line), new: print(line + '.')}}
+    receipts:
+      - {check: SC3.1, receipt: a live run on the kit machine}
+```
+
+`tests` holds one entry for each test that ran, a parametrized one for each
+case. Under a command that is not pytest it holds one entry, named by the
+`--test` path.
+
 ## Readings the build chose where the list was silent
 
 - Item 7: the timeout default is 600 s, so an override exists: `--timeout SECONDS`.
