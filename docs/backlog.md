@@ -873,7 +873,15 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
 51. The remaining gates, in order, starting with G2 (the user, session 263).
     Next step: `/sdlc g1 g2-design-architecture`. Intake ended ready-green in
     session 268 (issue #352): the user kept the six units and ratified the
-    eleven terms. The user signed the design in session
+    eleven terms. The readings for G1.3 found these for the units' test lists,
+    none with an SC check: `gd1`, message 15 and the two exit-2 lines of
+    `prove.py`; `gd3`, the refusals of `g2-record review`; `gd4`, the
+    `unreadable` lines, and a git that cannot run, read as no baseline
+    (message 9); `gd6`, the usage page says which baseline a new public
+    contract gets. In `gd4`, run `g1-record lint g2-design-architecture` after
+    each change to its two new schemas: they match `g1.schemas`, so G1.1 reads
+    `to do` and G1 refuses each later task until then. The user signed the
+    design in session
     267 (`docs/features/g2-design-architecture.design.md`, r4 signs r3): six
     units, `gd1-red-record` to `gd6-venue-release`, and a 15th message, for
     kit 0.28.0. The user signed the
