@@ -21,9 +21,9 @@ Two house rules, enforced in review:
   tab, and never into another `sdlc-loop` tab. Two starts at once start
   one launcher: each takes `start.lock` first, and a lock 60 seconds old
   stops no start. Tests now pin how a failed `gh` call in the loop's stop
-  and a failed `git rev-parse` in the launcher or its start end; those
-  lines did not change. Kit `0.27.0` -> `0.27.1`; the contract schema
-  stays at `1.5.0`.
+  ends, and a failed `git rev-parse --absolute-git-dir` in the start and in
+  a launcher given no pane; those lines did not change. Kit `0.27.0` ->
+  `0.27.1`; the contract schema stays at `1.5.0`.
   Delta note: no consumer change. The first start after the upgrade opens
   a new `sdlc-loop` tab, since no `tab.json` stands yet; close the old one
   by hand.
