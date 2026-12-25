@@ -871,7 +871,14 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     29, 30 and 39, and pins 24 and 32 as the code behaves today (issue
     #321).
 51. The remaining gates, in order, starting with G2 (the user, session 263).
-    Next step: `/sdlc execute g2-design-architecture gd1-red-record`. G1
+    Next step: rule issue #354, then run `/sdlc execute g2-design-architecture
+    gd1-red-record` again with the answer. The run stopped in session 269 at
+    `write-tests`: QA's list is red (54 tests), and the design leaves three
+    points open. Recommended: one test-list entry with a bare name covers
+    every parametrized case, and a behavior pin is caught when one of its
+    cases fails; a `--unit` that names no contract or no unit exits 2 with
+    `prove.py: no unit {unit} in specs/{contract}/contract.yaml`; the changes
+    to `workflows/qa.js` and `workflows/qa-verifier.js` belong to `gd2`. G1
     passed in session 268 (issue #353, all 11 items checked on the user's one
     yes), after intake ended ready-green there (issue #352): the user kept the
     six units and ratified the eleven terms. The readings for G1.3 found these for the units' test lists,
