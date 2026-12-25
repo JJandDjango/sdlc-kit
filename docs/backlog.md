@@ -871,22 +871,25 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     29, 30 and 39, and pins 24 and 32 as the code behaves today (issue
     #321).
 51. The remaining gates, in order, starting with G2 (the user, session 263).
-    Next step: rule issue #354, then run `/sdlc execute g2-design-architecture
-    gd1-red-record` again with the answer. The run stopped in session 269 at
-    `write-tests`: QA's list is red (54 tests), and the design leaves three
-    points open. Recommended: one test-list entry with a bare name covers
-    every parametrized case, and a behavior pin is caught when one of its
-    cases fails; a `--unit` that names no contract or no unit exits 2 with
-    `prove.py: no unit {unit} in specs/{contract}/contract.yaml`; the changes
-    to `workflows/qa.js` and `workflows/qa-verifier.js` belong to `gd2`. G1
-    passed in session 268 (issue #353, all 11 items checked on the user's one
-    yes), after intake ended ready-green there (issue #352): the user kept the
-    six units and ratified the eleven terms. The readings for G1.3 found these for the units' test lists,
-    none with an SC check. `gd1`: message 15 and the two exit-2 lines of
-    `prove.py`. `gd3`: the refusals of `g2-record review`. `gd4`: the
+    The run is delegated since session 270 (the user, 2026-12-25): Claude
+    merges green PRs, takes its own recommended answers and signs in the
+    user's name, and stops only for a real concern. Next step: `/sdlc execute
+    g2-design-architecture gd2-green-holds`. `gd1-red-record` is built
+    (session 270, `4f51c05` to `35d4ca4`): `prove.py` takes `--list`,
+    `--unit` and `--record`. For `gd2`'s test list: the changes to
+    `workflows/qa.js` and `workflows/qa-verifier.js` (issue #354), with one
+    test-list entry for each printed name. The record's keys are already
+    pinned by `tests/test_g2_red_record.py`, so a test of them there is a
+    behavior pin. A run of `prove.py --record` on this repository's own files
+    needs `-n auto` or a split, since one file can pass the 10-minute cap.
+    The readings for G1.3 found these for the units' test lists, none with an
+    SC check. `gd3`: the refusals of `g2-record review`. `gd4`: the
     `unreadable` lines, and a git that cannot run, read as no baseline
-    (message 9). `gd6`: the usage page says which baseline a new public
-    contract gets. In `gd4`, run `g1-record lint g2-design-architecture` after
+    (message 9). `gd5`: a `g2.exempt` that is not a list refuses, as
+    `g1.exempt` does (`taskcontract/g1.py`, `config_fault`), where
+    `taskcontract/g2.py` now reads it as exempting nothing. `gd6`: the usage
+    page says which baseline a new public contract gets.
+    In `gd4`, run `g1-record lint g2-design-architecture` after
     each change to its two new schemas: they match `g1.schemas`, so G1.1 reads
     `to do` and G1 refuses each later task until then. The user signed the
     design in session
@@ -901,11 +904,11 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     gate is one feature, through its own interview. The user ruled G2's feature
     list in session 264 (`NOTES_g2-feature-list_2026-12-24.md`): nine features
     kept, F8 struck for now (Next actions 47).
-50. The release of loop-edges as kit 0.27.1. PR #331 waits for the user's
-    review and merge: the user's click is the approval. Then tag `v0.27.1`
-    at the merge, and the self-pin App opens and merges its PR. The PR
-    review reads `le3-pins`, which no verifier graded, and the readings by
-    Claude that the PR body lists.
+50. [x] The release of loop-edges as kit 0.27.1 (session 270, 2026-12-25,
+    under the user's delegation). An independent verifier reviewed `le3-pins`
+    and found one false changelog sentence, fixed at `359a61d`. PR #331
+    merged at `d817c24`, which closed #319 too, `v0.27.1` is tagged there,
+    and the App's PR #355 merged itself.
 41. [x] The release of kit 0.26.1 and self-pin's live receipt (session 249,
     2026-12-20, the user's yes on issue #312). The App `sdlc-kit-self-pin`
     (id 6315797, private, no webhook; Contents, Workflows and Pull requests
@@ -1599,6 +1602,16 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     declares its first: until then a declared hard core reads `to do` at
     G2.1 and keeps G2 shut for the features that touch it. G1.2's checker
     code (`taskcontract/g1.py`) is the start.
+48. The red run of G2.5 can still record a behavior pin with no proof in
+    two rare cases (`gd1-red-record`, session 270). A test that depends on
+    something outside the export, or that is flaky, fails in the pin run
+    whatever the mutation does: a run of the fresh export with no mutation
+    first would show it, at one more run a pin. A `setUp` of `unittest` that
+    fails counts as the test's own failure. One message is wrong, with no
+    record left: a run that `pytest.exit` ends names a test `?`. Also open:
+    no test covers a pin whose name spans two classes with different ids
+    (`workflows/tools/prove.py`, `prove_unit`), and `docs/conventions/prove-py.md`
+    step 3 does not say that such a pin gets no run.
 
 ## Open questions
 
