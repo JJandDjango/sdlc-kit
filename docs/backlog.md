@@ -871,12 +871,12 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     29, 30 and 39, and pins 24 and 32 as the code behaves today (issue
     #321).
 51. The remaining gates, in order, starting with G2 (the user, session 263).
-    Next step: resume G2's design run at O4,
-    `/sdlc:product-specification-interview g2-design-architecture design`, and
-    ask the opening question first: the user in the engineer seat, with
-    `NOTES_g2-design-choices_2026-12-24.md` as the material. That note
-    (session 266) drafts ten choices and two questions with their code
-    references, so read it in place of the code. The user signed the
+    Next step: resume G2's design run at E6, the signature,
+    `/sdlc:product-specification-interview g2-design-architecture design`. The
+    design (`docs/features/g2-design-architecture.design.md`, session 267) is
+    drafted whole on the user's "go with all of your recommendations" (issue
+    #350), with six units and its checks at 0 findings; only the user signs
+    it. After the signature: `/sdlc intake`. The user signed the
     requirements in session 265 (`docs/features/g2-design-architecture.md`,
     r4 signs r3): five criteria, 15 checks, the red run (G2.5) first, and six
     changes to ratified text, listed under its Decisions. Seven of the 57 conditions are enforced in this repo: G0.1
