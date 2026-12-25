@@ -871,8 +871,9 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     29, 30 and 39, and pins 24 and 32 as the code behaves today (issue
     #321).
 51. The remaining gates, in order, starting with G2 (the user, session 263).
-    Next step: `/sdlc intake docs/features/g2-design-architecture.md`, then
-    `/sdlc g1 g2-design-architecture`. The user signed the design in session
+    Next step: `/sdlc g1 g2-design-architecture`. Intake ended ready-green in
+    session 268 (issue #352): the user kept the six units and ratified the
+    eleven terms. The user signed the design in session
     267 (`docs/features/g2-design-architecture.design.md`, r4 signs r3): six
     units, `gd1-red-record` to `gd6-venue-release`, and a 15th message, for
     kit 0.28.0. The user signed the

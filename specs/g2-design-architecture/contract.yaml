@@ -87,6 +87,7 @@ non_goals:
 decomposition:
   - unit: gd1-red-record
     id: gd1-red-record
+    confirmed_by: [user]
     done_means: >-
       A unit gets a red record only when its red run holds. Each check of the
       unit has a test or a manual receipt. Each behavior pin has a mutation
@@ -115,6 +116,7 @@ decomposition:
   - unit: gd2-green-holds
     id: gd2-green-holds
     depends_on: [gd1-red-record]
+    confirmed_by: [user]
     done_means: >-
       The `green` task of a unit starts only with a current red record. The
       unit ships with that red record.
@@ -135,6 +137,7 @@ decomposition:
   - unit: gd3-design-review
     id: gd3-design-review
     depends_on: [gd2-green-holds]
+    confirmed_by: [user]
     done_means: >-
       A design review records one answer for each of the 7 items of G2.3. The
       gate reads only the last design review of the current documents.
@@ -154,6 +157,7 @@ decomposition:
   - unit: gd4-declarations
     id: gd4-declarations
     depends_on: [gd3-design-review]
+    confirmed_by: [user]
     done_means: >-
       The repository declares each trust boundary and each public contract, or
       declares none. The gate names each trust boundary with no threat model
@@ -180,6 +184,7 @@ decomposition:
   - unit: gd5-tree-refusal
     id: gd5-tree-refusal
     depends_on: [gd4-declarations]
+    confirmed_by: [user]
     done_means: >-
       No task of a feature starts before G2.1 to G2.4 are done. The tree shows
       the five conditions of G2.
@@ -198,6 +203,7 @@ decomposition:
   - unit: gd6-venue-release
     id: gd6-venue-release
     depends_on: [gd5-tree-refusal]
+    confirmed_by: [user]
     done_means: >-
       One command takes a feature through G2. The kit 0.28.0 release ships the
       gate, and this repository runs it.

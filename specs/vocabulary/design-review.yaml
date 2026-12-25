@@ -1,7 +1,7 @@
 # Glossary term - vocabulary layer (ADR 0017 V1).
 # Born draft at g2-design-architecture's intake (session 268) from the
-# Terms of docs/features/g2-design-architecture.md at r3. Ratification is
-# the human act (class-S flip; the PR merge is the outer record, ADR 0025).
+# Terms of docs/features/g2-design-architecture.md at r3; ratified by the
+# user 2026-12-24 (class-S flip; the PR merge is the outer record, ADR 0025).
 
 term: design-review
 
@@ -14,7 +14,7 @@ definition: >-
 
 kind: entity
 
-status: draft
+status: ratified
 since: 2026-12-24
 
 sources:

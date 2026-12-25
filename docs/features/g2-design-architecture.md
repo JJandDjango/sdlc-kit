@@ -4,6 +4,7 @@
 | 2026-12-24 | Johnathan Hyden | r2: Measured: the checks before signing, on the request half: 62 findings (CL006 50, CL008 12); ready checks 1 to 8: 0 OPEN |
 | 2026-12-24 | Johnathan Hyden | r3: The request half finished: 11 sections written, 0 OPEN |
 | 2026-12-24 | Johnathan Hyden | r4: Signed: request half. The PO seat signs r3 |
+| 2026-12-24 | intake | r5: Ready: contract `g2-design-architecture` validates ready-green, derived from r3; the PO seat (Johnathan Hyden) signed the request half at r3 (r4) |
 
 # g2-design-architecture - The design locked and each unit proven red before its code
 
