@@ -1,0 +1,21 @@
+# Glossary term - vocabulary layer (ADR 0017 V1).
+# Born draft at g2-design-architecture's intake (session 268) from the
+# Terms of docs/features/g2-design-architecture.md at r3. Ratification is
+# the human act (class-S flip; the PR merge is the outer record, ADR 0025).
+
+term: design-review
+
+name: Design review
+
+definition: >-
+  A person's pass over G2.3's 7 items against a feature's design
+  document and its decision records, at the revisions its contract was
+  derived from, signed with the name and the seat.
+
+kind: entity
+
+status: draft
+since: 2026-12-24
+
+sources:
+  - docs/features/g2-design-architecture.md

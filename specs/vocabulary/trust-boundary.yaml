@@ -1,0 +1,20 @@
+# Glossary term - vocabulary layer (ADR 0017 V1).
+# Born draft at g2-design-architecture's intake (session 268) from the
+# Terms of docs/features/g2-design-architecture.md at r3. Ratification is
+# the human act (class-S flip; the PR merge is the outer record, ADR 0025).
+
+term: trust-boundary
+
+name: Trust boundary
+
+definition: >-
+  A place where data or control passes between two parts, one of which
+  does not trust the other.
+
+kind: entity
+
+status: draft
+since: 2026-12-24
+
+sources:
+  - docs/features/g2-design-architecture.md
