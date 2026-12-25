@@ -1,8 +1,10 @@
-# G2 feature list, for the user to strike
+# G2 feature list, ruled by the user
 
-Status: proposed 2026-12-24 (after session 263), not ruled. Backlog Next 51.
+Status: ruled by the user 2026-12-24 (session 264, issues #346 and #347): F8
+struck for now and kept on the backlog (Next actions 47), the other nine
+kept. Backlog Next 51.
 Source: `docs/gates/G2-design-architecture.md`, whose five conditions are
-only specified. What survives the strike goes into G2's feature document
+only specified. The nine kept features go into G2's feature document
 through its own interview.
 
 ## What stands today
@@ -20,7 +22,7 @@ through its own interview.
 
 ## The list
 
-| # | Condition | Feature | Claude's pick |
+| # | Condition | Feature | Ruling |
 |---|---|---|---|
 | F1 | G2.5 | A committed red record for each unit: the tests that ran, that each failed, and the hash of the test file | keep |
 | F2 | G2.5 | A refusal: a unit's `green` task cannot start while its red record is absent or stale | keep |
@@ -29,7 +31,7 @@ through its own interview.
 | F5 | G2.3 | A design review: a named person answers the page's 7 items, recorded as G1.3's review is | keep |
 | F6 | G2.4 | Trust boundaries declared, or declared none: each has a threat model, and each abuse case has a test | keep |
 | F7 | G2.2 | Public surfaces declared, or declared none: each has a committed baseline before the code | keep |
-| F8 | G2.1 | A design-level model that TLC or the P checker passes, for each hard core | strike for now |
+| F8 | G2.1 | A design-level model that TLC or the P checker passes, for each hard core | struck for now, on the backlog |
 | F9 | all | The venue: `/sdlc g2 {id}`, `g2-check`, the tree's lines and an exempt list, each as G1 has it | keep |
 | F10 | G2.5 | Check ids stay `SC1.1`, in the contract | keep |
 

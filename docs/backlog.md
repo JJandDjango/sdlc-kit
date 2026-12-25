@@ -879,12 +879,12 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     Seven of the 57 conditions are enforced in this repo: G0.1 to G0.3, G1.1
     to G1.3 and G4.12. Fifty are only specified: G2 has 5, G3 3, G4 11, G5 7,
     G6 3, G7 5, G8 3, G9 4, G10 3, PL-DOC 3 and PL-PIPE 3. Each gate is one
-    feature, through its own interview. First step: a feature list for G2
-    that the user strikes. Claude's recommendation is G2.5 (the red run)
-    first, since `prove.py` already proves a red run and the engine ran the
-    condition by hand. The list is proposed, ten features and one advised
-    strike, and waits for the user's ruling:
-    `NOTES_g2-feature-list_2026-12-24.md`.
+    feature, through its own interview. G2's feature list is ruled (the
+    user, session 264): nine features kept, F8 struck for now (Next actions
+    47), in `NOTES_g2-feature-list_2026-12-24.md`. Next step: the interview
+    for G2's feature document, with the red run (G2.5) first, since
+    `prove.py` already proves a red run and the engine ran the condition by
+    hand.
 41. [x] The release of kit 0.26.1 and self-pin's live receipt (session 249,
     2026-12-20, the user's yes on issue #312). The App `sdlc-kit-self-pin`
     (id 6315797, private, no webhook; Contents, Workflows and Pull requests
@@ -1566,6 +1566,13 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     first trial are in `NOTES_english-steps_2026-12-24.md`. A feature
     document once it becomes work, in a repo of its own on Claude's
     recommendation.
+47. G2.1's design-level model check, F8 of G2's feature list (struck for now
+    by the user, session 264): a model of the chosen design that TLC or the P
+    checker passes, for each hard core. Neither the kit nor the engine
+    declares a hard core, so nothing would use it. Build it when a repo
+    declares its first: until then a declared hard core reads `to do` at
+    G2.1 and keeps G2 shut for the features that touch it. G1.2's checker
+    code (`taskcontract/g1.py`) is the start.
 
 ## Open questions
 
