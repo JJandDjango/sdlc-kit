@@ -2,8 +2,8 @@ schema: spec-interview-state/2
 id: g2-design-architecture
 started: 2026-12-24
 requirements_revision: r3
-phase: solution
-next: E6
+phase: complete
+next: null
 origin: feature
 title: The design locked and each unit proven red before its code
 seats:
@@ -260,3 +260,7 @@ history:
   event: opening complete, document written as r1
 - at: 2026-12-24T22:27
   event: S1 to S12 drafted by Claude under the delegation
+- at: 2026-12-24T22:33
+  event: 'solution half signed (the seat''s Yes, issue #351)'
+- at: 2026-12-24T22:33
+  event: output complete; the Google Docs form not offered
