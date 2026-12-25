@@ -875,6 +875,14 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     at the merge, and the self-pin App opens and merges its PR. The PR
     review reads `le3-pins`, which no verifier graded, and the readings by
     Claude that the PR body lists.
+51. The remaining gates, in order, starting with G2 (the user, session 263).
+    Seven of the 57 conditions are enforced in this repo: G0.1 to G0.3, G1.1
+    to G1.3 and G4.12. Fifty are only specified: G2 has 5, G3 3, G4 11, G5 7,
+    G6 3, G7 5, G8 3, G9 4, G10 3, PL-DOC 3 and PL-PIPE 3. Each gate is one
+    feature, through its own interview. First step: a feature list for G2
+    that the user strikes. Claude's recommendation is G2.5 (the red run)
+    first, since `prove.py` already proves a red run and the engine ran the
+    condition by hand.
 41. [x] The release of kit 0.26.1 and self-pin's live receipt (session 249,
     2026-12-20, the user's yes on issue #312). The App `sdlc-kit-self-pin`
     (id 6315797, private, no webhook; Contents, Workflows and Pull requests
@@ -1549,6 +1557,13 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     not 2 seconds later: `watch` refreshes the sidebar before its loop and
     again in the first poll (session 262). A herdr that hangs costs two
     5-second waits there, and the line can print twice.
+46. English steps that translate to code (the user, session 263, for later):
+    an LLM writes logic in fixed English phrases, a checker rejects any line
+    that matches none, and a program translates the steps to Python and then
+    other languages. The phrases, the construct taxonomy, the sources and a
+    first trial are in `NOTES_english-steps_2026-12-24.md`. A feature
+    document once it becomes work, in a repo of its own on Claude's
+    recommendation.
 
 ## Open questions
 
