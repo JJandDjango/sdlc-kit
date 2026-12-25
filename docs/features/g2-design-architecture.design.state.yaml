@@ -1,0 +1,25 @@
+schema: spec-interview-state/2
+id: g2-design-architecture
+started: 2026-12-24
+requirements_revision: r3
+phase: opening
+next: O4
+origin: feature
+title: The design locked and each unit proven red before its code
+answers:
+  terms:
+    - {name: red run, definition: "One run of a unit's tests before its code, which holds when each test but a behavior pin fails on an assertion."}
+    - {name: red record, definition: "The committed proof of a unit's red run: the test file, its hash, each test and its result."}
+    - {name: test list, definition: "The tests drafted for one unit, each with the check it proves, and the checks a manual receipt proves."}
+    - {name: behavior pin, definition: "A test that passes before the unit's code, that the test list declares, and that a mutation makes fail."}
+    - {name: mutation, definition: "One change to a line of code, made on a copy to see whether a test fails."}
+    - {name: manual receipt, definition: "The record of a live run by which a person or a session proves a check that no test can prove."}
+    - {name: design review, definition: "A person's pass over G2.3's 7 items against a feature's design document and its decision records, at the revisions its contract was derived from, signed with the name and the seat."}
+    - {name: trust boundary, definition: "A place where data or control passes between two parts, one of which does not trust the other."}
+    - {name: threat model, definition: "The threats to one trust boundary under the six STRIDE kinds, each with its abuse cases."}
+    - {name: abuse case, definition: "One way to misuse a trust boundary, which a check of the contract proves the system refuses."}
+    - {name: baseline, definition: "The committed copy of a public contract as it stood before the feature's code."}
+open: []
+history:
+  - {at: 2026-12-24T21:54, event: "design read: requirements r3, signed by the PO seat (r4)"}
+  - {at: 2026-12-24T21:54, event: id confirmed}
