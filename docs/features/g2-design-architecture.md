@@ -2,6 +2,8 @@
 | :-: | :-: | :-- |
 | 2026-12-24 | Johnathan Hyden | r1: Created through /sdlc:product-specification-interview. The request half, in progress. PO seat: Johnathan Hyden |
 | 2026-12-24 | Johnathan Hyden | r2: Measured: the checks before signing, on the request half: 62 findings (CL006 50, CL008 12); ready checks 1 to 8: 0 OPEN |
+| 2026-12-24 | Johnathan Hyden | r3: The request half finished: 11 sections written, 0 OPEN |
+| 2026-12-24 | Johnathan Hyden | r4: Signed: request half. The PO seat signs r3 |
 
 # g2-design-architecture - The design locked and each unit proven red before its code
 
@@ -145,7 +147,7 @@ SC5: One command takes a feature through G2, and the tree shows each of its five
 
 ### Gherkin
 
-`[PO seat · derived from r1]`
+`[PO seat · derived from r3]`
 
 ```gherkin
 Scenario: SC1.1 The commit holds the red record

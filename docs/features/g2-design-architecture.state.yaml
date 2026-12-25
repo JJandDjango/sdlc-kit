@@ -1,8 +1,8 @@
 schema: spec-interview-state/2
 id: g2-design-architecture
 started: 2026-12-24
-phase: request
-next: P6
+phase: complete
+next: null
 origin: feature
 title: The design locked and each unit proven red before its code
 seats: {po: Johnathan Hyden}
@@ -135,4 +135,6 @@ history:
   - {at: 2026-12-24T21:49, event: "the PO seat's \"Go with all of your recommendations\"; O2 to Q15 drafted"}
   - {at: 2026-12-24T21:49, event: opening complete, document written as r1}
   - {at: 2026-12-24T21:49, event: request half drafted through Q15}
-  - {at: 2026-12-24T21:58, event: "checks before signing: 62 findings (CL006 50, CL008 12), 0 OPEN (r2); existing behavior read against its six sources, all hold"}
+  - {at: 2026-12-24T21:50, event: "checks before signing: 62 findings (CL006 50, CL008 12), 0 OPEN (r2); existing behavior read against its six sources, all hold"}
+  - {at: 2026-12-24T21:52, event: "request half signed (r4, stop issue #349)"}
+  - {at: 2026-12-24T21:52, event: "output complete (no Google Docs form: the user's standing rule, a real Google Doc or none)"}

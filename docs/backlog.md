@@ -870,21 +870,25 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     cleanup. The contract takes Next actions
     29, 30 and 39, and pins 24 and 32 as the code behaves today (issue
     #321).
+51. The remaining gates, in order, starting with G2 (the user, session 263).
+    Next step: the design run for G2,
+    `/sdlc:product-specification-interview g2-design-architecture design`. The
+    user signed the requirements in session 265 (`docs/features/g2-design-architecture.md`,
+    r4 signs r3): five criteria, 15 checks, the red run (G2.5) first, and six
+    changes to ratified text, listed under its Decisions. The design settles
+    where the red record, the design review, the declarations and the threat
+    models stand, and how a file that holds red tests and behavior pins proves
+    the pins alone. Seven of the 57 conditions are enforced in this repo: G0.1
+    to G0.3, G1.1 to G1.3 and G4.12. Fifty are only specified: G2 has 5, G3 3,
+    G4 11, G5 7, G6 3, G7 5, G8 3, G9 4, G10 3, PL-DOC 3 and PL-PIPE 3. Each
+    gate is one feature, through its own interview. The user ruled G2's feature
+    list in session 264 (`NOTES_g2-feature-list_2026-12-24.md`): nine features
+    kept, F8 struck for now (Next actions 47).
 50. The release of loop-edges as kit 0.27.1. PR #331 waits for the user's
     review and merge: the user's click is the approval. Then tag `v0.27.1`
     at the merge, and the self-pin App opens and merges its PR. The PR
     review reads `le3-pins`, which no verifier graded, and the readings by
     Claude that the PR body lists.
-51. The remaining gates, in order, starting with G2 (the user, session 263).
-    Seven of the 57 conditions are enforced in this repo: G0.1 to G0.3, G1.1
-    to G1.3 and G4.12. Fifty are only specified: G2 has 5, G3 3, G4 11, G5 7,
-    G6 3, G7 5, G8 3, G9 4, G10 3, PL-DOC 3 and PL-PIPE 3. Each gate is one
-    feature, through its own interview. G2's feature list is ruled (the
-    user, session 264): nine features kept, F8 struck for now (Next actions
-    47), in `NOTES_g2-feature-list_2026-12-24.md`. Next step: the interview
-    for G2's feature document, with the red run (G2.5) first, since
-    `prove.py` already proves a red run and the engine ran the condition by
-    hand.
 41. [x] The release of kit 0.26.1 and self-pin's live receipt (session 249,
     2026-12-20, the user's yes on issue #312). The App `sdlc-kit-self-pin`
     (id 6315797, private, no webhook; Contents, Workflows and Pull requests
