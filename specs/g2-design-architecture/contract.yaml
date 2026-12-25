@@ -56,6 +56,7 @@ scope:
   - tests/test_g1_flow.py
   - tests/test_g1_release.py
   - tests/test_g1_tree.py
+  - tests/test_team.py
   - CHANGELOG.md
   - pyproject.toml
   - skills/sdlc/init.py

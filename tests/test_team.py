@@ -368,7 +368,9 @@ def test_sc1_1_nothing_is_copied_into_the_consumer():
         texts[f"workflows/tools/{tool}"] = read(TOOLS / tool)
     for name, text in texts.items():
         assert ".claude/workflows" not in text, f"{name} names the untracked folder"
-    flow = texts["flows/execute.md"]
+    # One copy is allowed, once: the approved draft to its own test file, whose bytes the red
+    # record hashes. It takes no file from the plugin.
+    flow = texts["flows/execute.md"].replace("`cp {scratch}/draft/{testFile} {testFile}`", "", 1)
     assert not re.search(r"(?:^|`)\s*(?:cp|copy|xcopy|robocopy|Copy-Item|mv)\s", flow, re.MULTILINE)
 
 
