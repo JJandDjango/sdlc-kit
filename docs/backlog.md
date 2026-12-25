@@ -1475,8 +1475,13 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     ruled (issue #321): a failed `git -C {cwd}` call counts that pane as
     not the repo's, and a failed `--show-toplevel` falls back to the cwd,
     with no line, as `herdr/herdr_loop.py:232-248` does. `le3-pins`
-    (session 262) pins the failed `--absolute-git-dir`, as SC5.3 says. Open:
-    no test pins the other two, and no check of loop-edges names them.
+    (session 262) pins the failed `--absolute-git-dir` in the start and in a
+    launcher given no pane, as SC5.3 says. Open: no test pins that call in a
+    launcher given its pane (`herdr/herdr_loop.py:345-348`, the path each
+    started launcher takes) nor the `--show-toplevel` fallbacks
+    (`herdr/herdr_loop.py:283-285`, `herdr/herdr_start.py:388-390`), the pane
+    search's call is pinned in part, and no check of loop-edges names them
+    (the review of PR #331, session 270).
 33. [x] `docs/usage/session-loop.md:66` says `/sdlc loop off` "clears all of
     it", but only a running launcher clears, and only the pane's three
     tokens: the space's `sdlc_loop` stays until a launcher starts again
