@@ -65,25 +65,37 @@ three goes with `--mutations`. The test list:
 ```
 
 `name` is the test's name without its case part: `test_x`, or `Class::test_x`
-in a class named Test*. One entry covers every case. `checks` may be empty. A
-test with a `pin` is a behavior pin, and `pin` is its one mutation. A receipt
-with a blank text covers nothing.
+in a class named Test*. One entry covers every case, and two entries of one
+`name` make a list that cannot be read. `checks` may be empty. A test with a
+`pin` is a behavior pin, and `pin` is its one mutation. A receipt with a blank
+text covers nothing.
 
 The run, in order:
 
 1. The unit's checks are the `SC{n}.{m}` ids in its `acceptance_sketch`. With
    none, nothing runs.
-2. The test file runs once. For the run to hold, each behavior pin passes and
-   every other test fails on an assertion. A declared pin whose cases all fail
-   on an assertion is an ordinary red test.
-3. For each pin whose cases all pass, the mutation is applied, the test file
-   runs (`logs/pin-1.log`, `logs/pin-2.log`, ...) and the mutated file is
-   restored. A mutation is refused, and nothing runs for it, when its `file` is
-   no file of the export or its `old` does not match exactly one place. The
-   pin's own test must fail, in at least one of its cases. Another test's
+2. The declared run of item 3 above (`test.file` with PATH, or `test.command`
+   when no `file` is declared) runs once. For the run to hold, each behavior
+   pin passes and every other test fails on an assertion. A declared pin whose
+   cases all fail on an assertion is an ordinary red test.
+3. For each pin whose cases all pass, the commit is exported afresh with the
+   draft placed, so nothing an earlier run left is there. The mutation is
+   applied, the declared run runs again (`logs/pin-1.log`, `logs/pin-2.log`,
+   ...) and the mutated file is restored. A mutation is refused, and nothing
+   runs for it, when its `file` is no file of the export or is the `--test`
+   file (however the path is spelled), when its `old` does not match exactly
+   one place, or when what an earlier run left in the export cannot be removed.
+   The pin's own test must fail, in at least one of its cases. Another test's
    failure, a fixture error, a run that breaks before the tests start (a syntax
    error, a failed import), a skip and a timeout catch nothing.
 4. A check counts when a test that ran names it, or a receipt with a text does.
+
+A pin is never proven, whatever its mutation does, when two tests that ran
+share one printed id, such as `test_it` in two `unittest.TestCase` classes.
+Unless all of them fail on an assertion, the run prints the last message of the
+table below for that name. The same holds for a pin whose cases all pass but
+come from more than one class or module, such as `test_it` in one class and
+`test_it[a]` at module level: they are not one test's cases.
 
 Each message goes to stderr on its own line, all of them in one run:
 
@@ -92,7 +104,7 @@ Each message goes to stderr on its own line, all of them in one run:
 | `G2.5: {unit} names no check; name each check it delivers in its acceptance_sketch` | The sketch names no check. |
 | `G2.5: check {check} of {unit} has no test and no manual receipt` | No test that ran and no receipt with a text names the check. |
 | `G2.5: {test} passes before the code and is not declared a behavior pin` | A test with no `pin` passes. |
-| `G2.5: no mutation makes the behavior pin {test} fail` | The mutation does not apply, or the pin's own test does not fail under it. |
+| `G2.5: no mutation makes the behavior pin {test} fail` | The mutation does not apply, the pin's own test does not fail under it, or the pin's name is not one test's (above). |
 
 stdout stays one JSON object, with the keys `ok`, `scratch`, `red`, `pins`,
 `messages` and `record`. `pins` holds `{name, applied, caught, log}` for each
@@ -107,7 +119,9 @@ one line, before the build or a test runs:
   its `provenance.origin` is neither `g8-escape` nor `g9-maintenance`.
 
 A test command that is not pytest gives one result for the file: exit 1 is
-red, every listed test counts as run, and a behavior pin is never proven.
+red, every listed test counts as run, and a behavior pin is never proven. A
+list with `"tests": []` names no test, so its run does not hold, even when
+receipts cover every check.
 
 **The record file**, `.sdlc/g2/{contract}.yaml`, is the one file the script
 writes outside `DIR`, and it is meant to be committed. Its `records` list only

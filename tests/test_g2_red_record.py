@@ -24,6 +24,14 @@ a class is Class::name, the id that prove.py prints for it.
 
 A pin is caught only by its own test's failure in the mutation run: a run that
 times out reports no such failure, and no number of other failing tests hides it.
+
+A pin proves nothing where its own test cannot be told apart or is not left as
+it was: two tests that ran may print one id (a class is in the id only when it is
+named Test*, and only the innermost one), so no run shows such a pin alone; a
+mutation changes the code and never the test file; and each pin run starts from a
+fresh export, so nothing an earlier run left there can fail the pin. A list with
+two entries of one name cannot be read, and under a command the kit cannot read
+test by test a list with no tests leaves no record.
 """
 
 from __future__ import annotations
@@ -884,6 +892,197 @@ def test_the_new_options_are_refused_apart_and_beside_mutations(world, options):
              "record": ["--record"], "mutations": ["--mutations", str(world.scratch / "mutations.json")]}
     run = prove(world, *[word for option in options for word in words[option]])
     assert "unrecognized arguments" not in run.err, run.err
+    assert run.code == 2
+    assert run.text == ""
+    assert not (world.scratch / "logs" / "red.log").exists()
+    assert not world.record.exists()
+
+
+# --- a behavior pin whose printed id two tests share is not proven -------------
+
+WITH_UNITTEST = "import unittest\nimport greeter\n"
+SHARED = "test_it"
+SHARED_NESTED = "TestWord::test_it"
+ALONE = "test_sc1_2_whisper_alone"
+
+# A unittest class with a name of its own for each test: its pin can be proven.
+ALONE_SUITE = f'''
+
+class WhisperSuite(unittest.TestCase):
+    def {ALONE}(self):
+        assert greeter.whisper(" hi ") == "hi"
+'''
+
+
+def suite(name, check):
+    """A unittest class that is not named Test*, so its test prints as test_it."""
+    return f'''
+
+class {name}(unittest.TestCase):
+    def {SHARED}(self):
+        assert {check}
+'''
+
+
+SHOUT_SUITE = suite("ShoutSuite", 'greeter.shout("hi") == "HI"')
+SHARED_DRAFTS = {
+    # SHOUT_PIN fails ShoutSuite's test_it and leaves the other one green.
+    "the-mutation-fails-one": suite("GreetSuite", 'greeter.greet("ana") == "hello"') + SHOUT_SUITE,
+    "the-mutation-fails-both": suite("GreetSuite", 'greeter.shout("yo") == "YO"') + SHOUT_SUITE,
+    "one-of-the-two-is-red": suite("GreetSuite", 'greeter.greet("ana") == "hello ana"') + SHOUT_SUITE,
+    "a-module-test-and-a-method":
+        f'\n\ndef {SHARED}():\n    assert greeter.greet("ana") == "hello"\n' + SHOUT_SUITE,
+}
+
+
+@pytest.mark.parametrize("shared", list(SHARED_DRAFTS))
+def test_sc2_3_a_behavior_pin_whose_id_two_unittest_tests_share_is_not_proven(world, shared):
+    draft(world, RED_TEST, SHARED_DRAFTS[shared], ALONE_SUITE, head=WITH_UNITTEST)
+    write_list(world, [entry(GREETS, "SC1.1"), entry(SHARED, "SC1.2", pin=SHOUT_PIN),
+                       entry(ALONE, "SC1.2", pin=WHISPER_PIN)])
+    run = red_run(world)
+    assert_messages(run, unproven(SHARED))
+    # The pin whose id is its own is still proven; the shared one never is.
+    assert [p["name"] for p in run.out["pins"] if p["caught"]] == [ALONE]
+    assert_no_record(world, run)
+
+
+@pytest.mark.parametrize("greet_check", [
+    'greeter.greet("ana") == "hello"',
+    'greeter.shout("yo") == "YO"',
+], ids=["the-mutation-fails-one", "the-mutation-fails-both"])
+def test_sc2_3_a_behavior_pin_whose_id_two_nested_classes_share_is_not_proven(world, greet_check):
+    nested = "".join(f'''
+
+class {outer}:
+    class TestWord:
+        def test_it(self):
+            assert {check}
+''' for outer, check in (("TestGreet", greet_check), ("TestShout", 'greeter.shout("hi") == "HI"')))
+    draft(world, RED_TEST, nested)
+    write_list(world, [entry(GREETS, "SC1.1"), entry(SHARED_NESTED, "SC1.2", pin=SHOUT_PIN)])
+    run = red_run(world)
+    assert_messages(run, unproven(SHARED_NESTED))
+    assert [p["name"] for p in run.out["pins"] if p["caught"]] == []
+    assert_no_record(world, run)
+
+
+# --- under another command, a list with no test names no test ------------------
+
+@pytest.mark.parametrize("record", [True, False], ids=["record", "no-record"])
+def test_sc1_3_under_another_command_a_list_with_no_test_leaves_no_record(world, record):
+    configure(world, command=OTHER)
+    # The file exits 1 and the receipts cover every check.
+    draft(world, RED_TEST)
+    write_list(world, [], covered_by_receipts())
+    run = red_run(world, record=record)
+    assert_no_record(world, run)
+    assert_messages(run)
+
+
+# --- a pin's mutation changes the code, never the test -------------------------
+
+# The mutation that would make SHOUT_TEST fail by rewriting what it asserts.
+OF_THE_TEST = {"old": '== "HI"', "new": '== "hi"'}
+OTHER_CASE = [(TEST, "Tests/Test_Toy.py")] if os.name == "nt" else []
+TEST_FILE_SPELLINGS = [
+    (TEST, TEST),
+    (TEST, f"./{TEST}"),
+    (TEST, f"greeter/../{TEST}"),
+    (f"./{TEST}", TEST),
+    *OTHER_CASE,
+]
+
+
+@pytest.mark.parametrize("test_as, pin_as", TEST_FILE_SPELLINGS,
+                         ids=[f"test={t}-pin={p}" for t, p in TEST_FILE_SPELLINGS])
+def test_sc2_3_a_behavior_pin_that_mutates_the_test_file_is_refused(world, test_as, pin_as):
+    draft(world, RED_TEST, SHOUT_TEST)
+    write_list(world, [entry(GREETS, "SC1.1"),
+                       entry(SHOUTS, "SC1.2", pin={"file": pin_as, **OF_THE_TEST})])
+    run = red_run(world, "--test", test_as)
+    assert_messages(run, unproven(SHOUTS))
+    assert [(p["name"], p["applied"], p["caught"]) for p in run.out["pins"]] == [(SHOUTS, False, False)]
+    assert_no_record(world, run)
+
+
+# --- each pin run starts from a fresh export ------------------------------------
+
+WITH_OS = "import os\nimport greeter\n"
+# Passes once in a folder: a second run in the same export stops at mkdir.
+MADE_TEST = f'''
+
+def {SHOUTS}():
+    os.mkdir("made")
+    assert greeter.shout("hi") == "HI"
+'''
+
+
+def test_sc2_3_the_folder_the_red_run_left_does_not_catch_a_pins_mutation(world):
+    harmless = {"file": "greeter/__init__.py", "old": "word.upper()", "new": "word.upper( )"}
+    draft(world, RED_TEST, MADE_TEST, head=WITH_OS)
+    write_list(world, [entry(GREETS, "SC1.1"), entry(SHOUTS, "SC1.2", pin=harmless)])
+    run = red_run(world)
+    assert_messages(run, unproven(SHOUTS))
+    assert [(p["name"], p["applied"], p["caught"]) for p in run.out["pins"]] == [(SHOUTS, True, False)]
+    assert_no_record(world, run)
+
+
+def test_sc2_2_a_pin_run_fails_by_its_mutation_on_a_fresh_export_of_the_same_commit(world):
+    # A later commit holds no `word.upper()`: the pin run must export the --at commit.
+    put(world.repo / "greeter" / "__init__.py", PACKAGE.replace("word.upper()", "str.upper(word)"))
+    commit(world.repo)
+    draft(world, RED_TEST, MADE_TEST, head=WITH_OS)
+    write_list(world, [entry(GREETS, "SC1.1"), entry(SHOUTS, "SC1.2", pin=SHOUT_PIN)])
+    run = red_run(world, "--at", "HEAD~1")
+    assert run.code == 0, run.err
+    assert_messages(run)
+    assert [(p["name"], p["applied"], p["caught"]) for p in run.out["pins"]] == [(SHOUTS, True, True)]
+    log = (world.scratch / "logs" / "pin-1.log").read_text(encoding="utf-8", errors="replace")
+    # The mutation fails the pin, not the folder that the red run made.
+    assert "FileExistsError" not in log
+    assert by_name(records(world)[-1])[SHOUTS]["result"] == "behavior pin"
+
+
+def test_sc2_3_what_an_earlier_pin_run_left_does_not_catch_a_later_pins_mutation(world):
+    # Only the first pin's mutation writes `left`; the red run never does.
+    leaves = {"file": "greeter/__init__.py", "old": "word.upper()",
+              "new": "open('left', 'w').close() or word.lower()"}
+    harmless = {"file": "greeter/__init__.py", "old": "word.strip()", "new": "word.strip( )"}
+    whisper = f'''
+
+def {WHISPERS}():
+    assert not os.path.exists("left")
+    assert greeter.whisper(" hi ") == "hi"
+'''
+    draft(world, RED_TEST, SHOUT_TEST, whisper, head=WITH_OS)
+    write_list(world, [entry(GREETS, "SC1.1"), entry(SHOUTS, "SC1.2", pin=leaves),
+                       entry(WHISPERS, "SC1.2", pin=harmless)])
+    run = red_run(world)
+    assert_messages(run, unproven(WHISPERS))
+    assert [(p["name"], p["applied"], p["caught"]) for p in run.out["pins"]] == [
+        (SHOUTS, True, True), (WHISPERS, True, False)]
+    assert_no_record(world, run)
+
+
+# --- two entries of one name ----------------------------------------------------
+
+@pytest.mark.parametrize("entries, record", [
+    ([entry(GREETS, "SC1.1", "SC1.2"), entry(GREETS, "SC1.1", "SC1.2")], True),
+    ([entry(GREETS, "SC1.1"), entry(SHOUTS, "SC1.2", pin=SHOUT_PIN), entry(GREETS, "SC1.2")], True),
+    ([entry(GREETS, "SC1.1"), entry(SHOUTS, "SC1.2", pin=WHISPER_PIN),
+      entry(SHOUTS, "SC1.2", pin=SHOUT_PIN)], True),
+    ([entry(GREETS, "SC1.1"), entry(SHOUTS, "SC1.2", pin=SHOUT_PIN), entry(SHOUTS, "SC1.2")], False),
+], ids=["the-same-twice", "apart-with-other-checks", "two-pins", "a-pin-and-none-without-record"])
+def test_a_test_list_with_two_entries_of_one_name_cannot_be_read(world, entries, record):
+    draft(world, RED_TEST, SHOUT_TEST)
+    write_list(world, entries)
+    run = prove(world, "--list", str(world.list), "--unit", f"{FEATURE}/u1-greet",
+                *(["--record"] if record else []))
+    lines = run.err.splitlines()
+    start = f"prove.py: cannot read the test list {world.list}: "
+    assert len(lines) == 1 and lines[0].startswith(start), run.err
+    assert lines[0][len(start):].strip()
     assert run.code == 2
     assert run.text == ""
     assert not (world.scratch / "logs" / "red.log").exists()

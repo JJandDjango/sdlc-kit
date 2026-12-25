@@ -40,12 +40,16 @@ DIR/logs/<run>.log and the build's is DIR/logs/build.log.
 
 With --list and --unit it proves one unit's red run (G2.5). FILE is the test
 list, JSON {tests: [{name, checks, pin?: {file, old, new}}], receipts?:
-[{check, receipt}]}, and `name` is a test's id without its case part. A test
-with a `pin` is a behavior pin: it may pass, and then the pin is applied as
-its one mutation, in a run logged as pin-<n>, which the pin's own test must
-fail. A pin that fails on an assertion is an ordinary red test. Each
-`SC<n>.<m>` in the unit's `acceptance_sketch` needs a test that ran or a
-receipt. Each G2.5 line goes to stderr, and stdout is
+[{check, receipt}]}, and `name` is a test's id without its case part. Two
+entries of one name make a list that cannot be read. A test with a `pin` is a
+behavior pin: it may pass, and then the pin is applied as its one mutation to
+a fresh export of the same commit, in a run logged as pin-<n>, which the pin's
+own test must fail. A pin on the --test file is refused. A pin is never proven
+when two tests that ran share its id, or when its name is held by tests of
+more than one class or module. A pin that fails on an assertion is an ordinary
+red test. Each `SC<n>.<m>` in the unit's `acceptance_sketch` needs a test that
+ran or a receipt. Under a command that is not pytest, a list with no test
+never holds. Each G2.5 line goes to stderr, and stdout is
   ok, scratch, red{as above}, pins: [{name, applied, caught, log} |
   {name, applied: false, caught: false, error}], messages, record
 With --record, a run that holds appends the unit's red record to
@@ -63,6 +67,7 @@ import io
 import json
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import tarfile
@@ -92,13 +97,17 @@ class Usage(Exception):
 
 
 class Plan(NamedTuple):
-    """What every run needs: where it runs, what it runs, and how long it may take."""
+    """What every run needs: where it runs, what it runs, how long it may take,
+    and what the export is made of."""
     export: Path
     logs: Path
     build: list[str]
     selected: list[str]
     test: str
     timeout: int
+    root: Path
+    sha: str
+    draft: bytes | None
 
 
 class Listed(NamedTuple):
@@ -161,7 +170,7 @@ def read_cases(xml: Path) -> list[dict]:
     for case in ET.parse(xml).getroot().iter("testcase"):
         name, cls = case.get("name", "?"), (case.get("classname") or "").rsplit(".", 1)[-1]
         item = {"id": f"{cls}::{name}" if cls.startswith("Test") else name,
-                "outcome": "passed", "kind": "", "line": ""}
+                "home": case.get("classname") or "", "outcome": "passed", "kind": "", "line": ""}
         for child in case:
             if child.tag in ("failure", "error"):
                 message = (child.get("message") or child.text or "").strip()
@@ -283,14 +292,18 @@ def red_facts(run: dict, scratch: Path) -> dict:
     return out
 
 
-def run_mutated(spec: dict, label: str, plan: Plan) -> tuple[dict | None, str]:
-    """Apply one mutation to the export, run it as `label`, restore.
+def run_mutated(spec: dict, label: str, plan: Plan,
+                kept: Path | None = None) -> tuple[dict | None, str]:
+    """Apply one mutation to the export, run it as `label`, restore. `kept` is a
+    file that no mutation may change, however its path is spelled.
 
     Returns the stage's facts, or None and why the mutation was refused.
     """
     path = (plan.export / spec["file"]).resolve()
     if not path.is_relative_to(plan.export) or not path.is_file():
         return None, f"{spec['file']} is not a file under the export"
+    if kept is not None and kept.exists() and path.samefile(kept):
+        return None, f"{spec['file']} is the test file"
     original = path.read_bytes()
     text = original.decode("utf-8", "replace")
     matches = text.count(spec["old"])
@@ -345,16 +358,31 @@ def bare(case_id: str) -> str:
     return case_id.partition("[")[0]
 
 
+def shared(held: list[dict]) -> bool:
+    """True when two of the tests that ran print one id. A test that fails and
+    then errors in its teardown is reported twice, and is still one test."""
+    ran = [c for c in held if c["outcome"] != "skipped"]
+    for case_id in {c["id"] for c in ran}:
+        same = [c for c in ran if c["id"] == case_id]
+        if len({c["home"] for c in same}) > 1 or sum(c["kind"] != "error" for c in same) > 1:
+            return True
+    return False
+
+
 def prove_pin(name: str, pin: dict, n: int, plan: Plan, scratch: Path) -> dict:
-    """Apply a behavior pin's mutation, run, restore; return its `pins` entry.
+    """Apply a behavior pin's mutation to a fresh export, run, restore; return
+    its `pins` entry. The test file is never mutated.
 
     It is caught only when the run reports a failure of the pin's own test.
     Another test's failure, an error outside the test, a skip and a run that
     times out or never reaches the test catch nothing.
     """
-    run, error = run_mutated(pin, f"pin-{n}", plan)
+    refused = {"name": name, "applied": False, "caught": False}
+    if not place(plan):
+        return {**refused, "error": "the export cannot be emptied of an earlier run"}
+    run, error = run_mutated(pin, f"pin-{n}", plan, plan.export / plan.test)
     if run is None:
-        return {"name": name, "applied": False, "caught": False, "error": error}
+        return {**refused, "error": error}
     caught = any(bare(c["id"]) == name and c["outcome"] == "failed" and c["kind"] != "error"
                  for c in run["cases"])
     return {"name": name, "applied": True, "caught": caught, "log": rel(run["log"], scratch)}
@@ -374,15 +402,17 @@ def parse_list(doc: object) -> Listed:
         if not isinstance(test, dict) or not isinstance(test.get("name"), str):
             raise ValueError(f"test {n} has no string `name`")
         name, held = test["name"], test.get("checks", [])
+        if name in checks:
+            raise ValueError(f"two entries name {name}")
         if not isinstance(held, list) or not all(isinstance(c, str) for c in held):
             raise ValueError(f"`checks` of test {n} is no list of strings")
-        checks[name] = list(dict.fromkeys([*checks.get(name, []), *held]))
+        checks[name] = list(dict.fromkeys(held))
         if "pin" in test:
             pin = test["pin"]
             if not isinstance(pin, dict) or not all(
                     isinstance(pin.get(k), str) for k in ("file", "old", "new")):
                 raise ValueError(f"`pin` of test {n} needs `file`, `old` and `new`")
-            pins.setdefault(name, pin)
+            pins[name] = pin
     return Listed(checks, pins, receipts)
 
 
@@ -440,7 +470,7 @@ def prove_unit(plan: Plan, scratch: Path, listed: Listed,
         ran = [name for name, held in cases.items()
                if any(c["outcome"] != "skipped" for c in held)]
         holds = bool(cases)
-        proving = []  # the behavior pins whose every case passed
+        owed, proving = set(), []  # the behavior pins to prove, and those a mutation can
         for name, held in cases.items():
             passed = [c["outcome"] == "passed" for c in held]
             asserted = all(c["outcome"] == "failed" and c["kind"] == "assertion" for c in held)
@@ -448,15 +478,24 @@ def prove_unit(plan: Plan, scratch: Path, listed: Listed,
                 holds = holds and asserted
                 if any(passed):
                     undeclared.append(name)
+            elif asserted:
+                continue  # an ordinary red test
+            elif shared(held):  # no mutation can show which of the two it proves
+                owed.add(name)
             elif all(passed):
-                proving.append(name)
+                owed.add(name)
+                # Two tests under one name, in different ids, are no one test's cases.
+                if len({c["home"] for c in held}) == 1:
+                    proving.append(name)
             else:
-                holds = holds and asserted
+                holds = False
         for name in (n for n in listed.pins if n in proving):
             pins.append(prove_pin(name, listed.pins[name], len(pins) + 1, plan, scratch))
-        unproven = [p["name"] for p in pins if not p["caught"]]
+        caught = {p["name"] for p in pins if p["caught"]}
+        unproven = [n for n in listed.pins if n in owed and n not in caught]
     else:  # one result for the file: no pin can be shown alone
-        ran, unproven, holds = list(listed.checks), list(listed.pins), red["red_ok"]
+        ran, unproven = list(listed.checks), list(listed.pins)
+        holds = red["red_ok"] and bool(ran)  # a list with no test names none
     covered = {check for name in ran for check in listed.checks.get(name, [])}
     covered.update(r["check"] for r in listed.receipts
                    if isinstance(r.get("receipt"), str) and r["receipt"].strip())
@@ -493,15 +532,39 @@ def rel(path: Path, scratch: Path) -> str:
     return path.relative_to(scratch).as_posix()
 
 
-def export_commit(root: Path, sha: str, export: Path) -> None:
-    """Recreate `export` from the commit, keeping executable bits."""
-    shutil.rmtree(export, ignore_errors=True)
+def retry_writable(func, path: str, _error) -> None:
+    """rmtree's second try, for what a run left read-only, as git leaves its objects."""
+    try:
+        for target in (os.path.dirname(path), path):
+            os.chmod(target, os.stat(target).st_mode | stat.S_IRWXU)
+        func(path)
+    except (OSError, TypeError):
+        pass  # what stays is seen by the caller
+
+
+def export_commit(root: Path, sha: str, export: Path) -> bool:
+    """Recreate `export` from the commit, keeping executable bits. False when
+    something that stood there could not be removed."""
+    if export.exists():
+        shutil.rmtree(export, onerror=retry_writable)
+    fresh = not export.is_dir() or not any(export.iterdir())
     export.mkdir(parents=True, exist_ok=True)
     done = git(root, "archive", "--format=tar", sha)
     if done.returncode != 0:
         raise Usage(f"git archive failed: {done.stderr.decode('utf-8', 'replace').strip()}")
     with tarfile.open(fileobj=io.BytesIO(done.stdout)) as tar:
         tar.extractall(export, filter="data")
+    return fresh
+
+
+def place(plan: Plan) -> bool:
+    """Export the commit afresh and lay the draft over the test file; False as
+    export_commit gives it."""
+    fresh = export_commit(plan.root, plan.sha, plan.export)
+    if plan.draft is not None:
+        (plan.export / plan.test).parent.mkdir(parents=True, exist_ok=True)
+        (plan.export / plan.test).write_bytes(plan.draft)
+    return fresh
 
 
 def run_all(args: argparse.Namespace) -> tuple[dict, bool]:
@@ -539,14 +602,13 @@ def run_all(args: argparse.Namespace) -> tuple[dict, bool]:
         if not unit.checks:
             return no_check(scratch, unit), False
     export, logs = scratch / "export", scratch / "logs"
-    export_commit(root, sha, export)
-    logs.mkdir(parents=True, exist_ok=True)
-    if draft.is_file():
-        (export / args.test).parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(draft, export / args.test)
     selected = ([word.replace("{file}", args.test) for word in declared.file]
                 if declared.file else list(declared.command))
-    plan = Plan(export, logs, declared.build, selected, args.test, args.timeout)
+    # The draft is read once, so every export of this call holds the same bytes.
+    plan = Plan(export, logs, declared.build, selected, args.test, args.timeout,
+                root, sha, draft.read_bytes() if draft.is_file() else None)
+    place(plan)
+    logs.mkdir(parents=True, exist_ok=True)
     if unit is not None:
         digest = g2.file_hash(export / args.test)  # of the file as placed, before it runs
         result, run = prove_unit(plan, scratch, listed, unit)
