@@ -1,0 +1,107 @@
+schema: spec-interview-state/2
+id: loop-edges
+started: 2026-12-20
+requirements_revision: r3
+phase: complete
+next: null
+origin: feature
+title: The launcher holds at its five edges
+seats: {engineer: Johnathan Hyden}
+answers:
+  materials:
+    - "docs/features/loop-edges.md, signed at r3 (r4)"
+    - "docs/backlog.md, Next 49 and Next actions 24, 29, 30, 32 and 39"
+    - "issue #321, the user's four rulings (session 252)"
+    - "herdr/herdr_loop.py, herdr/herdr_start.py, workflows/tools/loop.py, specs/launcher-finds-pane/contract.yaml:19"
+  delegation: "The engineer seat's \"Go with your recommendations\" (session 254, 2026-12-20, at O5, issue #325): Claude drafted O5 and S1 to S12; every drafted part is shown at the signature."
+  scope:
+    - herdr/herdr_loop.py
+    - herdr/herdr_start.py
+    - herdr/README.md
+    - docs/usage/session-loop.md
+    - specs/launcher-finds-pane/contract.yaml
+    - tests/test_loop_edges_launcher.py
+    - tests/test_loop_edges_start.py
+    - tests/test_loop_edges_pins.py
+    - tests/test_herdr_start.py
+    - tests/test_herdr_start_resume.py
+    - CHANGELOG.md
+    - pyproject.toml
+    - skills/sdlc/init.py
+  out_of_scope:
+    - "herdr itself: its CLI and its process listing on Windows (from the requirements, confirmed)"
+    - "workflows/tools/loop.py and skills/sdlc/flows/loop.md: unchanged"
+    - "launcher.json: its keys, its writer and its removal at every exit"
+    - "the kit's team (qa.js, qa-verifier.js, prove.py): the pin gap goes on the backlog"
+    - "the vocabulary: intake drafts the six terms"
+  interfaces: "tab.json {tab, pane} and start.lock {pid, at} in the loop folder, at with its UTC offset; a second check for a live launcher under the lock; the start's tab rule; a report's output to a temporary file; a stuck sentinel reads as no sentinel for its poll; no printed line changes (see the document's Interfaces)"
+  sources:
+    - {fact: the own tab, read_from: "tab.json, written by the start", when_two_disagree: "herdr's tab and pane lists win"}
+    - {fact: a launcher alive, read_from: launcher.json, when_two_disagree: as today}
+    - {fact: a start in progress, read_from: "start.lock, its at", when_two_disagree: "stale at 60 seconds; abandoned at more than 60 seconds in the future; an at that does not parse, or has no UTC offset, reads by the modified time"}
+    - {fact: "a report's exit and output", read_from: "the child's exit code and the temporary file", when_two_disagree: "past 5 seconds: 124 and no output"}
+    - {fact: a stuck sentinel, read_from: "os.replace failing", when_two_disagree: "the poll reads no sentinel"}
+    - {fact: loop off, read_from: loop.json absent, when_two_disagree: "as today; a stuck sentinel holds no launcher past it"}
+  constraints:
+    - "No printed line changes and no new line (non-goal 2)"
+    - "No retry of a failed gh or git call; no change where nothing fails (non-goals 3, 4)"
+    - "The start never closes or relabels a tab (non-goal 5)"
+    - "The lock is atomic: O_CREAT | O_EXCL"
+    - "tab.json and start.lock under the git folder, untracked, written whole"
+    - "A report's bound holds on every platform: its wait reads no pipe"
+    - "No popup window and no focus change from a spawn"
+    - "No herdr call outside herdr/ (ADR 0043); the standard library only; every command one Bash call"
+    - "No new authorization (non-goal 1)"
+  units:
+    - {id: le1-launcher, checks: "SC1.1, SC2.1, SC2.2", done_means: "A report returns within 6 seconds, on Windows too. When a sentinel stays, the launcher still reads loop off and its two stops.", tests: "tests/test_loop_edges_launcher.py; SC1.1's red and green runs on the kit machine are the receipt", retirements: "the report's pipe; the sleep-and-continue at a stuck sentinel; no test pins either"}
+    - {id: le2-start, checks: "SC3.1+SC3.2, SC4.1+SC4.2, SC4.3", done_means: "The start runs the launcher only in the tab that its record names, else in a new tab. One start at a time holds the start lock, and after 60 seconds a lock stops no start.", tests: tests/test_loop_edges_start.py, retirements: "idle_tab's reuse of the first free sdlc-loop tab; tests/test_herdr_start.py:440, :447, :457 retired"}
+    - {id: le3-pins, checks: "SC1.2+SC1.3+SC2.3, SC5.1+SC5.2+SC5.3, SC3.3", done_means: "Tests pin each path that this contract does not change. The contract of the launcher states that the start runs the launcher in its one `sdlc-loop` tab again. The kit 0.27.1 release ships the change.", tests: "tests/test_loop_edges_pins.py, proven by prove.py --mutations by the session; the release unit", retirements: "the contract sentence at specs/launcher-finds-pane/contract.yaml:19; no test pins it"}
+  order: "le1-launcher, le2-start, le3-pins: le1 first for its kit-machine receipt; le3 last, since its pins read le1's and le2's code and it ships the release"
+  risks_and_cost: "the red proof of SC2.1 and SC2.2 must bound its polls; SC1.1 red only on Windows; two stale-lock removals at once, accepted (issue #337); two starts either side of a large clock change; the own tab's shell; le3 built by the session; about 1.4M agent tokens (two units at about 634K, as run-restart/rs4-abandoned, plus about 150K)"
+  cases:
+    - {case: 1, answer: "yes", asked: "the engineer seat, on Claude's recommendation (issue #325)", decided: "the own tab's record is tab.json, written by the start; launcher.json keeps its one meaning"}
+    - {case: 2, answer: "yes", asked: "the engineer seat, on Claude's recommendation", decided: "a temporary file for a report's output; an O_EXCL lock file"}
+    - {case: 3, answer: "yes", asked: "the engineer seat, on Claude's recommendation", decided: "le3-pins built by the session, proven by prove.py --mutations"}
+    - {case: 4, answer: "yes", asked: "the engineer seat, on Claude's recommendation", decided: "the launcher-finds-pane intent sentence changes (SC3.3), written by the session in le3; tab.json and start.lock are new; no printed line changes"}
+  decisions:
+    - {q: "Where does the own tab's record stand?", a: "tab.json, written by the start after pane run exits 0"}
+    - {q: "When does the start reuse a tab?", a: "only the recorded tab, labelled sdlc-loop, one recorded pane, no agent, at the repo's folder"}
+    - {q: "What is the start lock?", a: "start.lock by O_CREAT | O_EXCL; removed by the start on a cannot-start path and by the launcher at its watching line; stale at 60 seconds; renamed aside, then created again"}
+    - {q: "How does a report end on time on Windows?", a: "its output goes to a temporary file; past 5 seconds it returns 124 with no wait on a pipe"}
+    - {q: "What does the loop do at a stuck sentinel?", a: "reads no sentinel that poll, runs the loop-off and stop checks, tries the move next poll"}
+    - {q: "How are the checks that pass before the build proven?", a: "le3-pins, by the session, through prove.py --mutations; the team's gap goes on the backlog"}
+    - {q: "Which release?", a: "kit 0.27.1, from le3-pins"}
+    - {q: "How does the lock's time name one moment?", a: "at carries its UTC offset; more than 60 seconds in the future counts as abandoned (issue #341, in place of #338 to #340)"}
+    - {q: "Does the start check for a live launcher again?", a: "yes, under the lock (issue #334)"}
+  links_out:
+    - docs/features/loop-edges.md
+    - "docs/backlog.md Next 49, Next actions 24, 29, 30, 32, 39"
+    - "issue #321"
+    - "issues #333, #334, #337 and #341"
+    - "herdr/herdr_loop.py, herdr/herdr_start.py, workflows/tools/loop.py at the cited lines"
+    - "specs/launcher-finds-pane/contract.yaml:19; c38dff8"
+    - "workflows/tools/prove.py, docs/conventions/prove-py.md, workflows/qa-verifier.js:134"
+    - "ADR 0010, ADR 0043"
+  notes:
+    - "O5 and S1 to S12 drafted on the engineer seat's delegation (issue #325)"
+    - "SC1.1 is red only on Windows: subprocess.run there waits for the pipe's readers after a timeout"
+    - "SC1.2 and SC5.1 to SC5.3 hold today at the cited lines"
+  terms:
+    - {name: launcher start, definition: "One run of `herdr_start.py`, which starts a launcher for the session's pane when none is alive."}
+    - {name: own tab, definition: "The `sdlc-loop` tab a launcher of the repo ran in, as the kit records it; the only tab a start reuses."}
+    - {name: start lock, definition: "A claim on a repo that at most one start holds at a time, taken before the start types the launcher's command."}
+    - {name: stuck sentinel, definition: "A sentinel the launcher fails to move to `sentinel.seen.json`."}
+    - {name: sidebar report, definition: "One `herdr pane report-metadata` call by which the launcher sets or clears its tokens in herdr's sidebar."}
+    - {name: hung, definition: "A session whose pane shows no change for 60 minutes with no sentinel, or with a stuck sentinel; the launcher treats it as crashed.", amends: hung}
+open: []
+history:
+  - {at: 2026-12-20T19:00, event: "design read: requirements r3, signed at r4"}
+  - {at: 2026-12-20T19:00, event: id confirmed}
+  - {at: 2026-12-20T19:14, event: "seats: engineer Johnathan Hyden (stop issue #324)"}
+  - {at: 2026-12-20T19:20, event: "the engineer seat's \"Go with your recommendations\" (stop issue #325); O5 and S1 to S12 drafted"}
+  - {at: 2026-12-20T19:20, event: opening complete, document written as r1}
+  - {at: 2026-12-20T19:45, event: "S1 to S12 written on the delegation; next E1"}
+  - {at: 2026-12-20T19:55, event: "checks before signing: 16 findings, then 0 after the done-means lines were rewritten; 0 OPEN (r2)"}
+  - {at: 2026-12-20T22:30, event: "solution half signed (r4; stop issue #327, #326 superseded)"}
+  - {at: 2026-12-20T22:31, event: "output complete (W1 skipped: the user's standing rule, a Google Doc link or no form)"}
+  - {at: 2026-12-22T13:00, event: "amended by hand on the user's yes on issue #341 (r6): the lock's time carries its UTC offset"}

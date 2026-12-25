@@ -9,6 +9,25 @@ Two house rules, enforced in review:
   tag. Consumers upgrade by bumping the ref in their committed
   workflow - pull, not push - with this file in hand.
 
+## 0.27.1 - 2026-12-23 (tag `v0.27.1`)
+
+- **The session loop's launcher holds at its five edges** (`loop-edges`,
+  units `le1-launcher`, `le2-start` and `le3-pins`). A sidebar report
+  returns within 6 seconds, on Windows too, while a process it started
+  keeps its output open. A sentinel that cannot be moved no longer hides
+  `/sdlc loop off`, a session with no change for 60 minutes or a session
+  that exits with no wrap. The start types the launcher's command only
+  into the repo's own `sdlc-loop` tab, recorded in `tab.json`, or a new
+  tab, and never into another `sdlc-loop` tab. Two starts at once start
+  one launcher: each takes `start.lock` first, and a lock 60 seconds old
+  stops no start. Tests now pin how a failed `gh` call in the loop's stop
+  ends, and a failed `git rev-parse --absolute-git-dir` in the start and in
+  a launcher given no pane; those lines did not change. Kit `0.27.0` ->
+  `0.27.1`; the contract schema stays at `1.5.0`.
+  Delta note: no consumer change. The first start after the upgrade opens
+  a new `sdlc-loop` tab, since no `tab.json` stands yet; close the old one
+  by hand.
+
 ## 0.27.0 - 2026-12-20 (tag `v0.27.0`)
 
 - **A run the loop's own wrap left restarts with no question**

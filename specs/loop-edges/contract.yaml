@@ -1,0 +1,156 @@
+# Task contract - G0 definition-of-ready (ADR 0005 fields, ADR 0006 encoding).
+# Contracts are immutable to implementers once ready (write-surface rule, ADR 0010).
+
+id: loop-edges
+
+title: The launcher holds at its five edges
+
+intent: >-
+  Today five paths of the launcher and its start have no test, and each is
+  from a review. After this task a sidebar report returns within 6 seconds of
+  its start, on Windows too, while its output pipe stays open. With a stuck
+  sentinel, the launcher still reads loop off, a hung session and a session
+  that exits with no wrap. The start types the launcher's command only into
+  the repo's own tab when that tab is empty, else into a new tab, and never
+  into another `sdlc-loop` tab. Two starts at the same time in one repo start
+  one launcher: each start holds the start lock before it types. A `gh`
+  failure in the loop's stop and a `git rev-parse` failure in the launcher or
+  its start ends as today, each pinned by a test. The `launcher-finds-pane`
+  contract states that the start runs the launcher `from its space's one
+  sdlc-loop tab, reused when free, else a new tab`.
+
+scope:
+  - herdr/herdr_loop.py
+  - herdr/herdr_start.py
+  - herdr/README.md
+  - docs/usage/session-loop.md
+  - specs/launcher-finds-pane/contract.yaml
+  - tests/test_loop_edges_launcher.py
+  - tests/test_loop_edges_start.py
+  - tests/test_loop_edges_pins.py
+  - tests/test_herdr_start.py
+  - tests/test_herdr_start_resume.py
+  - CHANGELOG.md
+  - pyproject.toml
+  - skills/sdlc/init.py
+
+non_goals:
+  - No unit of the task adds a `permissions` entry, secrets or a tool.
+  - >-
+    No new line for a `gh` or `git` failure. SC5 pins the lines that the code
+    prints today, as the user ruled on issue #321, also where `gh` has no
+    session and the stop reads `needs-ruling` as missing.
+  - >-
+    No other `gh` or `git` call after a failure: the code makes each call
+    once, as today.
+  - No change to a stop, a wrap or a restart on the paths with no failure.
+  - >-
+    The start closes no tab and changes the name of no tab, the own tab or a
+    tab of the user.
+
+decomposition:
+  - unit: le1-launcher
+    id: le1-launcher
+    confirmed_by: [user]
+    done_means: >-
+      A report returns within 6 seconds, on Windows too. When a sentinel
+      stays, the launcher still reads loop off and its two stops.
+    acceptance_sketch:
+      - >-
+        verify that on Windows a sidebar report returns exit 124 within 6
+        seconds of its start. Verify that the same holds while a program of
+        the report keeps the output pipe open for 30 seconds (SC1.1)
+      - >-
+        verify a stuck sentinel of kind `continue`, and a stuck sentinel of
+        kind `self-wrap` or `pick` at the launcher's start. Verify that with
+        each, the launcher exits 0 within 4 seconds after the user removes
+        `loop.json`. Verify that the launcher then prints
+        `herdr-loop: the session loop is off` (SC2.1)
+      - >-
+        verify that with a stuck sentinel of kind `continue`, a hung session
+        ends in the stop for a hung session. Verify a session whose Claude
+        pane is absent past a 5-minute window, with no other Claude pane,
+        while that sentinel stands. Verify that the session ends in the stop
+        for a session that exits with no wrap. Verify that each stop prints
+        the line it prints with no sentinel (SC2.2)
+  - unit: le2-start
+    id: le2-start
+    depends_on: [le1-launcher]
+    confirmed_by: [user]
+    done_means: >-
+      The start runs the launcher only in the tab that its record names, else
+      in a new tab. One start at a time holds the start lock, and after 60
+      seconds a lock stops no start.
+    acceptance_sketch:
+      - >-
+        verify that the start types nothing into an empty `sdlc-loop` tab at
+        the repo's root that is not the own tab. Verify that the start then
+        opens a new tab and prints `herdr-loop: launcher started in tab {tab},
+        watching pane {pane}` with the id of the new tab. Verify that the own
+        tab, empty after its launcher exits, gets the launcher of the next
+        start. Verify that no other `sdlc-loop` tab then opens (SC3.1, SC3.2)
+      - >-
+        verify that of two starts at the same time in one repo with no
+        launcher, one types the launcher's command. Verify that the other
+        start prints nothing and exits 0. Verify a start after the command of
+        an earlier start, before that launcher writes `launcher.json`. Verify
+        that this start types nothing and starts no other launcher (SC4.1,
+        SC4.2)
+      - >-
+        verify that a start lock that an earlier start leaves stops no start
+        that runs at least 60 seconds later (SC4.3)
+  - unit: le3-pins
+    id: le3-pins
+    depends_on: [le2-start]
+    confirmed_by: [user]
+    done_means: >-
+      Tests pin each path that this contract does not change. The contract of
+      the launcher states that the start runs the launcher in its one
+      `sdlc-loop` tab again. The kit 0.27.1 release ships the change.
+    acceptance_sketch:
+      - >-
+        verify that after a sidebar report past its limit, the launcher prints
+        `herdr-loop: sidebar not updated (herdr exit 124)` once. Verify that
+        the launcher reports the same tokens again 2 seconds later. Verify
+        that a sidebar report that ends within 5 seconds returns its own exit
+        code and output, as today. Verify that a `continue` sentinel that is
+        not a stuck sentinel lands in `sentinel.seen.json`, and the session
+        restarts as today (SC1.2, SC1.3, SC2.3)
+      - >-
+        verify that when `gh label list` exits with an error, `loop.py stop`
+        prints `session-loop: the needs-ruling label is missing; run: gh label
+        create needs-ruling` to `stderr`. Verify that the stop then files no
+        issue, writes no `waiting.json` and exits 1. Verify that when
+        `gh issue create` exits with an error, `loop.py stop` prints
+        `session-loop: could not file the needs-ruling issue` to `stderr`,
+        writes no `waiting.json` and exits 1. Verify that when
+        `git rev-parse --absolute-git-dir` exits with an error, the launcher
+        with no pane named prints `herdr-loop: no session loop is on in
+        {folder}; run /sdlc loop on there` and exits 2. Verify that the start
+        then prints nothing and exits 0 (SC5.1, SC5.2, SC5.3)
+      - >-
+        verify that `specs/launcher-finds-pane/contract.yaml` states that the
+        start runs the launcher `from its space's one sdlc-loop tab, reused
+        when free, else a new tab`. Verify that `from a new tab` is absent
+        from it (SC3.3)
+
+dependencies: []
+
+entities:
+  - session-loop
+  - launcher
+  - launcher-start
+  - own-tab
+  - start-lock
+  - sentinel
+  - stuck-sentinel
+  - sidebar-report
+  - sidebar-entry
+  - hung
+  - needs-ruling
+  - space
+  - pane
+
+provenance:
+  origin: human-request
+  ref: docs/features/loop-edges.md

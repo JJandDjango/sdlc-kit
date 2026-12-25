@@ -1,0 +1,20 @@
+# Glossary term - vocabulary layer (ADR 0017 V1).
+# Born draft at loop-edges' intake (session 255) from the Terms of
+# docs/features/loop-edges.md at r3; ratified by the user 2026-12-20
+# (class-S flip; the PR merge is the outer record, ADR 0025).
+
+term: own-tab
+
+name: Own tab
+
+definition: >-
+  The `sdlc-loop` tab a launcher of the repo ran in, as the kit records
+  it; the only tab a start reuses.
+
+kind: entity
+
+status: ratified
+since: 2026-12-20
+
+sources:
+  - docs/features/loop-edges.md

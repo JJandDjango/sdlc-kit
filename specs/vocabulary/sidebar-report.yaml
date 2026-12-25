@@ -1,0 +1,20 @@
+# Glossary term - vocabulary layer (ADR 0017 V1).
+# Born draft at loop-edges' intake (session 255) from the Terms of
+# docs/features/loop-edges.md at r3; ratified by the user 2026-12-20
+# (class-S flip; the PR merge is the outer record, ADR 0025).
+
+term: sidebar-report
+
+name: Sidebar report
+
+definition: >-
+  One `herdr pane report-metadata` call by which the launcher sets or
+  clears its tokens in herdr's sidebar.
+
+kind: entity
+
+status: ratified
+since: 2026-12-20
+
+sources:
+  - docs/features/loop-edges.md

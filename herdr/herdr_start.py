@@ -7,9 +7,12 @@ or the plugin's install):
 
     python {kit}\\herdr\\herdr_start.py [--resume [--no-loop]]
 
-It starts one launcher, in the repo's `sdlc-loop` tab of the session's space,
-that watches the session's pane. A launcher that ended leaves that tab open and
-the start uses it again; with none it opens one. The focus stays where it was.
+It starts one launcher, in an `sdlc-loop` tab of the session's space, that
+watches the session's pane. The one tab it types into again is the repo's own:
+the tab and pane that `sdlc-loop/tab.json` names, which the start writes after
+it types. That tab is reused when it is still labelled `sdlc-loop` and holds
+that one pane, with no agent, at the repo's folder; else the start opens a new
+tab, and it types into no other. The focus stays where it was.
 It prints at most one of these lines, under `--resume` after the line of
 `loop.py on`, and always exits 0, so a session that calls it never fails on it:
 
@@ -24,22 +27,39 @@ nothing); `off.json` is absent; no launcher is alive, which is `launcher.json`
 naming a `pid` that is a running python process (checked by ctypes on Windows,
 never `os.kill(pid, 0)`, which ends the process there) or naming a pane whose
 foreground process has `herdr_loop.py` in its argv (a live launcher prints
-nothing). When `loop.json` is absent it then runs the kit's
-`loop.py on --no-start`; the start never writes the loop's files itself.
+nothing). It then takes the start lock, `sdlc-loop/start.lock`, made with
+`O_CREAT | O_EXCL`, so that one start at a time goes on. The lock's age is now
+less its `at`, the local time with its UTC offset, else (no `at` that parses
+with an offset) less the file's modified time. A start that meets a lock under
+60 seconds old, and at most 60 seconds in the future, prints nothing. A lock 60
+seconds old or more is stale, one further in the future is abandoned, and
+either is taken over (two starts that remove one such lock at the same moment
+can both go on). Two starts either side of a large clock change (the machine's
+clock set by more than 60 seconds) can both launch, and a clock set back by up
+to 60 seconds lets a lock stop a start for that much longer. With the lock held
+it checks for a live launcher again, since one may have come alive since the
+first check, and then only removes its lock. The launcher removes the lock at
+its watching line; the start removes it when it cannot start. When `loop.json`
+is absent it then runs the kit's `loop.py on --no-start`; the start never
+writes the loop's own files itself.
 
 With `--resume` the checks change. It
 prints nothing and writes nothing unless `HERDR_PANE_ID` is set and
 `.sdlc/config.yaml` is at the repo root. A loop that is off, also by
 `/sdlc loop off`, is turned on by `loop.py on --no-start`, whose line the start
 shows first, unless `--no-loop` keeps it off: the start then prints
-`The session loop stays off (no-loop).` and touches nothing. A `loop.py` that
-fails ends in the cannot-start line, with no herdr call.
+`The session loop stays off (no-loop).` and touches nothing. With no launcher
+alive, `loop.py` runs only once the lock is held, so a start that the lock or
+the second check stops turns no loop on. A `loop.py` that fails ends in the
+cannot-start line, with no herdr call after it.
 """
 
 import json
 import os
 import subprocess
 import sys
+import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
@@ -48,6 +68,7 @@ LOOP_TOOL = os.path.normpath(os.path.join(HERE, "..", "workflows", "tools",
                                           "loop.py"))
 LAUNCHER = os.path.join(HERE, "herdr_loop.py")
 LABEL = "sdlc-loop"
+STALE = 60
 
 
 def real_run(argv, cwd=None, **kwargs):
@@ -175,16 +196,21 @@ def same_folder(left, right):
             == os.path.normcase(os.path.normpath(right)))
 
 
-def idle_tab(run, herdr, space, repo):
-    """Return (tab id, pane id) of the repo's open `sdlc-loop` tab, or None.
+def own_tab(run, herdr, space, repo, record):
+    """Return (tab id, pane id) of the repo's own `sdlc-loop` tab when free, or None.
 
-    Call it only once `launcher_alive` has read no launcher for the repo: a
-    launcher that ended leaves its tab at a shell prompt, so each tab of that
-    label at the repo's folder is then free. herdr on Windows never lists a
-    launcher's python, so the folder, not the process, keeps the start out of
-    the live tab of another repo. A split tab, a tab with an agent in it and a
-    failed call all read as no tab.
+    The own tab is the one `record` (`tab.json`) names. Call it only once
+    `launcher_alive` has read no launcher for the repo: a launcher that ended
+    leaves its tab at a shell prompt. herdr on Windows never lists a launcher's
+    python, so the folder, not the process, tells that the pane is still the
+    repo's. No record, a tab that is gone, relabelled or split, another pane in
+    it, an agent, another folder and a failed call all read as no tab.
     """
+    data = read_json(record)
+    name = data.get("tab") if data else None
+    pane = data.get("pane") if data else None
+    if not isinstance(name, str) or not isinstance(pane, str):
+        return None
     found = []
     for kind in ("tab", "pane"):
         code, output = run([herdr, kind, "list", "--workspace", space])
@@ -193,18 +219,92 @@ def idle_tab(run, herdr, space, repo):
             return None
         found.append([entry for entry in entries if isinstance(entry, dict)])
     tabs, panes = found
-    for tab in tabs:
-        name = tab.get("tab_id")
-        if tab.get("label") != LABEL or not isinstance(name, str):
-            continue
-        held = [pane for pane in panes if pane.get("tab_id") == name]
-        if len(held) != 1 or held[0].get("agent"):
-            continue
-        pane, cwd = held[0].get("pane_id"), held[0].get("cwd")
-        if (isinstance(pane, str) and isinstance(cwd, str)
-                and same_folder(cwd, repo)):
-            return name, pane
-    return None
+    if not any(tab.get("tab_id") == name and tab.get("label") == LABEL
+               for tab in tabs):
+        return None
+    held = [entry for entry in panes if entry.get("tab_id") == name]
+    if len(held) != 1 or held[0].get("pane_id") != pane or held[0].get("agent"):
+        return None
+    cwd = held[0].get("cwd")
+    if not isinstance(cwd, str) or not same_folder(cwd, repo):
+        return None
+    return name, pane
+
+
+def write_tab(record, tab, pane):
+    """Write `tab.json` whole; a write that fails leaves the old file."""
+    part = record.with_name(f"{record.name}.{os.getpid()}.tmp")
+    try:
+        part.write_text(json.dumps({"tab": tab, "pane": pane}), encoding="utf-8")
+        os.replace(part, record)
+    except OSError:
+        try:
+            part.unlink()
+        except OSError:
+            pass
+
+
+def create_lock(lock):
+    """Create the start lock; return False when it stands or cannot be made."""
+    try:
+        handle = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+    except OSError:
+        return False
+    at = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
+    with os.fdopen(handle, "w", encoding="utf-8") as out:
+        json.dump({"pid": os.getpid(), "at": at}, out)
+    return True
+
+
+def is_young(lock):
+    """True when the lock is under 60 seconds old, at most 60 in the future.
+
+    Its age is by its `at`, which names one moment by its UTC offset, else (no
+    `at` that parses with an offset) by the file's modified time.
+    """
+    data = read_json(lock)
+    try:
+        at = datetime.fromisoformat(data["at"])
+    except (KeyError, TypeError, ValueError):
+        at = None
+    if at is None or at.tzinfo is None:
+        made = lock.stat().st_mtime
+    else:
+        made = at.timestamp()
+    return -STALE <= time.time() - made < STALE
+
+
+def take_lock(lock):
+    """Return True when this start now holds the start lock.
+
+    A lock that is not young (stale, or abandoned in the future) is renamed
+    aside and removed. Two starts that remove one such lock at the same moment
+    can both hold it.
+    """
+    if create_lock(lock):
+        return True
+    try:
+        if is_young(lock):
+            return False
+        aside = lock.with_name(f"{lock.name}.{os.getpid()}.stale")
+        os.rename(lock, aside)
+        aside.unlink()
+    except OSError:
+        return False
+    return create_lock(lock)
+
+
+def drop_lock(lock, made):
+    """Remove this start's lock, and the folder it made when that is then empty."""
+    data = read_json(lock)
+    if not data or data.get("pid") != os.getpid():
+        return
+    try:
+        lock.unlink()
+        if made:
+            lock.parent.rmdir()
+    except OSError:
+        pass
 
 
 def failed(code):
@@ -238,15 +338,9 @@ def main(argv, run):
         return 0
     folder = Path(output.strip()) / "sdlc-loop"
     if resume:
-        if not (folder / "loop.json").exists():
-            if no_loop:
-                say("The session loop stays off (no-loop).")
-                return 0
-            code, output = run([sys.executable, LOOP_TOOL, "on", "--no-start"])
-            if code != 0:
-                return failed(code)
-            if output.strip():
-                say(output.strip())
+        if no_loop and not (folder / "loop.json").exists():
+            say("The session loop stays off (no-loop).")
+            return 0
     else:
         if not folder.is_dir():
             return 0
@@ -254,31 +348,59 @@ def main(argv, run):
             say("herdr-loop: the loop was turned off by /sdlc loop off; "
                 "no launcher started")
             return 0
-    if launcher_alive(run, herdr, folder):
+    alive = launcher_alive(run, herdr, folder)
+    if alive and not resume:
         return 0
+    lock = folder / "start.lock"
+    made = False
+    if not alive:
+        try:
+            folder.mkdir()
+            made = True
+        except OSError:
+            pass
+        if not take_lock(lock):
+            return 0
+        # A launcher may have come alive since the first check, and removed
+        # the earlier start's lock.
+        if launcher_alive(run, herdr, folder):
+            drop_lock(lock, made)
+            return 0
 
-    if not resume and not (folder / "loop.json").exists():
-        code, _ = run([sys.executable, LOOP_TOOL, "on", "--no-start"])
+    def cannot_start(code):
+        """Give back the lock this start holds; print the cannot-start line."""
+        if not alive:
+            drop_lock(lock, made)
+        return failed(code)
+
+    if not (folder / "loop.json").exists():
+        code, output = run([sys.executable, LOOP_TOOL, "on", "--no-start"])
         if code != 0:
-            return failed(code)
+            return cannot_start(code)
+        if resume and output.strip():
+            say(output.strip())
+    if alive:
+        return 0
     code, output = run([herdr, "pane", "get", pane])
     space = reply(output, "pane", "workspace_id") if code == 0 else None
     if code != 0 or not isinstance(space, str) or not space:
-        return failed(code)
+        return cannot_start(code)
     code, output = run(["git", "rev-parse", "--show-toplevel"])
     repo = os.path.normpath(output.strip()) \
         if code == 0 and output.strip() else os.getcwd()
-    tab, root = idle_tab(run, herdr, space, repo) or (None, None)
+    record = folder / "tab.json"
+    tab, root = own_tab(run, herdr, space, repo, record) or (None, None)
     if tab is None:
         code, output = run([herdr, "tab", "create", "--workspace", space,
                             "--cwd", repo, "--label", LABEL, "--no-focus"])
         tab = reply(output, "tab", "tab_id") if code == 0 else None
         root = reply(output, "root_pane", "pane_id") if code == 0 else None
         if code != 0 or not isinstance(tab, str) or not isinstance(root, str):
-            return failed(code)
+            return cannot_start(code)
     code, _ = run([herdr, "pane", "run", root, f'python "{LAUNCHER}" {pane}'])
     if code != 0:
-        return failed(code)
+        return cannot_start(code)
+    write_tab(record, tab, root)
     say(f"herdr-loop: launcher started in tab {tab}, watching pane {pane}")
     return 0
 

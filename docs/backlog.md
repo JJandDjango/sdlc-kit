@@ -810,16 +810,71 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     (session 197), the design at r3 (r4) (session 234); intake wrote the
     contract ready-green (session 235, draft PR #276), and the user
     confirmed the three units (issue #277).
-48. The release of planned-wrap as kit 0.27.0. The stack (#276, #314, #315
-    and #316, each on the one before) waits for the user's review and
-    merge: the user's click is the approval. Merge it in one merge, as
-    0.26.0's stack went (Next 46), or retarget each upper PR to main before
-    its lower branch is deleted. Then tag `v0.27.0` at the merge. The
-    self-pin App opens and merges its PR. Then SC1.1's manual receipt: the
-    first planned wrap in this repo's loop after the release, whose next
-    session shows `Execution restarted after a planned wrap: ...` and asks
-    nothing. The Dev verifier's three advisories on `cb0f5df` are fixed at
-    `13ad266` (session 252).
+48. [x] Release 0.27.0: tag `v0.27.0` at `2fd049d`, #316's merge (session
+    252, 2026-12-20, the user on issue #317: "Merge it for me"). Claude
+    retargeted #314, #315 and #316 to main, and the one merge closed all
+    four PRs of the stack. The self-pin App's PR #318 merged itself at
+    `47c8620`. The Dev verifier's three advisories on `cb0f5df` are fixed
+    at `13ad266`. SC1.1's manual receipt waits for a build: the first
+    planned wrap of an `/sdlc execute` session in this repo's loop, with
+    the plugin at 0.27.0, whose next session shows `Execution restarted
+    after a planned wrap: ...` and asks nothing. That session records it.
+    Recorded: session 258 wrapped `loop-edges/le2-start` at write-tests,
+    and session 259 (2026-12-22) showed `Execution restarted after a
+    planned wrap: loop-edges unit le2-start, task write-tests, round 2.`
+    and went on with no question.
+49. [x] loop-edges, the user's pick (session 252, 2026-12-20): the launcher's
+    open code items as one small contract, three units. `le3-pins` is built
+    by the session (session 262, 2026-12-23, plan `8a66f3d`, PR #331) at
+    `fbc4a22` and `572b837`: 12 tests (26 cases) in
+    `tests/test_loop_edges_pins.py`, 15 of 15 mutations caught
+    (`prove.py --mutations`), the suite green (4444 passed). It ships kit
+    0.27.1. No verifier graded it, by the signed design (Consult case 3):
+    the PR review is its gate.
+    `le2-start` is done (session 261, `6c1db5f` on `8f7d45c`, `2d059b5`,
+    `1d48fab` and `f2511b0`, PR #331): 29 tests (104 cases), the suite green
+    (4418 passed), both verifiers PASS, 23 of 23 mutations caught. The Dev
+    verifier graded it in session 259 and did not run again: no code changed
+    after its PASS, and the user's ruling on issue #342 answered its one
+    question. The design
+    is amended at r6 (`97bd536`) on the user's yes on issue #341: `at` in
+    `start.lock` carries its UTC offset, and an `at` more than 60 seconds in
+    the future counts as abandoned. For the PR review, two readings by
+    Claude that the ruling does not name: the 60-second bound in the future
+    also holds for the file's modified time, and an `at` with no offset does
+    not parse. r6 carries no `Signed:` row. The rulings that stand (#333,
+    #334, #337) are in the design now. Left for later: a loop folder that
+    cannot be written ends the start with no line, a full disk while it
+    writes the lock ends it with a traceback, though its docs say it always
+    exits 0 (the user ruled later on issue #342, asked again as #343 and
+    #344; the empty lock left behind is stale after 60 seconds), a stale
+    lock that
+    cannot be deleted leaves a `.stale` file, and `herdr/README.md:159` with
+    `docs/usage/session-loop.md:58` say a resume turns the loop on, with no
+    word that a young start lock leaves it off. Its requirements document,
+    `docs/features/loop-edges.md`, is signed at r4 (session 253): five
+    criteria, 15 checks, 0 OPEN. Its design,
+    `docs/features/loop-edges.design.md`, drafted on the engineer seat's
+    delegation (session 254), is signed at r4 (session 255, issue #327):
+    three units, 0 findings, 0 OPEN. The own tab's record is `tab.json`,
+    and `le3-pins` is built by the session, since the team's red proof
+    takes no test that passes before the build. Its contract,
+    `specs/loop-edges/contract.yaml`, validates ready-green (session 255,
+    issue #328): three units confirmed by the user, five terms ratified and
+    `hung` amended. G1 passed (session 256, issue #329): all 11 items
+    checked on the user's one yes, answered together. `le1-launcher` is
+    built (session 257, draft PR #331, `03ca7b1`): both verifiers PASS in
+    round 1, 7 of 7 mutations caught, SC1.1 proven on the kit machine. The
+    user ruled on issue #330 that a report's temporary file, held by a
+    process the report started, stays in the temp folder with no later
+    cleanup. The contract takes Next actions
+    29, 30 and 39, and pins 24 and 32 as the code behaves today (issue
+    #321).
+50. The release of loop-edges as kit 0.27.1. PR #331 waits for the user's
+    review and merge: the user's click is the approval. Then tag `v0.27.1`
+    at the merge, and the self-pin App opens and merges its PR. The PR
+    review reads `le3-pins`, which no verifier graded, and the readings by
+    Claude that the PR body lists.
 41. [x] The release of kit 0.26.1 and self-pin's live receipt (session 249,
     2026-12-20, the user's yes on issue #312). The App `sdlc-kit-self-pin`
     (id 6315797, private, no webhook; Contents, Workflows and Pull requests
@@ -1306,7 +1361,7 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     a stale kept draft shadows the committed test: e7's QA verifier
     deleted it to pass its baseline. Clear or refresh the draft before
     two-key.
-24. session-loop's G1.3 gaps (session 168), checked by the user with each
+24. [x] session-loop's G1.3 gaps (session 168), checked by the user with each
     gap recorded here. Item 8: two external dependencies have no failure
     criterion: herdr failing under the launcher's pane calls, and `gh`
     unreachable or signed out (only the missing label has one); the loop
@@ -1316,7 +1371,11 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     pin it as one: for any stop time, the timer lands 54 to 56 minutes
     later and never at :00 or :30. Item 9 closed in session 169:
     `tests/test_loop_files.py` sweeps every second of one day and the
-    last hour of three month and year ends.
+    last hour of three month and year ends. Item 8 ruled (session 252,
+    issue #321): herdr's half is 32's decision 6, pinned. A failed `gh`
+    call prints one line, files no issue, and the stop goes on as an
+    ordinary stop with no timer. Next 49 pins it. Closed: `le3-pins`
+    (session 262).
 25. A timing flake (session 169): `tests/test_pane_renders.py::
     test_sc4_3_a_source_change_renders_within_two_seconds` failed once at
     2.22 s against its 2.0 s bound under `-n auto`, then passed. Session
@@ -1326,15 +1385,18 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     cost sb3 a round and a stop, and the user ruled sb3's receipts deselect
     it and run it alone. The fix (a wider bound, or the test alone in the
     declared receipts) is still open.
-26. The loop's go-on rule lives only in the user-global `/resume-session`
+26. [x] The loop's go-on rule lives only in the user-global `/resume-session`
     (session 182); say it in the kit's SessionStart line too
     (`hooks/loop_on.py`), for a user whose skill lacks it. No SC1 check
     covers a restarted session going on with Next: SC1.1 reads only that
-    its ready-state names Next. Next 45 ships the skill in the kit.
+    its ready-state names Next. Next 45 ships the skill in the kit. Closed
+    by 0.26.0 (session 252's check): the kit ships `/sdlc:resume-session`,
+    and `tests/test_resume_session_restart.py` pins its go-on rule (SC1.2,
+    SC1.3).
 27. The checks before a design's signature hold none for a unit of more
     than three sketch entries; intake has found one five times (the
     latest in session 184, sb1's six).
-28. session-loop-sidebar's G1.3 gaps (session 185), checked by the user
+28. [x] session-loop-sidebar's G1.3 gaps (session 185), checked by the user
     with each gap recorded here. Item 8: the design states a failed herdr
     report (one line, 5 seconds, a retry), a `due` in the past
     (`waiting 0m left`) and a half-written `waiting.json` (keeps the last
@@ -1344,17 +1406,20 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     the bad `due` needs a ruling there. Item 9: no property spec. At
     sb1's approve-tests: a token is reported only when its value changes
     or its last report failed. At sb3's: for any `due` and clock, the
-    minutes are the whole minutes left, never below 0.
-29. sb1's two Two-Key advisories (session 188). Closed by sb2
+    minutes are the whole minutes left, never below 0. Closed (session
+    252's check): `tests/test_herdr_loop_sidebar.py` pins each case, the
+    bad `due` as its Open detail 1.
+29. [x] sb1's two Two-Key advisories (session 188). Closed by sb2
     (`8e6329e`): `herdr_loop.py`'s module docstring named neither the
     sidebar reports nor loop off's exit 0. Open: on Windows
     `subprocess.run`'s timeout waits for the pipe after the kill, so a
     child of herdr that holds the pipe would stretch a report past 5
-    seconds; not seen on a real herdr.
-30. While `os.replace` cannot move a sentinel, the launcher only tries the
+    seconds; not seen on a real herdr. Closed: `le1-launcher` (session 257).
+30. [x] While `os.replace` cannot move a sentinel, the launcher only tries the
     move again: it reads no loop off, exit or hang until the move succeeds.
     0.23.0 has this for a `continue` sentinel, sb2's set-aside at start for
     an old `self-wrap` or `pick` one (session 190); not seen on a real run.
+    Closed: `le1-launcher` (session 257).
 31. A PR review packet (the user, session 201: a large diff goes unread,
     and the final PR review is the only human gate). Trace each signed
     criterion to its test, receipt and hunks; list the hunks no criterion
@@ -1373,12 +1438,25 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     after the launcher exits, so `herdr_start.py` leaves one tab for each
     automatic stop, and for each `/sdlc loop off` then `/sdlc loop on`
     (session 206's G1); rule at lf4 whether the start reuses its tab.
-33. `docs/usage/session-loop.md:66` says `/sdlc loop off` "clears all of
+    Session 252's check: decisions 6 and 12 are pinned
+    (`tests/test_herdr_loop_pane.py:642`, `tests/test_herdr_start.py:64`),
+    and the start reuses its tab since 0.26.0. The failed `git rev-parse`
+    ruled (issue #321): a failed `git -C {cwd}` call counts that pane as
+    not the repo's, and a failed `--show-toplevel` falls back to the cwd,
+    with no line, as `herdr/herdr_loop.py:232-248` does. `le3-pins`
+    (session 262) pins the failed `--absolute-git-dir` in the start and in a
+    launcher given no pane, as SC5.3 says. Open: no test pins that call in a
+    launcher given its pane (`herdr/herdr_loop.py:345-348`, the path each
+    started launcher takes) nor the `--show-toplevel` fallbacks
+    (`herdr/herdr_loop.py:283-285`, `herdr/herdr_start.py:388-390`), the pane
+    search's call is pinned in part, and no check of loop-edges names them
+    (the review of PR #331, session 270).
+33. [x] `docs/usage/session-loop.md:66` says `/sdlc loop off` "clears all of
     it", but only a running launcher clears, and only the pane's three
     tokens: the space's `sdlc_loop` stays until a launcher starts again
     (`herdr/herdr_loop.py:28-34`; seen in session 197 after session 195's
     `/exit`). CHANGELOG 0.24.0 states it right. (Numbered 31 on PR #226,
-    33 at its merge with main.)
+    33 at its merge with main.) Fixed in session 252.
 34. The QA verifier's mutation run at two-key reads one test file, the
     unit's red-proven one. A unit whose old path an existing test file pins
     (ks1: no `--resume`, pinned by `tests/test_herdr_start.py`, which
@@ -1387,7 +1465,7 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     failing there; the user ruled PASS on issue #294). The fix: the run
     takes every test file of the contract scope that the mutated file's
     tests live in, or the draft names them.
-35. ks1's Dev verifier advisory (session 242): the module docstring of
+35. [x] ks1's Dev verifier advisory (session 242): the module docstring of
     `herdr/herdr_start.py` still says the start "prints at most one line"
     and its usage names neither `--resume` nor `--no-loop`; line 4's "the
     step `/resume-session` gains" reads stale until ks2 ships the skill.
@@ -1410,7 +1488,7 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     session ran the test-retirer by hand, with the new `herdr_loop.py` as its
     overlay and its test command cut to the five files. The fix: a retire
     task before green when the unit's row lists retirements.
-38. ks3's Dev verifier advisories (session 246), for the 0.26.0 release
+38. [x] ks3's Dev verifier advisories (session 246), for the 0.26.0 release
     sweep: `herdr/README.md` item 6 and `docs/usage/session-loop.md` say the
     start prints nothing in a repo where no loop has run, which holds only
     without `--resume`, and no page documents `--resume`; the 0.26.0
@@ -1418,8 +1496,9 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     `skills/resume-session/SKILL.md`; `herdr_start.py` line 4 (item 35).
     Three of ks2's four stay open in the skill: no way named to read
     `HERDR_PANE_ID`, `--no-loop` with the loop on, and the no-skill bullet's
-    place. Done: session 247, `00ce4ae`.
-39. The tab reuse's Dev verifier advisories (session 247, `c38dff8`): the
+    place. Done: session 247, `00ce4ae`. The three skill leftovers are in
+    the 0.26.1 skill (session 252's read).
+39. [x] The tab reuse's Dev verifier advisories (session 247, `c38dff8`): the
     start reads a tab as free by its label, its one pane, no agent and the
     repo's folder. So it types the launcher's command into a shell of the
     user's own that runs something in a tab of that label, and a second start
@@ -1427,8 +1506,12 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     that launcher's pane. No test covers either. And
     `specs/launcher-finds-pane/contract.yaml` still says "from a new tab",
     which the user's ruling of 2026-12-20 replaced: the sentence is the
-    user's to change.
-40. Claude Code condenses a message written between tool calls (session 247,
+    user's to change. Ruled (session 252, issue #321): the sentence reads
+    "from its space's one `sdlc-loop` tab, reused when free, else a new
+    tab". The start reuses only the tab `launcher.json` names as its own,
+    and it takes an atomic lock before it types. Next 49 makes all three.
+    Closed: `le2-start` (session 261) and `le3-pins` (session 262).
+40. [x] Claude Code condenses a message written between tool calls (session 247,
     measured on 2.1.353): the screen and the transcript keep one or two
     sentences marked `summary`, and the full text is not kept. So the ready
     state of a restarted session (SC1.1) shows as one sentence, never as its
@@ -1437,6 +1520,8 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     nothing. A message that ends a turn is kept whole, so a fix would put the
     report in the closing message, which is a change to the signed SC1.2.
     Grade a live receipt by the billed tokens too, not by the kept text alone.
+    Closed (session 252, issue #321): no change to SC1.2, as the user
+    accepted SC1.1 on #306. The condensing is Claude Code's, not the kit's.
 41. [x] `pw1-mark`'s Dev verifier advisories (session 249), taken by
     `pw3-loop-wrap` at `cb0f5df` (session 251),
     which adds to the same test file: no test holds the user's ruling on
@@ -1454,6 +1539,21 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     `PYTEST_ADDOPTS="-n auto"` (one serial run of `test_planned_wrap.py`
     takes 213 s). The fix in the kit: the members' prompts say so, and
     `.sdlc/config.yaml`'s `test.file` runs with `-n auto` (item 18).
+43. The team has no path for a test that passes before the build (loop-edges'
+    design, Decision 6): `prove.py`'s red proof wants every test to fail, and
+    the QA verifier reads a test of today's code as a defect. `le3-pins` was
+    built by the session for that reason, proven by mutations alone.
+44. loop-edges' leftovers in `herdr/herdr_start.py`. A loop folder that cannot
+    be written ends the start with no line. A full disk while it writes the
+    lock ends it with a traceback, though its docs say it always exits 0 (the
+    user ruled later: issues #342, #343 and #344). A stale lock that cannot be
+    deleted leaves a `.stale` file. And `herdr/README.md:159` with
+    `docs/usage/session-loop.md:58` say a resume turns the loop on, with no
+    word that a young start lock leaves it off.
+45. At the launcher's start, a sidebar report that fails goes again at once,
+    not 2 seconds later: `watch` refreshes the sidebar before its loop and
+    again in the first poll (session 262). A herdr that hangs costs two
+    5-second waits there, and the line can print twice.
 
 ## Open questions
 

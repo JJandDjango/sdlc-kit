@@ -374,12 +374,14 @@ def test_sc2_3_no_loop_shows_its_line_even_when_a_launcher_json_names_a_live_lau
 # ----------------------------------------------------------------------------------------
 # SC3.1 and SC3.2: loop.json present. Each test first runs a resume with the loop off, which
 # turns it on (SC2.1), then a second resume with the loop on: the second resume reads the
-# files the first one wrote, and no launcher.json stands unless the test writes one.
+# files the first one wrote, and no launcher.json stands unless the test writes one. The
+# start lock goes between the two, as the launcher removes it at its watching line.
 
 def first_resume(h):
     code, out, err = h.main(RESUME)
     assert_started_after_loop_on(h, code, out, err)
     h.calls.clear()
+    (h.folder / "start.lock").unlink(missing_ok=True)
 
 
 @pytest.mark.parametrize("args", [RESUME, RESUME_NO_LOOP], ids=["resume", "resume-no-loop"])
@@ -655,11 +657,14 @@ def test_sc3_1_a_second_real_resume_with_loop_json_and_no_launcher_starts_one_an
     rc, out, err = fake.resume(real_repo, "--resume")
     assert (rc, out.splitlines()) == (0, [ON_LINE, STARTED]), (out, err)
     fresh_calls(fake)
+    lock = folder_of(real_repo) / "start.lock"
+    lock.unlink(missing_ok=True)  # as the launcher does at its watching line
     before = snapshot(folder_of(real_repo))
     assert "loop.json" in before
     rc, out, err = fake.resume(real_repo, "--resume")
     assert rc == 0, err
     assert out.splitlines() == [STARTED], out
+    lock.unlink(missing_ok=True)
     assert snapshot(folder_of(real_repo)) == before, "loop.json as it was"
     assert_one_tab_and_launcher(fake.calls(), real_repo)
 
