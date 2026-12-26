@@ -9,6 +9,7 @@ from pathlib import Path
 
 from .checker import PROFILES, load_schema, validate_path
 from .g1 import main_g1_check, main_g1_record
+from .g2 import main_g2_check
 from .graph import main_graph
 from .interface import main_interface
 from .lang import main_lang_check, main_lang_draft, main_lang_extract
@@ -214,6 +215,15 @@ def main(argv=None) -> int:
                           help="repo root that holds specs/ and .sdlc/ (default: cwd)")
     g1_check.add_argument("--json", action="store_true", dest="as_json",
                           help="emit findings in the note+findings envelope")
+    g2_check = sub.add_parser(
+        "g2-check",
+        help="G2's verdict for one feature, read from its records and "
+             "contract; runs no test and writes nothing")
+    g2_check.add_argument("id", help="the feature's id: its contract's id")
+    g2_check.add_argument("--root", type=Path, default=Path("."),
+                          help="repo root that holds specs/ and .sdlc/ (default: cwd)")
+    g2_check.add_argument("--json", action="store_true", dest="as_json",
+                          help="emit findings in the note+findings envelope")
     args = parser.parse_args(argv)
 
     if args.command == "graph":
@@ -242,6 +252,9 @@ def main(argv=None) -> int:
 
     if args.command == "g1-check":
         return main_g1_check(args)
+
+    if args.command == "g2-check":
+        return main_g2_check(args)
 
     if args.command == "lang-check":
         if args.draft is not None:

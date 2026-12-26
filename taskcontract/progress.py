@@ -5,7 +5,8 @@ contract, the place ADR 0024 ruled for it. ADR 0031 gives it its writers
 (`taskcontract progress`); this module fixes the format they write, reads it
 for the tree, and holds the four writers: `progress run` for a check, and
 `progress start`, `done` and `block` for a task step, where a `done` on a
-unit or a contract is a close. No gate, check, audit or hook reads it. The
+unit or a contract is a close. Of the gates, checks, audits and hooks, only
+the G2.5 line of `g2-check` reads it, to learn which units are done. The
 folder holds a `.gitignore` of `*`, so none of it is committed.
 
 A file holds `records`, a list applied in file order. Each record names an
@@ -23,12 +24,14 @@ naming it: its contract then reads as having no progress. A writer never
 touches a malformed file: it refuses before it writes, and before `run`
 starts the command. Every check a writer makes comes first, so a refused
 call writes nothing. A task writer checks the id, its kind, the feature's
-G1, the options and the progress file, in that order: while G1 is an active
-gate for the feature and its verdict in the tree does not read `done`,
-`start` and `done` refuse with `<unit> cannot start: G1 has not passed for
-<feature>`, and `block` and `run` stay open. A config that stands and
-cannot be read refuses `start` and `done` first, with `<unit> cannot start:
-.sdlc/config.yaml cannot be read: <reason>`, whatever gate is active.
+G1, a `green` task's red record, the options and the progress file, in that
+order: while G1 is an active gate for the feature and its verdict in the tree
+does not read `done`, `start` and `done` refuse with `<unit> cannot start: G1
+has not passed for <feature>`, and `block` and `run` stay open. A config that
+stands and cannot be read refuses `start` and `done` first, with `<unit>
+cannot start: .sdlc/config.yaml cannot be read: <reason>`, whatever gate is
+active. `start` and `done` ask for the red record only while G2 is active for
+the feature, and then need it current: `g2.green_refusal` reads it.
 """
 
 from __future__ import annotations
@@ -54,6 +57,7 @@ KINDS = {"none": "gate"}
 # The state each task writer records.
 ACTIONS = {"start": "doing", "done": "done", "block": "blocked"}
 CLOSES = ("unit", "contract")  # the levels a `done` closes
+GREEN = "green"  # the task whose `start` and `done` wait on a red record
 G1 = "G1"  # the gate whose verdict a `start` and a `done` wait on
 
 # A time of day must follow the date: a bare date is no instant.
@@ -224,11 +228,12 @@ def record_state(root: Path, action: str, item_id: str,
     `start` and `block` take a task; `done` takes a task, or closes a unit
     or a contract with one record naming it. An approval's `done` names its
     seat in `by`, and a `block` its `reason`. The id, its kind, the
-    feature's G1, the options and the contract's progress file are checked
-    in that order before anything is written, so a refused call writes
-    nothing. G1 refuses a `start` and a `done` only, and it is read from the
-    one tree built here, the build that answers the id; the config's own
-    reading stands first among its refusals.
+    feature's G1, a `green` task's red record, the options and the
+    contract's progress file are checked in that order before anything is
+    written, so a refused call writes nothing. G1 and the red record refuse
+    a `start` and a `done` only. G1 is read from the one tree built here, the
+    build that answers the id; the config's own reading stands first among
+    the refusals.
     """
     from .tree import APPROVALS, build  # tree imports this module
 
@@ -244,6 +249,7 @@ def record_state(root: Path, action: str, item_id: str,
                        f"{action} takes a task id")
     if action != "block":
         from .g1 import config_fault  # g1 imports this module
+        from .g2 import green_refusal  # g2 imports this module
 
         feature, _, rest = item_id.partition("/")
         # A contract's close names the feature in the unit's place.
@@ -253,6 +259,10 @@ def record_state(root: Path, action: str, item_id: str,
             return _refuse(f"{unit} cannot start: .sdlc/config.yaml cannot be read: {fault}")
         if _g1_holds(items, item_id):
             return _refuse(f"{unit} cannot start: {G1} has not passed for {feature}")
+        if target.level == "task" and item_id.rsplit("/", 1)[-1] == GREEN:
+            line = green_refusal(root, feature, unit)
+            if line is not None:
+                return _refuse(line)
     approval = target.level == "task" and item_id.rsplit("/", 1)[-1] in APPROVALS
     if action == "done" and approval and not (by or "").strip():
         return _refuse(f"{PROG}: '{item_id}' is an approval - done needs --by <seat>")

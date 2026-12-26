@@ -104,9 +104,16 @@ const MUTATE_SCHEMA = {
   required: ['command', 'exit_code', 'output', 'mutations', 'questions'],
 }
 
+// g2 says G2 is active for the feature: a declared behavior pin is then no
+// defect, and prove-red writes the unit's red record. Without it, each prompt
+// stays as before.
+const g2 = a.g2 === true
+const record = g2 && a.task === 'prove-red'
+
 const RULES = [
   `You are the QA verifier for unit "${a.unit}" of contract "${a.contract}", in the repository at ${a.repo}. You never write the tests or the code.`,
-  `The repository is read-only for you: create, edit or delete nothing under ${a.repo}, and change no git state. Write only under ${a.scratch}.`,
+  `The repository is read-only for you: create, edit or delete nothing under ${a.repo}, and change no git state. Write only under ${a.scratch}.` +
+    (record ? ` One file of the repository is the exception: .sdlc/g2/${a.contract}.yaml, the red record, which prove.py itself writes. You never write or edit it.` : ''),
   'Every shell call is a single command: no pipes, no &&, no ;, no redirects. Run separate commands as separate calls.',
   'Run every test and prove.py call in the foreground and set the Bash tool timeout yourself: 600000 for prove.py. Never use run_in_background, and never read a task\'s output file to wait for it.',
 ].join('\n') + (a.answer == null ? '' : `\nThe run stopped here earlier, with this question or these reasons:\n${a.answer.stopped}\nThe user's answer:\n${a.answer.reply}\nTake the answer into account.`)
@@ -115,7 +122,11 @@ const prove = a.task === 'approve-tests' ? '' : `python ${a.pluginRoot}/workflow
 
 // prove-red exports the commit the session began on, given as `at`; without it, HEAD.
 const redAt = typeof a.at === 'string' && a.at !== ''
-const redCommand = redAt ? `${prove} --at ${a.at}` : prove
+const redAtCommand = redAt ? `${prove} --at ${a.at}` : prove
+// Under G2 the run reads the test list the Orchestrator wrote and records it.
+const redCommand = record
+  ? `${redAtCommand} --list ${a.scratch}/test-list.json --unit ${a.contract}/${a.unit} --record`
+  : redAtCommand
 
 const PROMPTS = {
   'approve-tests': () => `${RULES}
@@ -131,14 +142,15 @@ ${a.designPath ? '4' : '3'}. The draft test file at ${a.scratch}/draft/${a.testF
 Decide:
 - For each acceptance_sketch line, pinned is true only if at least one test fails when that line stops being true. Name the tests.
 - done_means_held is true only if every sentence of done_means is pinned.
-- defects: a test that cannot fail, a test that asserts only what the code today already does, a pinned behavior the sources do not state. Use blocking for a sketch or sentence left unpinned or a test that pins a wrong behavior; advisory for wording.
+- defects: a test that cannot fail, a test that asserts only what the code today already does, a pinned behavior the sources do not state. Use blocking for a sketch or sentence left unpinned or a test that pins a wrong behavior; advisory for wording.${g2 ? `
+- A behavior pin is a test that the draft declares with a pin, {file, old, new}. It asserts what the code does today and passes before the code: that is no defect. An UNDECLARED test of today's code, one with no pin, stays a blocking defect. Read each pin's mutation in the code: one that would fail the test without breaking the behavior the test names is a blocking defect.` : ''}
 Do not run the tests: prove-red is the next task. Be strict: if you are unsure a sketch is pinned, it is not.`,
 
   'prove-red': () => `${RULES}
 
 Prove the placed draft red. From the repository root run this one command, once:
 ${redCommand}
-It exports ${redAt ? a.at : 'HEAD'}, places the draft from ${a.scratch}/draft/${a.testFile}, runs the build and the test command, and prints one JSON line. Report the command, its exit code as the shell gave it, the JSON line verbatim as output, and red.summary as red_summary. Do not fix the draft and do not run anything else: the verdict is computed from the exit code.`,
+It exports ${redAt ? a.at : 'HEAD'}, places the draft from ${a.scratch}/draft/${a.testFile}, runs the build and the test command, and prints one JSON line.${record ? ' A red run that holds also writes the red record.' : ''} Report the command, its exit code as the shell gave it, the JSON line verbatim as output, and red.summary as red_summary. Do not fix the draft and do not run anything else: the verdict is computed from the exit code.`,
 
   'two-key': () => `${RULES}
 
@@ -155,6 +167,16 @@ const reply = await agent(PROMPTS[a.task](), { label: `${a.task}:${a.unit}`, pha
 if (!reply) {
   log(`${a.unit}: the QA verifier returned nothing`)
   return { ...stop('INCOMPLETE', ['the QA verifier returned nothing']), ...(a.task === 'two-key' ? { mutations: { caught: 0, total: 0 } } : {}) }
+}
+
+// The lines of the JSON's `messages`, one for each condition a listed run names;
+// an output that is not JSON holds none.
+const messages = output => {
+  try {
+    return [].concat(JSON.parse(output).messages || [])
+  } catch {
+    return []
+  }
 }
 
 const questions = reply.questions || []
@@ -174,6 +196,7 @@ if (a.task === 'approve-tests') {
   } else if (reply.exit_code !== 0) {
     verdict = 'FAIL'
     reasons.push(`prove.py exited ${reply.exit_code}: ${reply.red_summary || reply.output}`)
+    if (record) reasons.push(...messages(reply.output))
   }
 } else {
   const total = reply.mutations.length
