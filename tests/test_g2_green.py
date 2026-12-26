@@ -13,6 +13,8 @@ What the unit pins:
   free to read what their own units build.
 - the flow execute.md, E2 to E5 and E8, and what qa.js and qa-verifier.js send
   and ask for when the flow says G2 is active.
+- a unit is known by its `id` (prove.py's `--unit`, the record, `g2-check`); its
+  `unit` text is a label and is never matched.
 
 The fixture repository satisfies G2.1 to G2.4 as the design draws them (no hard
 core, both declarations say none, a design review that checks the 7 items), so a
@@ -181,12 +183,12 @@ class Repo:
                            "test": {"command": [*python, "tests", "-q"],
                                     "file": [*python, "{file}", "-q"]}, **extra})
 
-    def contract(self, *more: dict, origin="human-request") -> None:
+    def contract(self, *more: dict, origin="human-request", units=None) -> None:
         self.dump(f"specs/{ID}/contract.yaml", {
             "id": ID, "title": "A fixture feature",
             "intent": "A contract with a scope of its own and enough words to pass the door.",
             "scope": ["greeter/"], "non_goals": ["nothing beyond the scope"],
-            "decomposition": [*UNITS, *more], "dependencies": [], "entities": [],
+            "decomposition": [*(units or UNITS), *more], "dependencies": [], "entities": [],
             "provenance": {"origin": origin, "ref": f"docs/features/{ID}.md"}})
 
     def records(self, *red_records: dict, review: bool = True) -> None:
@@ -530,6 +532,117 @@ def test_g2_check_json_gives_g1s_envelope(repo, capsys):
             {"feature": ID, "condition": "G2.5", "rule": "DA504",
              "message": NAMELESS.format(unit=uid)} for uid in rules]
         assert re.fullmatch(rf"G2\.1 .*, G2\.5 {status}", answer["note"]), answer["note"]
+
+
+# === a unit is known by its id; its `unit` text is a label ============================
+
+LABEL, OTHER_LABEL = "greet the person by name", "do the other thing"
+
+
+def labelled(first: str, second: str) -> list[dict]:
+    """UNITS with these `unit` texts in place of the ids; the ids stand."""
+    return [{**one, "unit": text} for one, text in zip(UNITS, (first, second))]
+
+
+def committed(repo: Repo) -> Path:
+    """The fixture repository committed with no test file yet, and in the scratch
+    folder the draft of the test file and its test list; the draft's path."""
+    (repo.root / FILE).unlink()
+    (repo.root / OTHER_FILE).unlink()
+    repo.write(".gitattributes", "* -text\n")
+    repo.write(".gitignore", ".sdlc/progress/\n__pycache__/\n")
+    repo.records()
+    git(repo.root, "init", "-q")
+    git(repo.root, "add", "-A")
+    git(repo.root, "commit", "-q", "--no-verify", "-m", "base")
+    scratch = repo.tmp / "scratch"
+    draft = scratch / "draft" / FILE
+    draft.parent.mkdir(parents=True)
+    draft.write_bytes(TEST_TEXT.encode("utf-8"))
+    (scratch / "test-list.json").write_text(json.dumps({
+        "tests": [{"name": RED, "checks": ["SC1.1"]},
+                  {"name": PIN, "checks": ["SC1.2"], "pin": MUTATION}],
+        "receipts": []}), encoding="utf-8")
+    return draft
+
+
+def red_run(repo: Repo, name: str, *options: str) -> subprocess.CompletedProcess:
+    """This kit's prove.py on the draft, for `--unit {contract}/{name}`."""
+    scratch = repo.tmp / "scratch"
+    env = {k: v for k, v in os.environ.items() if k != "PYTHONUTF8"}
+    return subprocess.run(
+        [sys.executable, str(PROVE), "--scratch", str(scratch), "--test", FILE,
+         "--list", str(scratch / "test-list.json"), "--unit", f"{ID}/{name}", *options],
+        cwd=repo.root, env=env, capture_output=True, encoding="utf-8", errors="replace",
+        timeout=120, creationflags=NO_WINDOW)
+
+
+def test_sc1_1_a_labelled_unit_is_recorded_under_its_id_and_starts_green(repo, capsys):
+    repo.contract(units=labelled(LABEL, OTHER_LABEL))
+    draft = committed(repo)
+    refused(repo, capsys, no_record())
+
+    done = red_run(repo, U, "--record")
+    assert done.returncode == 0, done.stdout + done.stderr
+    record = yaml.safe_load((repo.root / RECORD).read_bytes())["records"][-1]
+    assert (record["condition"], record["unit"]) == ("G2.5", U)
+
+    shutil.copyfile(draft, repo.root / FILE)
+    goes_through(repo, capsys)
+
+
+def test_prove_py_refuses_a_units_label_as_no_unit(repo):
+    repo.contract(units=labelled(LABEL, OTHER_LABEL))
+    committed(repo)
+    before = (repo.root / RECORD).read_bytes()
+    done = red_run(repo, LABEL, "--record")
+    assert (done.returncode, done.stdout) == (2, ""), done.stdout + done.stderr
+    assert done.stderr.splitlines() == [f"prove.py: no unit {LABEL} in specs/{ID}/contract.yaml"]
+    assert (repo.root / RECORD).read_bytes() == before
+
+
+def test_prove_py_names_a_labelled_unit_with_no_check_by_its_id(repo):
+    repo.contract({**nameless("u3-nameless"), "unit": "make the thing work"})
+    committed(repo)
+    done = red_run(repo, "u3-nameless")
+    assert done.returncode == 1, done.stdout + done.stderr
+    assert NAMELESS.format(unit="u3-nameless") in done.stderr.splitlines(), done.stderr
+
+
+def test_g2_check_finds_the_record_of_a_labelled_unit_by_its_id(repo, capsys):
+    repo.contract(units=labelled(LABEL, OTHER_LABEL))
+    repo.records(red(), red(OTHER_U, OTHER_FILE, OTHER_TEXT), review=False)
+    assert state(repo, capsys) == "done"
+
+
+def test_g2_check_never_matches_a_record_to_a_units_label(repo, capsys):
+    repo.contract(units=labelled(LABEL, OTHER_LABEL))
+    repo.records(red(LABEL), red(OTHER_LABEL, OTHER_FILE, OTHER_TEXT), review=False)
+    assert state(repo, capsys) == "to do"
+
+
+def test_g2_check_keeps_a_done_labelled_unit_done_when_its_test_file_changes(repo, capsys):
+    repo.contract(units=labelled(LABEL, OTHER_LABEL))
+    repo.records(red(), red(OTHER_U, OTHER_FILE, OTHER_TEXT), review=False)
+    repo.write(OTHER_FILE, "def test_sc2_1_other():\n    assert True\n")
+    assert state(repo, capsys) == "to do"
+    close_by_hand(repo, capsys, OTHER_U)
+    assert state(repo, capsys) == "done"
+
+
+def test_g2_check_needs_a_record_for_each_of_two_units_with_one_label(repo, capsys):
+    repo.contract(units=labelled(LABEL, LABEL))
+    first, second = red(), red(OTHER_U, OTHER_FILE, OTHER_TEXT)
+    for alone in (first, second):
+        repo.records(alone, review=False)
+        assert state(repo, capsys) == "to do", alone["unit"]
+    repo.records(first, second, review=False)
+    assert state(repo, capsys) == "done"
+
+
+def test_g2_check_names_a_labelled_unit_with_no_check_by_its_id(repo, capsys):
+    repo.contract({**nameless("u3-nameless"), "unit": "make the thing work"})
+    assert state(repo, capsys, da504("u3-nameless")) == "failed"
 
 
 # === the flow: execute.md, E2 to E5 and E8 ============================================

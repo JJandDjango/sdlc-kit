@@ -5,6 +5,9 @@ Contract: g2-design-architecture. G2 is active for a feature when
 does not name the feature and the contract's `provenance.origin` is no
 escape or maintenance (`g8-escape`, `g9-maintenance`).
 
+A unit is known by the `id` of its `decomposition` entry. The entry's `unit`
+text is a label and is never matched.
+
 A unit's checks are the `SC<n>.<m>` ids in its `acceptance_sketch`. A red
 record is the committed proof of a unit's red run. `prove.py --record`
 writes it, after a run that holds, to .sdlc/g2/<id>.yaml, a file whose
@@ -71,12 +74,12 @@ def read_contract(root: Path, contract_id: str) -> dict | None:
 
 
 def unit_of(contract: dict | None, name: str) -> dict | None:
-    """The contract's `decomposition` entry of exactly that name; None when
-    there is no contract or no such unit."""
+    """The contract's `decomposition` entry whose `id` is exactly `name`; None
+    when there is no contract or no such unit."""
     units = contract.get("decomposition") if contract is not None else None
     if not isinstance(units, list):
         return None
-    return next((u for u in units if isinstance(u, dict) and u.get("unit") == name), None)
+    return next((u for u in units if isinstance(u, dict) and u.get("id") == name), None)
 
 
 def unit_checks(unit: dict) -> list[str]:
@@ -176,14 +179,14 @@ def read_red(root: Path, feature_id: str, contract: dict) -> tuple[str, list[g1.
     in the contract's order. The tree is built, to read which units are done,
     only when a red record is not current."""
     units = contract.get("decomposition")
-    units = [u for u in units if isinstance(u, dict) and isinstance(u.get("unit"), str)
+    units = [u for u in units if isinstance(u, dict) and isinstance(u.get("id"), str)
              ] if isinstance(units, list) else []
     findings = [g1.Finding(feature_id, RED, NO_CHECK_RULE,
-                           NO_CHECK_NAMED.format(unit=u["unit"]))
+                           NO_CHECK_NAMED.format(unit=u["id"]))
                 for u in units if not unit_checks(u)]
     if findings:
         return g1.FAILED, findings
-    records = {u["unit"]: red_record(root, feature_id, u["unit"]) for u in units}
+    records = {u["id"]: red_record(root, feature_id, u["id"]) for u in units}
     if not records or None in records.values():
         return g1.TO_DO, []
     changed = [unit for unit, record in records.items() if not _current(root, record)]

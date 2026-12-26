@@ -38,7 +38,8 @@ restores the file byte for byte. stdout is
 Each `log` prints relative to the scratch folder; each run's full output is
 DIR/logs/<run>.log and the build's is DIR/logs/build.log.
 
-With --list and --unit it proves one unit's red run (G2.5). FILE is the test
+With --list and --unit it proves one unit's red run (G2.5). {unit} is the
+unit's `id` in the contract, never its `unit` text. FILE is the test
 list, JSON {tests: [{name, checks, pin?: {file, old, new}}], receipts?:
 [{check, receipt}]}, and `name` is a test's id without its case part. Two
 entries of one name make a list that cannot be read. A test with a `pin` is a
@@ -121,7 +122,7 @@ class Listed(NamedTuple):
 class Unit(NamedTuple):
     """The unit a test list is of, and the checks its contract gives it."""
     contract: str
-    name: str
+    name: str  # the unit's `id`
     checks: list[str]
 
 
@@ -425,8 +426,8 @@ def load_list(path: str) -> Listed:
 
 
 def find_unit(root: Path, value: str, record: bool) -> Unit:
-    """The unit `{contract}/{unit}` names; Usage when there is none, or when a
-    record is asked for and G2 is not active for the contract."""
+    """The unit of the id `{contract}/{unit}`; Usage when there is none, or
+    when a record is asked for and G2 is not active for the contract."""
     contract_id, _, name = value.partition("/")
     contract = g2.read_contract(root, contract_id)
     unit = g2.unit_of(contract, name)
@@ -635,7 +636,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--at", default="HEAD", help="the git revision to export (default HEAD)")
     parser.add_argument("--mutations", help="JSON list of {name, file, old, new}")
     parser.add_argument("--list", help="the test list of a unit, JSON")
-    parser.add_argument("--unit", help="{contract}/{unit}, the unit the test list is of")
+    parser.add_argument("--unit", help="{contract}/{unit}, the id of the unit the test list is of")
     parser.add_argument("--record", action="store_true",
                         help="write the red record when the red run holds")
     parser.add_argument("--timeout", type=int, default=600, help="seconds one command may take")
