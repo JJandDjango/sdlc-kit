@@ -24,6 +24,7 @@ scope:
   - taskcontract/__main__.py
   - taskcontract/progress.py
   - taskcontract/tree.py
+  - taskcontract/tree_view.py
   - taskcontract/data/g2-items.yaml
   - taskcontract/data/gates.yaml
   - taskcontract/data/tasks.yaml
@@ -58,6 +59,7 @@ scope:
   - tests/test_g1_tree.py
   - tests/test_team.py
   - tests/test_agent_type.py
+  - tests/test_tree_conditions.py
   - CHANGELOG.md
   - pyproject.toml
   - skills/sdlc/init.py
