@@ -1,6 +1,6 @@
-# Sessions 276 and 277 plan: g2-design-architecture's gd5-tree-refusal
+# Sessions 276 to 278 plan: g2-design-architecture's gd5-tree-refusal
 
-**Deliverable:** unit `gd5-tree-refusal`, built and graded, with its PR; on `session-276-gd5-tree-refusal`. It stands stopped at `green` after three failed rounds and waits for the user's ruling on issue #365.
+**Deliverable:** unit `gd5-tree-refusal`, built and graded, with its PR; on `session-276-gd5-tree-refusal`. It stands at `approve-commit` after a planned wrap: the code is committed at `59ccde6`, and the whole suite has not run on it.
 
 - **Project:** the SDLC kit: gates, contracts and agent roles for spec-first, agent-driven development.
 - **Area:** gate G2, which reads a design and proves each unit red before its code.
@@ -19,8 +19,11 @@ The requirements are `docs/features/g2-design-architecture.md` (r4 signs r3), th
 3. `approve-tests`: the QA verifier. Done: FAIL on two tests that contradict each other and on one unpinned case, then PASS. Session 276 wraps here.
 4. `prove-red`: PASS, 104 of 104 fail on an assertion. The draft is placed and rulings 16 and 17 are applied.
 5. `green`, `approve-commit` and `commit`: three rounds, `ff56c97`, `40f4cb9`, `6f6f7be`; the suite is green each time (5,011 tests).
-6. `two-key`, the Dev verifier: FAIL three times. Rounds 1 and 2: false docstring sentences alone. Round 3: the two defects of section 10. Session 277 stops here, issue #365.
-7. After the ruling, `/sdlc execute g2-design-architecture gd5-tree-refusal` asks for the answer and goes on at `green`. First QA adds the tests of section 10, proven red or proven to hold; then the Developer, the suite, the commit, the Dev verifier, and the QA verifier with its mutations.
+6. `two-key`, the Dev verifier: FAIL three times. Rounds 1 and 2: false docstring sentences alone. Round 3: a feature with the id `gates` that neither gate refused, and one more docstring sentence. Session 277 stops here, issue #365.
+7. The user ruled yes on issue #365 (session 278): three fresh rounds, both gates fixed here. QA added 5 tests (7 cases, 111 in all); `approve-tests` failed once on a wrong fix that no test caught, then PASS; `prove-red` PASS: 111 of 111 fail at the base `815699a`, and at `c9afcca` the two `gates` tests alone. The Developer's `green` is done: `59ccde6`.
+   - **Next: `approve-commit`.** Run the whole suite with `suite5.py 1` (about 5 minutes). The user stopped it in session 278 before any part ended, so no result stands.
+   - `commit`: the code is committed, so this task adds nothing: keep `59ccde6`.
+   - `two-key`: the Dev verifier on `ff56c97, 40f4cb9, 6f6f7be, 59ccde6`, then the QA verifier with its mutations, which have never run. Round 1 of 3.
 8. The push and the PR, on top of PR #363 while that is open.
 9. Wrap: backlog Next 51 moves to `gd6-venue-release`, the metrics row, `plan.md` out in the last commit, `loop.py wrap`.
 
@@ -34,7 +37,7 @@ Each task of the run, the rulings on open readings, the commits, the push, the P
 This feature's own build does not run under G2: it is on the exempt list. `g2.read_red` builds the tree today, so a tree that calls it as it stands never ends: the interface note says so. The Developer cannot run the whole suite in one call: Claude runs it and sends back the failing assertions.
 
 ## 7. Cost
-About 634K agent tokens by the design's estimate; `gd1` to `gd4` took more than twice that. So far, for the metrics row: QA 447K (316, 131), QA verifier 375K (approve-tests 200, 150, prove-red 25), Developer 490K (218, 60, 213), Dev verifier 688K (206, 249, 233).
+About 634K agent tokens by the design's estimate; `gd1` to `gd4` took more than twice that. So far, for the metrics row: QA 447K (316, 131), QA verifier 375K (approve-tests 200, 150, prove-red 25), Developer 490K (218, 60, 213), Dev verifier 688K (206, 249, 233). Session 278 adds QA 234K (88, 65, 81), QA verifier 256K (approve-tests 112, 119, prove-red 25) and Developer 200K (160, 40).
 
 ## 8. Not in this session
 `gd6-venue-release`.
@@ -46,13 +49,10 @@ About 634K agent tokens by the design's estimate; `gd1` to `gd4` took more than 
 - **Condition:** one numbered requirement of a gate, such as G2.3, the design review.
 
 ## 10. What stands open
-Two defects, both confirmed:
-- `progress.py`, `_g2_holds`: a feature whose contract id is `gates` is never refused, since `_find` meets the repository's gate item `gates/G2` before the feature's verdict of the same id. `_g1_holds` has the same hole, older than this unit. Recommended: both look under the item of level `contract` whose id is the feature, and G1's line stays word for word.
-- `tree.py`, the module docstring: `each threat model once` is false when two boundaries in scope name one threat model of neither. Say: each such line once.
+Nothing is known to be wrong. `59ccde6` is not graded: the suite and both verifiers have still to run on it. The 27 rulings are on issue #364.
 
-Tests that QA adds in the next round: the id `gates` at G2 and at G1, and three behaviors that hold (probed in session 277) and that no test pins:
-- A refusal reads the feature's own G2 conditions, not the repository's `gates/G2` lines: a feature that has passed starts while another one fails.
-- When G2's part of a build ends on an exception outside one reader, a start is refused too, at G2.1.
-- `unreadable G1 reading` lines stand before the `unreadable G2 reading: {id}/G2/{condition}` lines.
-
-The helper scripts stand in `C:/Users/hyden/AppData/Local/Temp/claude/s/186664132644/scratchpad`: `make_dev.py` and `make_verify.py` bake the briefs, `suite5.py` runs the suite in four parts, `prove_parallel.py` runs the mutations in twelve groups at once, and `probe/` holds the probes.
+The helper scripts stand in `C:/Users/hyden/AppData/Local/Temp/claude/s/326248950666/scratchpad`:
+- `suite5.py ROUND` runs the suite in four parts at once and joins the receipts in `receipts-joined-ROUND.json`; `keep_file.py receipts FILE` keeps them.
+- `make_verify.py "SHA, SHA" RECEIPTS` bakes `grade.js` (Dev verifier) and `mutate.js` (QA verifier); start each by its path.
+- `make_dev2.py OUT REASONS` bakes the Developer's brief, `probe_gates.py` compares a feature named `gates` with a plain one, and `commit-message.txt` holds the last message.
+- The PR's drafted body is `pr-body.md` in `C:/Users/hyden/AppData/Local/Temp/claude/s/186664132644/scratchpad`; it says 20 rulings, now 27.

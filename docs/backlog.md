@@ -873,43 +873,41 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
 51. The remaining gates, in order, starting with G2 (the user, session 263).
     The run is delegated since session 270 (the user, 2026-12-25): Claude
     merges green PRs, takes its own recommended answers and signs in the
-    user's name, and stops only for a real concern. Next step: the user's
-    ruling on issue #365, then `/sdlc execute g2-design-architecture
-    gd5-tree-refusal`, which stands stopped at `green` on the branch
+    user's name, and stops only for a real concern. Next step: `/sdlc
+    execute g2-design-architecture gd5-tree-refusal`, which goes on at
+    `approve-commit` after a planned wrap, on the branch
     `session-276-gd5-tree-refusal`, cut from `session-274-gd4-declarations`
     while PRs #361 and #363 are open. The unit is built and committed
-    (session 277, `ff56c97` to `6f6f7be`), the suite is green, and it has no
-    PR. The Dev verifier failed its third round, and only the user gives
-    three fresh ones. Two defects stand: a feature whose contract id is
-    `gates` is never refused, since `progress.py`'s lookup meets the
-    repository's own `gates/G2` first, and `_g1_holds` has the same older
-    hole; and `tree.py`'s docstring says `each threat model once` where it
-    means each such line. Recommended: yes, with both lookups fixed in this
-    unit, after QA adds a test for the id `gates` and pins the three
-    behaviors that `plan.md` lists. The QA verifier's mutations have not
-    run. The 21 rulings are on issue #364. After each change to a schema
-    under `taskcontract/schemas/`, run `python -m taskcontract g1-record
-    lint g2-design-architecture`, or G1 refuses the next task.
-    `gd4-declarations` is built (sessions 274 and 275, PR #363, on top of
-    PR #361): its rulings are on issue #362. `gd3-design-review` is built
-    (session 273, PR #361): its rulings are on issue #360. Both merges wait
-    for the user's review, unless the user says that the delegation stands.
-    The reason is `gd1`'s `g2.unit_of`, which found a unit by its `unit`
-    label where the kit uses its `id`: that defect had merged in PR #356, so
-    the tripwire of `docs/session-metrics.md` fired. `gd2-green-holds` is
-    built (sessions 271 and 272, PR #359, issues #357 and #358). The whole
-    suite runs as four parts at once, `-n 4 --dist worksteal` each, the
-    files dealt by their measured seconds and the last part `tests` with the
-    others' files ignored: 5 minutes, near the limit of 16 processors.
-    `gd1-red-record` is built (session 270, `4f51c05` to `35d4ca4`):
-    `prove.py` takes `--list`, `--unit` and `--record`. A run of `prove.py
-    --record` on this repository's own files needs `-n auto` or a split,
-    since one file can pass the 10-minute cap. The Developer cannot run the
-    whole suite inside one call here, and the wall hook refuses it any
-    narrower one: the Orchestrator runs it and sends back the failing
-    assertions. The readings for G1.3 found these for the units' test lists,
-    none with an SC check. `gd5`'s stand in its test list. No unit's yet,
-    since `taskcontract/scope_check.py` is outside the contract's scope: its
+    (sessions 277 and 278, `ff56c97` to `59ccde6`) and has no PR. The user
+    gave it three fresh rounds on issue #365, with G1 and G2 both fixed: a
+    feature whose contract id is `gates` is now held by its own verdict.
+    QA's five new tests are approved and proven red. The whole suite has not
+    run on `59ccde6`, since the user stopped it in session 278, and neither
+    verifier has read it; the QA verifier's mutations have never run.
+    `plan.md` on that branch holds the steps. The 27 rulings are on
+    issue #364. After each change to a schema under `taskcontract/schemas/`,
+    run `python -m taskcontract g1-record lint g2-design-architecture`, or
+    G1 refuses the next task. `gd4-declarations` is built (sessions 274 and
+    275, PR #363, on top of PR #361): its rulings are on issue #362.
+    `gd3-design-review` is built (session 273, PR #361): its rulings are on
+    issue #360. Both merges wait for the user's review, unless the user says
+    that the delegation stands. The reason is `gd1`'s `g2.unit_of`, which
+    found a unit by its `unit` label where the kit uses its `id`: that
+    defect had merged in PR #356, so the tripwire of
+    `docs/session-metrics.md` fired. `gd2-green-holds` is built (sessions
+    271 and 272, PR #359, issues #357 and #358). The whole suite runs as
+    four parts at once, `-n 4 --dist worksteal` each, the files dealt by
+    their measured seconds and the last part `tests` with the others' files
+    ignored: 5 minutes, near the limit of 16 processors. `gd1-red-record` is
+    built (session 270, `4f51c05` to `35d4ca4`): `prove.py` takes `--list`,
+    `--unit` and `--record`. A run of `prove.py --record` on this
+    repository's own files needs `-n auto` or a split, since one file can
+    pass the 10-minute cap. The Developer cannot run the whole suite inside
+    one call here, and the wall hook refuses it any narrower one: the
+    Orchestrator runs it and sends back the failing assertions. The readings
+    for G1.3 found these for the units' test lists, none with an SC check.
+    `gd5`'s stand in its test list. No unit's yet, since
+    `taskcontract/scope_check.py` is outside the contract's scope: its
     `contract_scope` raises `KeyError` on a contract that holds `!!bool
     maybe`, so `g2-record review` on such a feature shows a traceback.
     `gd6`: it writes ADR 0045, which `specs/boundaries.yaml` already cites;
