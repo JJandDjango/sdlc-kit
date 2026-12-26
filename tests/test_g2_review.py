@@ -418,6 +418,10 @@ ITEMS_REFUSED = [
                  id="a-section-of-a-zero-width-space"),
     pytest.param(["--checked", ALL, "--checked", ALL],
                  "--checked is given 2 times; a review takes one list", id="two-lists"),
+    # as g1-record review refuses it; the line shows the argument as ascii() prints it
+    pytest.param(["--checked", ALL + "\n"],
+                 r"--checked '1,2,3,4,5,6,7\n' holds a line break",
+                 id="a-line-break-in-checked"),
 ]
 
 
@@ -751,6 +755,29 @@ def test_done_means_a_record_with_no_signed_answer_for_each_item_counts_as_no_re
     record = copy.deepcopy(written())
     edit(record)
     repo.put(record)
+    reads(repo, capsys, "to do")
+
+
+ANOTHER_CONDITION = pytest.mark.parametrize(
+    "condition", ["G2.5", "G2.4", ABSENT], ids=["g2-5", "g2-4", "no-condition"])
+
+
+@ANOTHER_CONDITION
+def test_done_means_a_later_record_of_another_condition_is_not_read_as_the_review(
+        repo, capsys, condition):
+    """It has every key of a review, at the same revisions, with an item unchecked:
+    the G2.3 review before it still reads `done`, with no DA301 line."""
+    repo.put(written(), written({6: "Constraints"}, condition=condition))
+    reads(repo, capsys, "done")
+
+
+@ANOTHER_CONDITION
+def test_done_means_a_record_of_another_condition_alone_is_no_design_review(
+        repo, capsys, condition):
+    """It checks every item at the current revisions, and G2.3 reads `to do`."""
+    repo.put(written())
+    reads(repo, capsys, "done")
+    repo.put(written(condition=condition))
     reads(repo, capsys, "to do")
 
 
