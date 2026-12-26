@@ -14,13 +14,13 @@
 The requirements are `docs/features/g2-design-architecture.md` (r4 signs r3), the design `docs/features/g2-design-architecture.design.md` (r4 signs r3), the contract `specs/g2-design-architecture/contract.yaml`. This branch is cut from `session-274-gd4-declarations` (PR #363, on top of PR #361; both green, both wait for the user's merge).
 
 ## 3. Steps
-1. The contract's scope gains `tests/test_tree_conditions.py` and `taskcontract/tree_view.py`.
-2. `write-tests`: QA drafts `tests/test_g2_tree.py`.
-3. `approve-tests`: the QA verifier. Session 276 wraps here.
-4. `prove-red`: the QA verifier. The Orchestrator then places the draft and makes the amendments to three standing test files that the last ruling names.
-5. `green`: the Developer, from QA's interface note alone.
-6. `approve-commit`: the full suite in two halves, run by `receipts.py`.
-7. `commit`, then `two-key`: the Dev verifier and the QA verifier.
+1. The contract's scope gains `tests/test_tree_conditions.py` and `taskcontract/tree_view.py`. Done (`815699a`).
+2. `write-tests`: QA drafts `tests/test_g2_tree.py`. Done: 42 tests, 104 cases, two rounds.
+3. `approve-tests`: the QA verifier. Done: FAIL on two tests that contradict each other and on one unpinned case, then PASS. Session 276 wraps here.
+4. `prove-red`: the QA verifier. The draft, its interface note and its 17 rulings stand in the kept run (`task.py restart`); the file runs in 28 s. The Orchestrator then places the draft and makes the amendments to three standing test files that rulings 16 and 17 name.
+5. `green`: the Developer, from QA's interface note alone, with the kept `rulings` added to it, and with the three points of section 10, which no test pins yet.
+6. `approve-commit`: the full suite in two halves at once, run by `receipts.py`.
+7. `commit`, then `two-key`: the Dev verifier and the QA verifier, its mutations in four groups at once.
 8. The push and the PR, on top of PR #363 while that is open.
 9. Wrap: backlog Next 51 moves to `gd6-venue-release`, the metrics row, `plan.md` out in the last commit, `loop.py wrap`.
 
@@ -34,7 +34,7 @@ Each task of the run, the rulings on open readings, the commits, the push, the P
 This feature's own build does not run under G2: it is on the exempt list. `g2.read_red` builds the tree today, so a tree that calls it as it stands never ends: the interface note says so. The Developer cannot run the whole suite in one call: Claude runs it and sends back the failing assertions.
 
 ## 7. Cost
-About 634K agent tokens by the design's estimate; `gd1` to `gd4` took more than twice that.
+About 634K agent tokens by the design's estimate; `gd1` to `gd4` took more than twice that. So far, for the metrics row: QA 447K (316, 131), QA verifier 350K (approve-tests 200, 150).
 
 ## 8. Not in this session
 The code of `gd5-tree-refusal`, and `gd6-venue-release`.
@@ -46,4 +46,9 @@ The code of `gd5-tree-refusal`, and `gd6-venue-release`.
 - **Condition:** one numbered requirement of a gate, such as G2.3, the design review.
 
 ## 10. Deferred
-Nothing yet.
+The QA verifier's three advisories on the approved list, for the next time QA opens the file (at the latest a commit of tests alone after `two-key`, as in `gd3`):
+- A refusal reads the feature's own G2 conditions, not the repository's `gates/G2` lines: a feature that has passed starts while another one fails.
+- When G2's part of a build ends on an exception outside one reader, a start is refused too.
+- `unreadable G1 reading` lines stand before the `unreadable G2 reading: {id}/G2/{condition}` lines.
+
+The scripts that bake a workflow's arguments stand in `C:/Users/hyden/AppData/Local/Temp/claude/s/949147300673/scratchpad`.
