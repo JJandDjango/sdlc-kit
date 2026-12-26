@@ -1,6 +1,6 @@
-# Session 276 plan: g2-design-architecture's gd5-tree-refusal, up to its approved test list
+# Sessions 276 and 277 plan: g2-design-architecture's gd5-tree-refusal
 
-**Deliverable:** the readings of unit `gd5-tree-refusal` ruled, and its test list drafted by QA and approved by the QA verifier; on `session-276-gd5-tree-refusal`. The build goes on in the next session.
+**Deliverable:** unit `gd5-tree-refusal`, built and graded, with its PR; on `session-276-gd5-tree-refusal`. It stands stopped at `green` after three failed rounds and waits for the user's ruling on issue #365.
 
 - **Project:** the SDLC kit: gates, contracts and agent roles for spec-first, agent-driven development.
 - **Area:** gate G2, which reads a design and proves each unit red before its code.
@@ -17,10 +17,10 @@ The requirements are `docs/features/g2-design-architecture.md` (r4 signs r3), th
 1. The contract's scope gains `tests/test_tree_conditions.py` and `taskcontract/tree_view.py`. Done (`815699a`).
 2. `write-tests`: QA drafts `tests/test_g2_tree.py`. Done: 42 tests, 104 cases, two rounds.
 3. `approve-tests`: the QA verifier. Done: FAIL on two tests that contradict each other and on one unpinned case, then PASS. Session 276 wraps here.
-4. `prove-red`: the QA verifier. The draft, its interface note and its 17 rulings stand in the kept run (`task.py restart`); the file runs in 28 s. The Orchestrator then places the draft and makes the amendments to three standing test files that rulings 16 and 17 name.
-5. `green`: the Developer, from QA's interface note alone, with the kept `rulings` added to it, and with the three points of section 10, which no test pins yet.
-6. `approve-commit`: the full suite in two halves at once, run by `receipts.py`.
-7. `commit`, then `two-key`: the Dev verifier and the QA verifier, its mutations in four groups at once.
+4. `prove-red`: PASS, 104 of 104 fail on an assertion. The draft is placed and rulings 16 and 17 are applied.
+5. `green`, `approve-commit` and `commit`: three rounds, `ff56c97`, `40f4cb9`, `6f6f7be`; the suite is green each time (5,011 tests).
+6. `two-key`, the Dev verifier: FAIL three times. Rounds 1 and 2: false docstring sentences alone. Round 3: the two defects of section 10. Session 277 stops here, issue #365.
+7. After the ruling, `/sdlc execute g2-design-architecture gd5-tree-refusal` asks for the answer and goes on at `green`. First QA adds the tests of section 10, proven red or proven to hold; then the Developer, the suite, the commit, the Dev verifier, and the QA verifier with its mutations.
 8. The push and the PR, on top of PR #363 while that is open.
 9. Wrap: backlog Next 51 moves to `gd6-venue-release`, the metrics row, `plan.md` out in the last commit, `loop.py wrap`.
 
@@ -34,10 +34,10 @@ Each task of the run, the rulings on open readings, the commits, the push, the P
 This feature's own build does not run under G2: it is on the exempt list. `g2.read_red` builds the tree today, so a tree that calls it as it stands never ends: the interface note says so. The Developer cannot run the whole suite in one call: Claude runs it and sends back the failing assertions.
 
 ## 7. Cost
-About 634K agent tokens by the design's estimate; `gd1` to `gd4` took more than twice that. So far, for the metrics row: QA 447K (316, 131), QA verifier 350K (approve-tests 200, 150).
+About 634K agent tokens by the design's estimate; `gd1` to `gd4` took more than twice that. So far, for the metrics row: QA 447K (316, 131), QA verifier 375K (approve-tests 200, 150, prove-red 25), Developer 490K (218, 60, 213), Dev verifier 688K (206, 249, 233).
 
 ## 8. Not in this session
-The code of `gd5-tree-refusal`, and `gd6-venue-release`.
+`gd6-venue-release`.
 
 ## 9. Words
 - **Unit:** one slice of a contract, built and graded on its own.
@@ -45,10 +45,14 @@ The code of `gd5-tree-refusal`, and `gd6-venue-release`.
 - **The tree:** `python -m taskcontract tree`, which prints each feature, its gates and their conditions.
 - **Condition:** one numbered requirement of a gate, such as G2.3, the design review.
 
-## 10. Deferred
-The QA verifier's three advisories on the approved list, for the next time QA opens the file (at the latest a commit of tests alone after `two-key`, as in `gd3`):
+## 10. What stands open
+Two defects, both confirmed:
+- `progress.py`, `_g2_holds`: a feature whose contract id is `gates` is never refused, since `_find` meets the repository's gate item `gates/G2` before the feature's verdict of the same id. `_g1_holds` has the same hole, older than this unit. Recommended: both look under the item of level `contract` whose id is the feature, and G1's line stays word for word.
+- `tree.py`, the module docstring: `each threat model once` is false when two boundaries in scope name one threat model of neither. Say: each such line once.
+
+Tests that QA adds in the next round: the id `gates` at G2 and at G1, and three behaviors that hold (probed in session 277) and that no test pins:
 - A refusal reads the feature's own G2 conditions, not the repository's `gates/G2` lines: a feature that has passed starts while another one fails.
-- When G2's part of a build ends on an exception outside one reader, a start is refused too.
+- When G2's part of a build ends on an exception outside one reader, a start is refused too, at G2.1.
 - `unreadable G1 reading` lines stand before the `unreadable G2 reading: {id}/G2/{condition}` lines.
 
-The scripts that bake a workflow's arguments stand in `C:/Users/hyden/AppData/Local/Temp/claude/s/949147300673/scratchpad`.
+The helper scripts stand in `C:/Users/hyden/AppData/Local/Temp/claude/s/186664132644/scratchpad`: `make_dev.py` and `make_verify.py` bake the briefs, `suite5.py` runs the suite in four parts, `prove_parallel.py` runs the mutations in twelve groups at once, and `probe/` holds the probes.

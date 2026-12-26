@@ -873,32 +873,40 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
 51. The remaining gates, in order, starting with G2 (the user, session 263).
     The run is delegated since session 270 (the user, 2026-12-25): Claude
     merges green PRs, takes its own recommended answers and signs in the
-    user's name, and stops only for a real concern. Next step: `/sdlc
-    execute g2-design-architecture gd5-tree-refusal`, which goes on at
-    `prove-red` on the branch `session-276-gd5-tree-refusal`, cut from
-    `session-274-gd4-declarations` while PRs #361 and #363 are open. Its
-    test list is approved (session 276) and stands in the kept run, with 17
-    rulings on issue #364; rulings 16 and 17 name the amendments to three
-    standing test files that the Orchestrator makes when it places the
-    draft. After each change to a schema under `taskcontract/schemas/`, run
-    `python -m taskcontract g1-record lint g2-design-architecture`, or G1
-    refuses the next task. `gd4-declarations` is built (sessions 274 and
-    275, PR #363, on top of PR #361): its rulings are on issue #362.
-    `gd3-design-review` is built (session 273, PR #361): its rulings are on
-    issue #360. Both merges wait for the user's review, unless the user says
-    that the delegation stands. The reason is `gd1`'s `g2.unit_of`, which
-    found a unit by its `unit` label where the kit uses its `id`: that
-    defect had merged in PR #356, so the tripwire of
-    `docs/session-metrics.md` fired. `gd2-green-holds` is built (sessions
-    271 and 272, PR #359, issues #357 and #358). The whole suite runs as two
-    halves at once, the 16 slow files (those that read the flow, and
-    `gd4`'s) at `-n 10` and `tests` with those files ignored at `-n 6`,
-    about 5 minutes. `gd1-red-record` is built (session 270, `4f51c05` to
-    `35d4ca4`): `prove.py` takes `--list`, `--unit` and `--record`. A run of
-    `prove.py --record` on this repository's own files needs `-n auto` or a
-    split, since one file can pass the 10-minute cap. The Developer cannot
-    run the whole suite inside one call here, and the wall hook refuses it
-    any narrower one: the Orchestrator runs it and sends back the failing
+    user's name, and stops only for a real concern. Next step: the user's
+    ruling on issue #365, then `/sdlc execute g2-design-architecture
+    gd5-tree-refusal`, which stands stopped at `green` on the branch
+    `session-276-gd5-tree-refusal`, cut from `session-274-gd4-declarations`
+    while PRs #361 and #363 are open. The unit is built and committed
+    (session 277, `ff56c97` to `6f6f7be`), the suite is green, and it has no
+    PR. The Dev verifier failed its third round, and only the user gives
+    three fresh ones. Two defects stand: a feature whose contract id is
+    `gates` is never refused, since `progress.py`'s lookup meets the
+    repository's own `gates/G2` first, and `_g1_holds` has the same older
+    hole; and `tree.py`'s docstring says `each threat model once` where it
+    means each such line. Recommended: yes, with both lookups fixed in this
+    unit, after QA adds a test for the id `gates` and pins the three
+    behaviors that `plan.md` lists. The QA verifier's mutations have not
+    run. The 21 rulings are on issue #364. After each change to a schema
+    under `taskcontract/schemas/`, run `python -m taskcontract g1-record
+    lint g2-design-architecture`, or G1 refuses the next task.
+    `gd4-declarations` is built (sessions 274 and 275, PR #363, on top of
+    PR #361): its rulings are on issue #362. `gd3-design-review` is built
+    (session 273, PR #361): its rulings are on issue #360. Both merges wait
+    for the user's review, unless the user says that the delegation stands.
+    The reason is `gd1`'s `g2.unit_of`, which found a unit by its `unit`
+    label where the kit uses its `id`: that defect had merged in PR #356, so
+    the tripwire of `docs/session-metrics.md` fired. `gd2-green-holds` is
+    built (sessions 271 and 272, PR #359, issues #357 and #358). The whole
+    suite runs as four parts at once, `-n 4 --dist worksteal` each, the
+    files dealt by their measured seconds and the last part `tests` with the
+    others' files ignored: 5 minutes, near the limit of 16 processors.
+    `gd1-red-record` is built (session 270, `4f51c05` to `35d4ca4`):
+    `prove.py` takes `--list`, `--unit` and `--record`. A run of `prove.py
+    --record` on this repository's own files needs `-n auto` or a split,
+    since one file can pass the 10-minute cap. The Developer cannot run the
+    whole suite inside one call here, and the wall hook refuses it any
+    narrower one: the Orchestrator runs it and sends back the failing
     assertions. The readings for G1.3 found these for the units' test lists,
     none with an SC check. `gd5`'s stand in its test list. No unit's yet,
     since `taskcontract/scope_check.py` is outside the contract's scope: its
@@ -912,30 +920,33 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     public contract gets, and, before G2 goes active here, who writes a
     behavior pin's mutation when the interface does not show its line, since
     the wall lets QA read no implementation body (recommended: the QA
-    verifier, at approve-tests; issue #357). `gd6` also takes the Dev
-    verifier's readings of `gd2`. In the workflows: `qa-verifier.js` fails a
-    check that a manual receipt alone proves, `qa.js` has no `--at` for a
-    round after the unit's commit, and its `bare name` does not say
-    `Class::name` for a method. In `execute.md`: E2 reads an installed kit
-    with no `g2-check` as an active G2, and no line says that {scratch} is
-    the scratch folder. For a consumer with no `scope_check.free_paths`, the
-    committed red record reads as out of scope. Stale texts: the docstring
-    of `_review_arguments` (`taskcontract/__main__.py`) says that every
-    repeated option is refused, where `--unchecked` may repeat,
-    `progress.py`'s last docstring sentence leaves out `green`,
-    `taskcontract/data/tasks.yaml` line 4 knows G1's refusal alone,
-    `docs/operators.md` says that the QA verifier writes nothing, and
-    `docs/usage/the-tree.md`, `docs/components.md` and ADRs 0031 and 0038
-    say that no check reads the progress files. The user signed the design
-    in session 267 (`docs/features/g2-design-architecture.design.md`, r4
-    signs r3): six units, `gd1-red-record` to `gd6-venue-release`, and a
-    15th message, for kit 0.28.0. The user signed the requirements in
-    session 265 (`docs/features/g2-design-architecture.md`, r4 signs r3):
-    five criteria, 15 checks, the red run (G2.5) first, and six changes to
-    ratified text, listed under its Decisions. Seven of the 57 conditions
-    are enforced in this repo: G0.1 to G0.3, G1.1 to G1.3 and G4.12. Fifty
-    are only specified: G2 has 5, G3 3, G4 11, G5 7, G6 3, G7 5, G8 3, G9 4,
-    G10 3, PL-DOC 3 and PL-PIPE 3. Each gate is one feature, through its own
+    verifier, at approve-tests; issue #357). `gd6` also takes what `gd5`
+    left: `g2-check` prints an unreadable threat model's line once for each
+    boundary that names the file, where the tree prints it once; and the
+    `--follow` pane redraws on a watched file alone, so its G2.2 and G2.5
+    can be stale after a baseline is committed or a red record's test file
+    changes. `gd6` also takes the Dev verifier's readings of `gd2`. In the
+    workflows: `qa-verifier.js` fails a check that a manual receipt alone
+    proves, `qa.js` has no `--at` for a round after the unit's commit, and
+    its `bare name` does not say `Class::name` for a method. In
+    `execute.md`: E2 reads an installed kit with no `g2-check` as an active
+    G2, and no line says that {scratch} is the scratch folder. For a
+    consumer with no `scope_check.free_paths`, the committed red record
+    reads as out of scope. Stale texts: the docstring of `_review_arguments`
+    (`taskcontract/__main__.py`) says that every repeated option is refused,
+    where `--unchecked` may repeat, `docs/operators.md` says that the QA
+    verifier writes nothing, and `docs/usage/the-tree.md`,
+    `docs/components.md` and ADRs 0031 and 0038 say that no check reads the
+    progress files. The user signed the design in session 267
+    (`docs/features/g2-design-architecture.design.md`, r4 signs r3): six
+    units, `gd1-red-record` to `gd6-venue-release`, and a 15th message, for
+    kit 0.28.0. The user signed the requirements in session 265
+    (`docs/features/g2-design-architecture.md`, r4 signs r3): five criteria,
+    15 checks, the red run (G2.5) first, and six changes to ratified text,
+    listed under its Decisions. Seven of the 57 conditions are enforced in
+    this repo: G0.1 to G0.3, G1.1 to G1.3 and G4.12. Fifty are only
+    specified: G2 has 5, G3 3, G4 11, G5 7, G6 3, G7 5, G8 3, G9 4, G10 3,
+    PL-DOC 3 and PL-PIPE 3. Each gate is one feature, through its own
     interview. The user ruled G2's feature list in session 264
     (`NOTES_g2-feature-list_2026-12-24.md`): nine features kept, F8 struck
     for now (Next actions 47).
