@@ -22,6 +22,8 @@ The requirements are `docs/features/g2-design-architecture.md` (r4 signs r3), th
 6. The push and the PR, merged when its checks are green.
 7. Wrap: backlog Next 51 moves to `gd3-design-review`, the metrics row, `plan.md` out in the last commit, `loop.py wrap`.
 
+**Where it stands (session 271, wrapped on the user's word):** steps 1 to 3 are done, `green` in round 2. Step 4 is next: `approve-commit`, round 2. Half of the suite passed after the last edit and the other half was stopped mid-run, so both halves run again. The session loop is off.
+
 ## 4. Where Claude stops for the user
 Only on a real concern: a change to ratified text with no clear winner, a failed check with no honest fix, or a recommendation Claude is unsure of. The user delegated the rest on 2026-12-25, until all gate items are resolved.
 

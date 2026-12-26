@@ -874,21 +874,31 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     The run is delegated since session 270 (the user, 2026-12-25): Claude
     merges green PRs, takes its own recommended answers and signs in the
     user's name, and stops only for a real concern. Next step: `/sdlc execute
-    g2-design-architecture gd2-green-holds`. `gd1-red-record` is built
-    (session 270, `4f51c05` to `35d4ca4`): `prove.py` takes `--list`,
-    `--unit` and `--record`. For `gd2`'s test list: the changes to
-    `workflows/qa.js` and `workflows/qa-verifier.js` (issue #354), with one
-    test-list entry for each printed name. The record's keys are already
-    pinned by `tests/test_g2_red_record.py`, so a test of them there is a
-    behavior pin. A run of `prove.py --record` on this repository's own files
-    needs `-n auto` or a split, since one file can pass the 10-minute cap.
+    g2-design-architecture gd2-green-holds`, which goes on at `approve-commit`,
+    round 2 (session 271 wrapped there on the user's word, branch
+    `session-271-gd2-green-holds`). The code and its 39 tests are committed
+    and not graded. After the last edit, to `execute.md` alone, half of the
+    suite passed (1,049 tests) and the other half was stopped mid-run, so
+    `approve-commit` runs both halves again: the 15 files that read the flow,
+    and `tests` with those files ignored, side by side at `-n 9` and `-n 7`,
+    about 6 minutes. Then `commit` keeps the sha that holds the code, and
+    `two-key` follows. The rulings are on issue #357. `gd1-red-record` is
+    built (session 270, `4f51c05` to `35d4ca4`): `prove.py` takes `--list`,
+    `--unit` and `--record`. A run of `prove.py --record` on this
+    repository's own files needs `-n auto` or a split, since one file can
+    pass the 10-minute cap. The Developer cannot run the whole suite inside
+    one call here, and the wall hook refuses it any narrower one: the
+    Orchestrator runs it and sends back the failing assertions.
     The readings for G1.3 found these for the units' test lists, none with an
     SC check. `gd3`: the refusals of `g2-record review`. `gd4`: the
     `unreadable` lines, and a git that cannot run, read as no baseline
     (message 9). `gd5`: a `g2.exempt` that is not a list refuses, as
     `g1.exempt` does (`taskcontract/g1.py`, `config_fault`), where
     `taskcontract/g2.py` now reads it as exempting nothing. `gd6`: the usage
-    page says which baseline a new public contract gets.
+    page says which baseline a new public contract gets, and, before G2 goes
+    active here, who writes a behavior pin's mutation when the interface does
+    not show its line, since the wall lets QA read no implementation body
+    (recommended: the QA verifier, at approve-tests; issue #357).
     In `gd4`, run `g1-record lint g2-design-architecture` after
     each change to its two new schemas: they match `g1.schemas`, so G1.1 reads
     `to do` and G1 refuses each later task until then. The user signed the
