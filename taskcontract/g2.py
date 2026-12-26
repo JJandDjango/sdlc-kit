@@ -1,4 +1,5 @@
-"""G2: who it is active for, a unit's checks, the red record and `g2-check`.
+"""G2: who it is active for, a unit's checks, the red record, the design
+review and `g2-check`.
 
 Contract: g2-design-architecture. G2 is active for a feature when
 .sdlc/config.yaml lists `G2` under `active_gates`, its `g2.exempt` list
@@ -18,12 +19,20 @@ A unit's red record is its last G2.5 record, and it is current while its
 test file holds the record's hash. While G2 is active for the feature,
 `progress start` and `done` refuse a `green` task with no current one.
 
-`g2-check <id>` reads G2 and writes nothing. G2.1 to G2.4 have no reader
-yet and read `to do`. G2.5 reads `failed` while a unit names no check,
-`done` when each unit has a red record that is current, or a red record
-and is done in the tree, and `to do` else. It never counts for the exit
-code: 1 while G2.1 to G2.4 are not all done, 2 when the id has no
-contract, the config cannot be read or G2 is not active for the feature.
+G2.3's 7 items, each a number and a name, stand in data/g2-items.yaml.
+`g2-record review <id>` appends one record of a named person's answers to
+the same file. It is G1.3's writer (`g1.write_review`), with its options,
+refusals and exit codes.
+
+`g2-check <id>` reads G2 and writes nothing. G2.1, G2.2 and G2.4 have no
+reader yet and read `to do`. G2.3 reads the last review of the revisions
+that the documents' `Ready:` rows name now: `failed` with DA301 for each
+item it leaves unchecked, `done` when it checks all 7, and `to do` with no
+such review. G2.5 reads `failed` while a unit names no check, `done` when
+each unit has a red record that is current, or a red record and is done in
+the tree, and `to do` else. It never counts for the exit code: 1 while
+G2.1 to G2.4 are not all done, 2 when the id has no contract, the config
+cannot be read or G2 is not active for the feature.
 """
 
 from __future__ import annotations
@@ -40,12 +49,20 @@ import yaml
 
 from . import g1
 from .progress import _find, head_id
+from .scope_check import contract_scope
 
 G2_DIR = Path(".sdlc") / "g2"
 GATE = "G2"
+REVIEW = "G2.3"
 RED = "G2.5"
-UNREAD = ("G2.1", "G2.2", "G2.3", "G2.4")  # the conditions with no reader yet
+CONDITIONS = ("G2.1", "G2.2", REVIEW, "G2.4", RED)
+UNCHECKED_RULE = "DA301"
 NO_CHECK_RULE = "DA504"
+ITEMS_PATH = Path(__file__).resolve().parent / "data" / "g2-items.yaml"
+PROG = "taskcontract g2-record"
+
+UNCHECKED = "G2.3: item {n} {item} is unchecked in {section}"
+ALL_CHECKED = "G2.3: the review checks all {count} items"
 
 NO_CHECK_NAMED = ("G2.5: {unit} names no check; name each check it delivers in its "
                   "acceptance_sketch")
@@ -60,10 +77,15 @@ STALE_RECORD = ("{unit} cannot start green: {file} changed after its red record;
 _CHECK = re.compile(r"\bSC[0-9]+\.[0-9]+\b")
 
 
+def _folder_name(contract_id: str) -> bool:
+    """Whether the id can be the name of a folder under specs/."""
+    return contract_id not in ("", ".", "..") and not any(c in contract_id for c in "/\\:")
+
+
 def read_contract(root: Path, contract_id: str) -> dict | None:
     """The mapping at specs/<id>/contract.yaml; None when the id is no folder's
     name, or the file is absent, cannot be read or holds no mapping."""
-    if contract_id in ("", ".", "..") or any(c in contract_id for c in "/\\:"):
+    if not _folder_name(contract_id):
         return None
     try:
         doc = yaml.safe_load(
@@ -201,11 +223,75 @@ def read_red(root: Path, feature_id: str, contract: dict) -> tuple[str, list[g1.
     return g1.DONE, []
 
 
+def record_review(root: Path, feature_id: str, by: list[str], seat: list[str],
+                  checked: list[str], unchecked: list[str]) -> int:
+    """Append one G2.3 record of a named person's answers: exit 0 when the
+    review checks every item, 1 when it leaves one unchecked, 2 when the
+    call is refused.
+
+    The contract, the gate and the contract's scope are checked here, and the
+    rest by `g1.write_review`. A contract that is no YAML has no scope that
+    can be read.
+    """
+    scope = contract_scope(root, feature_id) if _folder_name(feature_id) else None
+    if scope is None:
+        return _refuse(g1._no_contract(feature_id))
+    unread = g1.config_refusal(root, feature_id)
+    if unread is not None:
+        return _refuse(unread)
+    contract = read_contract(root, feature_id) or {}
+    if not is_active(g1.read_config(root), feature_id, contract):
+        return _refuse(_not_active(feature_id))
+    if not scope:
+        return _refuse(g1._no_scope(feature_id))
+    review = g1.Review(REVIEW, ITEMS_PATH, G2_DIR, PROG, UNCHECKED, ALL_CHECKED)
+    return g1.write_review(root, feature_id, review, by, seat, checked, unchecked)
+
+
+def read_review(root: Path, feature_id: str) -> tuple[str, list[g1.Finding]]:
+    """G2.3's status and its findings, by item number.
+
+    Only a review of the current revisions counts: a G2.3 record whose
+    `requirements` and `design` equal, as text, the revisions the documents'
+    `Ready:` rows name now, the `design` key absent on both sides when the
+    feature holds no design document. The last such record is judged, with no
+    falling back to an earlier one. `to do` when there is none, when it holds
+    no signed answer for each item, and when a document names no revision or
+    the record file cannot be read. Else `failed` with one finding for each
+    unchecked item, or `done`. So, unlike at G1.3, a failed review of other
+    revisions reads `to do`.
+    """
+    try:
+        current = g1.derived_from(root, feature_id)
+        records = g1._existing(root / G2_DIR / f"{feature_id}.yaml")["records"]
+    except g1.Unreadable:
+        return g1.TO_DO, []
+    last = next((r for r in reversed(records) if isinstance(r, dict)
+                 and r.get("condition") == REVIEW
+                 and g1._held_revisions(r) == current), None)
+    names = g1.items(ITEMS_PATH)
+    unchecked = g1._unchecked(last, names) if last is not None else None
+    if unchecked is None:
+        return g1.TO_DO, []
+    findings = [g1.Finding(feature_id, REVIEW, UNCHECKED_RULE,
+                           UNCHECKED.format(n=n, item=names[n], section=section))
+                for n, section in unchecked]
+    return (g1.FAILED if findings else g1.DONE), findings
+
+
+def main_g2_record(args) -> int:
+    """`taskcontract g2-record`: `review` for G2.3, its one kind. The working
+    directory is the repository."""
+    return record_review(Path("."), args.id, args.by, args.seat,
+                         args.checked, args.unchecked)
+
+
 def main_g2_check(args) -> int:
-    """`taskcontract g2-check`: the findings of G2.5, and after them the five
-    conditions' statuses. Exit 1: G2.1 to G2.4 have no reader yet, so not all
-    of them read `done`; 2 when the id has no contract, the config cannot be
-    read or G2 is not active for the feature."""
+    """`taskcontract g2-check`: the findings of G2.3 and then G2.5's, and after
+    them the five conditions' statuses. Exit 1: G2.1, G2.2 and G2.4 have no
+    reader yet, so not all of G2.1 to G2.4 read `done`; 2 when the id has no
+    contract, the config cannot be read or G2 is not active for the
+    feature."""
     root, feature_id = Path(args.root), args.id
     contract = read_contract(root, feature_id)
     if contract is None:
@@ -214,9 +300,11 @@ def main_g2_check(args) -> int:
     if unread is not None:
         return _refuse(unread)
     if not is_active(g1.read_config(root), feature_id, contract):
-        return _refuse(f"{feature_id}: G2 is not active")
-    status, findings = read_red(root, feature_id, contract)
-    statuses = {**dict.fromkeys(UNREAD, g1.TO_DO), RED: status}
+        return _refuse(_not_active(feature_id))
+    reviewed, unchecked = read_review(root, feature_id)
+    red, unnamed = read_red(root, feature_id, contract)
+    findings = unchecked + unnamed
+    statuses = {**dict.fromkeys(CONDITIONS, g1.TO_DO), REVIEW: reviewed, RED: red}
     note = ", ".join(f"{condition} {held}" for condition, held in statuses.items())
     if args.as_json:
         print(json.dumps({"note": note, "findings": [asdict(f) for f in findings]}))
@@ -225,6 +313,10 @@ def main_g2_check(args) -> int:
             print(finding.line)
         print(f"{feature_id}: {note}")
     return 1
+
+
+def _not_active(feature_id: str) -> str:
+    return f"{feature_id}: G2 is not active"
 
 
 def _refuse(line: str) -> int:
