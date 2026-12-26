@@ -874,15 +874,16 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     The run is delegated since session 270 (the user, 2026-12-25): Claude
     merges green PRs, takes its own recommended answers and signs in the
     user's name, and stops only for a real concern. Next step: `/sdlc execute
-    g2-design-architecture gd2-green-holds`, which goes on at `approve-commit`,
-    round 2 (session 271 wrapped there on the user's word, branch
-    `session-271-gd2-green-holds`). The code and its 39 tests are committed
-    and not graded. After the last edit, to `execute.md` alone, half of the
-    suite passed (1,049 tests) and the other half was stopped mid-run, so
-    `approve-commit` runs both halves again: the 15 files that read the flow,
-    and `tests` with those files ignored, side by side at `-n 9` and `-n 7`,
-    about 6 minutes. Then `commit` keeps the sha that holds the code, and
-    `two-key` follows. The rulings are on issue #357. `gd1-red-record` is
+    g2-design-architecture gd3-design-review`. `gd2-green-holds` is built
+    (sessions 271 and 272, `fc2bd36`, `240a23b`, `5c5e617`): both verifiers
+    PASS, 43 of 43 mutations caught. It took a fourth round, which the user
+    allowed on issue #358: `gd1`'s `g2.unit_of` found a unit by its `unit`
+    label where the kit uses its `id`. That defect had merged in PR #356, so
+    the tripwire of `docs/session-metrics.md` fired: the merge of `gd3`'s PR
+    waits for the user's review, unless the user says that the delegation
+    stands. The rulings are on issue #357. The whole suite runs as two halves
+    at once, the 15 files that read the flow at `-n 10` and `tests` with
+    those files ignored at `-n 6`, about 6 minutes. `gd1-red-record` is
     built (session 270, `4f51c05` to `35d4ca4`): `prove.py` takes `--list`,
     `--unit` and `--record`. A run of `prove.py --record` on this
     repository's own files needs `-n auto` or a split, since one file can
@@ -898,7 +899,19 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     page says which baseline a new public contract gets, and, before G2 goes
     active here, who writes a behavior pin's mutation when the interface does
     not show its line, since the wall lets QA read no implementation body
-    (recommended: the QA verifier, at approve-tests; issue #357).
+    (recommended: the QA verifier, at approve-tests; issue #357). `gd6` also
+    takes the Dev verifier's readings of `gd2`. In the workflows:
+    `qa-verifier.js` fails a check that a manual receipt alone proves,
+    `qa.js` has no `--at` for a round after the unit's commit, and its `bare
+    name` does not say `Class::name` for a method. In `execute.md`: E2 reads
+    an installed kit with no `g2-check` as an active G2, and no line says
+    that {scratch} is the scratch folder. For a consumer with no
+    `scope_check.free_paths`, the committed red record reads as out of scope.
+    Stale texts: `progress.py`'s last docstring sentence leaves out `green`,
+    `taskcontract/data/tasks.yaml` line 4 knows G1's refusal alone,
+    `docs/operators.md` says that the QA verifier writes nothing, and
+    `docs/usage/the-tree.md`, `docs/components.md` and ADRs 0031 and 0038 say
+    that no check reads the progress files.
     In `gd4`, run `g1-record lint g2-design-architecture` after
     each change to its two new schemas: they match `g1.schemas`, so G1.1 reads
     `to do` and G1 refuses each later task until then. The user signed the
