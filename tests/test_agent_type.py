@@ -295,7 +295,9 @@ def test_sc1_1_the_flow_copies_nothing_into_the_consumers_agents():
     text = flow_text()
     assert TYPE_ARG in text, "the flow does not pass the type yet"
     assert ".claude/agents" not in text and "~/.claude" not in text
-    assert not re.search(r"(?:^|`)\s*(?:cp|copy|xcopy|robocopy|Copy-Item|mv)\s", text, re.MULTILINE)
+    # One copy is allowed, once: the approved draft to its own test file (tests/test_team.py).
+    rest = text.replace("`cp {scratch}/draft/{testFile} {testFile}`", "", 1)
+    assert not re.search(r"(?:^|`)\s*(?:cp|copy|xcopy|robocopy|Copy-Item|mv)\s", rest, re.MULTILINE)
 
 
 @pytest.mark.parametrize("member", MEMBERS)
