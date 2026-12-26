@@ -28,13 +28,14 @@ specs/components.yaml, and for each contract G1 is active for its record
 file under `.sdlc/g1`, with the files on disk those name and the items
 list the package ships. It stores none of that, in a verdict cache or
 elsewhere, and starts no linter and no checker. With `G1` absent from
-`active_gates` it reads none of them and names none in a problem line.
+`active_gates` it names none of them in a problem line and reads none of
+them but specs/components.yaml, a source of G2's too, while `G2` is listed.
 A build that ends on any exception while `G1` is listed is made again,
 whole, reading only the config's `g1.exempt` of G1's sources: an exempt
 feature prints as before, each other feature holds G1 active with each G1
-condition and verdict reading `to do`, and the one G1 problem line, the
-last, is `unreadable G1 reading: G1 (<reason>)`, so no G1 text stops the
-print and nothing unproven reads `done`. A contract whose
+condition and verdict reading `to do`, and the one G1 problem line, after
+every line but G2's, is `unreadable G1 reading: G1 (<reason>)`, so no G1
+text stops the print and nothing unproven reads `done`. A contract whose
 `provenance.origin` is `g8-escape` or `g9-maintenance` is gated by no G1:
 it prints as an exempt feature does.
 
@@ -43,15 +44,17 @@ While `active_gates` lists `G2`, it reads G2's sources the same way, through
 .sdlc/config.yaml, specs/boundaries.yaml and the threat models it names,
 the component declaration, the documents' revisions, and for each contract
 G2 is active for its record file under `.sdlc/g2`. With `G2` absent from
-`active_gates` it reads none of them and names none in a problem line. A
-feature that `g2.exempt` names, letter for letter, or whose contract is born
-of an escape or maintenance, prints as with `G2` out of `active_gates`, save
-that where a later gate is active for it, its `G2` verdict stands inactive
-at `G2`'s place in the kit's order. G2's problem lines follow all of G1's,
-the `unreadable G1 reading` lines too: the `g2.exempt` list when it is no
-list, else each of its entries that names no feature; the boundary
-declaration; each threat model once, in the declaration's order; each
-record file in id order; then one `unreadable G2 reading:
+`active_gates` it reads no `g2.exempt`, boundary declaration, threat model
+or `.sdlc/g2` record, and names none in a problem line; the component
+declaration is G1's source too, and the drift marks read the documents'
+revisions at every print. A feature that `g2.exempt` names, letter for
+letter, or whose contract is born of an escape or maintenance, prints as
+with `G2` out of `active_gates`, save that where a later gate is active for
+it, its `G2` verdict stands inactive at `G2`'s place in the kit's order.
+G2's problem lines follow all of G1's, the `unreadable G1 reading` lines
+too: the `g2.exempt` list when it is no list, else each of its entries that
+names no feature; the boundary declaration; each threat model once, in the
+declaration's order; each record file in id order; then one `unreadable G2 reading:
 <id>/G2/<condition> (<reason>)` for each reader that raised, whose condition
 reads `to do`. When G2's part ends on any other exception, each G2 condition
 of each feature G2 is active for reads `to do`, G1's readings stand, and the
@@ -1102,9 +1105,9 @@ def _g0(draft: tuple, ready: tuple) -> str:
 
 def condition_rules() -> dict[str, list[str]]:
     """The validator codes each G0 condition owns, by the condition's id.
-    G1's and G2's conditions list codes too, `g1-check`'s and `g2-check`'s;
-    such a condition takes its findings from its reader, so they are not read
-    here."""
+    G1's and G2's conditions list codes too: `g1-check`'s, `g2-check`'s and,
+    under G2.5, the red run's `DA501` to `DA503`. Such a condition takes its
+    findings from its reader, so its codes are not read here."""
     g0 = next((gate for gate in gate_list() if gate.get("id") == "G0"), None)
     return {condition["id"]: list(condition.get("rules") or [])
             for condition in _conditions(g0)}
@@ -1490,8 +1493,9 @@ def _verdict_items(base: str, active: list[str], upcoming: str | None,
     feature the `g1.exempt` list names, `G1` is no active gate: the
     upcoming gate follows from the others, and where that is not `G1`, its
     `G1` verdict still stands, marked `inactive`, at `G1`'s place in the
-    kit's order. With `off`, `G2` is no active gate for the feature either,
-    and its `G2` verdict stands so only where a later gate is active."""
+    kit's order. With `off`, `G2` is no active gate for the feature either:
+    its `G2` verdict stands, marked `inactive`, where `G2` is the upcoming
+    gate or, at `G2`'s place, where a later gate is active."""
     order = list(gates)
     out = [gate for gate, taken in ((g1.GATE, exempt), (g2.GATE, off)) if taken]
     if out:
