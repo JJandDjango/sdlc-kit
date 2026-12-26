@@ -7,20 +7,22 @@ specs/, the files directly under docs/features/, `active_gates` from
 progress file under .sdlc/progress/, and the two name lists the package
 ships (data/gates.yaml, data/tasks.yaml).
 When an active `G0` verdict shows, it also runs the validator on that
-contract and runs git twice: once for `HEAD`, once for the contract files
-that differ from it. A caller that passes a verdict cache (the `--follow`
-pane) keeps the validator's reading per contract, the verdict's and its
-conditions', between prints, and the validator runs only for a contract
-the cache lacks; git still runs at every print. It opens each `*.md` file
+contract, and for the `G0` verdicts it runs git twice: once for `HEAD`,
+once for the contract files that differ from it. A caller that passes a
+verdict cache (the `--follow` pane) keeps the validator's reading per
+contract, the verdict's and its conditions', between prints, and the
+validator runs only for a contract the cache lacks; those two git calls
+run at every print that shows one. An active `G2` verdict has git calls of
+its own, named below. It opens each `*.md` file
 directly under docs/features/, a contract's for its revision table and a
 feature before intake's for its title line and its revision table. A file
 there whose name ends `.design.md` is a design document, the second of a
-pair: it is opened once, for its revision table only, and only when its
+pair: it is opened for its revision table only, and only when its
 requirements document, docs/features/<id>.md, stands beside it. A
 contract's id holds no dot, by the schema's pattern, so no valid contract's
 document ends `.design.md`; a contract folder named `x.design` would still
 read docs/features/x.design.md as its own. The tree prints none of their
-other words but a signer, reads no other document and writes no file.
+other words but a signer, and writes no file.
 While `active_gates` lists `G1`, it also reads G1's sources, afresh at
 every print and through the readers `g1-check` calls, so the two give one
 reading: `g1.exempt` and `g1.schemas` from .sdlc/config.yaml,
@@ -31,19 +33,25 @@ elsewhere, and starts no linter and no checker. With `G1` absent from
 `active_gates` it names none of them in a problem line and reads none of
 them but specs/components.yaml, a source of G2's too, while `G2` is listed.
 A build that ends on any exception while `G1` is listed is made again,
-whole, reading only the config's `g1.exempt` of G1's sources: an exempt
-feature prints as before, each other feature holds G1 active with each G1
-condition and verdict reading `to do`, and the one G1 problem line, after
-every line but G2's, is `unreadable G1 reading: G1 (<reason>)`, so no G1
-text stops the print and nothing unproven reads `done`. A contract whose
-`provenance.origin` is `g8-escape` or `g9-maintenance` is gated by no G1:
-it prints as an exempt feature does.
+whole, without G1's readings: it still reads the config's `g1.exempt`, so
+an exempt feature prints as before, each other feature holds G1 active with
+each G1 condition and verdict reading `to do`, and the one G1 problem line,
+after every line but G2's, is `unreadable G1 reading: G1 (<reason>)`, so no
+G1 text stops the print and nothing unproven reads `done`. While `G2` is
+listed, the second build reads it as the first does,
+specs/components.yaml with it. A contract whose `provenance.origin` is
+`g8-escape` or `g9-maintenance` is gated by no G1: its `G1` verdict stands
+as an exempt feature's does.
 
 While `active_gates` lists `G2`, it reads G2's sources the same way, through
 `g2.py`'s readers, which `g2-check` calls: `g2.exempt` from
-.sdlc/config.yaml, specs/boundaries.yaml and the threat models it names,
-the component declaration, the documents' revisions, and for each contract
-G2 is active for its record file under `.sdlc/g2`. With `G2` absent from
+.sdlc/config.yaml, specs/boundaries.yaml, the component declaration, the
+documents' revisions, the items list the package ships, and for each
+contract G2 is active for its record file under `.sdlc/g2`. For the trust
+boundaries and public contracts in such a contract's scope it also reads
+the threat models, the contracts their abuse cases name and, by one `git
+cat-file` for each baseline, whether `HEAD` holds it; and it reads the test
+files that red records name. With `G2` absent from
 `active_gates` it reads no `g2.exempt`, boundary declaration, threat model
 or `.sdlc/g2` record, and names none in a problem line; the component
 declaration is G1's source too, and the drift marks read the documents'
@@ -53,12 +61,14 @@ with `G2` out of `active_gates`, save that where a later gate is active for
 it, its `G2` verdict stands inactive at `G2`'s place in the kit's order.
 G2's problem lines follow all of G1's, the `unreadable G1 reading` lines
 too: the `g2.exempt` list when it is no list, else each of its entries that
-names no feature; the boundary declaration; each threat model once, in the
-declaration's order; each record file in id order; then one `unreadable G2 reading:
+can be made a text and names no feature; then, each when it cannot be used,
+the boundary declaration, each threat model once, in the declaration's
+order, and each record file in id order; then one `unreadable G2 reading:
 <id>/G2/<condition> (<reason>)` for each reader that raised, whose condition
 reads `to do`. When G2's part ends on any other exception, each G2 condition
-of each feature G2 is active for reads `to do`, G1's readings stand, and the
-one G2 problem line, the last, is `unreadable G2 reading: G2 (<reason>)`.
+of each feature G2 is active for, or cannot be read for, reads `to do`, G1's
+readings stand, and the one G2 problem line, the last, is `unreadable G2
+reading: G2 (<reason>)`.
 
 The gates stand first, at the repository level, each opening first into
 its conditions, the named parts gates.yaml lists in its page's order. A
@@ -71,14 +81,14 @@ each feature before intake, a `*.md` file directly under docs/features/
 whose id has no specs/<id>/contract.yaml, at the level `feature`; a file
 whose name ends `.design.md` is never a feature, and one with no
 requirements document beside it prints nothing. Each shows its verdict at
-every active gate, then its inactive next gate (the first gate in the kit's
-order after the last active one, `G0` when none is active, none after the
-last), each verdict opening into its gate's conditions; then a contract's
-units, each unit's seven tasks and its checks. A feature the `g1.exempt`
-list names, letter for letter, takes `G1` out of its active gates: its
-next gate follows from the others, and its `G1` verdict stands inactive
-at `G1`'s place in the kit's order, so under `G0` and `G1` it prints as
-under `G0` alone. A feature before intake
+every gate active for it, then its inactive next gate (the first gate in the
+kit's order after the last active one, `G0` when none is active, none after
+the last), each verdict opening into its gate's conditions; then a
+contract's units, each unit's seven tasks and its checks. While `G1` is
+listed, a feature the `g1.exempt` list names, letter for letter, takes `G1`
+out of its active gates: its next gate follows from the others, and its `G1`
+verdict stands inactive at `G1`'s place in the kit's order, so under `G0`
+and `G1` it prints as under `G0` alone. A feature before intake
 shows no unit; after its verdicts come its two halves, `<id>/request` and
 `<id>/solution`, at the level `half`.
 
@@ -86,7 +96,8 @@ Every item but a finding carries one of six statuses; a finding records
 none, so it shows its kind. A task step reads its last record in the
 contract's progress file, a check its last run judged by what the run
 expected, and a close of a unit or contract reads every task and check
-under it done, never a verdict or a condition. A check whose last run was
+under it done, never a verdict or a condition; `G2.5` reads which units are
+done. A check whose last run was
 green as expected names that run's command and `HEAD`, and `dirty` when the
 run recorded it. A task that reads done by its own done record names that
 record's `HEAD`, the seat it gives an approval, and `dirty`; a task that
@@ -114,7 +125,7 @@ message as a diagnostic, in the reader's order. `G2.5` takes each unit's
 state from the same build. Its `G2.3` condition that reads done or failed
 names the review that was judged, the last one of the current revisions, as
 `G1.3` names its own. The verdict rolls up all five.
-A verdict at any other gate, the inactive verdict and their conditions
+A verdict at any other gate, an inactive verdict and their conditions
 read `to do`, as does each verdict of a feature before intake and each of
 its conditions, with no evidence and no diagnostic. A gate item rolls up
 each feature's verdict at its gate but an inactive one, and each of its
@@ -125,7 +136,7 @@ one reads it, else `doing`, and `to do` when none counts. One that is not
 done carries, as its diagnostics, `<feature> holds <id> at <status>` for
 each feature whose verdict or condition is not done, in the features'
 order. A finding counts in no roll-up, nor does a half at a gate item. A
-unit, a contract or a feature before intake rolls up its children but the
+unit, a contract or a feature before intake rolls up its children but an
 inactive verdict, a feature's halves among them. A unit or a contract so
 reads `done` only when every other child does, and a feature before
 intake never reads `done`, reading `doing` in its place. A closed
@@ -137,8 +148,9 @@ whose `doing` record is latest, else the first `to do` task in the contract
 with the latest record. An approval that holds it reads `waiting on a seat`
 and names its unit's `confirmed_by` seats as its evidence, `seat: <seats>`:
 in order, each once, by the text rule, joined by `, `; none when the field
-is not a list or gives no seat. No other item names a seat but an active
-`G1.3` or `G2.3` condition, its review's.
+is not a list or gives no seat. An active `G1.3` or `G2.3` condition that
+reads done or failed names its review's seat, and an approval done by its
+own record the seat that record gives.
 
 Each item carries its plain name from one source field, unchanged but for
 its whitespace: a contract's `title`, a unit's `done_means`, a check's
@@ -359,17 +371,18 @@ def task_list() -> list[dict]:
 
 def build(root: Path, cache: dict[str, G0Reading] | None = None
           ) -> tuple[list[Item], list[str]]:
-    """The tree in print order, and one line per source that could not be read.
+    """The tree in print order, and its problem lines, one for each source
+    that could not be read among them.
 
     `cache` maps a contract id to its `G0` reading, the verdict's and its
     conditions', kept by the caller between prints; without one, every
-    verdict is read afresh. It holds no `G1` or `G2` reading: each is read at
-    every build, and only while `active_gates` lists it. G2's lines follow
+    verdict is read afresh. It holds no `G1` or `G2` reading: each is read
+    afresh, and only while `active_gates` lists it. G2's lines follow
     every other line, the `unreadable G1 reading` line below among them.
 
     While `active_gates` lists `G1`, a build that ends on any exception is
-    made again, whole, as one that reads no G1 reading: the config's
-    `g1.exempt` alone, so an exempt feature, and a contract born of an
+    made again, whole, as one that reads no G1 reading: it still reads the
+    config's `g1.exempt`, so an exempt feature, and a contract born of an
     escape or maintenance, prints as in the first build, and each other
     feature holds G1 active with each G1 condition and verdict `to do`,
     with no diagnostic and no evidence, and no G1 problem line of the
@@ -380,9 +393,10 @@ def build(root: Path, cache: dict[str, G0Reading] | None = None
     line is then added, after every line but G2's:
     `unreadable G1 reading: G1 (<reason>)`, the reason as `_ended` gives it
     for the exception the first build ended on. A config or an exemption the
-    second build cannot read holds the feature to G1. An exception it ends on
-    otherwise propagates, as does any while `G1` is not listed, with no
-    second build.
+    second build cannot read holds the feature to G1. An exception that ends
+    the second build propagates, as does one that ends a build while `G1` is
+    not listed, with no second build; one that G2's part ends on is caught
+    inside the build and ends none.
     """
     listed: list[str] = []
     try:
@@ -413,8 +427,8 @@ def _build(root: Path, cache: dict[str, G0Reading] | None,
     upcoming = next_gate(active, order)
     if listed is not None:
         listed += active
-    # None while `G1` is not listed: no G1 source is read then. The build
-    # that reads no G1 reading reads the config's `g1.exempt` alone, and
+    # None while `G1` is not listed: G1 is not read then. The build that
+    # reads no G1 reading still reads who is exempt from the config, and
     # holds a feature it cannot read an exemption for to G1.
     config = _config(root, listed is not None) if g1.GATE in active else None
     findings = read_findings(root, problems)
@@ -445,7 +459,7 @@ def _build(root: Path, cache: dict[str, G0Reading] | None,
         _roll_up(feature)
     if config is not None and listed is not None:
         problems += g1_problems(root, config, [cid for cid, _ in read], ahead, exempt)
-    problems += unread  # after every other line of the print
+    problems += unread  # after every other line of the print but G2's
     # One order for both kinds: a contract's folder name is its id.
     features = sorted(contracts + before, key=lambda item: item.id)
     for item in items:
@@ -590,7 +604,7 @@ def _g2_exempt_problems(config: dict, contracts: list[str], ahead: list[str]) ->
 def _config(root: Path, strict: bool) -> dict | None:
     """.sdlc/config.yaml as `g1.read_config` reads it. In the build that
     reads no G1 reading (`strict` false) a config that cannot be read at all
-    reads as none, so no feature is exempt."""
+    reads as none, so no feature is exempt from G1."""
     try:
         return g1.read_config(root)
     except Exception:
@@ -745,11 +759,12 @@ def derive(root: Path, contracts: list[Item], progress: dict[str, list[Record]],
            cache: dict[str, G0Reading] | None = None,
            config: dict | None = None,
            design: Callable[[list[Item]], None] | None = None) -> list[str]:
-    """Set every status under the contracts, the verdicts' evidence, the G0
-    and G1 conditions' diagnostics and the current mark; the gate items and
-    their conditions roll up after, from what this sets. `config` is
-    .sdlc/config.yaml as `g1.read_config` gives it while `active_gates`
-    lists `G1`, and None in the build that reads no G1 source; without it
+    """Set every status under the contracts, the evidence, the G0 and G1
+    conditions' diagnostics, with `design` the G2 conditions' diagnostics and
+    evidence, and the current mark; the gate items and their conditions roll
+    up after, from what this sets. `config` is .sdlc/config.yaml as
+    `g1.read_config` gives it while `active_gates` lists `G1`, and None
+    while it does not and in the build that reads no G1 reading; without it
     no G1 verdict is read, and each keeps `to do`. `design`, given while
     `active_gates` lists `G2`, reads G2: it is called with the contracts once
     their units have their statuses, and before the contracts take theirs.
@@ -858,8 +873,8 @@ def _current(contracts: list[Item], readings: dict[str, _Reading],
 def _verdicts(root: Path, contracts: list[Item], cache: dict[str, G0Reading]) -> None:
     """Each active `G0` verdict from the validator, with its command and
     `HEAD`, and `dirty` when its contract file differs from `HEAD`, and each
-    of its conditions from the same reading over its own rules; git runs
-    twice per print, and only when an active `G0` shows. A reading in
+    of its conditions from the same reading over its own rules; it runs git
+    twice, and only when an active `G0` shows. A reading in
     `cache` stands in for the validator, and each new reading joins it; the
     schema loads only when the validator runs. A contract the tree cannot
     read as a mapping reads only its schema condition; the others keep `to
@@ -904,7 +919,7 @@ def _g1_verdicts(root: Path, contracts: list[Item], config: dict) -> list[str]:
     its condition reads `to do` with no diagnostic and no evidence, the
     other two keep their readings, and one line is returned for it, in id
     order and then by condition. Any other call that raises here ends the
-    build, which `build` then makes again with no G1 source."""
+    build, which `build` then makes again with no G1 reading."""
     unread: list[tuple[str, str, str]] = []
     for contract in contracts:
         cid = contract.id
@@ -997,7 +1012,7 @@ def g1_problems(root: Path, config: dict, contracts: list[str], ahead: list[str]
     reason. Anything else that raises here ends the build, and none of
     these lines stands in the one `build` then makes. Called only while
     `active_gates` lists `G1`, and never in the build that reads no G1
-    source."""
+    reading."""
     problems: list[str] = []
     section = config.get("g1")
     if isinstance(section, dict) and "exempt" in section:
@@ -1138,7 +1153,7 @@ def dirty_contracts(root: Path) -> set[str]:
 
 def _roll_up(item: Item, closed: bool = False) -> None:
     """A unit's, contract's or feature before intake's status from its
-    children's but the inactive verdict's, a feature's halves among them,
+    children's but an inactive verdict's, a feature's halves among them,
     and a closed contract's from its units' alone, `done` when it has none;
     a verdict done alone never starts its contract. A feature before intake
     never reads `done`: it reads `doing` in its place."""
@@ -1405,11 +1420,11 @@ def _contract_item(root: Path, cid: str, instance: dict | None, active: list[str
                    upcoming: str | None, gates: dict[str, dict],
                    tasks: dict[str, dict], exempt: bool = False, off: bool = False) -> Item:
     """A contract with its drift marks, its feature doc's and then, for a
-    pair, the design document's stale mark: its verdict at each active gate,
-    then the upcoming gate's verdict marked `inactive`, each opening into
-    its gate's conditions; then its units. An unreadable contract keeps its
-    verdicts and its marks, and shows no unit. `exempt` says the `g1.exempt`
-    list names it, and `off` that G2 is listed and not active for it."""
+    pair, the design document's stale mark: the verdicts `_verdict_items`
+    gives it, each opening into its gate's conditions; then its units. An
+    unreadable contract keeps its verdicts and its marks, and shows no unit.
+    `exempt` says G1 is listed and not active for it, by the `g1.exempt` list
+    or its origin, and `off` that G2 is listed and not active for it."""
     doc = f"docs/features/{cid}.md"
     design = root / f"docs/features/{cid}{DESIGN_SUFFIX}"
     source = f"specs/{cid}/contract.yaml"
@@ -1488,14 +1503,14 @@ def _feature_item(root: Path, fid: str, active: list[str], upcoming: str | None,
 def _verdict_items(base: str, active: list[str], upcoming: str | None,
                    gates: dict[str, dict], source: str | None,
                    exempt: bool = False, off: bool = False) -> list[Item]:
-    """A feature's verdict at each active gate, then the upcoming gate's
-    marked `inactive`, each opening into its gate's conditions. For a
-    feature the `g1.exempt` list names, `G1` is no active gate: the
-    upcoming gate follows from the others, and where that is not `G1`, its
-    `G1` verdict still stands, marked `inactive`, at `G1`'s place in the
-    kit's order. With `off`, `G2` is no active gate for the feature either:
-    its `G2` verdict stands, marked `inactive`, where `G2` is the upcoming
-    gate or, at `G2`'s place, where a later gate is active."""
+    """A feature's verdict at each gate active for it, then the upcoming
+    gate's marked `inactive`, each opening into its gate's conditions. With
+    `exempt`, `G1` is no active gate for the feature: the upcoming gate
+    follows from the others, and where that is not `G1`, its `G1` verdict
+    still stands, marked `inactive`, at `G1`'s place in the kit's order. With
+    `off`, `G2` is no active gate for the feature: its `G2` verdict stands,
+    marked `inactive`, where `G2` is the upcoming gate or, at `G2`'s place,
+    where a later gate is active."""
     order = list(gates)
     out = [gate for gate, taken in ((g1.GATE, exempt), (g2.GATE, off)) if taken]
     if out:

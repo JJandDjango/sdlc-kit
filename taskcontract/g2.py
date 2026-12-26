@@ -34,9 +34,10 @@ While `active_gates` lists `G2`, a `g2` that is no mapping, or a
 `progress start` and `done`, `g2-check` and `g2-record review` refuse it,
 after any fault G1 reads in the file. G1's commands never read `g2`.
 
-The tree reads each condition of an active G2 through the readers here, and
-`progress start` and `done` refuse any task, and a close, while one of G2.1
-to G2.4 does not read `done` in the tree. G2.5 never refuses.
+The tree reads each condition of an active G2 through the readers here.
+While G2 is active for a feature and one of G2.1 to G2.4 does not read
+`done` in the tree, `progress start` and `done` refuse its tasks and its
+closes. G2.5 never refuses.
 
 `g2-check <id>` reads G2, writes nothing and starts no program but git.
 G2.1 reads `done` when specs/components.yaml can be read and no hard core
@@ -53,13 +54,13 @@ A `{contract}/{check}` names a folder under specs/ by its exact name,
 letter case included, and a `threat_model` that is empty or blank names no
 file. With a contract whose scope cannot be read, G2.1 reads `to do`, and so do
 G2.2 and G2.4 while their list holds an entry. G2.5 reads `failed` while a
-unit names no check, `done` when each unit has a red record that is
-current, or a red record and is done in the tree, and `to do` else. It
-never counts for the exit code: 0 when G2.1 to G2.4 are all done, 1 when
-they are not, 2 when the id has no contract, the config cannot be read, G2
-is not active for the feature or a reader fails. A declaration or a threat
-model that stands and cannot be used counts as absent, and gets one line on
-stderr.
+unit names no check, `done` when there is a unit and each one has a red
+record that is current, or a red record and is done in the tree, and `to do`
+else. It never counts for the exit code: 0 when G2.1 to G2.4 are all done,
+1 when they are not, 2 when the id has no contract, the config cannot be
+read, G2 is not active for the feature or a reader fails. A declaration or a
+threat model that stands and cannot be used counts as absent, and gets a
+line on stderr.
 """
 
 from __future__ import annotations
@@ -324,9 +325,9 @@ def record_review(root: Path, feature_id: str, by: list[str], seat: list[str],
     review checks every item, 1 when it leaves one unchecked, 2 when the
     call is refused.
 
-    The contract, the gate and the contract's scope are checked here, and the
-    rest by `g1.write_review`. A contract that is no YAML has no scope that
-    can be read.
+    The contract, the config, the gate and the contract's scope are checked
+    here, and the rest by `g1.write_review`. A contract that is no YAML has no
+    scope that can be read.
     """
     scope = contract_scope(root, feature_id) if _folder_name(feature_id) else None
     if scope is None:

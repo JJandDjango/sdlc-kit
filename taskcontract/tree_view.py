@@ -9,8 +9,9 @@ title)`; the words of a feature before intake's title line after its
 first ` - `, else `(no title)`; a half's `Request half` or `Solution
 half`). Then the status in brackets, or a finding's kind in its place,
 then the item's marks (`inactive` on a gate a finding names that is not
-active and on a feature's next gate, `current` on the current task, on a
-contract its drift mark: `no feature document`, `no "Ready:" row` or
+active and on a feature's next gate, and on a `G1` or `G2` verdict that
+stands at its place for a feature the gate is not active for, `current` on
+the current task, on a contract its drift mark: `no feature document`, `no "Ready:" row` or
 `stale: document rD, contract from rM`, then for a pair its design
 document's, `stale: design rD, contract from rM`, and on a feature before
 intake `no contract: document rN` or `no revision table`, then for a pair

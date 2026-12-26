@@ -1,7 +1,9 @@
 # The kit's gates (ADR 0031): the id, the one-line name, and the kit page
 # that defines the gate, in registry order. The names are the Overview table
 # of docs/gates.md, which stays the human index. `taskcontract tree` reads
-# this list; no gate reads it.
+# this list, and so does each other command that builds the tree:
+# `taskcontract progress`, and `g2-check` for a red record that is not
+# current.
 #
 # Each gate lists its conditions in its page's order: the id and the name of
 # each "###" heading under the page's "## Conditions", the name without its

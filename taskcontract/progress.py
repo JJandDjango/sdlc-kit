@@ -32,11 +32,12 @@ start: G1 has not passed for <feature>`, and `block` and `run` stay open.
 While G2 is active for the feature and one of G2.1 to G2.4 does not read
 `done` in the tree, they refuse with `<unit> cannot start: <condition> has
 not passed for <feature>`, the first such condition; G2.5 never refuses. A
-config that stands and cannot be read refuses `start` and `done` first, with
-`<unit> cannot start: .sdlc/config.yaml cannot be read: <reason>`, whatever
-gate is active; a `g2` that cannot be read counts only while `active_gates`
-lists `G2`. `start` and `done` ask for the red record only while G2 is active
-for the feature, and then need it current: `g2.green_refusal` reads it.
+config that stands and cannot be read refuses `start` and `done` before any
+gate does, with `<unit> cannot start: .sdlc/config.yaml cannot be read:
+<reason>`, whatever gate is active; a `g2` that cannot be read counts only
+while `active_gates` lists `G2`. The `start` and `done` of a `green` task ask
+for its unit's red record only while G2 is active for the feature, and then
+need it current: `g2.green_refusal` reads it.
 """
 
 from __future__ import annotations
@@ -236,9 +237,9 @@ def record_state(root: Path, action: str, item_id: str,
     feature's G1, its G2, a `green` task's red record, the options and the
     contract's progress file are checked in that order before anything is
     written, so a refused call writes nothing. G1, G2 and the red record
-    refuse a `start` and a `done` only. G1 and G2 are read from the one tree
-    built here, the build that answers the id; the config's own reading
-    stands first among the refusals.
+    refuse a `start` and a `done` only, as does a config that cannot be read,
+    whose line comes after the id's and its kind's and before G1's. G1 and G2
+    are read from the one tree built here, the build that answers the id.
     """
     from .tree import APPROVALS, build  # tree imports this module
 

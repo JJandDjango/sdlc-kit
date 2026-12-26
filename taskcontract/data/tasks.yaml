@@ -1,13 +1,12 @@
 # The task list every unit follows (ADR 0031): the key, the one-line name,
 # and the kit page that defines the task, in order. `taskcontract tree`
-# shows the tasks under each unit; their order is enforced, and a unit that
-# skips one is blocked, at one place alone: an active G2 refuses the start and
-# the done of a `green` task whose unit has no current red record. Two
-# refusals of a gate stand before any task's start and before a done, where
-# the gate is active for the feature: its G1 (ADR 0038), where it has not
-# passed, and then its G2, while one of G2.1 to G2.4 is not done: `{unit}
-# cannot start: {condition} has not passed for {feature}`. USAGE section 9
-# gives the command that records each.
+# shows the tasks under each unit. No task's order is enforced. Under an
+# active G2 the start and the done of a `green` task wait on a current red
+# record of its unit. Two refusals of a gate stand before any task's start
+# and before a done, where the gate is active for the feature: its G1 (ADR
+# 0038), where it has not passed, and then its G2, while one of G2.1 to G2.4
+# is not done: `{unit} cannot start: {condition} has not passed for
+# {feature}`. USAGE section 9 gives the command that records each.
 tasks:
   - id: approve-tests
     name: Approve the test list
