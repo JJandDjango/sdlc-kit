@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sdlc-kit:boundary-declaration:v1",
+  "version": "1.0.0",
+  "title": "Boundary declaration record (G2.2 public contracts and G2.4 trust boundaries)",
+  "description": "The boundary declaration record a person writes at specs/boundaries.yaml: each trust boundary with its paths and its threat model, and each public contract with its paths and its baseline. An empty list says none; an absent key says nothing, and the condition that reads it fails. A threat model or a baseline may be left out until a feature touches the entry. One entry this schema refuses makes the whole declaration unreadable. An id that stands twice in one list, a path outside the repository and whether a file or a baseline is there are Python-side readings: no schema can see a repository.",
+  "type": "object",
+  "required": [
+    "version"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "trust_boundaries": {
+      "$ref": "#/$defs/entries"
+    },
+    "public_contracts": {
+      "$ref": "#/$defs/entries"
+    }
+  },
+  "$defs": {
+    "entries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/entry"
+      }
+    },
+    "entry": {
+      "type": "object",
+      "required": [
+        "id",
+        "paths"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]{2,63}(?![\\s\\S])"
+        },
+        "paths": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "threat_model": {
+          "type": "string"
+        },
+        "baseline": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
