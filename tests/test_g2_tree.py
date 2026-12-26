@@ -322,11 +322,11 @@ def cannot(name: str, condition: str, feature: str = ID) -> str:
     return f"{name} cannot start: {condition} has not passed for {feature}\n"
 
 
-def refused(repo: Repo, capsys, condition: str) -> None:
+def refused(repo: Repo, capsys, condition: str, feature: str = ID) -> None:
     """Each call is refused with message 12 for this condition, and writes nothing."""
     before = repo.files()
-    for call, name, _ in calls():
-        assert mark(repo, capsys, *call) == (2, "", cannot(name, condition)), call
+    for call, name, _ in calls(feature):
+        assert mark(repo, capsys, *call) == (2, "", cannot(name, condition, feature)), call
     assert repo.files() == before, "a refused call wrote something"
 
 
@@ -648,6 +648,69 @@ def test_sc5_2_a_condition_whose_reader_fails_refuses(repo, capsys, monkeypatch,
 
     monkeypatch.setattr(g2, reader, raises)
     refused(repo, capsys, condition)
+
+
+# a feature's contract id may be `gates`: its verdicts then share their ids with the
+# repository's own gate items, `gates/G1` and `gates/G2`
+GATES = "gates"
+
+
+def test_sc5_2_a_feature_named_gates_is_held_by_its_own_g2_verdict(repo, capsys):
+    repo.feature(GATES)
+    repo.reds()  # the other feature has passed
+    repo.records(red(U), red(OTHER_U), cid=GATES)  # this one has no design review
+    assert check_states(repo, capsys, GATES)[0]["G2.3"] == TO_DO
+    refused(repo, capsys, "G2.3", GATES)
+    # exempt, it has no verdict of its own to hold it: the repository's `gates/G2` never does
+    repo.config(g2={"exempt": [GATES]})
+    repo.records(red(U), red(OTHER_U))  # the other feature fails now
+    accepted(repo, capsys, GATES)
+    held_at(repo, capsys, "G2.3")
+    repo.config()
+    repo.reds()
+    repo.reds(cid=GATES)
+    through(repo, capsys, GATES)
+
+
+def test_sc5_2_a_feature_named_gates_is_held_by_its_own_g1_verdict(repo, capsys):
+    repo.config(("G0", "G1"), g1={"schemas": []})
+    repo.feature(GATES)
+    repo.pass_g1()  # the other feature has passed; this one has no G1 record
+    repo.reds(cid=GATES)
+    refused(repo, capsys, "G1", GATES)
+    # exempt, it has no verdict of its own to hold it: the repository's `gates/G1` never does
+    repo.config(("G0", "G1"), g1={"schemas": [], "exempt": [GATES]})
+    repo.remove(f".sdlc/g1/{ID}.yaml")  # the other feature fails now
+    accepted(repo, capsys, GATES)
+    held_at(repo, capsys, "G1")
+    repo.config(("G0", "G1"), g1={"schemas": []})
+    # the other way round: the repository's `gates/G1` has not passed, this feature has
+    repo.remove(f".sdlc/g1/{ID}.yaml")
+    repo.pass_g1(GATES)
+    through(repo, capsys, GATES)
+    refused(repo, capsys, "G1")
+
+
+@pytest.mark.parametrize("passing, failing", [(ID, OTHER), (OTHER, ID), (GATES, ID)],
+                         ids=["the-first-has-passed", "the-second-has-passed",
+                              "gates-has-passed"])
+def test_sc5_2_each_feature_is_held_by_its_own_g2_conditions(repo, capsys, passing, failing):
+    repo.feature(GATES if passing == GATES else OTHER)
+    repo.reds(cid=passing)
+    repo.records(red(U), red(OTHER_U), cid=failing)  # no design review
+    refused(repo, capsys, "G2.3", failing)
+    through(repo, capsys, passing)
+    refused(repo, capsys, "G2.3", failing)
+
+
+def test_sc5_2_whatever_g2s_part_ends_on_outside_a_reader_refuses_with_g2_1(
+        repo, capsys, monkeypatch):
+    repo.reds()
+    accepted(repo, capsys)
+    with monkeypatch.context() as patched:  # the fixture's isolation stays
+        patched.setattr(g2, "is_active", raises)
+        refused(repo, capsys, "G2.1")
+    through(repo, capsys)
 
 
 # === the config's fault ======================================================================
@@ -1257,6 +1320,19 @@ def test_done_means_whatever_g2s_part_ends_on_outside_a_reader_g1_keeps_its_read
     assert printed.row("gates/G1") == lint_down.row("gates/G1")
     assert printed.problems == [
         g1_line, f"{PROBLEM}unreadable G2 reading: G2 (RuntimeError: no such reading)"]
+
+
+def test_done_means_each_g1_reading_line_stands_before_each_g2_reading_line(
+        repo, capsys, monkeypatch):
+    repo.config(("G0", "G1", "G2"), g1={"schemas": []})
+    repo.feature(OTHER)
+    assert show(repo, capsys).problems == []
+    monkeypatch.setattr(g1, "read_lint", raises)
+    monkeypatch.setattr(g2, "read_hard_cores", raises)
+    ended = "(RuntimeError: no such reading)"
+    assert show(repo, capsys).problems == [
+        f"{PROBLEM}unreadable {gate} reading: {cid}/{gate}/{gate}.1 {ended}"
+        for gate in ("G1", "G2") for cid in (ID, OTHER)]
 
 
 @pytest.fixture

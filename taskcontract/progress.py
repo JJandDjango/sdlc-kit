@@ -314,15 +314,25 @@ def _find(items, item_id: str):
     return next((item for item in _every(items) if item.id == item_id), None)
 
 
+def _verdict(items, item_id: str, gate: str):
+    """The verdict at the gate of the feature the id opens on, or None. It is
+    looked up under the feature's contract, since the verdicts of a feature
+    named `gates` share their ids with the gate items."""
+    feature = item_id.split("/", 1)[0]
+    return next((child for item in items
+                 if item.level == "contract" and item.id == feature
+                 for child in item.children
+                 if child.level == "verdict" and child.id == f"{feature}/{gate}"), None)
+
+
 def _g1_holds(items, item_id: str) -> bool:
     """Whether G1 has not passed for the feature the id opens on, as the
     built tree reads it: its `G1` verdict stands with no `inactive` mark
     and a status other than `done`. No G1 source is read here."""
     from .tree import DONE, INACTIVE  # tree imports this module
 
-    verdict = _find(items, f"{item_id.split('/', 1)[0]}/{G1}")
-    return (verdict is not None and verdict.level == "verdict"
-            and INACTIVE not in verdict.marks and verdict.status != DONE)
+    verdict = _verdict(items, item_id, G1)
+    return verdict is not None and INACTIVE not in verdict.marks and verdict.status != DONE
 
 
 def _g2_holds(items, item_id: str) -> str | None:
@@ -333,8 +343,8 @@ def _g2_holds(items, item_id: str) -> str | None:
     from . import g2  # g2 imports this module
     from .tree import DONE, INACTIVE  # tree imports this module
 
-    verdict = _find(items, f"{item_id.split('/', 1)[0]}/{g2.GATE}")
-    if verdict is None or verdict.level != "verdict" or INACTIVE in verdict.marks:
+    verdict = _verdict(items, item_id, g2.GATE)
+    if verdict is None or INACTIVE in verdict.marks:
         return None
     readings = {child.id.rsplit("/", 1)[-1]: child.status for child in verdict.children}
     return next((condition for condition in g2.CONDITIONS

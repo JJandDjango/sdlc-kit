@@ -6,8 +6,8 @@ specs/, the files directly under docs/features/, `active_gates` from
 .sdlc/config.yaml, the findings under .sdlc/findings/, each contract's
 progress file under .sdlc/progress/, and the two name lists the package
 ships (data/gates.yaml, data/tasks.yaml).
-When an active `G0` verdict shows, it also runs the validator on that
-contract, and for the `G0` verdicts it runs git twice: once for `HEAD`,
+When a contract's active `G0` verdict shows, it also runs the validator on
+that contract, and for the `G0` verdicts it runs git twice: once for `HEAD`,
 once for the contract files that differ from it. A caller that passes a
 verdict cache (the `--follow` pane) keeps the validator's reading per
 contract, the verdict's and its conditions', between prints, and the
@@ -32,16 +32,16 @@ list the package ships. It stores none of that, in a verdict cache or
 elsewhere, and starts no linter and no checker. With `G1` absent from
 `active_gates` it names none of them in a problem line and reads none of
 them but specs/components.yaml, a source of G2's too, while `G2` is listed.
-A build that ends on any exception while `G1` is listed is made again,
-whole, without G1's readings: it still reads the config's `g1.exempt`, so
-an exempt feature prints as before, each other feature holds G1 active with
-each G1 condition and verdict reading `to do`, and the one G1 problem line,
-after every line but G2's, is `unreadable G1 reading: G1 (<reason>)`, so no
-G1 text stops the print and nothing unproven reads `done`. While `G2` is
-listed, the second build reads it as the first does,
-specs/components.yaml with it. A contract whose `provenance.origin` is
-`g8-escape` or `g9-maintenance` is gated by no G1: its `G1` verdict stands
-as an exempt feature's does.
+A build that has read `G1` in `active_gates` and ends on any exception is
+made again, whole, without G1's readings: it still reads the config's
+`g1.exempt`, so an exempt feature prints as before, each other feature
+holds G1 active with each G1 condition and verdict reading `to do`, and the
+one G1 problem line, after every line but G2's, is
+`unreadable G1 reading: G1 (<reason>)`, so no G1 text stops the print and
+nothing unproven reads `done`. While `G2` is listed, the second build reads
+it as the first does, specs/components.yaml with it. A contract whose
+`provenance.origin` is `g8-escape` or `g9-maintenance` is gated by no G1:
+its `G1` verdict stands as an exempt feature's does.
 
 While `active_gates` lists `G2`, it reads G2's sources the same way, through
 `g2.py`'s readers, which `g2-check` calls: `g2.exempt` from
@@ -62,13 +62,13 @@ it, its `G2` verdict stands inactive at `G2`'s place in the kit's order.
 G2's problem lines follow all of G1's, the `unreadable G1 reading` lines
 too: the `g2.exempt` list when it is no list, else each of its entries that
 can be made a text and names no feature; then, each when it cannot be used,
-the boundary declaration, each threat model once, in the declaration's
-order, and each record file in id order; then one `unreadable G2 reading:
-<id>/G2/<condition> (<reason>)` for each reader that raised, whose condition
-reads `to do`. When G2's part ends on any other exception, each G2 condition
-of each feature G2 is active for, or cannot be read for, reads `to do`, G1's
-readings stand, and the one G2 problem line, the last, is `unreadable G2
-reading: G2 (<reason>)`.
+the boundary declaration, the threat models, each such line once, in the
+declaration's order, and each record file in id order; then one `unreadable
+G2 reading: <id>/G2/<condition> (<reason>)` for each reader that raised,
+whose condition reads `to do`. When G2's part ends on any other exception,
+each G2 condition of each feature G2 is active for, or cannot be read for,
+reads `to do`, G1's readings stand, and the one G2 problem line, the last,
+is `unreadable G2 reading: G2 (<reason>)`.
 
 The gates stand first, at the repository level, each opening first into
 its conditions, the named parts gates.yaml lists in its page's order. A
@@ -371,8 +371,7 @@ def task_list() -> list[dict]:
 
 def build(root: Path, cache: dict[str, G0Reading] | None = None
           ) -> tuple[list[Item], list[str]]:
-    """The tree in print order, and its problem lines, one for each source
-    that could not be read among them.
+    """The tree in print order, and its problem lines.
 
     `cache` maps a contract id to its `G0` reading, the verdict's and its
     conditions', kept by the caller between prints; without one, every
@@ -380,23 +379,22 @@ def build(root: Path, cache: dict[str, G0Reading] | None = None
     afresh, and only while `active_gates` lists it. G2's lines follow
     every other line, the `unreadable G1 reading` line below among them.
 
-    While `active_gates` lists `G1`, a build that ends on any exception is
-    made again, whole, as one that reads no G1 reading: it still reads the
-    config's `g1.exempt`, so an exempt feature, and a contract born of an
-    escape or maintenance, prints as in the first build, and each other
+    A build that has read `G1` in `active_gates` and ends on any exception
+    is made again, whole, as one that reads no G1 reading: it still reads
+    the config's `g1.exempt`, so an exempt feature, and a contract born of
+    an escape or maintenance, prints as in the first build, and each other
     feature holds G1 active with each G1 condition and verdict `to do`,
     with no diagnostic and no evidence, and no G1 problem line of the
     first build stands. The repository's G1 line and each of its
     conditions still name each feature that holds them, as
-    `<feature> holds G1 at to do`, so those lines alone carry G1
-    diagnostics. One
-    line is then added, after every line but G2's:
+    `<feature> holds <id> at to do`, so those lines alone carry G1
+    diagnostics. One line is then added, after every line but G2's:
     `unreadable G1 reading: G1 (<reason>)`, the reason as `_ended` gives it
     for the exception the first build ended on. A config or an exemption the
     second build cannot read holds the feature to G1. An exception that ends
-    the second build propagates, as does one that ends a build while `G1` is
-    not listed, with no second build; one that G2's part ends on is caught
-    inside the build and ends none.
+    the second build propagates, as does one that ends a build that has not
+    read `G1` there, with no second build; one that G2's part ends on is
+    caught inside the build and ends none.
     """
     listed: list[str] = []
     try:

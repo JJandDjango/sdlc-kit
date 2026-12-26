@@ -60,7 +60,7 @@ else. It never counts for the exit code: 0 when G2.1 to G2.4 are all done,
 1 when they are not, 2 when the id has no contract, the config cannot be
 read, G2 is not active for the feature or a reader fails. A declaration or a
 threat model that stands and cannot be used counts as absent, and gets a
-line on stderr.
+line on stderr when no reader fails.
 """
 
 from __future__ import annotations
@@ -595,9 +595,9 @@ def main_g2_record(args) -> int:
 def main_g2_check(args) -> int:
     """`taskcontract g2-check`: the findings of G2.2, G2.3, G2.4 and G2.5, and
     after them the five conditions' statuses. Exit 0 when G2.1 to G2.4 all
-    read `done`, with `g2-green:` first; 1 when they do not; 2 when the id
-    has no contract, the config cannot be read, G2 is not active for the
-    feature or a reader fails."""
+    read `done`, with `g2-green:` first unless `--json`; 1 when they do not; 2
+    when the id has no contract, the config cannot be read, G2 is not active
+    for the feature or a reader fails."""
     root, feature_id = Path(args.root), args.id
     contract = read_contract(root, feature_id)
     if contract is None:
