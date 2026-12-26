@@ -40,3 +40,20 @@ records:
   - n: 11
     name: Oracle designation answered
     checked: true
+- condition: G1.1
+  at: '2026-12-26T08:16:45Z'
+  head: d94d1ca
+  runs:
+  - tool: spectral
+    tool_version: 6.17.0
+    installed: true
+    pin:
+      path: .spectral.yaml
+      sha256: 1e91cf141bd1e3155a667f6cb05d888a4abb7de202da3f55919d395289617fd1
+    files:
+    - path: taskcontract/schemas/boundary-declaration.schema.json
+      sha256: 722ba7f73b9b8fc56cbc0e790d9ca7b9e98e41487a07dcf9f124b281abc9c8f3
+      reported: 0
+    - path: taskcontract/schemas/threat-model.schema.json
+      sha256: 8fdcaac26283eeae9b9e9e19991d9b00c2f5afa488f43a7d96f85aca93845e8e
+      reported: 0
