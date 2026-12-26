@@ -5,7 +5,9 @@ in the page's order. `taskcontract/data/gates.yaml` gives each gate a
 `conditions:` list, each an `id` and a `name`, 57 in all, and G0's three
 conditions a `rules:` list of the validator codes each owns. G1's three
 hold a `rules:` list too, the `RS` codes of G1's six rules (contract
-g1-requirements-spec, unit s1-lint). A name is the
+g1-requirements-spec, unit s1-lint), and G2's five the `DA` codes of its
+own, G2.1's an empty one (contract g2-design-architecture, unit
+gd5-tree-refusal). A name is the
 page's heading without its date note and without a last word "check" or
 "join". Under each contract the tree shows each gate in `active_gates`,
 then the first gate after the last active one in the kit's order, marked
@@ -68,7 +70,14 @@ G0_RULES = {
 }
 G1_LINES = [("G1.1", "Spec/schema linting"), ("G1.2", "Model checking"),
             ("G1.3", "Criteria completeness + ambiguity review")]
-RULED = ("G0", "G1")  # the gates whose conditions list the codes each owns
+G2_RULES = {
+    "G2.1": [],
+    "G2.2": ["DA201", "DA202"],
+    "G2.3": ["DA301"],
+    "G2.4": ["DA401", "DA402", "DA403"],
+    "G2.5": ["DA501", "DA502", "DA503", "DA504"],
+}
+RULED = ("G0", "G1", "G2")  # the gates whose conditions list the codes each owns
 
 INTENT = ("A fixture contract for the conditions suite; its one unit carries "
           "one sketch line.")
@@ -335,6 +344,11 @@ def test_the_gate_list_gives_each_g0_condition_the_rules_it_owns():
     assert {c["id"]: c.get("rules") for c in g0.get("conditions", [])} == G0_RULES
 
 
+def test_the_gate_list_gives_each_g2_condition_the_codes_it_owns():
+    g2 = next(gate for gate in _gate_list() if gate["id"] == "G2")
+    assert {c["id"]: c.get("rules") for c in g2.get("conditions", [])} == G2_RULES
+
+
 def _named():
     """Every code the validator's sources name: TCnnn and Wnnn."""
     codes = set()
@@ -444,10 +458,12 @@ def test_each_code_the_validator_emits_belongs_to_exactly_one_condition():
     assert owned["G0"] == emitted  # a new code with no condition fails here
     # G1's codes are its own command's, RSnnn: none is a code the validator emits.
     assert owned["G1"] and all(re.fullmatch(r"RS\d{3}", code) for code in owned["G1"])
-    assert set(owners) == owned["G0"] | owned["G1"]
+    # G2's are its own command's too, DAnnn.
+    assert owned["G2"] and all(re.fullmatch(r"DA\d{3}", code) for code in owned["G2"])
+    assert set(owners) == owned["G0"] | owned["G1"] | owned["G2"]
     carriers = [c["id"] for gate in _gate_list() for c in gate.get("conditions", [])
                 if "rules" in c]
-    assert carriers == G0_CONDITIONS + [cid for cid, _ in G1_LINES]
+    assert carriers == G0_CONDITIONS + [cid for cid, _ in G1_LINES] + list(G2_RULES)
 
 
 # --- SC2.1 the gates under a feature, and each gate's conditions ------------------
@@ -509,7 +525,9 @@ def test_sc2_1_every_gate_opens_into_its_conditions_in_the_kit_order(tmp_path, c
                 row = _row(rows, f"{base}/{cid}")
                 # a condition line carries its name and its status, no evidence
                 assert (row["name"], row["rest"]) == (name, ""), row["line"]
-                assert row["tag"] in ("done", "to do"), row["line"]
+                # the fixture declares nothing, so G2.2, G2.4 and G2.5 may fail
+                read = ("done", "to do", "failed") if gate == "G2" else ("done", "to do")
+                assert row["tag"] in read, row["line"]
     assert total == 57
 
 

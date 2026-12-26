@@ -612,19 +612,6 @@ def test_sc5_2_the_next_gate_after_a_features_last_active_gate_is_marked_inactiv
                          f"  {ID}/G2 Design / Architecture [to do] inactive"]
 
 
-def test_done_means_an_exempt_feature_keeps_its_g1_line_while_g2_is_active(repo, capsys):
-    repo.config(active=("G0", "G1", "G2"), exempt=[ID])
-    printed = show(repo, capsys)
-    assert printed.after(f"  {ID}/G1 Requirements / Spec [to do] inactive", 4) == g1_lines(
-        ID, TO_DO, mark=" inactive")
-    # G2 stays active for it, and the next gate after its last active gate is G3
-    assert printed.verdicts(ID)[1:] == [
-        f"  {ID}/G1 Requirements / Spec [to do] inactive",
-        f"  {ID}/G2 Design / Architecture [to do]",
-        f"  {ID}/G3 Implementation [to do] inactive"]
-    assert printed.row("gates/G1")["diagnostics"] == []
-
-
 # --- SC5.3: the roll-up, and the review's seat and revisions -------------------------
 
 @pytest.mark.parametrize("lint, model, rev, verdict, feature", [

@@ -5,11 +5,12 @@
 #
 # Each gate lists its conditions in its page's order: the id and the name of
 # each "###" heading under the page's "## Conditions", the name without its
-# date note and without a last word "check" or "join". Two gates also list
+# date note and without a last word "check" or "join". Three gates also list
 # the codes each condition owns (`rules:`), and each code sits in exactly
 # one condition. G0's three list the validator codes: every code the
 # validator emits. G1's three list the `RS` codes of G1's six rules, which
-# ADR 0038 gives to `g1-check`.
+# ADR 0038 gives to `g1-check`. G2's five list the `DA` codes of G2: G2.1
+# has none, and `DA501` to `DA503` are the red run's alone.
 gates:
   - id: G0
     name: Planning / Intake
@@ -36,11 +37,11 @@ gates:
     name: Design / Architecture
     page: docs/gates/G2-design-architecture.md
     conditions:
-      - {id: G2.1, name: Design-level model checking}
-      - {id: G2.2, name: Breaking-change baseline lock}
-      - {id: G2.3, name: ADR review}
-      - {id: G2.4, name: Threat-model existence}
-      - {id: G2.5, name: Spec-suite red run}
+      - {id: G2.1, name: Design-level model checking, rules: []}
+      - {id: G2.2, name: Breaking-change baseline lock, rules: [DA201, DA202]}
+      - {id: G2.3, name: ADR review, rules: [DA301]}
+      - {id: G2.4, name: Threat-model existence, rules: [DA401, DA402, DA403]}
+      - {id: G2.5, name: Spec-suite red run, rules: [DA501, DA502, DA503, DA504]}
   - id: G3
     name: Implementation
     page: docs/gates/G3-implementation.md

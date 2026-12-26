@@ -6,8 +6,9 @@ contract, the place ADR 0024 ruled for it. ADR 0031 gives it its writers
 for the tree, and holds the four writers: `progress run` for a check, and
 `progress start`, `done` and `block` for a task step, where a `done` on a
 unit or a contract is a close. Of the gates, checks, audits and hooks, only
-the G2.5 line of `g2-check` reads it, to learn which units are done. The
-folder holds a `.gitignore` of `*`, so none of it is committed.
+the G2.5 line of `g2-check` reads it, to learn which units are done, as the
+tree's G2.5 does. The folder holds a `.gitignore` of `*`, so none of it is
+committed.
 
 A file holds `records`, a list applied in file order. Each record names an
 `item` by the full id the tree prints and carries its time in `at`, plus
@@ -24,14 +25,18 @@ naming it: its contract then reads as having no progress. A writer never
 touches a malformed file: it refuses before it writes, and before `run`
 starts the command. Every check a writer makes comes first, so a refused
 call writes nothing. A task writer checks the id, its kind, the feature's
-G1, a `green` task's red record, the options and the progress file, in that
-order: while G1 is an active gate for the feature and its verdict in the tree
-does not read `done`, `start` and `done` refuse with `<unit> cannot start: G1
-has not passed for <feature>`, and `block` and `run` stay open. A config that
-stands and cannot be read refuses `start` and `done` first, with `<unit>
-cannot start: .sdlc/config.yaml cannot be read: <reason>`, whatever gate is
-active. `start` and `done` ask for the red record only while G2 is active for
-the feature, and then need it current: `g2.green_refusal` reads it.
+G1, its G2, a `green` task's red record, the options and the progress file,
+in that order: while G1 is an active gate for the feature and its verdict in
+the tree does not read `done`, `start` and `done` refuse with `<unit> cannot
+start: G1 has not passed for <feature>`, and `block` and `run` stay open.
+While G2 is active for the feature and one of G2.1 to G2.4 does not read
+`done` in the tree, they refuse with `<unit> cannot start: <condition> has
+not passed for <feature>`, the first such condition; G2.5 never refuses. A
+config that stands and cannot be read refuses `start` and `done` first, with
+`<unit> cannot start: .sdlc/config.yaml cannot be read: <reason>`, whatever
+gate is active; a `g2` that cannot be read counts only while `active_gates`
+lists `G2`. `start` and `done` ask for the red record only while G2 is active
+for the feature, and then need it current: `g2.green_refusal` reads it.
 """
 
 from __future__ import annotations
@@ -228,12 +233,12 @@ def record_state(root: Path, action: str, item_id: str,
     `start` and `block` take a task; `done` takes a task, or closes a unit
     or a contract with one record naming it. An approval's `done` names its
     seat in `by`, and a `block` its `reason`. The id, its kind, the
-    feature's G1, a `green` task's red record, the options and the
+    feature's G1, its G2, a `green` task's red record, the options and the
     contract's progress file are checked in that order before anything is
-    written, so a refused call writes nothing. G1 and the red record refuse
-    a `start` and a `done` only. G1 is read from the one tree built here, the
-    build that answers the id; the config's own reading stands first among
-    the refusals.
+    written, so a refused call writes nothing. G1, G2 and the red record
+    refuse a `start` and a `done` only. G1 and G2 are read from the one tree
+    built here, the build that answers the id; the config's own reading
+    stands first among the refusals.
     """
     from .tree import APPROVALS, build  # tree imports this module
 
@@ -248,19 +253,21 @@ def record_state(root: Path, action: str, item_id: str,
         return _refuse(f"{PROG}: '{item_id}' is a {_kind(target)}, not a task - "
                        f"{action} takes a task id")
     if action != "block":
-        from .g1 import config_fault  # g1 imports this module
-        from .g2 import green_refusal  # g2 imports this module
+        from . import g2  # g2 imports this module
 
         feature, _, rest = item_id.partition("/")
         # A contract's close names the feature in the unit's place.
         unit = rest.split("/", 1)[0] or feature
-        fault = config_fault(root)
+        fault = g2.config_fault(root)
         if fault is not None:
             return _refuse(f"{unit} cannot start: .sdlc/config.yaml cannot be read: {fault}")
         if _g1_holds(items, item_id):
             return _refuse(f"{unit} cannot start: {G1} has not passed for {feature}")
+        condition = _g2_holds(items, item_id)
+        if condition is not None:
+            return _refuse(f"{unit} cannot start: {condition} has not passed for {feature}")
         if target.level == "task" and item_id.rsplit("/", 1)[-1] == GREEN:
-            line = green_refusal(root, feature, unit)
+            line = g2.green_refusal(root, feature, unit)
             if line is not None:
                 return _refuse(line)
     approval = target.level == "task" and item_id.rsplit("/", 1)[-1] in APPROVALS
@@ -315,6 +322,22 @@ def _g1_holds(items, item_id: str) -> bool:
     verdict = _find(items, f"{item_id.split('/', 1)[0]}/{G1}")
     return (verdict is not None and verdict.level == "verdict"
             and INACTIVE not in verdict.marks and verdict.status != DONE)
+
+
+def _g2_holds(items, item_id: str) -> str | None:
+    """The first of G2.1 to G2.4 that does not read `done` for the feature the
+    id opens on, as the built tree reads its `G2` verdict; None when they all
+    do, or no `G2` verdict stands with no `inactive` mark. No G2 source is
+    read here."""
+    from . import g2  # g2 imports this module
+    from .tree import DONE, INACTIVE  # tree imports this module
+
+    verdict = _find(items, f"{item_id.split('/', 1)[0]}/{g2.GATE}")
+    if verdict is None or verdict.level != "verdict" or INACTIVE in verdict.marks:
+        return None
+    readings = {child.id.rsplit("/", 1)[-1]: child.status for child in verdict.children}
+    return next((condition for condition in g2.CONDITIONS
+                 if condition != g2.RED and readings.get(condition) != DONE), None)
 
 
 def _kind(item) -> str:

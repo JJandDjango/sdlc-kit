@@ -430,6 +430,10 @@ BAD_MODELS = {
     "an-empty-reason": lambda d: kinds_of(d)["spoofing"].update(none=""),
     "a-case-with-no-id": lambda d: kinds_of(d)["tampering"]["abuse_cases"][0].pop("id"),
     "a-case-with-no-case": lambda d: kinds_of(d)["tampering"]["abuse_cases"][0].pop("case"),
+    "an-empty-case":
+        lambda d: kinds_of(d)["tampering"]["abuse_cases"][0].update(case=""),
+    "a-case-that-ends-in-a-line-break":
+        lambda d: kinds_of(d)["tampering"]["abuse_cases"][0].update(case="one\n"),
     "a-case-of-two-lines":
         lambda d: kinds_of(d)["tampering"]["abuse_cases"][0].update(case="one\ntwo"),
     "a-case-id-of-two-lines":
@@ -933,7 +937,8 @@ def test_done_means_g2_1_reads_done_with_no_hard_core_in_scope(repo, capsys, doc
 
 @pytest.mark.parametrize("text", [
     yaml.safe_dump(component()), None, "components: [unclosed\n", "- a\n",
-], ids=["a-hard-core-in-scope", "no-file", "no-yaml", "a-yaml-list"])
+    "components: !!bool maybe\n",
+], ids=["a-hard-core-in-scope", "no-file", "no-yaml", "a-yaml-list", "a-KeyError"])
 def test_done_means_g2_1_reads_to_do_with_a_hard_core_in_scope_or_no_record_of_them(
         repo, capsys, text):
     reads(repo, capsys)
@@ -1111,7 +1116,11 @@ def test_done_means_the_kits_baseline_holds_each_of_its_seven_schemas():
 
 
 def test_done_means_the_gate_reads_the_kits_own_declaration(repo, capsys):
+    """On two entries alone: a later feature may add one that this scope would touch."""
     held = kits_declaration()
+    held["public_contracts"] = [e for e in held["public_contracts"] if e["id"] == "file-schemas"]
+    held["trust_boundaries"] = [e for e in held["trust_boundaries"]
+                                if e["id"] == "declared-commands"]
     for entry in held["trust_boundaries"]:
         entry.pop("threat_model", None)  # the fixture holds none of the kit's models
     shutil.copytree(KIT / "specs" / "baselines" / "schemas",

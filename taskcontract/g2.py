@@ -29,17 +29,29 @@ contracts, each by its paths, and an empty list says none. An entry is in
 scope when one of its paths overlaps the contract's scope, by G1.2's rule.
 A trust boundary names a threat model, and a public contract a baseline.
 
+While `active_gates` lists `G2`, a `g2` that is no mapping, or a
+`g2.exempt` that is no list of text, is a config that cannot be read:
+`progress start` and `done`, `g2-check` and `g2-record review` refuse it,
+after any fault G1 reads in the file. G1's commands never read `g2`.
+
+The tree reads each condition of an active G2 through the readers here, and
+`progress start` and `done` refuse any task, and a close, while one of G2.1
+to G2.4 does not read `done` in the tree. G2.5 never refuses.
+
 `g2-check <id>` reads G2, writes nothing and starts no program but git.
 G2.1 reads `done` when specs/components.yaml can be read and no hard core
 is in scope, and `to do` else. G2.2 reads `failed` with DA201 for each
-public contract in scope with no baseline in `HEAD`, and with DA202 when
-none is declared and none is declared absent. G2.3 reads the last review of
+public contract in scope with no baseline in `HEAD` (an absolute path
+inside the repository is read as its path from the root), and with DA202
+when none is declared and none is declared absent. G2.3 reads the last review of
 the revisions that the documents' `Ready:` rows name now: `failed` with
 DA301 for each item it leaves unchecked, `done` when it checks all 7, and
 `to do` with no such review. G2.4 reads `failed` with DA401 for each trust
 boundary in scope with no threat model, with DA402 for each of its abuse
 cases that names no check of a contract, and with DA403 as DA202 for G2.2.
-With a contract whose scope cannot be read, G2.1 reads `to do`, and so do
+A `{contract}/{check}` names a folder under specs/ by its exact name,
+letter case included, and a `threat_model` that is empty or blank names no
+file. With a contract whose scope cannot be read, G2.1 reads `to do`, and so do
 G2.2 and G2.4 while their list holds an entry. G2.5 reads `failed` while a
 unit names no check, `done` when each unit has a red record that is
 current, or a red record and is done in the tree, and `to do` else. It
@@ -54,6 +66,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import sys
 from dataclasses import asdict
@@ -66,7 +79,7 @@ import yaml
 from jsonschema import Draft202012Validator
 
 from . import g1
-from .progress import _find, head_id, run_git
+from .progress import head_id, run_git
 from .scope_check import contract_scope
 
 G2_DIR = Path(".sdlc") / "g2"
@@ -160,9 +173,47 @@ def is_active(config: dict, feature_id: str, contract: dict) -> bool:
         return False
     section = config.get("g2")
     exempt = section.get("exempt") if isinstance(section, dict) else None
-    if isinstance(exempt, list) and feature_id in [str(e) for e in exempt]:
+    if isinstance(exempt, list) and feature_id in [as_text(e) for e in exempt]:
         return False
     return not g1.born_ungated(contract)
+
+
+def as_text(entry) -> str | None:
+    """A `g2.exempt` entry as text; None when Python cannot make it, as of an
+    integer of more than 4300 digits, so it names no feature."""
+    try:
+        return str(entry)
+    except Exception:  # a ValueError for the integer, a RecursionError for deep nesting
+        return None
+
+
+def config_fault(root: Path) -> str | None:
+    """Why .sdlc/config.yaml cannot be read for a command that G2 may gate:
+    `g1.config_fault`'s reason, else, while `active_gates` lists `G2`, a `g2`
+    that is no mapping or a `g2.exempt` that is no list of text. None when
+    there is neither."""
+    fault = g1.config_fault(root)
+    if fault is not None:
+        return fault
+    config = g1.read_config(root)
+    gates = config.get("active_gates")
+    if not isinstance(gates, list) or GATE not in gates or "g2" not in config:
+        return None
+    section = config["g2"]
+    if not isinstance(section, dict):
+        return "g2 is no mapping"
+    if "exempt" in section and not g1._text_list(section["exempt"]):
+        return "g2.exempt is no list of text"
+    return None
+
+
+def config_refusal(root: Path, feature_id: str) -> str | None:
+    """The line that refuses a G2 command on a config that stands and cannot
+    be read; None when it can be read or is absent."""
+    fault = config_fault(root)
+    if fault is None:
+        return None
+    return f"{feature_id}: .sdlc/config.yaml cannot be read: {fault}"
 
 
 def file_hash(path: Path) -> str | None:
@@ -230,10 +281,19 @@ def green_refusal(root: Path, feature_id: str, unit: str) -> str | None:
     return None
 
 
-def read_red(root: Path, feature_id: str, contract: dict) -> tuple[str, list[g1.Finding]]:
+def units_done(contract) -> set[str]:
+    """The ids of the units that read `done` under a contract's item in the
+    tree."""
+    return {unit.id[len(contract.id) + 1:] for unit in contract.children
+            if unit.level == "unit" and unit.status == g1.DONE}
+
+
+def read_red(root: Path, feature_id: str, contract: dict,
+             done: set[str] | None = None) -> tuple[str, list[g1.Finding]]:
     """G2.5's status and its findings, one for each unit that names no check,
-    in the contract's order. The tree is built, to read which units are done,
-    only when a red record is not current."""
+    in the contract's order. Which units are done is `done`, as the tree's
+    build in progress reads them; without it the tree is built, and only when
+    a red record is not current."""
     units = contract.get("decomposition")
     units = [u for u in units if isinstance(u, dict) and isinstance(u.get("id"), str)
              ] if isinstance(units, list) else []
@@ -246,14 +306,15 @@ def read_red(root: Path, feature_id: str, contract: dict) -> tuple[str, list[g1.
     if not records or None in records.values():
         return g1.TO_DO, []
     changed = [unit for unit, record in records.items() if not _current(root, record)]
-    if changed:
-        from .tree import build  # tree imports progress, which imports this module
+    if changed and done is None:
+        from .tree import build  # tree imports this module
 
         items, _ = build(root)
-        for unit in changed:
-            item = _find(items, f"{feature_id}/{unit}")
-            if item is None or item.status != g1.DONE:
-                return g1.TO_DO, []
+        found = next((item for item in items
+                      if item.level == "contract" and item.id == feature_id), None)
+        done = units_done(found) if found is not None else set()
+    if any(unit not in done for unit in changed):
+        return g1.TO_DO, []
     return g1.DONE, []
 
 
@@ -270,7 +331,7 @@ def record_review(root: Path, feature_id: str, by: list[str], seat: list[str],
     scope = contract_scope(root, feature_id) if _folder_name(feature_id) else None
     if scope is None:
         return _refuse(g1._no_contract(feature_id))
-    unread = g1.config_refusal(root, feature_id)
+    unread = config_refusal(root, feature_id)
     if unread is not None:
         return _refuse(unread)
     contract = read_contract(root, feature_id) or {}
@@ -280,6 +341,20 @@ def record_review(root: Path, feature_id: str, by: list[str], seat: list[str],
         return _refuse(g1._no_scope(feature_id))
     review = g1.Review(REVIEW, ITEMS_PATH, G2_DIR, PROG, UNCHECKED, ALL_CHECKED)
     return g1.write_review(root, feature_id, review, by, seat, checked, unchecked)
+
+
+def judged_review(root: Path, feature_id: str) -> dict | None:
+    """The G2.3 record that is judged: the last one of the current revisions,
+    as `read_review` says them. None when there is none, when a document names
+    no revision and when the record file cannot be read."""
+    try:
+        current = g1.derived_from(root, feature_id)
+        records = g1._existing(root / G2_DIR / f"{feature_id}.yaml")["records"]
+    except g1.Unreadable:
+        return None
+    return next((r for r in reversed(records) if isinstance(r, dict)
+                 and r.get("condition") == REVIEW
+                 and g1._held_revisions(r) == current), None)
 
 
 def read_review(root: Path, feature_id: str) -> tuple[str, list[g1.Finding]]:
@@ -295,14 +370,7 @@ def read_review(root: Path, feature_id: str) -> tuple[str, list[g1.Finding]]:
     unchecked item, or `done`. So, unlike at G1.3, a failed review of other
     revisions reads `to do`.
     """
-    try:
-        current = g1.derived_from(root, feature_id)
-        records = g1._existing(root / G2_DIR / f"{feature_id}.yaml")["records"]
-    except g1.Unreadable:
-        return g1.TO_DO, []
-    last = next((r for r in reversed(records) if isinstance(r, dict)
-                 and r.get("condition") == REVIEW
-                 and g1._held_revisions(r) == current), None)
+    last = judged_review(root, feature_id)
     names = g1.items(ITEMS_PATH)
     unchecked = g1._unchecked(last, names) if last is not None else None
     if unchecked is None:
@@ -401,18 +469,30 @@ def read_declaration(root: Path) -> dict | None:
     return doc
 
 
+def _from_root(root: Path, entry: str) -> str:
+    """An absolute path inside the repository as its path from the root, by
+    its text first and then by where both resolve to; any other entry as it
+    is."""
+    if not (entry.startswith("/") or Path(entry).is_absolute()):
+        return entry
+    base, path = root.absolute(), root.absolute() / entry
+    if not path.is_relative_to(base):
+        base, path = base.resolve(), path.resolve()
+    return path.relative_to(base).as_posix() if path.is_relative_to(base) else entry
+
+
 def _committed(root: Path, baseline: str | None) -> bool:
     """Whether `HEAD` holds the baseline, a file or a folder, at its path
     from the root; the working tree is not looked at. The root itself is no
     baseline, and no git, no repository and no commit hold none."""
     if baseline is None:
         return False
-    entry = g1._entry(baseline)
-    if normpath(entry) == ".":
-        return False
     try:
+        entry = _from_root(root, g1._entry(baseline))
+        if normpath(entry) == ".":
+            return False
         result = run_git(root, "cat-file", "-e", f"HEAD:./{entry}")
-    except ValueError:  # a path that holds a NUL names nothing
+    except (OSError, ValueError):  # a path that holds a NUL names nothing
         return False
     return result is not None and result.returncode == 0
 
@@ -438,9 +518,10 @@ def read_baselines(root: Path, feature_id: str, declaration: dict | None,
 
 def _threat_model(root: Path, boundary: dict) -> dict | None:
     """The threat model of a trust boundary; None when its entry names no
-    file or the file is absent. g1.Unreadable with the reason when the file
-    cannot be read, its schema refuses it or it names another boundary."""
-    if "threat_model" not in boundary:
+    file, by no `threat_model` or a blank one, or the file is absent.
+    g1.Unreadable with the reason when the file cannot be read, its schema
+    refuses it or it names another boundary."""
+    if not boundary.get("threat_model", "").strip():
         return None
     path = root / g1._entry(boundary["threat_model"])
     if not _stands(path):
@@ -454,8 +535,16 @@ def _threat_model(root: Path, boundary: dict) -> dict | None:
 
 def _resolves(root: Path, check: str | None) -> bool:
     """Whether the text is `{contract}/{check}` and a unit of the contract at
-    specs/<contract>/contract.yaml names the check."""
+    specs/<contract>/contract.yaml names the check. A folder under specs/ has
+    exactly the contract's name: the disk's entries are compared, since a
+    system that ignores letter case opens a file under another."""
     contract_id, _, name = (check or "").partition("/")
+    try:
+        folders = os.listdir(root / "specs")
+    except OSError:
+        return False
+    if contract_id not in folders:
+        return False
     contract = read_contract(root, contract_id)
     units = contract.get("decomposition") if contract is not None else None
     return isinstance(units, list) and any(
@@ -512,7 +601,7 @@ def main_g2_check(args) -> int:
     contract = read_contract(root, feature_id)
     if contract is None:
         return _refuse(g1._no_contract(feature_id))
-    unread = g1.config_refusal(root, feature_id)
+    unread = config_refusal(root, feature_id)
     if unread is not None:
         return _refuse(unread)
     if not is_active(g1.read_config(root), feature_id, contract):

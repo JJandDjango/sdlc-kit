@@ -38,6 +38,25 @@ print and nothing unproven reads `done`. A contract whose
 `provenance.origin` is `g8-escape` or `g9-maintenance` is gated by no G1:
 it prints as an exempt feature does.
 
+While `active_gates` lists `G2`, it reads G2's sources the same way, through
+`g2.py`'s readers, which `g2-check` calls: `g2.exempt` from
+.sdlc/config.yaml, specs/boundaries.yaml and the threat models it names,
+the component declaration, the documents' revisions, and for each contract
+G2 is active for its record file under `.sdlc/g2`. With `G2` absent from
+`active_gates` it reads none of them and names none in a problem line. A
+feature that `g2.exempt` names, letter for letter, or whose contract is born
+of an escape or maintenance, prints as with `G2` out of `active_gates`, save
+that where a later gate is active for it, its `G2` verdict stands inactive
+at `G2`'s place in the kit's order. G2's problem lines follow all of G1's,
+the `unreadable G1 reading` lines too: the `g2.exempt` list when it is no
+list, else each of its entries that names no feature; the boundary
+declaration; each threat model once, in the declaration's order; each
+record file in id order; then one `unreadable G2 reading:
+<id>/G2/<condition> (<reason>)` for each reader that raised, whose condition
+reads `to do`. When G2's part ends on any other exception, each G2 condition
+of each feature G2 is active for reads `to do`, G1's readings stand, and the
+one G2 problem line, the last, is `unreadable G2 reading: G2 (<reason>)`.
+
 The gates stand first, at the repository level, each opening first into
 its conditions, the named parts gates.yaml lists in its page's order. A
 finding names a gate and never a contract (ADR 0023's form bans
@@ -86,6 +105,12 @@ failed names its last review as its evidence: `by <seat>`, then ` at
 <requirements>` and `, design <design>`, each only when the record holds
 it as `r` and digits. The verdict itself rolls up its three conditions,
 with no evidence and no diagnostic of its own.
+A contract's active `G2` verdict reads each of its five conditions as
+`g2-check` does: the status, and under one that failed each finding's
+message as a diagnostic, in the reader's order. `G2.5` takes each unit's
+state from the same build. Its `G2.3` condition that reads done or failed
+names the review that was judged, the last one of the current revisions, as
+`G1.3` names its own. The verdict rolls up all five.
 A verdict at any other gate, the inactive verdict and their conditions
 read `to do`, as does each verdict of a feature before intake and each of
 its conditions, with no evidence and no diagnostic. A gate item rolls up
@@ -110,7 +135,7 @@ with the latest record. An approval that holds it reads `waiting on a seat`
 and names its unit's `confirmed_by` seats as its evidence, `seat: <seats>`:
 in order, each once, by the text rule, joined by `, `; none when the field
 is not a list or gives no seat. No other item names a seat but an active
-`G1.3` condition, its review's.
+`G1.3` or `G2.3` condition, its review's.
 
 Each item carries its plain name from one source field, unchanged but for
 its whitespace: a contract's `title`, a unit's `done_means`, a check's
@@ -186,13 +211,15 @@ task carry the kit page their list gives, a condition its gate's.
 
 from __future__ import annotations
 
+import functools
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import yaml
 
-from . import checker, g1
+from . import checker, g1, g2
 from .graph import units as unit_rows
 from .progress import Record, head_id, read_progress, run_git
 from .scope_check import contract_scope
@@ -317,8 +344,8 @@ class _Reading:
 
 def gate_list() -> list[dict]:
     """The kit's gates in registry order, each an id, a name, a page and its
-    conditions in the page's order, each an id and a name (G0's and G1's
-    with rules)."""
+    conditions in the page's order, each an id and a name (G0's, G1's and
+    G2's with rules)."""
     return yaml.safe_load(GATES_PATH.read_text(encoding="utf-8"))["gates"]
 
 
@@ -333,8 +360,9 @@ def build(root: Path, cache: dict[str, G0Reading] | None = None
 
     `cache` maps a contract id to its `G0` reading, the verdict's and its
     conditions', kept by the caller between prints; without one, every
-    verdict is read afresh. It holds no `G1` reading: G1 is read at every
-    build, and only while `active_gates` lists it.
+    verdict is read afresh. It holds no `G1` or `G2` reading: each is read at
+    every build, and only while `active_gates` lists it. G2's lines follow
+    every other line, the `unreadable G1 reading` line below among them.
 
     While `active_gates` lists `G1`, a build that ends on any exception is
     made again, whole, as one that reads no G1 reading: the config's
@@ -346,30 +374,34 @@ def build(root: Path, cache: dict[str, G0Reading] | None = None
     conditions still name each feature that holds them, as
     `<feature> holds G1 at to do`, so those lines alone carry G1
     diagnostics. One
-    line is then added, last: `unreadable G1 reading: G1 (<reason>)`, the
-    reason as `_ended` gives it for the exception the first build ended
-    on. A config or an exemption the second build cannot read holds the
-    feature to G1. An exception it ends on otherwise propagates, as does
-    any while `G1` is not listed, with no second build.
+    line is then added, after every line but G2's:
+    `unreadable G1 reading: G1 (<reason>)`, the reason as `_ended` gives it
+    for the exception the first build ended on. A config or an exemption the
+    second build cannot read holds the feature to G1. An exception it ends on
+    otherwise propagates, as does any while `G1` is not listed, with no
+    second build.
     """
     listed: list[str] = []
     try:
-        return _build(root, cache, listed)
+        items, problems, design = _build(root, cache, listed)
+        return items, problems + design
     except Exception as exc:
         if g1.GATE not in listed:
             raise
         ended = exc
     # Outside the handler: what this build ends on is no G1 text's doing.
-    items, problems = _build(root, cache, None)
-    return items, problems + [f"unreadable G1 reading: {g1.GATE} ({_ended(ended)})"]
+    items, problems, design = _build(root, cache, None)
+    return items, problems + [f"unreadable G1 reading: {g1.GATE} ({_ended(ended)})"] + design
 
 
 def _build(root: Path, cache: dict[str, G0Reading] | None,
-           listed: list[str] | None) -> tuple[list[Item], list[str]]:
-    """One build of the tree, as `build` returns it. `listed` takes the
-    active gates as this build read them, for the caller; None makes the
-    build that reads no G1 reading: it reads the config and who is exempt
-    through `g1.py`, and calls neither `_g1_verdicts` nor `g1_problems`."""
+           listed: list[str] | None) -> tuple[list[Item], list[str], list[str]]:
+    """One build of the tree, as `build` returns it, with G2's problem lines
+    apart from the others, to stand after them. `listed` takes the active
+    gates as this build read them, for the caller; None makes the build that
+    reads no G1 reading: it reads the config and who is exempt through
+    `g1.py`, and calls neither `_g1_verdicts` nor `g1_problems`. It reads G2
+    as the other build does."""
     problems: list[str] = []
     gates = {gate["id"]: gate for gate in gate_list()}
     tasks = {task["id"]: task for task in task_list()}
@@ -391,12 +423,20 @@ def _build(root: Path, cache: dict[str, G0Reading] | None,
     exempt = {fid for fid in [cid for cid, _ in read] + ahead
               if config is not None
               and (fid in ungated or _exempts(config, fid, listed is not None))}
+    # While `G2` is listed: the features it is not active for, and its part of
+    # the build, which needs each unit's status.
+    off, ended = _g2_off(root, read, ahead) if g2.GATE in active else (set(), None)
+    design: list[str] = []
+    read_design = None
+    if g2.GATE in active:
+        def read_design(items: list[Item]) -> None:
+            design.extend(_g2_part(root, items, dict(read), ahead, ended))
     contracts = [_contract_item(root, cid, instance, active, upcoming, gates, tasks,
-                                cid in exempt)
+                                cid in exempt, cid in off)
                  for cid, instance in read]
     unread = derive(root, contracts, read_progress(root, problems), cache,
-                    config if listed is not None else None)
-    before = [_feature_item(root, fid, active, upcoming, gates, fid in exempt)
+                    config if listed is not None else None, read_design)
+    before = [_feature_item(root, fid, active, upcoming, gates, fid in exempt, fid in off)
               for fid in ahead]
     for feature in before:
         _roll_up(feature)
@@ -409,7 +449,139 @@ def _build(root: Path, cache: dict[str, G0Reading] | None,
         if item.level == "gate":
             _gate_roll_up(item, features)
     items += features
-    return items, problems
+    return items, problems, design
+
+
+def _g2_off(root: Path, read: list[tuple[str, dict | None]],
+            ahead: list[str]) -> tuple[set[str], Exception | None]:
+    """The features G2 is not active for while `active_gates` lists it, as
+    `g2.is_active` reads each contract and each feature before intake, and the
+    first exception a reading of that ended on. A feature it cannot be read
+    for is held to G2."""
+    off: set[str] = set()
+    ended = None
+    try:
+        config = g1.read_config(root)
+    except Exception as exc:
+        return off, exc
+    for fid, instance in read + [(fid, None) for fid in ahead]:
+        try:
+            if not g2.is_active(config, fid, instance or {}):
+                off.add(fid)
+        except Exception as exc:
+            ended = exc if ended is None else ended
+    return off, ended
+
+
+def _g2_part(root: Path, contracts: list[Item], instances: dict[str, dict | None],
+             ahead: list[str], ended: Exception | None) -> list[str]:
+    """Set each active `G2` verdict and its conditions, and return G2's
+    problem lines. `contracts` have their units' statuses. `ended` is what a
+    G2 call before this ended on. With it, or with an exception here outside
+    one reader, nothing is set, so each active G2 reads `to do`, and the one
+    line says why."""
+    if ended is None:
+        try:
+            readings, lines = _g2_readings(root, contracts, instances, ahead)
+        except Exception as exc:
+            ended = exc
+    if ended is not None:
+        return [f"unreadable G2 reading: {g2.GATE} ({_ended(ended)})"]
+    for verdict, conditions in readings:
+        for condition, status, diagnostics, evidence in conditions:
+            condition.status = status
+            condition.diagnostics = diagnostics
+            condition.evidence = evidence
+        verdict.status = _rolled([condition.status for condition in verdict.children])
+    return lines
+
+
+def _g2_readings(root: Path, contracts: list[Item], instances: dict[str, dict | None],
+                 ahead: list[str]) -> tuple[list[tuple], list[str]]:
+    """Each active `G2` verdict with its conditions' readings, from the
+    readers `g2-check` calls, and G2's problem lines in their order; it sets
+    nothing. Each reader is called on its own: one that raises gives its
+    condition `to do` with no diagnostic and no evidence, and one line."""
+    config = g1.read_config(root)
+    declared: list[str] = []
+    models: list[str] = []
+    records: list[str] = []
+    unread: list[str] = []
+    readings: list[tuple] = []
+
+    @functools.cache
+    def declaration() -> dict | None:
+        try:
+            return g2.read_declaration(root)
+        except g1.Unreadable as exc:
+            declared.append(g2.UNREADABLE_DECLARATION.format(
+                path=g2.BOUNDARIES.as_posix(), reason=exc))
+            return None
+
+    for contract in contracts:
+        cid = contract.id
+        verdict = next((item for item in contract.children
+                        if item.level == "verdict" and item.id == f"{cid}/{g2.GATE}"
+                        and INACTIVE not in item.marks), None)
+        if verdict is None:
+            continue
+        scope = contract_scope(root, cid) or []
+        readers = {
+            g2.CORES: lambda: g2.read_hard_cores(root, scope),
+            g2.BASELINES: lambda: g2.read_baselines(root, cid, declaration(), scope),
+            g2.REVIEW: lambda: g2.read_review(root, cid),
+            g2.THREATS: lambda: g2.read_threats(root, cid, declaration(), scope, models),
+            g2.RED: lambda: g2.read_red(root, cid, instances.get(cid) or {},
+                                        done=g2.units_done(contract)),
+        }
+        conditions = []
+        for condition in verdict.children:
+            key = condition.id.rsplit("/", 1)[-1]
+            if key not in readers:
+                continue
+            try:
+                status, found = readers[key]()
+            except Exception as exc:
+                unread.append(f"unreadable G2 reading: {cid}/{g2.GATE}/{key} ({_ended(exc)})")
+                continue
+            diagnostics = ([" ".join(finding.message.splitlines()) for finding in found]
+                           if status == FAILED else [])
+            evidence = (review_evidence(g2.judged_review(root, cid))
+                        if key == g2.REVIEW and status in (DONE, FAILED) else None)
+            conditions.append((condition, status, diagnostics, evidence))
+        readings.append((verdict, conditions))
+        record = g2.G2_DIR / f"{cid}.yaml"
+        try:
+            g1._existing(root / record)
+        except g1.Unreadable as exc:
+            records.append(f"unreadable record: {record.as_posix()} ({exc})")
+    if not readings:  # no condition asked for the declaration, read whenever G2 is listed
+        declaration()
+    if models:  # the features' lines, merged into the declaration's order
+        entries = (declaration() or {}).get("trust_boundaries", [])
+        openings = [g2.UNREADABLE_MODEL.format(path=entry["threat_model"], reason="")[:-1]
+                    if "threat_model" in entry else None for entry in entries]
+        models.sort(key=lambda line: next(
+            (n for n, opening in enumerate(openings)
+             if opening is not None and line.startswith(opening)), len(openings)))
+    exempt = _g2_exempt_problems(config, [contract.id for contract in contracts], ahead)
+    lines = list(dict.fromkeys(g1._one_text_line(line) for line in declared + models))
+    return readings, exempt + lines + records + unread
+
+
+def _g2_exempt_problems(config: dict, contracts: list[str], ahead: list[str]) -> list[str]:
+    """The line for a `g2.exempt` that is no list, else one for each of its
+    entries that is the id of no contract and of no feature before intake, in
+    the list's order. An entry that cannot be made a text gives none."""
+    section = config.get("g2")
+    if not isinstance(section, dict) or "exempt" not in section:
+        return []
+    if not isinstance(section["exempt"], list):
+        return ["unreadable g2.exempt: .sdlc/config.yaml (it is no list)"]
+    known = {*contracts, *ahead}
+    return [f"g2.exempt names no feature: {' '.join(named.splitlines())}"
+            for named in map(g2.as_text, section["exempt"])
+            if named is not None and named not in known]
 
 
 def _config(root: Path, strict: bool) -> dict | None:
@@ -568,14 +740,18 @@ def _rows(lines: list[str]):
 
 def derive(root: Path, contracts: list[Item], progress: dict[str, list[Record]],
            cache: dict[str, G0Reading] | None = None,
-           config: dict | None = None) -> list[str]:
+           config: dict | None = None,
+           design: Callable[[list[Item]], None] | None = None) -> list[str]:
     """Set every status under the contracts, the verdicts' evidence, the G0
     and G1 conditions' diagnostics and the current mark; the gate items and
     their conditions roll up after, from what this sets. `config` is
     .sdlc/config.yaml as `g1.read_config` gives it while `active_gates`
     lists `G1`, and None in the build that reads no G1 source; without it
-    no G1 verdict is read, and each keeps `to do`. Returns one line per G1
-    reading that could not be made, as `_g1_verdicts` gives them."""
+    no G1 verdict is read, and each keeps `to do`. `design`, given while
+    `active_gates` lists `G2`, reads G2: it is called with the contracts once
+    their units have their statuses, and before the contracts take theirs.
+    Returns one line per G1 reading that could not be made, as `_g1_verdicts`
+    gives them."""
     readings: dict[str, _Reading] = {}
     # Each check's last run and each task's own last record, whatever closed
     # it after, and each unit's and contract's latest close.
@@ -607,6 +783,12 @@ def derive(root: Path, contracts: list[Item], progress: dict[str, list[Record]],
         current.marks.append(CURRENT)
     _verdicts(root, contracts, {} if cache is None else cache)
     unread = _g1_verdicts(root, contracts, config) if config is not None else []
+    if design is not None:
+        for contract in contracts:
+            for child in contract.children:
+                if child.level == "unit":
+                    _roll_up(child)
+        design(contracts)
     for contract in contracts:
         _roll_up(contract, contract.id in own)
         for item in _walk(contract):
@@ -920,8 +1102,9 @@ def _g0(draft: tuple, ready: tuple) -> str:
 
 def condition_rules() -> dict[str, list[str]]:
     """The validator codes each G0 condition owns, by the condition's id.
-    G1's conditions list codes too, `g1-check`'s; a G1 condition takes its
-    findings from its reader, so they are not read here."""
+    G1's and G2's conditions list codes too, `g1-check`'s and `g2-check`'s;
+    such a condition takes its findings from its reader, so they are not read
+    here."""
     g0 = next((gate for gate in gate_list() if gate.get("id") == "G0"), None)
     return {condition["id"]: list(condition.get("rules") or [])
             for condition in _conditions(g0)}
@@ -1217,13 +1400,13 @@ def _conditions(entry: dict | None) -> list[dict]:
 
 def _contract_item(root: Path, cid: str, instance: dict | None, active: list[str],
                    upcoming: str | None, gates: dict[str, dict],
-                   tasks: dict[str, dict], exempt: bool = False) -> Item:
+                   tasks: dict[str, dict], exempt: bool = False, off: bool = False) -> Item:
     """A contract with its drift marks, its feature doc's and then, for a
     pair, the design document's stale mark: its verdict at each active gate,
     then the upcoming gate's verdict marked `inactive`, each opening into
     its gate's conditions; then its units. An unreadable contract keeps its
     verdicts and its marks, and shows no unit. `exempt` says the `g1.exempt`
-    list names it."""
+    list names it, and `off` that G2 is listed and not active for it."""
     doc = f"docs/features/{cid}.md"
     design = root / f"docs/features/{cid}{DESIGN_SUFFIX}"
     source = f"specs/{cid}/contract.yaml"
@@ -1235,7 +1418,7 @@ def _contract_item(root: Path, cid: str, instance: dict | None, active: list[str
         if stale not in (None, NO_DOCUMENT, NO_READY):
             marks.append(stale)
     item = Item(cid, "contract", marks=marks,
-                children=_verdict_items(cid, active, upcoming, gates, source, exempt),
+                children=_verdict_items(cid, active, upcoming, gates, source, exempt, off),
                 doc=doc if (root / doc).is_file() else None,
                 name=(text(instance.get("title")) if instance is not None else None) or NO_TITLE,
                 summary=text(instance.get("intent")) if instance is not None else None,
@@ -1262,11 +1445,11 @@ def _contract_item(root: Path, cid: str, instance: dict | None, active: list[str
 
 
 def _feature_item(root: Path, fid: str, active: list[str], upcoming: str | None,
-                  gates: dict[str, dict], exempt: bool = False) -> Item:
+                  gates: dict[str, dict], exempt: bool = False, off: bool = False) -> Item:
     """A feature before intake: its plain name from its doc's title line,
     `(no title)` when that gives none, its revision mark, and its verdicts
-    as a contract's, each reading `to do` from no file, its `G1` verdict
-    too, whatever its record file holds; then its two halves,
+    as a contract's, each reading `to do` from no file, its `G1` and `G2`
+    verdicts too, whatever its record files hold; then its two halves,
     each `done` by the signature that counts for it, else `to do`. No unit.
     A pair adds the design document's mark after the doc's, `design rN` or
     `design: no revision table`, and reads its solution half from the
@@ -1294,31 +1477,39 @@ def _feature_item(root: Path, fid: str, active: list[str], upcoming: str | None,
                            name=name, source=source,
                            line=signature.line if signature else None))
     return Item(fid, "feature", marks=marks,
-                children=_verdict_items(fid, active, upcoming, gates, None, exempt) + halves,
+                children=_verdict_items(fid, active, upcoming, gates, None, exempt, off)
+                + halves,
                 doc=doc, name=title(lines) or NO_TITLE)
 
 
 def _verdict_items(base: str, active: list[str], upcoming: str | None,
                    gates: dict[str, dict], source: str | None,
-                   exempt: bool = False) -> list[Item]:
+                   exempt: bool = False, off: bool = False) -> list[Item]:
     """A feature's verdict at each active gate, then the upcoming gate's
     marked `inactive`, each opening into its gate's conditions. For a
     feature the `g1.exempt` list names, `G1` is no active gate: the
     upcoming gate follows from the others, and where that is not `G1`, its
     `G1` verdict still stands, marked `inactive`, at `G1`'s place in the
-    kit's order."""
+    kit's order. With `off`, `G2` is no active gate for the feature either,
+    and its `G2` verdict stands so only where a later gate is active."""
     order = list(gates)
-    if exempt:
-        active = [gate for gate in active if gate != g1.GATE]
+    out = [gate for gate, taken in ((g1.GATE, exempt), (g2.GATE, off)) if taken]
+    if out:
+        active = [gate for gate in active if gate not in out]
         upcoming = next_gate(active, order)
     verdicts = [(gate, []) for gate in active]
     if upcoming is not None:
         verdicts.append((upcoming, [INACTIVE]))
-    if exempt and upcoming != g1.GATE:
-        place = order.index(g1.GATE) if g1.GATE in order else len(order)
-        at = next((n for n, (gate, _) in enumerate(verdicts)
-                   if gate in order and order.index(gate) > place), len(verdicts))
-        verdicts.insert(at, (g1.GATE, [INACTIVE]))
+    standing = [g1.GATE] if exempt else []
+    if off and g2.GATE in order and any(
+            gate in order and order.index(gate) > order.index(g2.GATE) for gate in active):
+        standing.append(g2.GATE)
+    for stands in standing:
+        if upcoming != stands:
+            place = order.index(stands) if stands in order else len(order)
+            at = next((n for n, (gate, _) in enumerate(verdicts)
+                       if gate in order and order.index(gate) > place), len(verdicts))
+            verdicts.insert(at, (stands, [INACTIVE]))
     return [Item(f"{base}/{gate}", "verdict", marks=marks,
                  children=_condition_items(f"{base}/{gate}", gates.get(gate)),
                  name=_name(gates.get(gate)), source=source, page=_page(gates.get(gate)))
