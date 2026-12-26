@@ -5,7 +5,8 @@ contract, the place ADR 0024 ruled for it. ADR 0031 gives it its writers
 (`taskcontract progress`); this module fixes the format they write, reads it
 for the tree, and holds the four writers: `progress run` for a check, and
 `progress start`, `done` and `block` for a task step, where a `done` on a
-unit or a contract is a close. No gate, check, audit or hook reads it. The
+unit or a contract is a close. Of the gates, checks, audits and hooks, only
+the G2.5 line of `g2-check` reads it, to learn which units are done. The
 folder holds a `.gitignore` of `*`, so none of it is committed.
 
 A file holds `records`, a list applied in file order. Each record names an
@@ -23,14 +24,14 @@ naming it: its contract then reads as having no progress. A writer never
 touches a malformed file: it refuses before it writes, and before `run`
 starts the command. Every check a writer makes comes first, so a refused
 call writes nothing. A task writer checks the id, its kind, the feature's
-G1, the options and the progress file, in that order: while G1 is an active
-gate for the feature and its verdict in the tree does not read `done`,
-`start` and `done` refuse with `<unit> cannot start: G1 has not passed for
-<feature>`, and `block` and `run` stay open. A config that stands and
-cannot be read refuses `start` and `done` first, with `<unit> cannot start:
-.sdlc/config.yaml cannot be read: <reason>`, whatever gate is active. While G2
-is active for the feature, `start` and `done` of a unit's `green` task then
-need a current red record, which `g2.green_refusal` reads.
+G1, a `green` task's red record, the options and the progress file, in that
+order: while G1 is an active gate for the feature and its verdict in the tree
+does not read `done`, `start` and `done` refuse with `<unit> cannot start: G1
+has not passed for <feature>`, and `block` and `run` stay open. A config that
+stands and cannot be read refuses `start` and `done` first, with `<unit>
+cannot start: .sdlc/config.yaml cannot be read: <reason>`, whatever gate is
+active. `start` and `done` ask for the red record only while G2 is active for
+the feature, and then need it current: `g2.green_refusal` reads it.
 """
 
 from __future__ import annotations
