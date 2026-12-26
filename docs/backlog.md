@@ -876,9 +876,9 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     user's name, and stops only for a real concern. Next step: `/sdlc execute
     g2-design-architecture gd4-declarations`, on a branch cut from
     `session-273-gd3-design-review` while that PR is open, else from main.
-    `gd3-design-review` is built (session 273): the rulings are on issue
-    #360, and the merge of its PR waits for the user's review, unless the
-    user says that the delegation stands. The reason is `gd1`'s `g2.unit_of`,
+    `gd3-design-review` is built (session 273, PR #361): its rulings are on
+    issue #360, and its merge waits for the user's review, unless the user
+    says that the delegation stands. The reason is `gd1`'s `g2.unit_of`,
     which found a unit by its `unit` label where the kit uses its `id`: that
     defect had merged in PR #356, so the tripwire of
     `docs/session-metrics.md` fired. `gd2-green-holds` is built (sessions 271
