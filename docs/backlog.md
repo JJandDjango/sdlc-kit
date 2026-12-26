@@ -874,16 +874,17 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     The run is delegated since session 270 (the user, 2026-12-25): Claude
     merges green PRs, takes its own recommended answers and signs in the
     user's name, and stops only for a real concern. Next step: `/sdlc execute
-    g2-design-architecture gd3-design-review`. `gd2-green-holds` is built
-    (sessions 271 and 272, `fc2bd36`, `240a23b`, `5c5e617`): both verifiers
-    PASS, 43 of 43 mutations caught. It took a fourth round, which the user
-    allowed on issue #358: `gd1`'s `g2.unit_of` found a unit by its `unit`
-    label where the kit uses its `id`. That defect had merged in PR #356, so
-    the tripwire of `docs/session-metrics.md` fired: the merge of `gd3`'s PR
-    waits for the user's review, unless the user says that the delegation
-    stands. The rulings are on issue #357. The whole suite runs as two halves
-    at once, the 15 files that read the flow at `-n 10` and `tests` with
-    those files ignored at `-n 6`, about 6 minutes. `gd1-red-record` is
+    g2-design-architecture gd4-declarations`, on a branch cut from
+    `session-273-gd3-design-review` while that PR is open, else from main.
+    `gd3-design-review` is built (session 273): the rulings are on issue
+    #360, and the merge of its PR waits for the user's review, unless the
+    user says that the delegation stands. The reason is `gd1`'s `g2.unit_of`,
+    which found a unit by its `unit` label where the kit uses its `id`: that
+    defect had merged in PR #356, so the tripwire of
+    `docs/session-metrics.md` fired. `gd2-green-holds` is built (sessions 271
+    and 272, PR #359, issues #357 and #358). The whole suite runs as two
+    halves at once, the 15 files that read the flow at `-n 10` and `tests`
+    with those files ignored at `-n 6`, about 5 minutes. `gd1-red-record` is
     built (session 270, `4f51c05` to `35d4ca4`): `prove.py` takes `--list`,
     `--unit` and `--record`. A run of `prove.py --record` on this
     repository's own files needs `-n auto` or a split, since one file can
@@ -891,11 +892,18 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     one call here, and the wall hook refuses it any narrower one: the
     Orchestrator runs it and sends back the failing assertions.
     The readings for G1.3 found these for the units' test lists, none with an
-    SC check. `gd3`: the refusals of `g2-record review`. `gd4`: the
-    `unreadable` lines, and a git that cannot run, read as no baseline
-    (message 9). `gd5`: a `g2.exempt` that is not a list refuses, as
-    `g1.exempt` does (`taskcontract/g1.py`, `config_fault`), where
-    `taskcontract/g2.py` now reads it as exempting nothing. `gd6`: the usage
+    SC check. `gd4`: the `unreadable` lines, and a git that cannot run, read
+    as no baseline (message 9). `gd4` also gives `g2-check` its exit 0 and
+    its first line `g2-green: {id}`, which no unit before it can reach, and
+    a catch for a record file on which PyYAML raises `KeyError`
+    (`records: !!bool maybe`), now a traceback. `gd5`: a `g2.exempt` that is
+    not a list refuses, as `g1.exempt` does (`taskcontract/g1.py`,
+    `config_fault`), where `taskcontract/g2.py` now reads it as exempting
+    nothing; and the `DA` codes in `taskcontract/data/gates.yaml`, which no
+    unit has added yet. `gd6`: `skills/sdlc/flows/g2.md` says in its
+    frontmatter and its purpose that `SKILL.md` does not dispatch `/sdlc g2`
+    yet, and both sentences change with the dispatch; `SKILL.md` also gets
+    the file in its list of flows, and "no agent signs" for G2.3; the usage
     page says which baseline a new public contract gets, and, before G2 goes
     active here, who writes a behavior pin's mutation when the interface does
     not show its line, since the wall lets QA read no implementation body
@@ -907,7 +915,10 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     an installed kit with no `g2-check` as an active G2, and no line says
     that {scratch} is the scratch folder. For a consumer with no
     `scope_check.free_paths`, the committed red record reads as out of scope.
-    Stale texts: `progress.py`'s last docstring sentence leaves out `green`,
+    Stale texts: the docstring of `_review_arguments`
+    (`taskcontract/__main__.py`) says that every repeated option is refused,
+    where `--unchecked` may repeat,
+    `progress.py`'s last docstring sentence leaves out `green`,
     `taskcontract/data/tasks.yaml` line 4 knows G1's refusal alone,
     `docs/operators.md` says that the QA verifier writes nothing, and
     `docs/usage/the-tree.md`, `docs/components.md` and ADRs 0031 and 0038 say
