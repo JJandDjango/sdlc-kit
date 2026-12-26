@@ -874,8 +874,13 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     The run is delegated since session 270 (the user, 2026-12-25): Claude
     merges green PRs, takes its own recommended answers and signs in the
     user's name, and stops only for a real concern. Next step: `/sdlc execute
-    g2-design-architecture gd4-declarations`, on a branch cut from
-    `session-273-gd3-design-review` while that PR is open, else from main.
+    g2-design-architecture gd4-declarations`, which goes on at `prove-red` on
+    the branch `session-274-gd4-declarations`, cut from
+    `session-273-gd3-design-review`. Its test list is approved (session 274)
+    and stands in the kept run, with 16 rulings, ten of them on issue #362.
+    After the Developer, and after each later change to one of its two
+    schemas, run `python -m taskcontract g1-record lint
+    g2-design-architecture`, or G1 refuses the next task.
     `gd3-design-review` is built (session 273, PR #361): its rulings are on
     issue #360, and its merge waits for the user's review, unless the user
     says that the delegation stands. The reason is `gd1`'s `g2.unit_of`,
@@ -892,11 +897,9 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     one call here, and the wall hook refuses it any narrower one: the
     Orchestrator runs it and sends back the failing assertions.
     The readings for G1.3 found these for the units' test lists, none with an
-    SC check. `gd4`: the `unreadable` lines, and a git that cannot run, read
-    as no baseline (message 9). `gd4` also gives `g2-check` its exit 0 and
-    its first line `g2-green: {id}`, which no unit before it can reach, and
-    a catch for a record file on which PyYAML raises `KeyError`
-    (`records: !!bool maybe`), now a traceback. `gd5`: a `g2.exempt` that is
+    SC check. `gd4`'s stand in its test list. `gd5`: the tree's `unreadable`
+    lines for a boundary declaration, a threat model and a record file, where
+    `g2-check` prints the first two alone, on stderr; a `g2.exempt` that is
     not a list refuses, as `g1.exempt` does (`taskcontract/g1.py`,
     `config_fault`), where `taskcontract/g2.py` now reads it as exempting
     nothing; and the `DA` codes in `taskcontract/data/gates.yaml`, which no

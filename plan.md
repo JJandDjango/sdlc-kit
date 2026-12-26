@@ -14,10 +14,10 @@
 The requirements are `docs/features/g2-design-architecture.md` (r4 signs r3), the design `docs/features/g2-design-architecture.design.md` (r4 signs r3), the contract `specs/g2-design-architecture/contract.yaml`. This branch is cut from `session-273-gd3-design-review` (PR #361, green, waits for the user's merge).
 
 ## 3. Steps
-1. `write-tests`: QA drafts `tests/test_g2_declarations.py`.
-2. `approve-tests`: the QA verifier. Session 274 wraps here.
-3. `prove-red`: the QA verifier.
-4. `green`: the Developer, from QA's interface note alone. After it, and after each later change to a schema: `python -m taskcontract g1-record lint g2-design-architecture`, or G1 refuses the next task.
+1. `write-tests`: QA drafts `tests/test_g2_declarations.py`. Done: 60 tests, 187 cases, two rounds.
+2. `approve-tests`: the QA verifier. Done: FAIL on a fixture helper, then PASS. Session 274 wraps here.
+3. `prove-red`: the QA verifier. The draft, its interface note and its 16 rulings stand in the kept run (`task.py restart`); the file runs in 22 s.
+4. `green`: the Developer, from QA's interface note alone, with the kept `rulings` added to it, and with one more: a `specs/components.yaml` on which the YAML reader ends on any exception reads G2.1 `to do`, never a traceback. After it, and after each later change to a schema: `python -m taskcontract g1-record lint g2-design-architecture`, or G1 refuses the next task.
 5. `approve-commit`: the full suite in two halves, run by `receipts.py`.
 6. `commit`, then `two-key`: the Dev verifier and the QA verifier.
 7. The push and the PR, on top of PR #361 while that is open.
@@ -33,7 +33,7 @@ Each task of the run, the rulings on open readings, the commits, the push, the P
 This feature's own build does not run under G2: it is on the exempt list. The two new schemas match `g1.schemas`, so G1.1 reads `to do` until the lint is recorded again. The Developer cannot run the whole suite in one call: Claude runs it and sends back the failing assertions.
 
 ## 7. Cost
-About 634K agent tokens by the design's estimate; `gd1` to `gd3` took 1.4M to 1.9M each.
+About 634K agent tokens by the design's estimate; `gd1` to `gd3` took 1.4M to 1.9M each. So far, for the metrics row: QA 319K (211, 109), QA verifier 259K (approve-tests 131, 128).
 
 ## 8. Not in this session
 The code of `gd4-declarations`, and `gd5-tree-refusal` and `gd6-venue-release`.
@@ -45,4 +45,7 @@ The code of `gd4-declarations`, and `gd5-tree-refusal` and `gd6-venue-release`.
 - **Baseline:** the committed copy of a public contract as it stood before the feature's code.
 
 ## 10. Deferred
-Nothing yet.
+The QA verifier's three advisories on the approved list, for the next time QA opens the file (at the latest a commit of tests alone after `two-key`, as in `gd3`):
+- `test_done_means_the_gate_reads_the_kits_own_declaration` keeps only the entries `file-schemas` and `declared-commands` before it writes the fixture, so a later entry breaks nothing.
+- A threat model whose `case` text is empty or ends in a line break is refused.
+- A `specs/components.yaml` that holds `components: !!bool maybe` reads G2.1 `to do`.
