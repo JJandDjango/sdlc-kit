@@ -492,7 +492,7 @@ def test_sc2_1_with_no_active_gate_a_contract_shows_g0_inactive(tmp_path, capsys
         # inactive: to do, no validator run, and its conditions to do with nothing listed
         assert _row(rows, f"{cid}/G0")["line"] == (
             f"  {cid}/G0 Planning / Intake [to do] inactive"), cid
-        for condition, name in zip(G0_CONDITIONS, G0_NAMES):
+        for condition, name in zip(G0_CONDITIONS, G0_NAMES, strict=True):
             row = _row(rows, f"{cid}/G0/{condition}")
             assert (row["line"], row["diagnostics"]) == (
                 f"    {cid}/G0/{condition} {name} [to do]", []), cid

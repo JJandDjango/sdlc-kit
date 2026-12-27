@@ -163,8 +163,8 @@ def test_sc4_2_the_four_spine_routes_come_in_order():
     body = _body(_text())
     marks = ["ARCHITECTURE.md", "STATE.md", "handoff_report.md", "cold-start"]
     positions = [body.find(mark) for mark in marks]
-    assert all(p >= 0 for p in positions), dict(zip(marks, positions))
-    assert positions == sorted(positions), dict(zip(marks, positions))
+    assert all(p >= 0 for p in positions), dict(zip(marks, positions, strict=True))
+    assert positions == sorted(positions), dict(zip(marks, positions, strict=True))
     assert ".docs-local/" in body
     assert "`/cairn status`" in body
 

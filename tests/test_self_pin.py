@@ -756,7 +756,7 @@ def test_sc1_2_only_the_pin_lines_change_and_no_other_byte_moves(monkeypatch, ca
         old_lines = originals[path].splitlines(keepends=True)
         new_lines = open_read(tmp_path, path).decode("utf-8").splitlines(keepends=True)
         assert len(old_lines) == len(new_lines)
-        changed = [(o, n) for o, n in zip(old_lines, new_lines) if o != n]
+        changed = [(o, n) for o, n in zip(old_lines, new_lines, strict=True) if o != n]
         assert changed, f"{path} did not change"
         for o, n in changed:
             assert f"git+https://github.com/{REPO}.git@{old_tag}" in o
@@ -1569,7 +1569,8 @@ def test_sp3_a_check_that_passes_in_the_last_poll_of_the_window_counts(
 # the merge wait ------------------------------------------------------------------------
 
 def test_sp3_the_passed_line_prints_once_and_before_the_merge_wait(monkeypatch, capsys, tmp_path):
-    views = lambda n, t: "MERGED" if n >= 4 else "OPEN"
+    def views(n, t):
+        return "MERGED" if n >= 4 else "OPEN"
     r = watch_go(monkeypatch, capsys, tmp_path, views=views)
     assert r.out.count(watch_passed()) == 1
     assert r.out == [watch_opened(), watch_passed(), watch_merged()]
@@ -1793,7 +1794,8 @@ def test_sc3_1_one_failed_check_and_the_other_passing_late_names_the_failed_one_
 ])
 def test_sc3_2_a_gh_pr_checks_failure_exits_1_with_its_line_on_stderr(
         monkeypatch, capsys, tmp_path, rc, last):
-    checks = lambda n, t: (rc, "", f"hint: noise first\n{last}\n")
+    def checks(n, t):
+        return (rc, "", f"hint: noise first\n{last}\n")
     r = watch_go(monkeypatch, capsys, tmp_path, checks=checks)
     assert r.err == [watch_fail_line(("gh", "pr", "checks"), rc, last)]
     assert r.code == 1
@@ -1812,7 +1814,8 @@ def test_sc3_2_a_gh_pr_checks_failure_after_polls_still_ends_the_run(monkeypatch
 
 
 def test_sc3_2_a_gh_pr_view_failure_exits_1_with_its_line_on_stderr(monkeypatch, capsys, tmp_path):
-    views = lambda n, t: (4, "", "hint: noise first\nHTTP 500: server error\n")
+    def views(n, t):
+        return (4, "", "hint: noise first\nHTTP 500: server error\n")
     r = watch_go(monkeypatch, capsys, tmp_path, views=views)
     assert r.err == [watch_fail_line(("gh", "pr", "view"), 4, "HTTP 500: server error")]
     assert r.code == 1
@@ -1905,7 +1908,7 @@ def test_sc3_1_the_issue_is_filed_under_the_runs_own_token(monkeypatch, capsys, 
     r = watch_go(monkeypatch, capsys, tmp_path, checks=checks)
     i, _ = watch_one(r.fake.find("gh", "issue", "create"), "gh issue create")
     assert r.fake.tokens[i] == WATCH_RUN_TOKEN
-    for j, c in r.fake.find("gh", "pr", "checks"):
+    for j, _c in r.fake.find("gh", "pr", "checks"):
         assert r.fake.tokens[j] == WATCH_RUN_TOKEN
     merges = r.fake.find("gh", "pr", "merge")
     assert merges and all(r.fake.tokens[j] == WATCH_APP_TOKEN for j, _ in merges)

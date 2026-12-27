@@ -8,7 +8,7 @@ import subprocess
 import pytest
 
 from taskcontract.__main__ import main
-from taskcontract.suppression_audit import audit_diff_text, parse_diff, resolve_base
+from taskcontract.suppression_audit import audit_diff_text, resolve_base
 
 
 def one_file_diff(path, added=(), removed=()):

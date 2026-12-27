@@ -580,7 +580,7 @@ def test_sc5_1_design_run_asks_the_four_cases_one_at_a_time_after_risks_and_cost
     assert steps["S10"].startswith("S10. DECISIONS AND OPEN QUESTIONS - ")
     assert "ASK the engineer seat the four cases, one case per question, in this order" in cases
     at = [cases.find(f"| {case} |") for case in CASES]
-    assert -1 not in at, [case for case, found in zip(CASES, at) if found == -1]
+    assert -1 not in at, [case for case, found in zip(CASES, at, strict=True) if found == -1]
     assert at == sorted(at)
     assert len(re.findall(r"\| \d\. ", cases)) == len(CASES)  # four, no fifth
     assert "so a pause resumes at the first case with no entry" in cases

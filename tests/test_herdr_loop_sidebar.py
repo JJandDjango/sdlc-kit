@@ -622,7 +622,7 @@ def test_a_failed_report_is_tried_again_at_the_next_poll_until_the_sidebar_shows
         window = [r for r in h.reports if T0 + start <= r.time < T0 + end]
         rounds = sorted({r.time for r in window})
         assert len(rounds) >= 2, "a failed report was not tried again at the next poll"
-        assert all(0 < b - a <= 10 for a, b in zip(rounds, rounds[1:])), rounds
+        assert all(0 < b - a <= 10 for a, b in zip(rounds, rounds[1:], strict=False)), rounds
         later = [r for r in h.reports if r.time >= T0 + end and r.exit == 0 and r.sets]
         assert later and later[0].time <= T0 + end + 10, \
             "the report that failed was not shown within 10 seconds of herdr answering again"
@@ -650,7 +650,7 @@ def test_a_failing_report_is_tried_again_at_every_2_second_poll_not_at_every_sec
         assert [h.reports[i].exit for i in tries[:-1]] == [code] * (len(tries) - 1)
         assert h.reports[tries[-1]].exit == 0
         assert h.reports[tries[-1]].time >= T0 + 150
-        for a, b in zip(tries, tries[1:]):
+        for a, b in zip(tries, tries[1:], strict=False):
             hung = sum(1 for r in h.reports[a:b] if r.exit == 124)
             gap = h.reports[b].time - h.reports[a].time - 5 * hung
             assert gap == 2, \
@@ -870,12 +870,12 @@ class StopsHarness(Harness):
 
     def after_removal(self):
         """The reports sent once loop.json was gone: a stop's, whose report comes last."""
-        return [r for r, t in zip(self.reports, self.trace) if not t["loop_json"]]
+        return [r for r, t in zip(self.reports, self.trace, strict=True) if not t["loop_json"]]
 
     def stop_reports(self):
         """The reports that set a stop reason: `$sdlc_status` on the pane, `$sdlc_loop` on the
         space, each with what had been done when it was sent."""
-        return [(r, t) for r, t in zip(self.reports, self.trace)
+        return [(r, t) for r, t in zip(self.reports, self.trace, strict=True)
                 if r.sets and (r.kind == "workspace" or any(n == "sdlc_status" for n, _ in r.sets))]
 
 
@@ -1179,7 +1179,7 @@ def test_sc3_3_a_clear_at_start_that_failed_is_tried_at_each_poll_until_it_succe
                 assert T0 + 7 <= good[0].time <= T0 + 10
                 rounds = sorted({r.time for r in tries})
                 assert len(tries) - 1 >= 3 and len(rounds) >= 4, f"{name}: tried at {rounds}"
-                assert all(b - a == 2 for a, b in zip(rounds, rounds[1:])), rounds
+                assert all(b - a == 2 for a, b in zip(rounds, rounds[1:], strict=False)), rounds
             else:
                 assert [r.exit for r in tries] == [0], f"{name}: sent {len(tries)} times"
     assert h.looks == [({}, {})]
@@ -1531,7 +1531,7 @@ def test_constraint4_a_failed_waiting_report_is_tried_at_each_poll_with_the_curr
     assert len(failed) >= 10, f"{len(failed)} failed tries in 50 seconds of polling"
     assert good and good[0].time <= h.base + 80, "the report was not shown after herdr answered"
     times = [r.time for r in failed]
-    assert all(b - a == 2 for a, b in zip(times, times[1:])), times
+    assert all(b - a == 2 for a, b in zip(times, times[1:], strict=False)), times
     for r in tries:
         assert r.sets == [("sdlc_status", left_text(minutes_left(h.base + due, r.time)))], \
             f"the retry at {r.time - h.base} did not carry the current minutes"

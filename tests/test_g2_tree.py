@@ -446,7 +446,7 @@ def g2_lines(fid: str, verdict: str, conditions=(TO_DO,) * 5, mark_: str = "") -
     """A G2 verdict's line and its five conditions', with no evidence."""
     return [f"  {fid}/G2 Design / Architecture [{verdict}]{mark_}"] + [
         f"    {fid}/G2/{key} {name} [{status}]"
-        for (key, name), status in zip(CONDITIONS.items(), conditions)]
+        for (key, name), status in zip(CONDITIONS.items(), conditions, strict=True)]
 
 
 def agree(repo: Repo, capsys, printed: Print, cid: str = ID) -> dict:
@@ -1208,7 +1208,7 @@ def test_done_means_a_threat_model_line_stands_once_in_the_declarations_order(re
     paths = [f"specs/threats/{name}.yaml" for name in names]
     for path in paths:
         repo.write(path, "threats: [unclosed\n")
-    repo.declare([boundary(name, model=path) for name, path in zip(names, paths)])
+    repo.declare([boundary(name, model=path) for name, path in zip(names, paths, strict=True)])
     lines = check_lines(repo, capsys)
     assert [line.split(" (")[0] for line in lines] == [
         f"unreadable threat model: {path}" for path in paths]

@@ -546,7 +546,7 @@ LABEL, OTHER_LABEL = "greet the person by name", "do the other thing"
 
 def labelled(first: str, second: str) -> list[dict]:
     """UNITS with these `unit` texts in place of the ids; the ids stand."""
-    return [{**one, "unit": text} for one, text in zip(UNITS, (first, second))]
+    return [{**one, "unit": text} for one, text in zip(UNITS, (first, second), strict=True)]
 
 
 def committed(repo: Repo) -> Path:
@@ -833,7 +833,7 @@ def test_sc1_1_qa_verifier_records_the_red_run_at_prove_red_when_g2_is_active(tm
     words = shlex.split(commands[0])[2:]
     assert words.count("--record") == 1, commands[0]
     words.remove("--record")
-    assert dict(zip(words[::2], words[1::2])) == {
+    assert dict(zip(words[::2], words[1::2], strict=False)) == {
         "--scratch": "/s", "--test": TEST_FILE, "--at": "9f8e7d6",
         "--list": "/s/test-list.json", "--unit": "contract-1/u1"}
     assert active["result"]["verdict"] == "PASS"

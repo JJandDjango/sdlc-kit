@@ -802,7 +802,6 @@ def test_sc5_2_a_failed_round_or_a_question_ends_in_a_stop_with_no_pr(verb):
     text = flow()
     found = task_spans(text, verb)
     assert found, f"the flow runs no task.py {verb}"
-    commands = spans(text)
     for at, command in found:
         after = reading(text, at, command)
         assert "STOP" in after and "no PR" in after, (command, after)

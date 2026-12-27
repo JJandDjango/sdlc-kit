@@ -468,7 +468,7 @@ def test_sc1_3_the_flow_reads_the_row_with_node_execution_print_and_passes_both_
     text, steps = flow_text(), flow_steps()
     assert "python -m taskcontract node execution --print" in steps["E2"]
     assert NODE_LINE in steps["E2"]
-    for (label, name), keys in FLOW_KEYS.items():
+    for (label, name), _keys in FLOW_KEYS.items():
         segments = [seg for n, seg in member_starts(steps[label]) if n == name]
         assert segments, f"{label} starts no {name}"
         for segment in segments:

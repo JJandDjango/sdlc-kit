@@ -392,7 +392,7 @@ def test_sc4_3_the_three_messages_stand_in_one_order_in_the_flow_and_on_the_usag
     assert blocks[lead[0] + 1].splitlines() == ["```", *USAGE_STOPS, "```"]
     assert _paragraph(interview, "A combined document is one that holds") == USAGE_COMBINED
     # The flow's two messages are the page's, with the path as a placeholder.
-    for message, line in zip((NO_READY_ROW, THROUGH_INTAKE), USAGE_STOPS):
+    for message, line in zip((NO_READY_ROW, THROUGH_INTAKE), USAGE_STOPS, strict=False):
         assert message.strip("`").replace("{path}", "docs/features/x.md") == line
 
 
@@ -524,7 +524,7 @@ def test_done_means_usage_section_9_shows_a_pair_of_documents_green_under_the_se
     assert "Ratified, not shipped" not in pair
     opened = [block for block in _paragraphs(pair) if block.startswith(GREEN)]
     assert len(opened) == len(PAIR_PARAGRAPHS)
-    for block, opening in zip(opened, PAIR_PARAGRAPHS):
+    for block, opening in zip(opened, PAIR_PARAGRAPHS, strict=True):
         assert block.startswith(opening), opening
 
 

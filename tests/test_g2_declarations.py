@@ -342,9 +342,9 @@ def warned(err: str, *starts: str) -> list[str]:
     the reasons come back."""
     lines = err.splitlines()
     assert len(lines) == len(starts) and err.endswith("\n"), err
-    for line, start in zip(lines, starts):
+    for line, start in zip(lines, starts, strict=True):
         assert line.startswith(start) and line.endswith(")") and line[len(start):-1].strip(), err
-    return [line[len(start):-1] for line, start in zip(lines, starts)]
+    return [line[len(start):-1] for line, start in zip(lines, starts, strict=True)]
 
 
 # === the two shapes =========================================================================

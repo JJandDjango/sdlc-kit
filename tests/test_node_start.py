@@ -124,7 +124,7 @@ def with_cell(text: str, node: str, column: int, value: str) -> str:
     before = text.splitlines()
     after = changed.splitlines()
     assert len(before) == len(after)
-    assert sum(1 for a, b in zip(before, after) if a != b) == 1
+    assert sum(1 for a, b in zip(before, after, strict=True) if a != b) == 1
     return changed
 
 

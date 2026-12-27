@@ -260,10 +260,10 @@ def test_sc1_1_every_kit_contract_stands_as_a_feature_and_each_line_opens_on_its
                 assert lines[n].strip().startswith(f"{rid} {name} [" if name else f"{rid} ["), \
                     lines[n]
                 children = _under(lines, n)
-                for task, key, title in zip(children, TASK_KEYS, TASK_NAMES):
+                for task, key, title in zip(children, TASK_KEYS, TASK_NAMES, strict=False):
                     assert lines[task].strip().startswith(f"{rid}/{key} {title} ["), lines[task]
                 sketches = unit.get("acceptance_sketch") or []
-                for check, sketch in zip(children[len(TASK_KEYS):], sketches):
+                for check, sketch in zip(children[len(TASK_KEYS):], sketches, strict=False):
                     head, _, rest = lines[check].strip().partition(" ")
                     assert head.startswith(f"{rid}/"), lines[check]
                     assert rest.startswith(f"{_text(sketch)} ["), lines[check]
@@ -303,7 +303,7 @@ def test_sc1_1_a_verdict_its_conditions_units_tasks_and_checks_open_on_their_id_
             "  alpha/a1-core the work for a1-core is done [to do]",
             # a folded done_means, by the text rule, before the links
             "  alpha/a2-edges the work for a2-edges is done [to do] depends_on: alpha/a1-core",
-            *(f"    alpha/a1-core/{key} {name} [to do]" for key, name in zip(TASK_KEYS, TASK_NAMES)),
+            *(f"    alpha/a1-core/{key} {name} [to do]" for key, name in zip(TASK_KEYS, TASK_NAMES, strict=True)),
             "    alpha/a1-core/SC1.1 verify the core prints (SC1.1) [to do]",
             "    alpha/a2-edges/sketch-1 verify an edge holds [to do]",
             "  beta/b1-solo the work for b1-solo is done [to do]",

@@ -345,7 +345,7 @@ def test_14_1_a_reason_with_shell_characters_reaches_the_stop_line_whole(tmp_pat
     tokens = shlex.split(found[0].replace("{reasons}", value))
     assert tokens[-1] == NASTY, tokens
     codes = []
-    for n in range(3):
+    for _n in range(3):
         codes.append(run_span(tmp_path, root, found[0], contract=CONTRACT, unit=U,
                               channel="green", operator="developer", reasons=value))
     assert [c[0] for c in codes] == [0, 0, 1]

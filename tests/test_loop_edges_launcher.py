@@ -16,7 +16,6 @@ nothing is typed into a real pane.
 import json
 import os
 import signal
-import subprocess
 import sys
 import time
 from collections import namedtuple

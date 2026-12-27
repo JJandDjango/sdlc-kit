@@ -404,7 +404,7 @@ def g1_lines(fid: str, verdict: str, conditions=(TO_DO, TO_DO, TO_DO), mark: str
     """A G1 verdict's line and its three conditions', with no evidence."""
     return [f"  {fid}/G1 Requirements / Spec [{verdict}]{mark}"] + [
         f"    {fid}/G1/{key} {name} [{status}]"
-        for (key, name), status in zip(CONDITIONS.items(), conditions)]
+        for (key, name), status in zip(CONDITIONS.items(), conditions, strict=True)]
 
 
 def check(repo: Repo, capsys, cid: str = ID) -> tuple[dict[str, str], dict[str, list[str]]]:

@@ -924,7 +924,7 @@ def test_sc3_1_flow_asks_a_person_the_pages_7_items_one_at_a_time():
     assert places == sorted(places)
     words = plain(text)
     for phrase in ("7 items", "one at a time", "checked or unchecked", NEXT_ITEM, ASKED_AGAIN,
-                   f"docs/features/{{id}}.md", f"docs/features/{{id}}.design.md"):
+                   "docs/features/{id}.md", "docs/features/{id}.design.md"):
         assert phrase in words, phrase
 
 

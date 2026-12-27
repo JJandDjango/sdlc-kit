@@ -810,7 +810,7 @@ def test_sc3_3_a_hard_core_with_no_model_reads_failed_with_its_error_through_a_n
         assert narrow[0] == wanted and narrow[1] == escaped(broad[1]), (argv, narrow)
         assert b"\\u65e5" in narrow[1] and WIDE.encode("utf-8") not in narrow[1]
         assert repo.snapshot() == before  # no model: a message and no record
-    assert narrow[1] == f"G1.2: hard core led\\u65e5ger has no model\n".encode()
+    assert narrow[1] == "G1.2: hard core led\\u65e5ger has no model\n".encode()
 
 
 def test_sc3_3_g1_record_review_writes_a_character_its_output_cannot_hold_as_its_escape(
@@ -835,7 +835,7 @@ def test_sc5_1_each_condition_takes_its_status_from_its_own_rules_and_each_diagn
     repo.components(dict(LEDGER, id=f"led{WIDE}ger"), API)
     repo.remove(LEDGER["model"])
     assert lint(capsys)[0] == 0  # G1.1 reads done from its record
-    assert review(capsys, "--checked", "1,2,4,5,7,8,9,10,11", "--unchecked", f"3=Other",
+    assert review(capsys, "--checked", "1,2,4,5,7,8,9,10,11", "--unchecked", "3=Other",
                   "--unchecked", f"6={SECTION}")[0] == 1
     broad_check, narrow_check = both_ways(repo, "g1-check", ID)
     lines = broad_check[1].decode("utf-8").splitlines()
@@ -853,7 +853,7 @@ def test_sc5_1_each_condition_takes_its_status_from_its_own_rules_and_each_diagn
                  f"    {ID}/G1/G1.1 Spec/schema linting [done]",
                  f"    {ID}/G1/G1.2 Model checking [failed]",
                  f"      - G1.2: hard core led{WIDE}ger has no model",
-                 f"      - G1.3: item 3 Traceable is unchecked in Other",
+                 "      - G1.3: item 3 Traceable is unchecked in Other",
                  f"      - G1.3: item 6 Consistent is unchecked in {SECTION}"):
         assert line in text.splitlines(), line
     assert any(line.startswith(f"    {ID}/G1/G1.3 ") and "[failed]" in line

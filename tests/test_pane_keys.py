@@ -600,7 +600,7 @@ def test_sc4_2_the_wheel_scrolls_the_window_and_leaves_the_cursor_where_it_is(tm
     assert not after["top"] <= after["cursor"] < after["top"] + after["height"], (
         "the window is not pulled back to the cursor")
     shown = after["lines"][after["top"]:after["top"] + after["height"]]
-    for row, label in zip(after["rows"], shown):
+    for row, label in zip(after["rows"], shown, strict=False):
         assert label in row, (row, label)
     units = [label for label in shown if label.startswith("u1 ")]
     assert units and all(label == "u1 the work for u1 is done [to do] (8 items: 8 to do)"
@@ -618,7 +618,7 @@ def test_sc4_2_a_closed_item_counts_what_it_holds_after_its_status(tmp_path, cap
     wanted = _wanted(root, _printed(root, capsys))
     shot = _open(root)
     assert len(shot["nodes"]) == len(wanted)
-    for (depth, text, expanded), (want_depth, closed, opened, finding) in zip(shot["nodes"], wanted):
+    for (depth, text, expanded), (want_depth, closed, opened, _finding) in zip(shot["nodes"], wanted, strict=True):
         assert depth == want_depth
         if closed is None or expanded:
             assert text == opened, "an open line, or a line that holds nothing, shows no parentheses"
@@ -672,7 +672,7 @@ def test_sc4_2_under_fold_names_a_closed_item_names_what_it_holds(tmp_path, caps
     root = _repo(tmp_path, **_pane_config(fold="names"))
     wanted = _wanted(root, _printed(root, capsys), fold="names")
     shot = _open(root, WIDEST)
-    for (depth, text, expanded), (_, closed, opened, finding) in zip(shot["nodes"], wanted):
+    for (_depth, text, expanded), (_, closed, _opened, _finding) in zip(shot["nodes"], wanted, strict=False):
         if closed is not None and not expanded:
             assert text == closed
     nodes = shot["nodes"]

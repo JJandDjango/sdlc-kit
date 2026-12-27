@@ -78,7 +78,7 @@ class Repo:
     def three(self, one=None, two=None, three=None, **other) -> None:
         """A `g3` block with all three conditions; a missing one is a none."""
         entries = (one, two, three)
-        self.config({c: NONE if e is None else e for c, e in zip(CONDITIONS, entries)}, **other)
+        self.config({c: NONE if e is None else e for c, e in zip(CONDITIONS, entries, strict=True)}, **other)
 
     def runs(self) -> list[dict]:
         if not self.log.exists():

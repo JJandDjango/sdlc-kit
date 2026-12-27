@@ -317,7 +317,7 @@ def test_extract_banned_hits_counted(tmp_path, capsys):
 def test_workflow_template_carries_single_segment_step():
     template = (REPO / "skills" / "sdlc" / "templates" /
                 "workflow.yml.template").read_text(encoding="utf-8")
-    lines = [l for l in template.splitlines() if "taskcontract lang-check" in l]
+    lines = [line for line in template.splitlines() if "taskcontract lang-check" in line]
     assert len(lines) == 1
     step = lines[0]
     for token in (";", "&&", "|", ">"):

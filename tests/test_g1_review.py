@@ -491,7 +491,7 @@ BY_REFUSED = [
     pytest.param("Ann\x0bLee", id="a-vertical-tab-inside"),
     pytest.param("Ann\x0cLee", id="a-form-feed-inside"),
     # a text with no letter and no digit names no person
-    pytest.param("​", id="a-zero-width-space-alone"),
+    pytest.param("\u200B", id="a-zero-width-space-alone"),
     pytest.param("-", id="a-dash-alone"),
     pytest.param("...", id="dots-alone"),
 ]
@@ -1133,7 +1133,7 @@ RECORD_AS_ABSENT = [
     pytest.param(change(by=True), id="by-a-boolean"),
     pytest.param(change(by=["Ann Lee"]), id="by-a-list"),
     pytest.param(change(by={"name": "Ann Lee"}), id="by-a-mapping"),
-    pytest.param(change(by="​"), id="by-of-a-zero-width-space"),
+    pytest.param(change(by="\u200B"), id="by-of-a-zero-width-space"),
     pytest.param(change(by="-"), id="by-of-a-dash"),
     pytest.param(drop("seat"), id="no-seat"),
     pytest.param(change(seat=""), id="seat-empty"),
@@ -1179,7 +1179,7 @@ RECORD_AS_ABSENT = [
     pytest.param(item(6, checked=False, section="  "), id="unchecked-in-a-section-of-spaces"),
     pytest.param(item(6, checked=False, section="a\nb"),
                  id="unchecked-in-a-section-with-a-line-break"),
-    pytest.param(item(6, checked=False, section="​"),
+    pytest.param(item(6, checked=False, section="\u200B"),
                  id="unchecked-in-a-section-of-a-zero-width-space"),
     pytest.param(item(6, checked=False, section=7), id="unchecked-in-a-number"),
     pytest.param(item(6, checked=False, section=None), id="unchecked-in-null"),

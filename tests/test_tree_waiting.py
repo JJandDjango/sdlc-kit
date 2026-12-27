@@ -40,7 +40,7 @@ INTENT = ("A fixture contract for the waiting suite; its units wait on the "
 TASK_KEYS = ["approve-tests", "write-tests", "prove-red", "green",
              "approve-commit", "commit", "two-key"]
 TASK_NAMES = dict(zip(TASK_KEYS, ["Approve the test list", "Write the tests", "Prove red",
-                                  "Green", "Approve the commit", "Commit", "Two-Key PASS"]))
+                                  "Green", "Approve the commit", "Commit", "Two-Key PASS"], strict=True))
 WAITING = "[waiting on a seat] current"
 MISSING = object()  # a unit with no `confirmed_by` key at all
 

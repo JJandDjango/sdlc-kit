@@ -121,7 +121,7 @@ def draft(scratch: Path, rel: str, text: str) -> None:
 
 def mutations(tmp_path: Path, *items: tuple) -> str:
     path = tmp_path / "mutations.json"
-    path.write_text(json.dumps([dict(zip(("name", "file", "old", "new"), item)) for item in items]),
+    path.write_text(json.dumps([dict(zip(("name", "file", "old", "new"), item, strict=True)) for item in items]),
                     encoding="utf-8")
     return str(path)
 

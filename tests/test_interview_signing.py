@@ -359,7 +359,7 @@ def test_sc2_1_the_draft_check_runs_before_the_engineer_seat_signs_and_reads_eac
 def test_sc2_1_every_shell_command_the_signing_flow_authors_is_one_segment():
     lines = [line for line in _flow("signing.md").splitlines() if "Bash" in line]
     assert len(lines) == 2, lines  # the draft check, once per seat
-    for line, draft in zip(lines, (DRAFT_COMMAND, DESIGN_DRAFT_COMMAND)):
+    for line, draft in zip(lines, (DRAFT_COMMAND, DESIGN_DRAFT_COMMAND), strict=True):
         assert "one Bash call" in line, line
         commands = re.findall(r"`([^`]+)`", line)
         assert draft in commands, line

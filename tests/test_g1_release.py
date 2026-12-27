@@ -495,7 +495,7 @@ def test_done_means_the_changelog_entry_holds_six_bullets_in_the_order_of_the_un
     _, entry = _entry()
     bullets = [_flat(chunk) for chunk in re.split(r"(?m)^- ", entry)[1:]]
     assert len(bullets) == 6
-    for chunk, (lead, where, unit, _) in zip(bullets, BULLETS):
+    for chunk, (lead, where, unit, _) in zip(bullets, BULLETS, strict=True):
         assert chunk.startswith(f"**{lead}** {where}"), (lead, chunk[:120])
         assert f"unit `{unit}`" in chunk, unit
     units = re.findall(r"unit `(s\d-[a-z]+)`", _flat(entry))

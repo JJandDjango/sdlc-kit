@@ -3,9 +3,9 @@ distribution-reconciliation, unit update-command)."""
 
 from __future__ import annotations
 
+import json
+import shutil
 from pathlib import Path
-
-import pytest
 
 ANSWERS = {"project_name": "demo", "adoption": "greenfield", "stack": "python"}
 
@@ -156,9 +156,6 @@ def test_no_spine_exits_2(tmp_path, skill_update, capsys):
 
 
 # --- tooling-profile parity (contract: dotnet-profile-g0, ADR 0018) ---
-
-import json
-import shutil
 
 
 def _steel_templates(skill_init, tmp_path):

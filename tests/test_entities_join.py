@@ -14,8 +14,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
-
 from conftest import write_seat_roster
 
 from taskcontract.__main__ import main

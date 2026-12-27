@@ -830,7 +830,7 @@ def test_sc3_3_the_command_runs_once_per_arrival_at_an_approval_never_on_a_rende
                 records.append(_record(f"alpha/a2-edges/{task}", clock=clock))
                 _progress(root, "alpha", *records)
             await _render(app, pilot)
-            await _until(pilot, lambda: len(_runs(out)) >= wanted, 6.0)
+            await _until(pilot, lambda wanted=wanted: len(_runs(out)) >= wanted, 6.0)
             await pilot.pause(1.0)
             counts.append(len(_runs(out)))
         return counts
