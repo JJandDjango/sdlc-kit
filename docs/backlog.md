@@ -871,19 +871,19 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     29, 30 and 39, and pins 24 and 32 as the code behaves today (issue
     #321).
 51. The remaining gates, in order (the user, session 263). The run is
-    delegated since session 270, and the user renewed it on 2026-12-26 with
-    the merges: Claude merges green PRs, takes its own recommended answers
-    and signs in the user's name, and stops only for a real concern. The
-    tripwire of `docs/session-metrics.md` fired in session 283: ruling 15 on
-    issue #368, Claude's own, made the release commit move one of the two
-    self-pins, so the App opened no PR for `v0.28.0`. The fix is on the
-    branch `session-283-self-pin-ref`; after its merge, `gh run rerun
-    52091436831` lets the App move both pins. The word on the merges is the
-    user's again. Next step: G3, the inner loop (G3.1 formatter, G3.2
-    analyzer battery, G3.3 strict compile; `docs/gates.md`, G3): its feature
-    list first, as G2's stood in `NOTES_g2-feature-list_2026-12-24.md`, then
-    its interview by `/sdlc:product-specification-interview`, on a branch
-    cut from `main`. Each gate is one feature. G2 is built and live here:
+    delegated since session 270, and the user renewed it on 2026-12-27 with
+    the merges, after the tripwire of session 283 (issue #372): Claude
+    merges green PRs, takes its own recommended answers and signs in the
+    user's name, and stops only for a real concern. Next step: G3, the inner
+    loop (G3.1 formatter, G3.2 analyzer battery, G3.3 strict compile), its
+    interview by `/sdlc:product-specification-interview`, the requirements
+    first, on a branch cut from `main`. Its feature list is ruled
+    (`NOTES_g3-feature-list_2026-12-27.md`, session 284): F1 to F8 kept, F9
+    to F13 struck (Next actions 49). The requirements' signature carries the
+    four changes in ratified text that the list names. F7 formats 133 of 136
+    Python files, so it goes in while no other branch is in flight and
+    before the first red record is committed. Each gate is one feature. G2
+    is built and live here:
     six units, the last `gd6-venue-release` (PR #370), released as kit
     0.28.0; its rulings are on issues #357, #360, #362, #364 and #368. G3 is
     the first feature that passes G2, so it owes G2 two manual receipts: a
@@ -1630,6 +1630,15 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     no test covers a pin whose name spans two classes with different ids
     (`workflows/tools/prove.py`, `prove_unit`), and `docs/conventions/prove-py.md`
     step 3 does not say that such a pin gets no run.
+49. What G3's feature list struck (session 284,
+    `NOTES_g3-feature-list_2026-12-27.md`). House conventions compiled into
+    analyzer rules from a ratified registry (F9, ADR 0009): build it when a
+    repository ratifies its first registry; until then a house rule enters
+    as one more declared command. A baseline of findings that only shrinks
+    (F10): build it when a repository with findings wants G3 on. A Python
+    overlay in `/sdlc init`, as .NET has one (F13): build it when a new
+    Python repository adopts the kit. The same commands on the merged result
+    (F12) are G4.1, the first item of G4's feature list.
 
 ## Open questions
 
