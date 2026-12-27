@@ -876,8 +876,10 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     merges green PRs, takes its own recommended answers and signs in the
     user's name, and stops only for a real concern. Next step: G3, the inner
     loop (G3.1 formatter, G3.2 analyzer battery, G3.3 strict compile), its
-    first unit by `/sdlc execute g3-implementation gi1-declaration`, after a
-    read of Next actions 50. It has passed G1 and G2: the user signed both
+    first unit by `/sdlc execute g3-implementation gi1-declaration`, which
+    goes on at `green`: its test list is approved, red and committed
+    (session 290), and its 23 rulings are on issue #382. G3 has passed G1
+    and G2: the user signed both
     reviews in session 289, on r3 and r3 (issue #380). Its requirements
     (session 285) and its
     design (`docs/features/g3-implementation.design.md`, session 286) are
@@ -1667,6 +1669,15 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     approve-tests add a file name and an argument that hold some. Before
     `gi2` starts, rule who changes the test files: its layout commit changes
     every file of `tests/`, and the wall closes those to the Developer.
+51. From the tests of `gi1` (session 290). No unit's yet: one print of the
+    tree reads the whole vocabulary 66 times, twice for each of the 33
+    contracts (`vocabulary.py`'s `load_terms`, through `checker.py`), 23.5
+    of its 27 profiled seconds, so each `task.py start` and `end` takes 15
+    seconds; one read for each print would do. Four ruled details of
+    `g3-check` that no test pins, none of which can make a condition read
+    done: a bad `pin` on an entry with no `verify` is ignored, a bad `fix`,
+    `version` or `left_out` there is refused, `--root` and `--json` do not
+    exist, and a command has no time limit.
 
 ## Open questions
 
