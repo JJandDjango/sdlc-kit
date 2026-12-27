@@ -110,6 +110,11 @@ def _isolated(tmp_path, monkeypatch):
     cwd.mkdir()
     monkeypatch.chdir(cwd)
     monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path))
+    # A commit starts git's maintenance in the background, whose lock file comes and
+    # goes under .git while a snapshot is compared: only the call may write there.
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
+    monkeypatch.setenv("GIT_CONFIG_KEY_0", "maintenance.auto")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", "false")
 
 
 # --- the fixture repository -------------------------------------------------------

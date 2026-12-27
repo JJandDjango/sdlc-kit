@@ -9,8 +9,9 @@ title)`; the words of a feature before intake's title line after its
 first ` - `, else `(no title)`; a half's `Request half` or `Solution
 half`). Then the status in brackets, or a finding's kind in its place,
 then the item's marks (`inactive` on a gate a finding names that is not
-active and on a feature's next gate, `current` on the current task, on a
-contract its drift mark: `no feature document`, `no "Ready:" row` or
+active and on a feature's next gate, and on a `G1` or `G2` verdict that
+stands at its place for a feature the gate is not active for, `current` on
+the current task, on a contract its drift mark: `no feature document`, `no "Ready:" row` or
 `stale: document rD, contract from rM`, then for a pair its design
 document's, `stale: design rD, contract from rM`, and on a feature before
 intake `no contract: document rN` or `no revision table`, then for a pair
@@ -24,7 +25,7 @@ record, `because <reason>`; on the approval that holds the current task,
 `seat: <seats>`, its unit's `confirmed_by` joined by `, `; on a signed
 half, `by <signer> at rN`; on an active `G1.3` condition that reads done
 or failed, `by <seat>` and each revision its review names, as `by po at
-r5, design r4`). Then its links (`depends_on:
+r5, design r4`, and on an active `G2.3` condition the same). Then its links (`depends_on:
 <contract>/<unit>` on a unit, `gate: <value>` on a finding), then a
 feature's doc reference (`doc: docs/features/<id>.md`), on a contract with
 a file there and on each feature before intake, and last a contract's
@@ -34,7 +35,8 @@ part reads as one space, so an item keeps one line.
 Under a condition that is not done, each of its diagnostics prints on a
 line of its own, one level deeper, as `- ` and the validator's message
 without its code, or under a `G1` condition that failed, as `- ` and the
-finding's message whole; under a gate item or its condition that is not done, as
+finding's message whole, a `G2` condition that failed as well; under a gate
+item or its condition that is not done, as
 `- ` and `<feature> holds <id> at <status>`, one per feature holding it
 back. Such a line is not an item and has no id.
 A character the output's encoding cannot hold prints as its backslash
@@ -80,7 +82,8 @@ from .tree import CURRENT, STATUSES, G0Reading, Item, build
 
 INDENT = "  "
 # The folders the pane lists afresh at every scan, every file under each.
-WATCHED = ("specs", ".sdlc/findings", ".sdlc/progress", ".sdlc/g1", "docs/features")
+WATCHED = ("specs", ".sdlc/findings", ".sdlc/progress", ".sdlc/g1", ".sdlc/g2",
+           "docs/features")
 CONFIG = ".sdlc/config.yaml"
 VOCABULARY = "specs/vocabulary/"
 
