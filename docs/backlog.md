@@ -876,13 +876,15 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     merges green PRs, takes its own recommended answers and signs in the
     user's name, and stops only for a real concern. Next step: G3, the inner
     loop (G3.1 formatter, G3.2 analyzer battery, G3.3 strict compile), its
-    interview by `/sdlc:product-specification-interview`, the requirements
-    first, on a branch cut from `main`. Its feature list is ruled
-    (`NOTES_g3-feature-list_2026-12-27.md`, session 284): F1 to F8 kept, F9
-    to F13 struck (Next actions 49). The requirements' signature carries the
-    four changes in ratified text that the list names. F7 formats 133 of 136
-    Python files, so it goes in while no other branch is in flight and
-    before the first red record is committed. Each gate is one feature. G2
+    design by `/sdlc:product-specification-interview g3-implementation
+    design`, on `session-286-g3-design`. Its requirements are signed
+    (`docs/features/g3-implementation.md`, session 285): five criteria, 15
+    checks, five changes in ratified text, and six questions left open for
+    the design. Its feature list is `NOTES_g3-feature-list_2026-12-27.md`
+    (session 284): F1 to F8 kept, F9 to F13 struck (Next actions 49). F7
+    formats 133 of 136 Python files, so it goes in while no other branch is
+    in flight and before the first red record is committed. Each gate is one
+    feature. G2
     is built and live here:
     six units, the last `gd6-venue-release` (PR #370), released as kit
     0.28.0; its rulings are on issues #357, #360, #362, #364 and #368. G3 is
