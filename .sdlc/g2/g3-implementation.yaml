@@ -441,3 +441,77 @@ records:
     checks: []
     result: red
   receipts: []
+- condition: G2.5
+  at: '2026-12-27T21:25:00Z'
+  head: 31e3262
+  unit: gi2-format
+  base: 31e3262
+  file: tests/test_g3_format.py
+  sha256: 8948a911182804a217bb1c234a6633ae260ddb0e8c68685309435420bf50e90a
+  tests:
+  - name: test_sc5_2_git_blame_shows_the_commit_before_the_layout
+    checks:
+    - SC5.2
+    result: red
+  - name: test_sc5_2_the_ignore_file_names_one_full_commit
+    checks:
+    - SC5.2
+    result: red
+  - name: test_each_verify_command_passes_on_this_repository[formatter]
+    checks: []
+    result: red
+  - name: test_each_verify_command_passes_on_this_repository[analyzer]
+    checks: []
+    result: red
+  - name: test_the_pin_reads_each_python_file_of_the_seven_folders_and_no_other
+    checks: []
+    result: red
+  - name: test_the_pin_reports_what_its_rules_and_target_catch[E4]
+    checks: []
+    result: red
+  - name: test_the_pin_reports_what_its_rules_and_target_catch[E7]
+    checks: []
+    result: red
+  - name: test_the_pin_reports_what_its_rules_and_target_catch[E9]
+    checks: []
+    result: red
+  - name: test_the_pin_reports_what_its_rules_and_target_catch[F]
+    checks: []
+    result: red
+  - name: test_the_pin_reports_what_its_rules_and_target_catch[B]
+    checks: []
+    result: red
+  - name: test_the_pin_reports_what_its_rules_and_target_catch[PLE]
+    checks: []
+    result: red
+  - name: test_the_pin_reports_what_its_rules_and_target_catch[RUF100]
+    checks: []
+    result: red
+  - name: test_the_pin_reports_what_its_rules_and_target_catch[no-chosen-rule]
+    checks: []
+    result: red
+  - name: test_the_pin_reports_what_its_rules_and_target_catch[python-3.10-syntax]
+    checks: []
+    result: red
+  - name: test_the_pin_reports_what_its_rules_and_target_catch[python-3.11-syntax]
+    checks: []
+    result: red
+  - name: test_the_pin_turns_on_each_rule_of_the_chosen_sets_and_ignores_none
+    checks: []
+    result: red
+  - name: test_the_pin_the_test_extra_and_the_installed_ruff_hold_one_version
+    checks: []
+    result: red
+  - name: test_the_layout_is_the_formatters_default
+    checks: []
+    result: red
+  - name: test_git_leaves_out_the_cache_of_the_analyzer
+    checks: []
+    result: red
+  receipts:
+  - check: SC5.2
+    receipt: 'on the unit''s branch, after the ignore file is committed: the sha in
+      .git-blame-ignore-revs is the layout commit (`git show --stat <sha>`); for one
+      line N of taskcontract/tree.py whose layout alone changed, `git -c blame.ignoreRevsFile=
+      blame -L N,N taskcontract/tree.py` names that sha, and `git blame --ignore-revs-file
+      .git-blame-ignore-revs -L N,N taskcontract/tree.py` names the earlier commit'
