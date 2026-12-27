@@ -1,0 +1,121 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sdlc-kit:threat-model:v1",
+  "version": "1.0.0",
+  "title": "Threat model record (G2.4 abuse cases of a trust boundary)",
+  "description": "The threat model a person writes for one trust boundary, in the file that the boundary's entry names: each of the six STRIDE kinds once, with its abuse cases or with the reason it has none. An abuse case's check is {contract}/{check}; an absent or null one is reported, and refuses no file. Whether the model names the boundary of its entry and whether a check stands in a contract are Python-side readings: no schema can see a repository.",
+  "type": "object",
+  "required": [
+    "version",
+    "boundary",
+    "threats"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "boundary": {
+      "type": "string"
+    },
+    "threats": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/threat"
+      },
+      "allOf": [
+        {
+          "contains": {"type": "object", "required": ["kind"], "properties": {"kind": {"const": "spoofing"}}},
+          "maxContains": 1
+        },
+        {
+          "contains": {"type": "object", "required": ["kind"], "properties": {"kind": {"const": "tampering"}}},
+          "maxContains": 1
+        },
+        {
+          "contains": {"type": "object", "required": ["kind"], "properties": {"kind": {"const": "repudiation"}}},
+          "maxContains": 1
+        },
+        {
+          "contains": {"type": "object", "required": ["kind"], "properties": {"kind": {"const": "information disclosure"}}},
+          "maxContains": 1
+        },
+        {
+          "contains": {"type": "object", "required": ["kind"], "properties": {"kind": {"const": "denial of service"}}},
+          "maxContains": 1
+        },
+        {
+          "contains": {"type": "object", "required": ["kind"], "properties": {"kind": {"const": "elevation of privilege"}}},
+          "maxContains": 1
+        }
+      ]
+    }
+  },
+  "$defs": {
+    "threat": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "spoofing",
+            "tampering",
+            "repudiation",
+            "information disclosure",
+            "denial of service",
+            "elevation of privilege"
+          ]
+        },
+        "abuse_cases": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/abuse_case"
+          }
+        },
+        "none": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "abuse_cases"
+          ]
+        },
+        {
+          "required": [
+            "none"
+          ]
+        }
+      ]
+    },
+    "abuse_case": {
+      "type": "object",
+      "required": [
+        "id",
+        "case"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/line"
+        },
+        "case": {
+          "$ref": "#/$defs/line"
+        },
+        "check": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "line": {
+      "type": "string",
+      "pattern": "^[^\\n\\r\\x0b\\x0c\\x1c-\\x1e\\x85\\u2028\\u2029]+(?![\\s\\S])"
+    }
+  }
+}

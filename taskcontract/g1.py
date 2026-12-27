@@ -628,15 +628,20 @@ def _outside(root: Path, path: str) -> bool:
         return False
 
 
-def hard_cores_in_scope(scope: list[str], entries: list[dict]) -> list[dict]:
-    """The hard cores one of whose paths overlaps one entry of the
-    contract's scope, in the declaration's order. A hard core is left out
+def entries_in_scope(scope: list[str], entries: list[dict]) -> list[dict]:
+    """The declaration's entries one of whose `paths` overlaps one entry of
+    the contract's scope, in the declaration's order. An entry is left out
     only when no path could fall under both entries, for each such pair.
     Letter case is ignored, and an entry the kit cannot read plainly
     counts as overlapping. A link from one folder to another is not seen,
     since nothing is read from disk."""
-    return [entry for entry in entries if entry["hard_core"]
-            and any(_overlap(path, held) for path in entry["paths"] for held in scope)]
+    return [entry for entry in entries
+            if any(_overlap(path, held) for path in entry["paths"] for held in scope)]
+
+
+def hard_cores_in_scope(scope: list[str], entries: list[dict]) -> list[dict]:
+    """The hard cores among `entries_in_scope`."""
+    return entries_in_scope(scope, [entry for entry in entries if entry["hard_core"]])
 
 
 def _overlap(one: str, other: str) -> bool:
@@ -1590,6 +1595,8 @@ def _existing(path: Path) -> dict:
         mark = getattr(exc, "problem_mark", None)
         raise Unreadable(f"YAML error at line {mark.line + 1}" if mark is not None
                          else "YAML error") from None
+    except Exception as exc:  # `!!bool maybe` is a KeyError; deep nesting recurses
+        raise Unreadable(_ended(exc)) from None
     if not isinstance(doc, dict):
         raise Unreadable("not a mapping")
     if not isinstance(doc.get("records"), list):

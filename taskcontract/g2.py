@@ -24,15 +24,30 @@ G2.3's 7 items, each a number and a name, stand in data/g2-items.yaml.
 the same file. It is G1.3's writer (`g1.write_review`), with its options,
 refusals and exit codes.
 
-`g2-check <id>` reads G2 and writes nothing. G2.1, G2.2 and G2.4 have no
-reader yet and read `to do`. G2.3 reads the last review of the revisions
-that the documents' `Ready:` rows name now: `failed` with DA301 for each
-item it leaves unchecked, `done` when it checks all 7, and `to do` with no
-such review. G2.5 reads `failed` while a unit names no check, `done` when
-each unit has a red record that is current, or a red record and is done in
-the tree, and `to do` else. It never counts for the exit code: 1 while
-G2.1 to G2.4 are not all done, 2 when the id has no contract, the config
-cannot be read or G2 is not active for the feature.
+specs/boundaries.yaml declares the trust boundaries and the public
+contracts, each by its paths, and an empty list says none. An entry is in
+scope when one of its paths overlaps the contract's scope, by G1.2's rule.
+A trust boundary names a threat model, and a public contract a baseline.
+
+`g2-check <id>` reads G2, writes nothing and starts no program but git.
+G2.1 reads `done` when specs/components.yaml can be read and no hard core
+is in scope, and `to do` else. G2.2 reads `failed` with DA201 for each
+public contract in scope with no baseline in `HEAD`, and with DA202 when
+none is declared and none is declared absent. G2.3 reads the last review of
+the revisions that the documents' `Ready:` rows name now: `failed` with
+DA301 for each item it leaves unchecked, `done` when it checks all 7, and
+`to do` with no such review. G2.4 reads `failed` with DA401 for each trust
+boundary in scope with no threat model, with DA402 for each of its abuse
+cases that names no check of a contract, and with DA403 as DA202 for G2.2.
+With a contract whose scope cannot be read, G2.1 reads `to do`, and so do
+G2.2 and G2.4 while their list holds an entry. G2.5 reads `failed` while a
+unit names no check, `done` when each unit has a red record that is
+current, or a red record and is done in the tree, and `to do` else. It
+never counts for the exit code: 0 when G2.1 to G2.4 are all done, 1 when
+they are not, 2 when the id has no contract, the config cannot be read, G2
+is not active for the feature or a reader fails. A declaration or a threat
+model that stands and cannot be used counts as absent, and gets one line on
+stderr.
 """
 
 from __future__ import annotations
@@ -43,26 +58,49 @@ import re
 import sys
 from dataclasses import asdict
 from datetime import datetime, timezone
+from functools import cache
 from pathlib import Path
+from posixpath import normpath
 
 import yaml
+from jsonschema import Draft202012Validator
 
 from . import g1
-from .progress import _find, head_id
+from .progress import _find, head_id, run_git
 from .scope_check import contract_scope
 
 G2_DIR = Path(".sdlc") / "g2"
 GATE = "G2"
+CORES = "G2.1"
+BASELINES = "G2.2"
 REVIEW = "G2.3"
+THREATS = "G2.4"
 RED = "G2.5"
-CONDITIONS = ("G2.1", "G2.2", REVIEW, "G2.4", RED)
+CONDITIONS = (CORES, BASELINES, REVIEW, THREATS, RED)
+NO_BASELINE_RULE = "DA201"
+NO_CONTRACTS_RULE = "DA202"
 UNCHECKED_RULE = "DA301"
+NO_MODEL_RULE = "DA401"
+NO_CASE_CHECK_RULE = "DA402"
+NO_BOUNDARIES_RULE = "DA403"
 NO_CHECK_RULE = "DA504"
 ITEMS_PATH = Path(__file__).resolve().parent / "data" / "g2-items.yaml"
+BOUNDARIES = Path("specs") / "boundaries.yaml"
+DECLARATION_SCHEMA = (Path(__file__).resolve().parent / "schemas"
+                      / "boundary-declaration.schema.json")
+THREAT_SCHEMA = Path(__file__).resolve().parent / "schemas" / "threat-model.schema.json"
 PROG = "taskcontract g2-record"
 
+NO_BASELINE = "G2.2: public contract {contract} has no committed baseline"
+NO_CONTRACTS = "G2.2: no public contract is declared; declare each one, or declare none"
 UNCHECKED = "G2.3: item {n} {item} is unchecked in {section}"
 ALL_CHECKED = "G2.3: the review checks all {count} items"
+NO_MODEL = "G2.4: trust boundary {boundary} has no threat model"
+NO_CASE_CHECK = "G2.4: abuse case {case} of {boundary} names no check"
+NO_BOUNDARIES = "G2.4: no trust boundary is declared; declare each one, or declare none"
+
+UNREADABLE_DECLARATION = "unreadable boundary declaration: {path} ({reason})"
+UNREADABLE_MODEL = "unreadable threat model: {path} ({reason})"
 
 NO_CHECK_NAMED = ("G2.5: {unit} names no check; name each check it delivers in its "
                   "acceptance_sketch")
@@ -90,7 +128,7 @@ def read_contract(root: Path, contract_id: str) -> dict | None:
     try:
         doc = yaml.safe_load(
             (root / "specs" / contract_id / "contract.yaml").read_text(encoding="utf-8"))
-    except (OSError, ValueError, yaml.YAMLError):  # a date no calendar holds is a ValueError
+    except Exception:  # whatever the YAML reader ends on: `!!bool maybe` is a KeyError
         return None
     return doc if isinstance(doc, dict) else None
 
@@ -162,12 +200,8 @@ def red_record(root: Path, feature_id: str, unit: str) -> dict | None:
     file is absent or cannot be read, or when that record names no file and
     hash."""
     try:
-        doc = yaml.safe_load(
-            (root / G2_DIR / f"{feature_id}.yaml").read_text(encoding="utf-8"))
-    except (OSError, ValueError, yaml.YAMLError):  # a date no calendar holds is a ValueError
-        return None
-    records = doc.get("records") if isinstance(doc, dict) else None
-    if not isinstance(records, list):
+        records = g1._existing(root / G2_DIR / f"{feature_id}.yaml")["records"]
+    except g1.Unreadable:
         return None
     last = next((r for r in reversed(records) if isinstance(r, dict)
                  and r.get("condition") == RED and r.get("unit") == unit), None)
@@ -279,6 +313,188 @@ def read_review(root: Path, feature_id: str) -> tuple[str, list[g1.Finding]]:
     return (g1.FAILED if findings else g1.DONE), findings
 
 
+def read_hard_cores(root: Path, scope: list[str]) -> tuple[str, list[g1.Finding]]:
+    """G2.1's status; it has no finding. `done` when specs/components.yaml
+    can be read and no hard core is in scope, else `to do`: with a hard core
+    in scope, no scope that can be read, or the file absent or unreadable.
+    g1.KitFault when the kit's own schema cannot be read."""
+    try:
+        entries = g1.components(root)
+    except g1.KitFault:
+        raise
+    except Exception:  # however the reader ends, the declaration cannot be read
+        return g1.TO_DO, []
+    if entries is None or not scope or g1.hard_cores_in_scope(scope, entries):
+        return g1.TO_DO, []
+    return g1.DONE, []
+
+
+def _stands(path: Path) -> bool:
+    """Whether there is a file or a folder at the path; a path the system
+    refuses names none."""
+    try:
+        return path.exists()
+    except (OSError, ValueError):  # a name too long, or one that holds a NUL
+        return False
+
+
+def _load(path: Path):
+    """The file's YAML; g1.Unreadable with the reason, however the reading
+    ends."""
+    try:
+        return yaml.safe_load(path.read_text(encoding="utf-8"))
+    except UnicodeDecodeError:
+        raise g1.Unreadable("it is not UTF-8") from None
+    except OSError as exc:
+        raise g1.Unreadable(g1._reason(exc)) from None
+    except yaml.YAMLError as exc:
+        mark = getattr(exc, "problem_mark", None)
+        raise g1.Unreadable(f"YAML error at line {mark.line + 1}" if mark is not None
+                            else "YAML error") from None
+    except Exception as exc:  # `!!bool maybe` is a KeyError; deep nesting recurses
+        raise g1.Unreadable(g1._ended(exc)) from None
+
+
+def _held_to(doc, path: Path) -> None:
+    """g1.Unreadable with the reason when the kit's schema at `path` refuses
+    the document. A schema that cannot be read raises as its reader does: no
+    file of the repository is at fault for it."""
+    schema = json.loads(path.read_text(encoding="utf-8"))
+    Draft202012Validator.check_schema(schema)
+    try:
+        errors = list(Draft202012Validator(schema).iter_errors(doc))
+    except (RecursionError, ValueError) as exc:  # a value too deep or too long to show
+        raise g1.Unreadable(g1._ended(exc)) from None
+    if not errors:
+        return
+    # a kind that is absent or stands twice is named alone: the library's own
+    # words show the whole list
+    kind = next((e for e in errors if e.validator in ("contains", "maxContains")), None)
+    if kind is not None:
+        name = kind.schema["contains"]["properties"]["kind"]["const"]
+        raise g1.Unreadable(f"threats: the kind {name} does not stand exactly once")
+    where = "/".join(str(part) for part in errors[0].absolute_path)
+    raise g1.Unreadable(f"{where}: {errors[0].message}" if where else errors[0].message)
+
+
+def read_declaration(root: Path) -> dict | None:
+    """The mapping at specs/boundaries.yaml; None when the file is absent.
+    g1.Unreadable with the reason when the file cannot be read, its schema
+    refuses it, an id stands twice in one list, or a threat model or a
+    baseline is outside the repository: one such entry makes the whole
+    declaration unreadable."""
+    path = root / BOUNDARIES
+    if not _stands(path):
+        return None
+    doc = _load(path)
+    _held_to(doc, DECLARATION_SCHEMA)
+    for key, field in (("trust_boundaries", "threat_model"), ("public_contracts", "baseline")):
+        seen: set[str] = set()
+        for entry in doc.get(key, []):
+            name = entry["id"]
+            if name in seen:
+                raise g1.Unreadable(f"{key}: {name} is declared more than once")
+            seen.add(name)
+            if field in entry and g1._outside(root, entry[field]):
+                raise g1.Unreadable(
+                    f"{key}: {name}: {field} {entry[field]} is outside the repository")
+    return doc
+
+
+def _committed(root: Path, baseline: str | None) -> bool:
+    """Whether `HEAD` holds the baseline, a file or a folder, at its path
+    from the root; the working tree is not looked at. The root itself is no
+    baseline, and no git, no repository and no commit hold none."""
+    if baseline is None:
+        return False
+    entry = g1._entry(baseline)
+    if normpath(entry) == ".":
+        return False
+    try:
+        result = run_git(root, "cat-file", "-e", f"HEAD:./{entry}")
+    except ValueError:  # a path that holds a NUL names nothing
+        return False
+    return result is not None and result.returncode == 0
+
+
+def read_baselines(root: Path, feature_id: str, declaration: dict | None,
+                   scope: list[str]) -> tuple[str, list[g1.Finding]]:
+    """G2.2's status and its findings, in the declaration's order. `failed`
+    with DA202 with no declaration or no `public_contracts` key; `to do` when
+    the list holds an entry and no scope can be read; else `failed` with
+    DA201 for each public contract in scope with no committed baseline, or
+    `done`."""
+    entries = declaration.get("public_contracts") if declaration is not None else None
+    if entries is None:
+        return g1.FAILED, [g1.Finding(feature_id, BASELINES, NO_CONTRACTS_RULE, NO_CONTRACTS)]
+    if entries and not scope:
+        return g1.TO_DO, []
+    findings = [g1.Finding(feature_id, BASELINES, NO_BASELINE_RULE,
+                           NO_BASELINE.format(contract=entry["id"]))
+                for entry in g1.entries_in_scope(scope, entries)
+                if not _committed(root, entry.get("baseline"))]
+    return (g1.FAILED if findings else g1.DONE), findings
+
+
+def _threat_model(root: Path, boundary: dict) -> dict | None:
+    """The threat model of a trust boundary; None when its entry names no
+    file or the file is absent. g1.Unreadable with the reason when the file
+    cannot be read, its schema refuses it or it names another boundary."""
+    if "threat_model" not in boundary:
+        return None
+    path = root / g1._entry(boundary["threat_model"])
+    if not _stands(path):
+        return None
+    doc = _load(path)
+    _held_to(doc, THREAT_SCHEMA)
+    if doc["boundary"] != boundary["id"]:
+        raise g1.Unreadable(f"it names another boundary than {boundary['id']}")
+    return doc
+
+
+def _resolves(root: Path, check: str | None) -> bool:
+    """Whether the text is `{contract}/{check}` and a unit of the contract at
+    specs/<contract>/contract.yaml names the check."""
+    contract_id, _, name = (check or "").partition("/")
+    contract = read_contract(root, contract_id)
+    units = contract.get("decomposition") if contract is not None else None
+    return isinstance(units, list) and any(
+        isinstance(unit, dict) and name in unit_checks(unit) for unit in units)
+
+
+def read_threats(root: Path, feature_id: str, declaration: dict | None, scope: list[str],
+                 unread: list[str]) -> tuple[str, list[g1.Finding]]:
+    """G2.4's status and its findings, the boundaries in the declaration's
+    order and each one's abuse cases in its file's. `failed` with DA403 with
+    no declaration or no `trust_boundaries` key; `to do` when the list holds
+    an entry and no scope can be read; else `failed` with DA401 for each
+    trust boundary in scope with no threat model and DA402 for each abuse
+    case that names no check, or `done`. A threat model that stands and
+    cannot be used adds its line to `unread`."""
+    entries = declaration.get("trust_boundaries") if declaration is not None else None
+    if entries is None:
+        return g1.FAILED, [g1.Finding(feature_id, THREATS, NO_BOUNDARIES_RULE, NO_BOUNDARIES)]
+    if entries and not scope:
+        return g1.TO_DO, []
+    findings: list[g1.Finding] = []
+    for boundary in g1.entries_in_scope(scope, entries):
+        try:
+            model = _threat_model(root, boundary)
+        except g1.Unreadable as exc:
+            unread.append(UNREADABLE_MODEL.format(path=boundary["threat_model"], reason=exc))
+            model = None
+        if model is None:
+            findings.append(g1.Finding(feature_id, THREATS, NO_MODEL_RULE,
+                                       NO_MODEL.format(boundary=boundary["id"])))
+            continue
+        findings += [g1.Finding(feature_id, THREATS, NO_CASE_CHECK_RULE, NO_CASE_CHECK.format(
+                         case=case["id"], boundary=boundary["id"]))
+                     for threat in model["threats"]
+                     for case in threat.get("abuse_cases", [])
+                     if not _resolves(root, case.get("check"))]
+    return (g1.FAILED if findings else g1.DONE), findings
+
+
 def main_g2_record(args) -> int:
     """`taskcontract g2-record`: `review` for G2.3, its one kind. The working
     directory is the repository."""
@@ -287,11 +503,11 @@ def main_g2_record(args) -> int:
 
 
 def main_g2_check(args) -> int:
-    """`taskcontract g2-check`: the findings of G2.3 and then G2.5's, and after
-    them the five conditions' statuses. Exit 1: G2.1, G2.2 and G2.4 have no
-    reader yet, so not all of G2.1 to G2.4 read `done`; 2 when the id has no
-    contract, the config cannot be read or G2 is not active for the
-    feature."""
+    """`taskcontract g2-check`: the findings of G2.2, G2.3, G2.4 and G2.5, and
+    after them the five conditions' statuses. Exit 0 when G2.1 to G2.4 all
+    read `done`, with `g2-green:` first; 1 when they do not; 2 when the id
+    has no contract, the config cannot be read, G2 is not active for the
+    feature or a reader fails."""
     root, feature_id = Path(args.root), args.id
     contract = read_contract(root, feature_id)
     if contract is None:
@@ -301,18 +517,47 @@ def main_g2_check(args) -> int:
         return _refuse(unread)
     if not is_active(g1.read_config(root), feature_id, contract):
         return _refuse(_not_active(feature_id))
-    reviewed, unchecked = read_review(root, feature_id)
-    red, unnamed = read_red(root, feature_id, contract)
-    findings = unchecked + unnamed
-    statuses = {**dict.fromkeys(CONDITIONS, g1.TO_DO), REVIEW: reviewed, RED: red}
+    scope = contract_scope(root, feature_id) or []
+    unread: list[str] = []  # the stderr lines, held until each reader has ended
+
+    @cache
+    def declaration() -> dict | None:
+        try:
+            return read_declaration(root)
+        except g1.Unreadable as exc:
+            unread.append(UNREADABLE_DECLARATION.format(path=BOUNDARIES.as_posix(),
+                                                        reason=exc))
+            return None
+
+    readers = (
+        (CORES, lambda: read_hard_cores(root, scope)),
+        (BASELINES, lambda: read_baselines(root, feature_id, declaration(), scope)),
+        (REVIEW, lambda: read_review(root, feature_id)),
+        (THREATS, lambda: read_threats(root, feature_id, declaration(), scope, unread)),
+        (RED, lambda: read_red(root, feature_id, contract)),
+    )
+    statuses: dict[str, str] = {}
+    findings: list[g1.Finding] = []
+    for condition, reader in readers:
+        try:
+            statuses[condition], found = reader()
+        except Exception as exc:  # the first reader that fails is the one named
+            return _refuse(f"{feature_id}: unreadable G2 reading: {condition} "
+                           f"({g1._ended(exc)})")
+        findings += found
+    for line in unread:
+        print(g1._one_text_line(line), file=sys.stderr)
     note = ", ".join(f"{condition} {held}" for condition, held in statuses.items())
+    green = all(held == g1.DONE for condition, held in statuses.items() if condition != RED)
     if args.as_json:
         print(json.dumps({"note": note, "findings": [asdict(f) for f in findings]}))
     else:
+        if green:
+            print(f"g2-green: {feature_id}")
         for finding in findings:
             print(finding.line)
         print(f"{feature_id}: {note}")
-    return 1
+    return 0 if green else 1
 
 
 def _not_active(feature_id: str) -> str:

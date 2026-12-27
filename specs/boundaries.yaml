@@ -1,0 +1,20 @@
+# The kit's own public contracts and trust boundaries: G2.2 and G2.4 read them
+# (ADR 0045). An empty list says none.
+
+version: 1
+
+public_contracts:
+  - id: file-schemas
+    paths: [taskcontract/schemas/]
+    baseline: specs/baselines/schemas/
+
+# No threat model yet: a feature that touches the boundary writes it.
+trust_boundaries:
+  - id: declared-commands
+    paths:
+      - taskcontract/declaration.py
+      - taskcontract/g1.py
+      - taskcontract/pane.py
+      - workflows/tools/prove.py
+      - workflows/tools/receipts.py
+      - workflows/tools/loop.py
