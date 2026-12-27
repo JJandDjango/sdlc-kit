@@ -21,13 +21,33 @@ ROOT = Path(__file__).parent.parent
 SKILL_DIR = ROOT / "skills" / "product-specification-interview"
 FLOWS = SKILL_DIR / "flows"
 
-FLOW_FIRST_STEP = {"opening.md": "O1.", "request.md": "Q1.", "solution.md": "S1.",
-                   "signing.md": "P1.", "output.md": "W1."}
-PROMPTLANG_TAGS = {"purpose", "instructions", "variables", "context",
-                   "constraints", "examples", "output", "criteria",
-                   "routing", "directives"}
-SKILL_TAGS = ("purpose", "variables", "context", "instructions",
-              "constraints", "criteria")
+FLOW_FIRST_STEP = {
+    "opening.md": "O1.",
+    "request.md": "Q1.",
+    "solution.md": "S1.",
+    "signing.md": "P1.",
+    "output.md": "W1.",
+}
+PROMPTLANG_TAGS = {
+    "purpose",
+    "instructions",
+    "variables",
+    "context",
+    "constraints",
+    "examples",
+    "output",
+    "criteria",
+    "routing",
+    "directives",
+}
+SKILL_TAGS = (
+    "purpose",
+    "variables",
+    "context",
+    "instructions",
+    "constraints",
+    "criteria",
+)
 CHAIN_CHARS = ";|&>"
 # Coarse token-budget proxy: PromptLang fails a file at 4000 cl100k
 # tokens; kit prose runs about 3.5 characters per token.
@@ -49,6 +69,7 @@ def _frontmatter(text: str) -> str:
 
 # --- unit: s2-skill-entry ---
 
+
 def test_skill_name_is_the_command():
     frontmatter = _frontmatter(_text(SKILL_DIR / "SKILL.md"))
     assert "name: product-specification-interview\n" in frontmatter
@@ -59,9 +80,10 @@ def test_every_prompt_file_carries_plain_safe_frontmatter():
     for path in _prompt_files():
         frontmatter = _frontmatter(_text(path))
         assert "name:" in frontmatter, path.name
-        description = next(line for line in frontmatter.splitlines()
-                           if line.startswith("description:"))
-        value = description[len("description:"):].strip()
+        description = next(
+            line for line in frontmatter.splitlines() if line.startswith("description:")
+        )
+        value = description[len("description:") :].strip()
         assert value and not value.startswith(('"', "'", ">", "|")), path.name
         assert ": " not in value and " #" not in value, path.name
 
@@ -71,7 +93,10 @@ def test_only_promptlang_tags_appear_and_every_tag_closes():
         text = _text(path)
         opened = re.findall(r"<([a-z][a-z0-9-]*)>", text)
         assert opened, path.name
-        assert set(opened) <= PROMPTLANG_TAGS, (path.name, set(opened) - PROMPTLANG_TAGS)
+        assert set(opened) <= PROMPTLANG_TAGS, (
+            path.name,
+            set(opened) - PROMPTLANG_TAGS,
+        )
         for tag in opened:
             assert f"</{tag}>" in text, (path.name, tag)
         assert "<purpose>" in text and "<instructions>" in text, path.name
@@ -90,6 +115,7 @@ def test_every_prompt_file_stays_under_the_budget_proxy():
 
 # --- unit: s3-interview-flows ---
 
+
 def test_each_flow_opens_on_its_first_step():
     for name, first in FLOW_FIRST_STEP.items():
         assert first in _text(FLOWS / name), name
@@ -103,6 +129,7 @@ def test_opening_writes_the_state_file_and_never_overwrites():
 
 # --- unit: s5-shape-and-docs ---
 
+
 def test_write_surface_is_the_document_and_its_state_file():
     text = _text(SKILL_DIR / "SKILL.md")
     assert "Write ONLY the document and its state file" in text
@@ -112,8 +139,12 @@ def test_write_surface_is_the_document_and_its_state_file():
 
 
 def test_bash_call_commands_are_chain_free():
-    lines = [line for path in _prompt_files()
-             for line in _text(path).splitlines() if "one Bash call" in line]
+    lines = [
+        line
+        for path in _prompt_files()
+        for line in _text(path).splitlines()
+        if "one Bash call" in line
+    ]
     assert len(lines) >= 2  # dispatch, O1
     for line in lines:
         commands = re.findall(r"`([^`]+)`", line)
@@ -126,5 +157,6 @@ def test_usage_and_changelog_name_the_skill():
     usage = usage_text(ROOT / "USAGE.md")
     assert "/sdlc:product-specification-interview" in usage
     assert usage.index("/sdlc:product-specification-interview") < usage.index(
-        "### `/sdlc intake`")
+        "### `/sdlc intake`"
+    )
     assert "product-specification-interview" in _text(ROOT / "CHANGELOG.md")

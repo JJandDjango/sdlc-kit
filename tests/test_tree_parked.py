@@ -39,8 +39,7 @@ from taskcontract.__main__ import main
 NAME = "Apply one discount code per order"
 # No fixture id, name or intent holds the row's word, so a print that holds it
 # took it from the row.
-INTENT = ("A fixture contract for this suite; its one unit carries one "
-          "sketch line.")
+INTENT = "A fixture contract for this suite; its one unit carries one sketch line."
 HIDDEN = "Words of the statement the tree never prints."
 # What stands, as intake writes it after `Parked:`.
 WHAT = "Check SC2.3 is assigned to no unit."
@@ -60,6 +59,7 @@ def _isolated(tmp_path, monkeypatch):
 
 # --- the fixture repositories -------------------------------------------------
 
+
 def _dump(path, doc):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(yaml.safe_dump(doc, sort_keys=False), encoding="utf-8")
@@ -67,22 +67,42 @@ def _dump(path, doc):
 
 def _repo(tmp_path, name="repo"):
     root = tmp_path / name
-    _dump(root / ".sdlc" / "config.yaml", {
-        "kit": "fixture", "adoption": "greenfield", "stack": "python",
-        "active_gates": ["G0"]})
+    _dump(
+        root / ".sdlc" / "config.yaml",
+        {
+            "kit": "fixture",
+            "adoption": "greenfield",
+            "stack": "python",
+            "active_gates": ["G0"],
+        },
+    )
     write_seat_roster(root)
     return root
 
 
 def _write_contract(root, cid):
     """A contract with no title, so its feature's plain name is `(no title)`."""
-    _dump(root / "specs" / cid / "contract.yaml", {
-        "id": cid, "intent": INTENT, "scope": ["src/"], "non_goals": ["No other work"],
-        "decomposition": [{"unit": "work for u1-work", "id": "u1-work",
-                           "confirmed_by": ["user"],
-                           "done_means": "the work for u1-work is done",
-                           "acceptance_sketch": ["verify the work holds (SC1.1)"]}],
-        "dependencies": [], "entities": [], "provenance": {"origin": "human-request"}})
+    _dump(
+        root / "specs" / cid / "contract.yaml",
+        {
+            "id": cid,
+            "intent": INTENT,
+            "scope": ["src/"],
+            "non_goals": ["No other work"],
+            "decomposition": [
+                {
+                    "unit": "work for u1-work",
+                    "id": "u1-work",
+                    "confirmed_by": ["user"],
+                    "done_means": "the work for u1-work is done",
+                    "acceptance_sketch": ["verify the work holds (SC1.1)"],
+                }
+            ],
+            "dependencies": [],
+            "entities": [],
+            "provenance": {"origin": "human-request"},
+        },
+    )
 
 
 def _parked(n, what=WHAT, blanks=" "):
@@ -102,11 +122,15 @@ def _doc(root, fid, rows):
         lines.append(f"| 2026-10-03 | {by} | {changes} |\n")
     path.write_text(
         f"# {fid} - {NAME}\n\n| Date | Revised By | Change |\n| :-- | :-- | :-- |\n"
-        + "".join(lines) + f"\n## Statement\n\n{HIDDEN}\n", encoding="utf-8")
+        + "".join(lines)
+        + f"\n## Statement\n\n{HIDDEN}\n",
+        encoding="utf-8",
+    )
     return path
 
 
 # --- driving the CLI and reading its print --------------------------------------
+
 
 def _call(argv, capsys):
     try:
@@ -135,10 +159,14 @@ def _block(out, rid):
     """The whole tree's lines from the top-level item `rid` to the next
     top-level item."""
     lines = out.splitlines()
-    start = next((i for i, text in enumerate(lines) if text.startswith(rid + " ")), None)
+    start = next(
+        (i for i, text in enumerate(lines) if text.startswith(rid + " ")), None
+    )
     assert start is not None, f"{rid} not printed at the first level"
-    end = next((i for i in range(start + 1, len(lines)) if not lines[i].startswith(" ")),
-               len(lines))
+    end = next(
+        (i for i in range(start + 1, len(lines)) if not lines[i].startswith(" ")),
+        len(lines),
+    )
     return lines[start:end]
 
 
@@ -153,8 +181,10 @@ def _with_contract(cid, mark=""):
 
 
 def _halves(fid, request="[to do]", solution="[to do]"):
-    return [f"  {fid}/request Request half {request}",
-            f"  {fid}/solution Solution half {solution}"]
+    return [
+        f"  {fid}/request Request half {request}",
+        f"  {fid}/solution Solution half {solution}",
+    ]
 
 
 def _no_word_of_the_row(out):
@@ -164,6 +194,7 @@ def _no_word_of_the_row(out):
 
 # --- SC4.2: a `Parked:` row changes no content, as the tree reads it ------------
 
+
 def test_sc4_2_a_parked_row_never_ages_a_contracts_drift_mark(tmp_path, capsys):
     root = _repo(tmp_path)
     docs = {
@@ -171,16 +202,24 @@ def test_sc4_2_a_parked_row_never_ages_a_contracts_drift_mark(tmp_path, capsys):
         "a-one-row": ["r1: First draft", READY, _parked(3)],
         "b-high-rows": ["r1: First draft", READY, _parked(9), _parked(12)],
         # blanks after `rN:` read as the tree already reads them
-        "c-blanks": ["r1: First draft", READY, _parked(3, blanks=""),
-                     _parked(4, blanks="   ")],
+        "c-blanks": [
+            "r1: First draft",
+            READY,
+            _parked(3, blanks=""),
+            _parked(4, blanks="   "),
+        ],
         # a text row still ages it, and the mark names that row, never the `Parked:` one
         "d-stale": ["r1: First draft", READY, "r3: A later edit", _parked(4)],
         # no new mark: a parked document without a `Ready:` row reads as before
         "e-no-ready": ["r1: First draft", _parked(2)],
     }
-    marks = {"a-one-row": "", "b-high-rows": "", "c-blanks": "",
-             "d-stale": " stale: document r3, contract from r1",
-             "e-no-ready": ' no "Ready:" row'}
+    marks = {
+        "a-one-row": "",
+        "b-high-rows": "",
+        "c-blanks": "",
+        "d-stale": " stale: document r3, contract from r1",
+        "e-no-ready": ' no "Ready:" row',
+    }
     for cid, rows in docs.items():
         _write_contract(root, cid)
         _doc(root, cid, rows)
@@ -205,7 +244,8 @@ MOVES_NOTHING = {
 
 @pytest.mark.parametrize("case", list(MOVES_NOTHING))
 def test_sc4_2_a_parked_row_never_moves_the_revision_a_feature_before_intake_names(
-        tmp_path, capsys, case):
+    tmp_path, capsys, case
+):
     rows, revision = MOVES_NOTHING[case]
     root = _repo(tmp_path)
     _doc(root, "x", rows)
@@ -214,32 +254,54 @@ def test_sc4_2_a_parked_row_never_moves_the_revision_a_feature_before_intake_nam
     assert block[0] == _before("x", "to do", f"no contract: document {revision}")
     assert block[-2:] == _halves("x")
     assert _query(root, capsys, "x").splitlines()[0] == (
-        f"x {NAME} [to do] no contract: document {revision}")
+        f"x {NAME} [to do] no contract: document {revision}"
+    )
     assert _no_word_of_the_row(out)
 
 
-def test_sc4_2_a_signed_row_below_a_parked_row_signs_the_text_row_above_it(tmp_path, capsys):
+def test_sc4_2_a_signed_row_below_a_parked_row_signs_the_text_row_above_it(
+    tmp_path, capsys
+):
     root = _repo(tmp_path)
-    _doc(root, "x", ["r1: First draft", "r2: The request half", _parked(3),
-                     ("ana", "r4: Signed: request half. The PO seat signs r2"),
-                     "r5: The solution half", _parked(6), _parked(7, "OPEN in Decisions."),
-                     ("ben", "r8: Signed: solution half. The engineer seat signs r5")])
+    _doc(
+        root,
+        "x",
+        [
+            "r1: First draft",
+            "r2: The request half",
+            _parked(3),
+            ("ana", "r4: Signed: request half. The PO seat signs r2"),
+            "r5: The solution half",
+            _parked(6),
+            _parked(7, "OPEN in Decisions."),
+            ("ben", "r8: Signed: solution half. The engineer seat signs r5"),
+        ],
+    )
     out = _print(root, capsys)
     block = _block(out, "x")
     assert block[-2:] == _halves("x", "[done] by ana at r2", "[done] by ben at r5")
     assert block[0] == _before("x", "doing", "no contract: document r5")
     assert _query(root, capsys, "x/request").splitlines()[0] == (
-        "x/request Request half [done] by ana at r2")
+        "x/request Request half [done] by ana at r2"
+    )
     assert _no_word_of_the_row(out)
 
 
-def test_sc4_2_a_parked_row_is_no_signature_and_gives_no_half_a_signer(tmp_path, capsys):
+def test_sc4_2_a_parked_row_is_no_signature_and_gives_no_half_a_signer(
+    tmp_path, capsys
+):
     root = _repo(tmp_path)
     # Its `Revised By` cell is not blank, a text row stands above it, and the
     # fixed words of a signature stand in its cell: still it signs no half.
-    _doc(root, "x", ["r1: First draft",
-                     ("intake", "r2: Parked: Signed: request half is missing"),
-                     ("intake", "r3: Parked: Signed: solution half is missing")])
+    _doc(
+        root,
+        "x",
+        [
+            "r1: First draft",
+            ("intake", "r2: Parked: Signed: request half is missing"),
+            ("intake", "r3: Parked: Signed: solution half is missing"),
+        ],
+    )
     out = _print(root, capsys)
     block = _block(out, "x")
     assert block[-2:] == _halves("x")
@@ -261,29 +323,50 @@ NEAR_MISSES = {
 
 @pytest.mark.parametrize("case", list(NEAR_MISSES))
 def test_sc4_2_only_a_row_that_opens_on_parked_and_its_colon_is_a_parked_row(
-        tmp_path, capsys, case):
+    tmp_path, capsys, case
+):
     near = NEAR_MISSES[case]
     root = _repo(tmp_path)
     # Before intake: the near miss is the newest text row, the `Parked:` row is not.
-    _doc(root, "x", ["r1: First draft", near.format(n=2, what=WHAT), _parked(3),
-                     ("ana", "r4: Signed: request half")])
+    _doc(
+        root,
+        "x",
+        [
+            "r1: First draft",
+            near.format(n=2, what=WHAT),
+            _parked(3),
+            ("ana", "r4: Signed: request half"),
+        ],
+    )
     # With a contract: the near miss ages the drift mark, the `Parked:` row does not.
     _write_contract(root, "c-near")
-    _doc(root, "c-near", ["r1: First draft", READY, near.format(n=3, what=WHAT), _parked(4)])
+    _doc(
+        root,
+        "c-near",
+        ["r1: First draft", READY, near.format(n=3, what=WHAT), _parked(4)],
+    )
     out = _print(root, capsys)
     block = _block(out, "x")
     assert block[0] == _before("x", "doing", "no contract: document r2")
     assert block[-2:] == _halves("x", "[done] by ana at r2")
     assert _block(out, "c-near")[0] == _with_contract(
-        "c-near", " stale: document r3, contract from r1")
+        "c-near", " stale: document r3, contract from r1"
+    )
 
 
 def test_sc4_2_a_table_with_parked_rows_prints_the_same_tree_as_the_table_without_them(
-        tmp_path, capsys):
+    tmp_path, capsys
+):
     tables = {
         # before intake, one half signed
-        "x": (["r1: First draft", "r2: The request half",
-               ("ana", "r3: Signed: request half")], [_parked(4)]),
+        "x": (
+            [
+                "r1: First draft",
+                "r2: The request half",
+                ("ana", "r3: Signed: request half"),
+            ],
+            [_parked(4)],
+        ),
         # before intake, no half signed
         "y": (["r1: First draft"], [_parked(2), _parked(3, "OPEN in Decisions.")]),
         # with a contract that matches its document
@@ -300,7 +383,8 @@ def test_sc4_2_a_table_with_parked_rows_prints_the_same_tree_as_the_table_withou
             _doc(root, fid, rows + (parked if name == "with" else []))
         prints[name] = [_print(root, capsys)] + [
             _query(root, capsys, item)
-            for item in ("x", "x/request", "x/solution", "y", "c-match", "d-stale")]
+            for item in ("x", "x/request", "x/solution", "y", "c-match", "d-stale")
+        ]
     # What the table without the rows prints, so the two never agree on nothing.
     whole = prints["without"][0]
     assert _block(whole, "x")[0] == _before("x", "doing", "no contract: document r2")
@@ -308,17 +392,26 @@ def test_sc4_2_a_table_with_parked_rows_prints_the_same_tree_as_the_table_withou
     assert _block(whole, "y")[0] == _before("y", "to do", "no contract: document r1")
     assert _block(whole, "c-match")[0] == _with_contract("c-match")
     assert _block(whole, "d-stale")[0] == _with_contract(
-        "d-stale", " stale: document r3, contract from r1")
+        "d-stale", " stale: document r3, contract from r1"
+    )
     # Byte for byte the same: no new mark, no new line and no new status.
     assert prints["with"] == prints["without"]
 
 
 def test_sc4_2_a_table_whose_counted_rows_are_all_parked_rows_reads_no_revision_table(
-        tmp_path, capsys):
+    tmp_path, capsys
+):
     root = _repo(tmp_path)
     # No text row stands above the `Signed:` row, so it signs nothing.
-    _doc(root, "x", [_parked(1), _parked(2, "OPEN in Decisions."),
-                     ("ana", "r3: Signed: request half")])
+    _doc(
+        root,
+        "x",
+        [
+            _parked(1),
+            _parked(2, "OPEN in Decisions."),
+            ("ana", "r3: Signed: request half"),
+        ],
+    )
     out = _print(root, capsys)
     block = _block(out, "x")
     assert block[0] == _before("x", "to do", "no revision table")
@@ -333,8 +426,11 @@ def test_sc4_2_a_table_whose_counted_rows_are_all_parked_rows_reads_no_revision_
 FID = "apply-discount"
 EXAMPLE = [
     ("ann", "r1: Created through the interview"),
-    ("ann", "r2: Measured: the checks before signing, on the request half: 4 findings "
-            "(CL003 1, CL008 1, CL012 1, CL014 1); ready checks 1 to 8: 1 OPEN"),
+    (
+        "ann",
+        "r2: Measured: the checks before signing, on the request half: 4 findings "
+        "(CL003 1, CL008 1, CL012 1, CL014 1); ready checks 1 to 8: 1 OPEN",
+    ),
     ("ann", "r3: The request half finished: ..."),
     ("ann", "r4: Signed: request half. The PO seat signs r3"),
     ("raj", "r5: Measured: the checks before signing, on the solution half: ..."),
@@ -343,14 +439,18 @@ EXAMPLE = [
     ("intake", "r8: Parked: Check SC2.3 is assigned to no unit."),
     ("raj", "r9: SC2.3 goes to unit u2"),
     ("raj", "r10: Signed: solution half. The engineer seat signs r9"),
-    ("intake", f"r11: Ready: contract `{FID}` validates ready-green, derived from r9; the PO "
-               "seat (ann) signed the request half at r3 (r4), the engineer seat (raj) the "
-               "solution half at r9 (r10)"),
+    (
+        "intake",
+        f"r11: Ready: contract `{FID}` validates ready-green, derived from r9; the PO "
+        "seat (ann) signed the request half at r3 (r4), the engineer seat (raj) the "
+        "solution half at r9 (r10)",
+    ),
 ]
 
 
 def test_sc4_2_the_example_rows_read_unaged_from_the_parked_row_to_the_ready_row(
-        tmp_path, capsys):
+    tmp_path, capsys
+):
     root = _repo(tmp_path)
     # Parked at r8: the document still stands at r6, both halves signed.
     _doc(root, FID, EXAMPLE[:8])

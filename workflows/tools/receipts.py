@@ -62,7 +62,7 @@ class Usage(Exception):
 
 
 def clip(line: str) -> str:
-    return line if len(line) <= LINE_CAP else line[:LINE_CAP - 3] + "..."
+    return line if len(line) <= LINE_CAP else line[: LINE_CAP - 3] + "..."
 
 
 def now() -> str:
@@ -79,18 +79,28 @@ def load_receipts(path: str) -> list[list[str]]:
         raise Usage(f"{path} must be a non-empty JSON list of argv lists")
     for n, item in enumerate(items, 1):
         if isinstance(item, str):
-            raise Usage(f"entry {n} is a string: write it as an argv list "
-                        f"(['python', '-m', 'pytest']), since no shell runs")
-        if not (isinstance(item, list) and item
-                and all(isinstance(word, str) and word for word in item)):
+            raise Usage(
+                f"entry {n} is a string: write it as an argv list "
+                f"(['python', '-m', 'pytest']), since no shell runs"
+            )
+        if not (
+            isinstance(item, list)
+            and item
+            and all(isinstance(word, str) and word for word in item)
+        ):
             raise Usage(f"entry {n} must be a non-empty argv list of non-empty strings")
     return items
 
 
 def git(repo: Path, *args: str) -> tuple[int, str]:
     try:
-        done = subprocess.run(["git", *args], cwd=repo, capture_output=True,
-                              timeout=GIT_TIMEOUT, creationflags=NO_WINDOW)
+        done = subprocess.run(
+            ["git", *args],
+            cwd=repo,
+            capture_output=True,
+            timeout=GIT_TIMEOUT,
+            creationflags=NO_WINDOW,
+        )
     except OSError as err:
         raise SpawnFailed(f"git did not start: {err}") from err
     return done.returncode, done.stdout.decode("utf-8", "replace").strip()
@@ -105,8 +115,11 @@ def git_state(repo: Path) -> dict:
         raise Usage(f"{repo} is not a git repository with a commit")
     _, branch = git(repo, "branch", "--show-current")
     _, changed = git(repo, "status", "--porcelain", "--untracked-files=no")
-    return {"head": head, "branch": branch or "(detached)",
-            "working_tree_clean_of_tracked_changes": not changed}
+    return {
+        "head": head,
+        "branch": branch or "(detached)",
+        "working_tree_clean_of_tracked_changes": not changed,
+    }
 
 
 def write_atomic(path: Path, text: str) -> None:
@@ -124,8 +137,12 @@ def write_atomic(path: Path, text: str) -> None:
 def kill_tree(proc: subprocess.Popen) -> None:
     """End a command and every process it started."""
     if os.name == "nt":
-        subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)],
-                       capture_output=True, timeout=30, creationflags=NO_WINDOW)
+        subprocess.run(
+            ["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+            capture_output=True,
+            timeout=30,
+            creationflags=NO_WINDOW,
+        )
     else:
         try:
             os.killpg(proc.pid, signal.SIGKILL)
@@ -158,7 +175,9 @@ def pytest_key(lines: list[str]) -> str:
     return "\n".join(out)
 
 
-def key_output(argv: list[str], text: str, code: int, timed_out: bool, timeout: int) -> str:
+def key_output(
+    argv: list[str], text: str, code: int, timed_out: bool, timeout: int
+) -> str:
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     if timed_out:
         tail = f"; last line: {clip(lines[-1])}" if lines else ""
@@ -183,20 +202,33 @@ def program(first: str, repo: Path) -> str | None:
 def run_command(argv: list[str], n: int, repo: Path, logs: Path, timeout: int) -> dict:
     """Run one receipt; return its record. A command that fails to start reads 254."""
     log = logs / f"{n}.log"
-    record = {"command": shlex.join(argv), "exit_code": SPAWN_FAILED, "key_output": "",
-              "log": f"logs/{n}.log", "seconds": 0.0}
+    record = {
+        "command": shlex.join(argv),
+        "exit_code": SPAWN_FAILED,
+        "key_output": "",
+        "log": f"logs/{n}.log",
+        "seconds": 0.0,
+    }
     exe = program(argv[0], repo)
     if exe is None:
         log.write_text(f"not found on PATH: {argv[0]}\n", encoding="utf-8")
         return {**record, "key_output": clip(f"not found on PATH: {argv[0]}")}
     env = dict(os.environ, PYTHONUTF8="1")
-    extra = {"creationflags": NO_WINDOW} if os.name == "nt" else {"start_new_session": True}
+    extra = (
+        {"creationflags": NO_WINDOW} if os.name == "nt" else {"start_new_session": True}
+    )
     began, timed_out = time.monotonic(), False
     try:
         with log.open("wb") as sink:
-            proc = subprocess.Popen([exe, *argv[1:]], cwd=repo, env=env,
-                                    stdin=subprocess.DEVNULL, stdout=sink,
-                                    stderr=subprocess.STDOUT, **extra)
+            proc = subprocess.Popen(
+                [exe, *argv[1:]],
+                cwd=repo,
+                env=env,
+                stdin=subprocess.DEVNULL,
+                stdout=sink,
+                stderr=subprocess.STDOUT,
+                **extra,
+            )
             try:
                 code = proc.wait(timeout=timeout)
             except subprocess.TimeoutExpired:
@@ -207,8 +239,12 @@ def run_command(argv: list[str], n: int, repo: Path, logs: Path, timeout: int) -
         log.write_text(message + "\n", encoding="utf-8")
         return {**record, "key_output": message}
     text = log.read_bytes().decode("utf-8", "replace")
-    return {**record, "exit_code": code, "seconds": round(time.monotonic() - began, 1),
-            "key_output": key_output(argv, text, code, timed_out, timeout)}
+    return {
+        **record,
+        "exit_code": code,
+        "seconds": round(time.monotonic() - began, 1),
+        "key_output": key_output(argv, text, code, timed_out, timeout),
+    }
 
 
 def run_all(args: argparse.Namespace) -> tuple[dict, bool]:
@@ -220,18 +256,26 @@ def run_all(args: argparse.Namespace) -> tuple[dict, bool]:
     out = Path(args.out).resolve()
     logs = out / "logs"
     logs.mkdir(parents=True, exist_ok=True)
-    write_atomic(out / "alive", json.dumps({"pid": os.getpid(), "started": now(),
-                                            "repo": str(repo)}))
-    progress = {"total": len(commands), "done": 0, "running": None, "finished": False,
-                "commands": []}
+    write_atomic(
+        out / "alive",
+        json.dumps({"pid": os.getpid(), "started": now(), "repo": str(repo)}),
+    )
+    progress = {
+        "total": len(commands),
+        "done": 0,
+        "running": None,
+        "finished": False,
+        "commands": [],
+    }
     records = []
     for n, argv in enumerate(commands, 1):
         progress["running"] = {"n": n, "command": shlex.join(argv), "since": now()}
         write_atomic(out / "progress.json", json.dumps(progress, separators=(",", ":")))
         record = run_command(argv, n, repo, logs, args.timeout)
         records.append(record)
-        progress["commands"].append({"n": n, "exit_code": record["exit_code"],
-                                     "seconds": record["seconds"]})
+        progress["commands"].append(
+            {"n": n, "exit_code": record["exit_code"], "seconds": record["seconds"]}
+        )
         progress.update(done=n, running=None)
         write_atomic(out / "progress.json", json.dumps(progress, separators=(",", ":")))
     progress["finished"] = True
@@ -244,12 +288,22 @@ def run_all(args: argparse.Namespace) -> tuple[dict, bool]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="receipts.py", description="Run Two-Key's receipts.")
-    parser.add_argument("--repo", required=True, help="the repository root; commands run here")
+    parser = argparse.ArgumentParser(
+        prog="receipts.py", description="Run Two-Key's receipts."
+    )
+    parser.add_argument(
+        "--repo", required=True, help="the repository root; commands run here"
+    )
     parser.add_argument("--receipts", required=True, help="JSON list of argv lists")
-    parser.add_argument("--out", required=True, help="folder for alive, progress.json, logs/")
-    parser.add_argument("--timeout", type=int, default=1800,
-                        help="seconds one command may take (default 1800)")
+    parser.add_argument(
+        "--out", required=True, help="folder for alive, progress.json, logs/"
+    )
+    parser.add_argument(
+        "--timeout",
+        type=int,
+        default=1800,
+        help="seconds one command may take (default 1800)",
+    )
     args = parser.parse_args(argv)
     try:
         result, holds = run_all(args)

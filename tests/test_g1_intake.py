@@ -15,15 +15,24 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
-if not (ROOT / "skills").is_dir():  # run from a scratch folder: read the tree at the cwd
+if not (
+    ROOT / "skills"
+).is_dir():  # run from a scratch folder: read the tree at the cwd
     ROOT = Path.cwd()
 FLOW = ROOT / "skills" / "sdlc" / "flows" / "intake.md"
 CHAR_CEILING = 12_000  # PromptLang fails at 4000 tokens; ~3.5 chars per token
 
 # Step I9 as it stood before this unit: every word stays, in order.
-TODAY = ("I9. REPORT the contract path, its state (ready-green, or parked-draft + blocker), "
-         "the seats recorded, and a one-line scope summary. Development starts only from green.")
-PARTS = ["the contract path", "its state", "the seats recorded", "a one-line scope summary"]
+TODAY = (
+    "I9. REPORT the contract path, its state (ready-green, or parked-draft + blocker), "
+    "the seats recorded, and a one-line scope summary. Development starts only from green."
+)
+PARTS = [
+    "the contract path",
+    "its state",
+    "the seats recorded",
+    "a one-line scope summary",
+]
 LINE = "Next step: G1. Run /sdlc g1 {id}."
 ENDS_ON = "the report ends on this line, verbatim: `" + LINE + "`"
 CONFIG = "`.sdlc/config.yaml`"
@@ -46,15 +55,15 @@ def _step(text: str, label: str) -> str:
     found = re.search(rf"^{label}\. ", text, re.MULTILINE)
     if not found:
         return ""
-    rest = text[found.start():]
+    rest = text[found.start() :]
     end = re.search(r"\n\n[A-Z]+\d+\. |\n</instructions>", rest)
-    return rest[:end.start()] if end else rest
+    return rest[: end.start()] if end else rest
 
 
 def _added(i9: str) -> str:
     """What I9 holds after the words that stand today; empty when the step
     does not open on them."""
-    return i9[len(TODAY):] if i9.startswith(TODAY) else ""
+    return i9[len(TODAY) :] if i9.startswith(TODAY) else ""
 
 
 def _in_order(text: str, *parts: str) -> None:
@@ -66,6 +75,7 @@ def _in_order(text: str, *parts: str) -> None:
 
 
 # --- the line's words (ruling 1, SC4.1, done_means) -------------------------
+
 
 def test_sc4_1_i9_holds_the_g1_line_word_for_word_with_the_flows_own_placeholder():
     text = _read(FLOW)
@@ -92,6 +102,7 @@ def test_done_means_the_report_names_g1_as_the_next_step_and_ends_on_that_line()
 
 # --- the line's place (ruling 1, SC4.1) -------------------------------------
 
+
 def test_sc4_1_the_g1_line_stands_after_the_path_the_state_the_seats_and_the_scope_line():
     i9 = _step(_read(FLOW), "I9")
     assert LINE in i9
@@ -104,6 +115,7 @@ def test_sc4_1_the_g1_line_stands_after_the_path_the_state_the_seats_and_the_sco
 
 # --- the words that stand today (ruling 2) ----------------------------------
 
+
 def test_ruling_2_every_word_i9_holds_today_stays_in_order_and_i9_stays_the_last_step():
     text = _read(FLOW)
     i9 = _step(text, "I9")
@@ -112,8 +124,10 @@ def test_ruling_2_every_word_i9_holds_today_stays_in_order_and_i9_stays_the_last
     assert text.count(TODAY) == 1
     assert _added(i9).startswith(" "), "the new words join the old on the same line"
     # The steps keep their ids and their order, and I9 closes the flow.
-    assert re.findall(r"^(I\d+)\. ", text, re.MULTILINE) == [f"I{n}" for n in range(1, 10)]
-    assert text[text.index(i9) + len(i9):].strip() == "</instructions>"
+    assert re.findall(r"^(I\d+)\. ", text, re.MULTILINE) == [
+        f"I{n}" for n in range(1, 10)
+    ]
+    assert text[text.index(i9) + len(i9) :].strip() == "</instructions>"
     # The step before it stands as it stood: G1 is named in I9 alone.
     for step in (f"I{n}" for n in range(1, 9)):
         assert "G1" not in _step(text, step), step
@@ -121,6 +135,7 @@ def test_ruling_2_every_word_i9_holds_today_stays_in_order_and_i9_stays_the_last
 
 
 # --- the line's condition (ruling 1, SC4.1) ---------------------------------
+
 
 def test_sc4_1_i9_names_g1_only_for_a_ready_green_contract_whose_feature_has_g1_active():
     added = _added(_step(_read(FLOW), "I9"))
@@ -159,6 +174,7 @@ def test_design_i9_gains_one_sentence_that_closes_on_the_g1_line():
 
 # --- the fact's one source (the design's Sources row) -----------------------
 
+
 def test_design_sources_i9_reads_the_fact_from_the_config_file_and_names_it_once():
     text = _read(FLOW)
     i9 = _step(text, "I9")
@@ -170,6 +186,7 @@ def test_design_sources_i9_reads_the_fact_from_the_config_file_and_names_it_once
 
 
 # --- no fifth command (the design's constraint 11) --------------------------
+
 
 def test_design_constraint_11_i9_runs_no_command_and_intake_keeps_its_four():
     text = _read(FLOW)
@@ -183,12 +200,23 @@ def test_design_constraint_11_i9_runs_no_command_and_intake_keeps_its_four():
     commands += re.findall(r"^\s+(python -m .*)$", text, re.MULTILINE)
     assert len(commands) == 4
     # And none in substance: the new words run nothing, by any name.
-    for word in ("RUN", "Bash", "taskcontract", "g1-check", "g1-record", "tree", "exit "):
-        assert word not in added, f"I9's new words hold {word!r}: the step runs no command"
+    for word in (
+        "RUN",
+        "Bash",
+        "taskcontract",
+        "g1-check",
+        "g1-record",
+        "tree",
+        "exit ",
+    ):
+        assert word not in added, (
+            f"I9's new words hold {word!r}: the step runs no command"
+        )
     assert "g1-check" not in text and "g1-record" not in text
 
 
 # --- form and size (ruling 4) -----------------------------------------------
+
 
 def test_ruling_4_intake_keeps_the_promptlang_shape_and_budget_with_the_g1_line():
     text = _read(FLOW)

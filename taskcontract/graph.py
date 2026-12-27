@@ -89,7 +89,7 @@ def _cycles(rows, known: dict[str, int]) -> list[list[str]]:
         stacked.add(node)
         for nxt in edges.get(node, []):
             if nxt in stacked:
-                ring = on_stack[on_stack.index(nxt):]
+                ring = on_stack[on_stack.index(nxt) :]
                 key = canonical(ring)
                 if key not in seen_rings:
                     seen_rings.add(key)
@@ -114,37 +114,54 @@ def graph_checks(name: str, instance) -> list[Violation]:
     first = _first_index(rows)
     for index, uid, _ in rows:
         if first[uid] != index:
-            violations.append(Violation(
-                name, f"$.decomposition[{index}]", TC_DUPLICATE_ID,
-                f"duplicate unit id '{uid}' (already used at "
-                f"$.decomposition[{first[uid]}])"))
+            violations.append(
+                Violation(
+                    name,
+                    f"$.decomposition[{index}]",
+                    TC_DUPLICATE_ID,
+                    f"duplicate unit id '{uid}' (already used at "
+                    f"$.decomposition[{first[uid]}])",
+                )
+            )
 
     for index, _, deps in rows:
         for j, dep in enumerate(deps):
             if dep not in first:
-                violations.append(Violation(
-                    name, f"$.decomposition[{index}].depends_on[{j}]",
-                    TC_DANGLING_REF,
-                    f"depends_on '{dep}' names no unit in this contract"))
+                violations.append(
+                    Violation(
+                        name,
+                        f"$.decomposition[{index}].depends_on[{j}]",
+                        TC_DANGLING_REF,
+                        f"depends_on '{dep}' names no unit in this contract",
+                    )
+                )
 
     for ring in _cycles(rows, first):
         # Spelled out, never an arrow: the render draws edges in execution
         # order (dependency --> dependent), so reusing "->" here would point
         # the opposite way in the same feature's other output.
         trail = " depends on ".join(ring + [ring[0]])
-        violations.append(Violation(
-            name, f"$.decomposition[{first[ring[0]]}]", TC_CYCLE,
-            f"dependency cycle: {trail}"))
+        violations.append(
+            Violation(
+                name,
+                f"$.decomposition[{first[ring[0]]}]",
+                TC_CYCLE,
+                f"dependency cycle: {trail}",
+            )
+        )
 
     return violations
 
 
 # --- rendering (ADR 0008's second layer: the graph is shape, Mermaid draws it)
 
+
 def _labels(instance) -> dict[str, str]:
     """id -> display label, taken from the unit's own `unit` field."""
     out: dict[str, str] = {}
-    decomposition = instance.get("decomposition") if isinstance(instance, dict) else None
+    decomposition = (
+        instance.get("decomposition") if isinstance(instance, dict) else None
+    )
     if not isinstance(decomposition, list):
         return out
     for unit in decomposition:

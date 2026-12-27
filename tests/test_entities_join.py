@@ -119,8 +119,7 @@ def test_draft_does_not_resolve_tc011(tmp_path):
 
 
 def test_deprecated_in_window_warns_not_gates(tmp_path, capsys):
-    contract = _tree(tmp_path, ["fading-term"],
-                     {"fading-term": DEPRECATED_IN_WINDOW})
+    contract = _tree(tmp_path, ["fading-term"], {"fading-term": DEPRECATED_IN_WINDOW})
     violations = validate_path(contract, profile="ready")
     assert [v.rule for v in violations] == ["W001"]
     assert violations[0].severity == "warning"
@@ -140,8 +139,7 @@ def test_no_vocabulary_directory_means_every_ref_forks(tmp_path):
     contract_dir = tmp_path / "specs" / "join-case"
     contract_dir.mkdir(parents=True)
     contract = contract_dir / "contract.yaml"
-    contract.write_text(
-        CONTRACT.format(entities="  - gate"), encoding="utf-8")
+    contract.write_text(CONTRACT.format(entities="  - gate"), encoding="utf-8")
     violations = validate_path(contract, profile="ready")
     # No vocabulary directory means no roster either, so the ready profile
     # reports both misses (ADR 0030).
@@ -164,7 +162,9 @@ def test_contract_without_entities_fails_tc017(tmp_path):
     contract = contract_dir / "contract.yaml"
     contract.write_text(NO_ENTITIES, encoding="utf-8")
     (tmp_path / "specs" / "vocabulary").mkdir()
-    (tmp_path / "specs" / "vocabulary" / "gate.yaml").write_text(RATIFIED, encoding="utf-8")
+    (tmp_path / "specs" / "vocabulary" / "gate.yaml").write_text(
+        RATIFIED, encoding="utf-8"
+    )
     write_seat_roster(tmp_path)  # isolate the entities miss from the roster miss
     violations = validate_path(contract, profile="ready")
     assert [v.rule for v in violations] == ["TC017"]

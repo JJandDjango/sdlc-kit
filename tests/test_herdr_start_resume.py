@@ -19,6 +19,7 @@ The mock tests give `main(argv, run)` a fake `run` that answers herdr and `git` 
 a wrapper script that calls the real `herdr_start.main` with a fake `run` that sends `git` and
 `loop.py` to the real programs and answers herdr itself.
 """
+
 import json
 import os
 import subprocess
@@ -34,18 +35,20 @@ START_PY = ROOT / "herdr" / "herdr_start.py"
 LAUNCHER_PY = ROOT / "herdr" / "herdr_loop.py"
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
-SESSION = "w9:pW"          # the pane of the session that runs /resume-session
-LAUNCHER = "w9:p5"         # the pane of a launcher that runs for the repo
-NEWPANE = "ws-7:p8"        # the root pane of the new tab
+SESSION = "w9:pW"  # the pane of the session that runs /resume-session
+LAUNCHER = "w9:p5"  # the pane of a launcher that runs for the repo
+NEWPANE = "ws-7:p8"  # the root pane of the new tab
 NEWTAB = "ws-7:t4"
-SPACE = "ws-7"             # the session pane's space; not a prefix of its id
-DEAD_PID = 2000000011      # a pid no process holds
+SPACE = "ws-7"  # the session pane's space; not a prefix of its id
+DEAD_PID = 2000000011  # a pid no process holds
 
 ON_LINE = "session loop on; a launcher may now restart this repo's sessions"
 OFF_LINE = "session loop off"
 NO_LOOP_LINE = "The session loop stays off (no-loop)."
 NOT_IN_PANE = "herdr-loop: not in a herdr pane; no launcher started"
-OFF_BY_USER = "herdr-loop: the loop was turned off by /sdlc loop off; no launcher started"
+OFF_BY_USER = (
+    "herdr-loop: the loop was turned off by /sdlc loop off; no launcher started"
+)
 STARTED = f"herdr-loop: launcher started in tab {NEWTAB}, watching pane {SESSION}"
 
 RESUME = ["--resume"]
@@ -61,7 +64,9 @@ def norm(path):
 
 
 def flag(argv, name):
-    assert name in argv and argv.index(name) + 1 < len(argv), f"{name} missing from {argv}"
+    assert name in argv and argv.index(name) + 1 < len(argv), (
+        f"{name} missing from {argv}"
+    )
     return argv[argv.index(name) + 1]
 
 
@@ -75,13 +80,31 @@ def load():
 
 
 def process_info_json(pane, argvs):
-    procs = [{"argv": list(a), "argv0": a[0], "cmdline": " ".join(a), "cwd": str(ROOT),
-              "name": Path(a[0]).name, "pid": 4000 + i} for i, a in enumerate(argvs)]
-    return json.dumps({"id": "cli:pane:process_info",
-                       "result": {"process_info": {"foreground_process_group_id": 4000,
-                                                   "foreground_processes": procs,
-                                                   "pane_id": pane, "shell_pid": 3999},
-                                  "type": "pane_process_info"}})
+    procs = [
+        {
+            "argv": list(a),
+            "argv0": a[0],
+            "cmdline": " ".join(a),
+            "cwd": str(ROOT),
+            "name": Path(a[0]).name,
+            "pid": 4000 + i,
+        }
+        for i, a in enumerate(argvs)
+    ]
+    return json.dumps(
+        {
+            "id": "cli:pane:process_info",
+            "result": {
+                "process_info": {
+                    "foreground_process_group_id": 4000,
+                    "foreground_processes": procs,
+                    "pane_id": pane,
+                    "shell_pid": 3999,
+                },
+                "type": "pane_process_info",
+            },
+        }
+    )
 
 
 LAUNCHER_ARGV = [r"C:\Python313\python.exe", str(LAUNCHER_PY), SESSION]
@@ -98,15 +121,20 @@ def snapshot(folder):
 def assert_one_tab_and_launcher(herdr_calls, repo):
     """One tab opens in the session pane's space at the repo's folder without focus, one
     launcher runs there on the session's pane, and nothing is typed or focused."""
+
     def sub(*words):
-        return [a for a in herdr_calls if a[1:1 + len(words)] == list(words)]
+        return [a for a in herdr_calls if a[1 : 1 + len(words)] == list(words)]
 
     gets = sub("pane", "get")
-    assert [g[1:] for g in gets] == [["pane", "get", SESSION]], "the session's pane names the space"
+    assert [g[1:] for g in gets] == [["pane", "get", SESSION]], (
+        "the session's pane names the space"
+    )
     tabs = sub("tab", "create")
     assert len(tabs) == 1, f"one tab, got {len(tabs)}"
     tab = tabs[0]
-    assert flag(tab, "--workspace") == SPACE, "the tab opens in the session pane's space"
+    assert flag(tab, "--workspace") == SPACE, (
+        "the tab opens in the session pane's space"
+    )
     assert norm(flag(tab, "--cwd")) == norm(repo), "the tab opens at the repo's folder"
     assert flag(tab, "--label") == "sdlc-loop"
     assert "--no-focus" in tab, "the focus stays where it was"
@@ -118,16 +146,29 @@ def assert_one_tab_and_launcher(herdr_calls, repo):
     command = run[4]
     assert command.endswith(f" {SESSION}"), "the launcher is named the session's pane"
     assert norm(LAUNCHER_PY) in norm(command.replace('"', "")), command
-    assert sub("pane", "send-text") + sub("pane", "send-keys") == [], \
+    assert sub("pane", "send-text") + sub("pane", "send-keys") == [], (
         "nothing is typed into the session's pane"
+    )
 
 
 # ----------------------------------------------------------------------------------------
 # the start, through a fake `run`
 
+
 class Harness:
-    def __init__(self, tmp_path, monkeypatch, capsys, pane=SESSION, kit=True, ran=True,
-                 loop=False, off=False, launcher=None, procs=None):
+    def __init__(
+        self,
+        tmp_path,
+        monkeypatch,
+        capsys,
+        pane=SESSION,
+        kit=True,
+        ran=True,
+        loop=False,
+        off=False,
+        launcher=None,
+        procs=None,
+    ):
         """`kit`: .sdlc/config.yaml at the repo root; `ran`: the loop folder exists;
         `loop`/`off`: loop.json / off.json present; `launcher`: the text of launcher.json (a
         dict is dumped as JSON), None for none; `procs`: what the launcher's pane runs in its
@@ -139,7 +180,9 @@ class Harness:
         self.folder = self.git_dir / "sdlc-loop"
         if kit:
             (self.repo / ".sdlc").mkdir()
-            (self.repo / ".sdlc" / "config.yaml").write_text("kit: x\n", encoding="utf-8")
+            (self.repo / ".sdlc" / "config.yaml").write_text(
+                "kit: x\n", encoding="utf-8"
+            )
         if ran:
             self.folder.mkdir()
         if loop:
@@ -158,9 +201,11 @@ class Harness:
         else:
             monkeypatch.setenv("HERDR_PANE_ID", pane)
         monkeypatch.delenv("HERDR_BIN_PATH", raising=False)
-        self.calls = []        # (kind, argv, cwd); kind is git, loop or herdr
-        self.fail = {}         # "tab create" -> exit code of that herdr call
-        self.loop_exit = 0     # the exit code `loop.py on --no-start` gives; non-zero writes nothing
+        self.calls = []  # (kind, argv, cwd); kind is git, loop or herdr
+        self.fail = {}  # "tab create" -> exit code of that herdr call
+        self.loop_exit = (
+            0  # the exit code `loop.py on --no-start` gives; non-zero writes nothing
+        )
         self.violations = []
 
     def write(self, name, record):
@@ -175,8 +220,9 @@ class Harness:
 
     # the seam
     def run(self, argv, cwd=None, **kwargs):
-        assert isinstance(argv, list) and argv and all(isinstance(a, str) for a in argv), \
-            f"run must get an argument list of strings, got {argv!r}"
+        assert (
+            isinstance(argv, list) and argv and all(isinstance(a, str) for a in argv)
+        ), f"run must get an argument list of strings, got {argv!r}"
         if argv[0] == "git":
             self.calls.append(("git", list(argv), cwd))
             return self._git(argv)
@@ -196,18 +242,41 @@ class Harness:
         if sub in self.fail:
             return (self.fail[sub], "")
         if sub == "pane get":
-            pane = {"pane_id": argv[3], "workspace_id": SPACE, "tab_id": f"{SPACE}:t1",
-                    "cwd": str(self.repo), "agent": "claude", "agent_status": "idle"}
-            return (0, json.dumps({"id": "cli:pane:get",
-                                   "result": {"pane": pane, "type": "pane_info"}}))
+            pane = {
+                "pane_id": argv[3],
+                "workspace_id": SPACE,
+                "tab_id": f"{SPACE}:t1",
+                "cwd": str(self.repo),
+                "agent": "claude",
+                "agent_status": "idle",
+            }
+            return (
+                0,
+                json.dumps(
+                    {
+                        "id": "cli:pane:get",
+                        "result": {"pane": pane, "type": "pane_info"},
+                    }
+                ),
+            )
         if sub == "pane process-info":
             if self.procs is None:
                 return (1, "")
             return (0, process_info_json(argv[-1], self.procs))
         if sub == "tab create":
-            return (0, json.dumps({"id": "cli:tab:create", "result": {
-                "root_pane": {"pane_id": NEWPANE, "tab_id": NEWTAB},
-                "tab": {"tab_id": NEWTAB, "focused": False}, "type": "tab_created"}}))
+            return (
+                0,
+                json.dumps(
+                    {
+                        "id": "cli:tab:create",
+                        "result": {
+                            "root_pane": {"pane_id": NEWPANE, "tab_id": NEWTAB},
+                            "tab": {"tab_id": NEWTAB, "focused": False},
+                            "type": "tab_created",
+                        },
+                    }
+                ),
+            )
         return (0, "")
 
     def _git(self, argv):
@@ -231,7 +300,7 @@ class Harness:
         return [argv for k, argv, _ in self.calls if k == kind]
 
     def herdr(self, *words):
-        return [a for a in self.of("herdr") if a[1:1 + len(words)] == list(words)]
+        return [a for a in self.of("herdr") if a[1 : 1 + len(words)] == list(words)]
 
     def opened(self):
         return self.herdr("tab", "create") + self.herdr("pane", "run")
@@ -244,6 +313,7 @@ class Harness:
 def make(tmp_path, monkeypatch, capsys):
     def build(**kw):
         return Harness(tmp_path, monkeypatch, capsys, **kw)
+
     return build
 
 
@@ -251,14 +321,18 @@ def assert_started_after_loop_on(h, code, out, err):
     """The resume that found no loop.json: `loop.py on --no-start` ran once, its line shows,
     then the started line; the loop is on, one tab, one launcher."""
     assert code == 0
-    assert out.splitlines() == [ON_LINE, STARTED], f"two lines, loop.py's then the start's: {out!r}"
+    assert out.splitlines() == [ON_LINE, STARTED], (
+        f"two lines, loop.py's then the start's: {out!r}"
+    )
     assert err == ""
     assert h.violations == []
     assert h.exists("loop.json"), "the loop is on after the resume"
     assert not h.exists("off.json")
     assert len(h.of("loop")) == 1
     assert h.of("loop")[0][-2:] == ["on", "--no-start"]
-    assert [a for a in h.of("loop")[0] if norm(a) == norm(LOOP_PY)], "the kit's own loop.py"
+    assert [a for a in h.of("loop")[0] if norm(a) == norm(LOOP_PY)], (
+        "the kit's own loop.py"
+    )
     assert_one_tab_and_launcher(h.of("herdr"), h.repo)
     non_git = [(k, argv) for k, argv, _ in h.calls if k != "git"]
     assert non_git[0][0] == "loop", "loop.py on runs before any herdr call"
@@ -274,9 +348,11 @@ def assert_nothing_ran(h):
 # ----------------------------------------------------------------------------------------
 # SC2.1: a loop that is off turns on
 
+
 @pytest.mark.parametrize("state", ["no-loop-folder", "folder-without-loop-json"])
 def test_sc2_1_resume_with_no_loop_json_runs_loop_py_on_shows_its_line_then_the_started_line(
-        make, state):
+    make, state
+):
     h = make(ran=state == "folder-without-loop-json")
     assert not h.exists("loop.json")
     code, out, err = h.main(RESUME)
@@ -284,7 +360,9 @@ def test_sc2_1_resume_with_no_loop_json_runs_loop_py_on_shows_its_line_then_the_
 
 
 @pytest.mark.parametrize("state", ["no-loop-folder", "folder-without-loop-json"])
-def test_sc2_1_resume_writes_loop_json_and_shows_the_on_line_before_the_started_line(make, state):
+def test_sc2_1_resume_writes_loop_json_and_shows_the_on_line_before_the_started_line(
+    make, state
+):
     h = make(ran=state == "folder-without-loop-json")
     code, out, err = h.main(RESUME)
     lines = out.splitlines()
@@ -295,7 +373,8 @@ def test_sc2_1_resume_writes_loop_json_and_shows_the_on_line_before_the_started_
 
 @pytest.mark.parametrize("state", ["no-loop-folder", "after-sdlc-loop-off"])
 def test_sc2_1_a_failed_loop_py_on_shows_one_cannot_start_line_with_its_exit_code_and_starts_nothing(
-        make, state):
+    make, state
+):
     # The user's ruling (issue #291): N is loop.py's own exit code; no herdr call, no launcher,
     # the start exits 0, and loop.py's own output does not show.
     h = make(ran=state != "no-loop-folder", off=state == "after-sdlc-loop-off")
@@ -314,13 +393,16 @@ def test_sc2_1_a_failed_loop_py_on_shows_one_cannot_start_line_with_its_exit_cod
 
 @pytest.mark.parametrize("fails", ["pane get", "tab create", "pane run"])
 def test_sc2_1_a_failed_herdr_call_after_loop_py_on_shows_the_on_line_then_the_cannot_start_line(
-        make, fails):
+    make, fails
+):
     h = make(ran=True)
     h.fail[fails] = 1
     code, out, err = h.main(RESUME)
     assert code == 0, "the start exits 0 on every path"
     assert (out + err).splitlines() == [ON_LINE, cannot_start(1)], (out, err)
-    assert h.exists("loop.json"), "loop.py on turned the loop on before the herdr call failed"
+    assert h.exists("loop.json"), (
+        "loop.py on turned the loop on before the herdr call failed"
+    )
     if fails != "pane run":
         assert h.herdr("pane", "run") == [], "no launcher runs without a tab"
     assert len(h.herdr("tab", "create")) <= 1
@@ -329,24 +411,34 @@ def test_sc2_1_a_failed_herdr_call_after_loop_py_on_shows_the_on_line_then_the_c
 # ----------------------------------------------------------------------------------------
 # SC2.2: after /sdlc loop off
 
+
 def test_sc2_2_resume_after_sdlc_loop_off_turns_the_loop_on_removes_off_json_and_starts_a_launcher(
-        make):
+    make,
+):
     h = make(ran=True, off=True)
     assert h.exists("off.json") and not h.exists("loop.json")
     code, out, err = h.main(RESUME)
-    assert out.splitlines() != [OFF_BY_USER], "after --resume, the mark no longer refuses"
+    assert out.splitlines() != [OFF_BY_USER], (
+        "after --resume, the mark no longer refuses"
+    )
     assert_started_after_loop_on(h, code, out, err)
 
 
 # ----------------------------------------------------------------------------------------
 # SC2.3: --no-loop with the loop off
 
-@pytest.mark.parametrize("args", [RESUME_NO_LOOP, ["--no-loop", "--resume"]],
-                         ids=["resume-first", "no-loop-first"])
-@pytest.mark.parametrize("state", ["no-loop-folder", "folder-without-loop-json",
-                                   "after-sdlc-loop-off"])
+
+@pytest.mark.parametrize(
+    "args",
+    [RESUME_NO_LOOP, ["--no-loop", "--resume"]],
+    ids=["resume-first", "no-loop-first"],
+)
+@pytest.mark.parametrize(
+    "state", ["no-loop-folder", "folder-without-loop-json", "after-sdlc-loop-off"]
+)
 def test_sc2_3_no_loop_with_the_loop_off_shows_one_line_writes_no_file_and_runs_nothing(
-        make, state, args):
+    make, state, args
+):
     h = make(ran=state != "no-loop-folder", off=state == "after-sdlc-loop-off")
     before = h.snap()
     code, out, err = h.main(args)
@@ -355,17 +447,24 @@ def test_sc2_3_no_loop_with_the_loop_off_shows_one_line_writes_no_file_and_runs_
     assert err == ""
     assert_nothing_ran(h)
     assert not h.exists("loop.json"), "no loop.json is written"
-    assert h.snap() == before, "the loop folder is as it was: no file written, none changed"
+    assert h.snap() == before, (
+        "the loop folder is as it was: no file written, none changed"
+    )
     if state == "no-loop-folder":
         assert not h.folder.exists(), "no loop folder is created"
     if state == "after-sdlc-loop-off":
         assert h.exists("off.json"), "off.json stays as it was"
 
 
-def test_sc2_3_no_loop_shows_its_line_even_when_a_launcher_json_names_a_live_launcher(make):
+def test_sc2_3_no_loop_shows_its_line_even_when_a_launcher_json_names_a_live_launcher(
+    make,
+):
     # The loop is off (no loop.json): the line is about the loop, and no herdr call is made.
-    h = make(ran=True, launcher={"pane": LAUNCHER, "pid": DEAD_PID, "watching": SESSION},
-             procs=[LAUNCHER_ARGV])
+    h = make(
+        ran=True,
+        launcher={"pane": LAUNCHER, "pid": DEAD_PID, "watching": SESSION},
+        procs=[LAUNCHER_ARGV],
+    )
     code, out, err = h.main(RESUME_NO_LOOP)
     assert code == 0 and out.splitlines() == [NO_LOOP_LINE] and err == ""
     assert_nothing_ran(h)
@@ -377,6 +476,7 @@ def test_sc2_3_no_loop_shows_its_line_even_when_a_launcher_json_names_a_live_lau
 # files the first one wrote, and no launcher.json stands unless the test writes one. The
 # start lock goes between the two, as the launcher removes it at its watching line.
 
+
 def first_resume(h):
     code, out, err = h.main(RESUME)
     assert_started_after_loop_on(h, code, out, err)
@@ -384,20 +484,34 @@ def first_resume(h):
     (h.folder / "start.lock").unlink(missing_ok=True)
 
 
-@pytest.mark.parametrize("args", [RESUME, RESUME_NO_LOOP], ids=["resume", "resume-no-loop"])
-@pytest.mark.parametrize("launcher,procs", [
-    (None, None),
-    ({"pane": LAUNCHER, "pid": DEAD_PID, "watching": SESSION}, [SHELL_ARGV]),
-    ({"pane": LAUNCHER, "pid": DEAD_PID, "watching": SESSION}, None),
-    ("{ not json", [LAUNCHER_ARGV]),
-], ids=["no-launcher-json", "dead-launcher", "pane-closed", "unreadable-launcher-json"])
+@pytest.mark.parametrize(
+    "args", [RESUME, RESUME_NO_LOOP], ids=["resume", "resume-no-loop"]
+)
+@pytest.mark.parametrize(
+    "launcher,procs",
+    [
+        (None, None),
+        ({"pane": LAUNCHER, "pid": DEAD_PID, "watching": SESSION}, [SHELL_ARGV]),
+        ({"pane": LAUNCHER, "pid": DEAD_PID, "watching": SESSION}, None),
+        ("{ not json", [LAUNCHER_ARGV]),
+    ],
+    ids=[
+        "no-launcher-json",
+        "dead-launcher",
+        "pane-closed",
+        "unreadable-launcher-json",
+    ],
+)
 def test_sc3_1_loop_json_and_no_live_launcher_starts_one_and_shows_the_started_line_alone(
-        make, args, launcher, procs):
+    make, args, launcher, procs
+):
     h = make(ran=False)
     first_resume(h)
     if launcher is not None:
         (h.folder / "launcher.json").write_text(
-            launcher if isinstance(launcher, str) else json.dumps(launcher), encoding="utf-8")
+            launcher if isinstance(launcher, str) else json.dumps(launcher),
+            encoding="utf-8",
+        )
     h.procs = procs
     loop_json = (h.folder / "loop.json").read_bytes()
     code, out, err = h.main(args)
@@ -410,10 +524,13 @@ def test_sc3_1_loop_json_and_no_live_launcher_starts_one_and_shows_the_started_l
     assert_one_tab_and_launcher(h.of("herdr"), h.repo)
 
 
-@pytest.mark.parametrize("args", [RESUME, RESUME_NO_LOOP], ids=["resume", "resume-no-loop"])
+@pytest.mark.parametrize(
+    "args", [RESUME, RESUME_NO_LOOP], ids=["resume", "resume-no-loop"]
+)
 @pytest.mark.parametrize("fails", ["pane get", "tab create", "pane run"])
 def test_sc3_1_a_failed_herdr_call_with_loop_json_shows_the_one_cannot_start_line(
-        make, args, fails):
+    make, args, fails
+):
     h = make(ran=False)
     first_resume(h)
     h.fail[fails] = 1
@@ -426,39 +543,60 @@ def test_sc3_1_a_failed_herdr_call_with_loop_json_shows_the_one_cannot_start_lin
 # ----------------------------------------------------------------------------------------
 # SC3.2: loop.json present, a launcher alive
 
-@pytest.mark.parametrize("args", [RESUME, RESUME_NO_LOOP], ids=["resume", "resume-no-loop"])
-@pytest.mark.parametrize("watching", [SESSION, "w9:p2"], ids=["its-own-restart", "another-pane"])
+
+@pytest.mark.parametrize(
+    "args", [RESUME, RESUME_NO_LOOP], ids=["resume", "resume-no-loop"]
+)
+@pytest.mark.parametrize(
+    "watching", [SESSION, "w9:p2"], ids=["its-own-restart", "another-pane"]
+)
 def test_sc3_2_loop_json_and_a_live_launcher_starts_no_second_launcher_and_shows_no_line(
-        make, args, watching):
+    make, args, watching
+):
     h = make(ran=False)
     first_resume(h)
     (h.folder / "launcher.json").write_text(
-        json.dumps({"pane": LAUNCHER, "pid": DEAD_PID, "watching": watching}), encoding="utf-8")
+        json.dumps({"pane": LAUNCHER, "pid": DEAD_PID, "watching": watching}),
+        encoding="utf-8",
+    )
     h.procs = [LAUNCHER_ARGV]
     before = h.snap()
     code, out, err = h.main(args)
     assert code == 0
-    assert out == "" and err == "", f"a live launcher shows no line, got {out!r} {err!r}"
+    assert out == "" and err == "", (
+        f"a live launcher shows no line, got {out!r} {err!r}"
+    )
     assert h.of("loop") == [] and h.violations == []
     assert h.opened() == [], "no tab and no launcher"
     assert h.herdr("pane", "get") == []
     assert h.typed() == []
     assert [a[1:] for a in h.herdr("pane", "process-info")] == [
-        ["pane", "process-info", "--pane", LAUNCHER]], "the launcher's pane is asked for its process"
+        ["pane", "process-info", "--pane", LAUNCHER]
+    ], "the launcher's pane is asked for its process"
     assert h.snap() == before, "the resume wrote nothing"
 
 
 # ----------------------------------------------------------------------------------------
 # the gates: outside a pane or a kit repo, nothing shows and nothing is written
 
-@pytest.mark.parametrize("args", [RESUME, RESUME_NO_LOOP], ids=["resume", "resume-no-loop"])
+
+@pytest.mark.parametrize(
+    "args", [RESUME, RESUME_NO_LOOP], ids=["resume", "resume-no-loop"]
+)
 @pytest.mark.parametrize("pane", [None, ""], ids=["unset", "empty"])
-@pytest.mark.parametrize("state", ["folder-without-loop-json", "loop-on", "after-sdlc-loop-off",
-                                   "no-loop-folder"])
+@pytest.mark.parametrize(
+    "state",
+    ["folder-without-loop-json", "loop-on", "after-sdlc-loop-off", "no-loop-folder"],
+)
 def test_resume_outside_a_herdr_pane_prints_nothing_runs_nothing_and_writes_nothing(
-        make, pane, state, args):
-    h = make(pane=pane, ran=state != "no-loop-folder", loop=state == "loop-on",
-             off=state == "after-sdlc-loop-off")
+    make, pane, state, args
+):
+    h = make(
+        pane=pane,
+        ran=state != "no-loop-folder",
+        loop=state == "loop-on",
+        off=state == "after-sdlc-loop-off",
+    )
     before = h.snap()
     code, out, err = h.main(args)
     assert code == 0
@@ -467,16 +605,25 @@ def test_resume_outside_a_herdr_pane_prints_nothing_runs_nothing_and_writes_noth
     assert h.snap() == before, "nothing written"
 
 
-@pytest.mark.parametrize("args", [RESUME, RESUME_NO_LOOP], ids=["resume", "resume-no-loop"])
-@pytest.mark.parametrize("state", ["folder-without-loop-json", "loop-on", "after-sdlc-loop-off"])
+@pytest.mark.parametrize(
+    "args", [RESUME, RESUME_NO_LOOP], ids=["resume", "resume-no-loop"]
+)
+@pytest.mark.parametrize(
+    "state", ["folder-without-loop-json", "loop-on", "after-sdlc-loop-off"]
+)
 def test_resume_in_a_repo_with_no_sdlc_config_prints_nothing_runs_nothing_and_writes_nothing(
-        make, state, args):
-    h = make(kit=False, ran=True, loop=state == "loop-on", off=state == "after-sdlc-loop-off")
+    make, state, args
+):
+    h = make(
+        kit=False, ran=True, loop=state == "loop-on", off=state == "after-sdlc-loop-off"
+    )
     assert not (h.repo / ".sdlc" / "config.yaml").exists()
     before = h.snap()
     code, out, err = h.main(args)
     assert code == 0
-    assert out == "" and err == "", f"outside a kit repo nothing shows, got {out!r} {err!r}"
+    assert out == "" and err == "", (
+        f"outside a kit repo nothing shows, got {out!r} {err!r}"
+    )
     assert_nothing_ran(h)
     assert h.snap() == before, "nothing written"
 
@@ -485,7 +632,7 @@ def test_resume_in_a_repo_with_no_sdlc_config_prints_nothing_runs_nothing_and_wr
 # the real scripts: the real loop.py and the real files, the start through a wrapper that
 # fakes only herdr
 
-STARTER = '''import json, os, subprocess, sys
+STARTER = """import json, os, subprocess, sys
 sys.path.insert(0, os.environ["KIT_HERDR"])
 import herdr_start
 
@@ -526,15 +673,16 @@ def run(argv, cwd=None, **kwargs):
 
 
 sys.exit(herdr_start.main(sys.argv[1:], run))
-'''
+"""
 
 
 @pytest.fixture
 def real_repo(tmp_path):
     repo = tmp_path / "real"
     repo.mkdir()
-    done = subprocess.run(["git", "init", "-q", str(repo)], capture_output=True,
-                          creationflags=NO_WINDOW)
+    done = subprocess.run(
+        ["git", "init", "-q", str(repo)], capture_output=True, creationflags=NO_WINDOW
+    )
     assert done.returncode == 0, "git init failed in the fixture"
     return repo
 
@@ -545,9 +693,15 @@ def script_env():
 
 
 def run_script(repo, path, *args, env=None):
-    done = subprocess.run([sys.executable, str(path), *args], cwd=repo, capture_output=True,
-                          encoding="utf-8", errors="replace", creationflags=NO_WINDOW,
-                          env=env if env is not None else script_env())
+    done = subprocess.run(
+        [sys.executable, str(path), *args],
+        cwd=repo,
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+        creationflags=NO_WINDOW,
+        env=env if env is not None else script_env(),
+    )
     return done.returncode, done.stdout, done.stderr
 
 
@@ -558,7 +712,9 @@ def loop_script(repo, *args):
 def write_config(repo, start):
     folder = repo / ".sdlc"
     folder.mkdir(exist_ok=True)
-    text = yaml.safe_dump({"loop": {"start": start}}) if start is not None else "kit: x\n"
+    text = (
+        yaml.safe_dump({"loop": {"start": start}}) if start is not None else "kit: x\n"
+    )
     (folder / "config.yaml").write_text(text, encoding="utf-8")
 
 
@@ -576,8 +732,9 @@ class FakeHerdr:
         self.starter = self.base / "starter.py"
         self.starter.write_text(STARTER, encoding="utf-8")
         if procs is not None:
-            (self.base / "procinfo.json").write_text(process_info_json(LAUNCHER, procs),
-                                                     encoding="utf-8")
+            (self.base / "procinfo.json").write_text(
+                process_info_json(LAUNCHER, procs), encoding="utf-8"
+            )
 
     @property
     def command(self):
@@ -585,8 +742,15 @@ class FakeHerdr:
 
     def env(self, pane=SESSION):
         env = script_env()
-        env.update({"KIT_HERDR": str(ROOT / "herdr"), "FAKE_HERDR": str(self.base),
-                    "FAKE_SPACE": SPACE, "FAKE_NEWPANE": NEWPANE, "FAKE_NEWTAB": NEWTAB})
+        env.update(
+            {
+                "KIT_HERDR": str(ROOT / "herdr"),
+                "FAKE_HERDR": str(self.base),
+                "FAKE_SPACE": SPACE,
+                "FAKE_NEWPANE": NEWPANE,
+                "FAKE_NEWTAB": NEWTAB,
+            }
+        )
         if pane is not None:
             env["HERDR_PANE_ID"] = pane
         return env
@@ -595,7 +759,9 @@ class FakeHerdr:
         log = self.base / "calls.jsonl"
         if not log.exists():
             return []
-        return [json.loads(ln) for ln in log.read_text(encoding="utf-8").splitlines() if ln]
+        return [
+            json.loads(ln) for ln in log.read_text(encoding="utf-8").splitlines() if ln
+        ]
 
     def resume(self, repo, *args, pane=SESSION):
         return run_script(repo, self.starter, *args, env=self.env(pane))
@@ -603,7 +769,8 @@ class FakeHerdr:
 
 @pytest.mark.parametrize("state", ["no-loop-folder", "after-sdlc-loop-off"])
 def test_sc2_1_and_sc2_2_resume_through_the_real_loop_py_writes_loop_json_removes_off_json_and_opens_one_tab(
-        real_repo, tmp_path, state):
+    real_repo, tmp_path, state
+):
     # The start command stands in the config too: a resume that did not pass --no-start to
     # loop.py would start the launcher twice and open two tabs.
     fake = FakeHerdr(tmp_path)
@@ -625,7 +792,8 @@ def test_sc2_1_and_sc2_2_resume_through_the_real_loop_py_writes_loop_json_remove
 
 @pytest.mark.parametrize("state", ["no-loop-folder", "after-sdlc-loop-off"])
 def test_sc2_3_no_loop_through_the_real_scripts_shows_one_line_writes_no_file_and_calls_no_herdr(
-        real_repo, tmp_path, state):
+    real_repo, tmp_path, state
+):
     fake = FakeHerdr(tmp_path)
     if state == "after-sdlc-loop-off":
         assert loop_script(real_repo, "on")[0] == 0
@@ -636,7 +804,9 @@ def test_sc2_3_no_loop_through_the_real_scripts_shows_one_line_writes_no_file_an
     assert rc == 0, err
     assert out.splitlines() == [NO_LOOP_LINE], out
     assert not folder_of(real_repo).joinpath("loop.json").exists(), "no loop.json"
-    assert snapshot(folder_of(real_repo)) == before, "off.json as it was; no file written"
+    assert snapshot(folder_of(real_repo)) == before, (
+        "off.json as it was; no file written"
+    )
     if state == "after-sdlc-loop-off":
         assert folder_of(real_repo).joinpath("off.json").exists()
     else:
@@ -651,7 +821,8 @@ def fresh_calls(fake):
 
 
 def test_sc3_1_a_second_real_resume_with_loop_json_and_no_launcher_starts_one_and_shows_the_started_line_alone(
-        real_repo, tmp_path):
+    real_repo, tmp_path
+):
     fake = FakeHerdr(tmp_path)
     write_config(real_repo, fake.command)
     rc, out, err = fake.resume(real_repo, "--resume")
@@ -670,27 +841,33 @@ def test_sc3_1_a_second_real_resume_with_loop_json_and_no_launcher_starts_one_an
 
 
 def test_sc3_2_a_second_real_resume_with_loop_json_and_a_live_launcher_opens_no_tab_and_shows_no_line(
-        real_repo, tmp_path):
+    real_repo, tmp_path
+):
     fake = FakeHerdr(tmp_path, procs=[LAUNCHER_ARGV])
     write_config(real_repo, fake.command)
     rc, out, err = fake.resume(real_repo, "--resume")
     assert (rc, out.splitlines()) == (0, [ON_LINE, STARTED]), (out, err)
     fresh_calls(fake)
     folder_of(real_repo).joinpath("launcher.json").write_text(
-        json.dumps({"pane": LAUNCHER, "pid": DEAD_PID, "watching": SESSION}), encoding="utf-8")
+        json.dumps({"pane": LAUNCHER, "pid": DEAD_PID, "watching": SESSION}),
+        encoding="utf-8",
+    )
     before = snapshot(folder_of(real_repo))
     rc, out, err = fake.resume(real_repo, "--resume")
     assert rc == 0, err
     assert out == "", out
-    assert [c[1:3] for c in fake.calls()] == [["pane", "process-info"]], \
+    assert [c[1:3] for c in fake.calls()] == [["pane", "process-info"]], (
         "only the launcher's pane is asked; no tab, no launcher"
+    )
     assert snapshot(folder_of(real_repo)) == before
 
 
-@pytest.mark.parametrize("args", [["--resume"], ["--resume", "--no-loop"]],
-                         ids=["resume", "resume-no-loop"])
+@pytest.mark.parametrize(
+    "args", [["--resume"], ["--resume", "--no-loop"]], ids=["resume", "resume-no-loop"]
+)
 def test_resume_outside_a_herdr_pane_as_a_script_prints_nothing_and_writes_nothing(
-        real_repo, tmp_path, args):
+    real_repo, tmp_path, args
+):
     fake = FakeHerdr(tmp_path)
     write_config(real_repo, fake.command)
     rc, out, err = fake.resume(real_repo, *args, pane=None)
@@ -699,10 +876,12 @@ def test_resume_outside_a_herdr_pane_as_a_script_prints_nothing_and_writes_nothi
     assert not folder_of(real_repo).exists(), "no loop file, no loop folder"
 
 
-@pytest.mark.parametrize("args", [["--resume"], ["--resume", "--no-loop"]],
-                         ids=["resume", "resume-no-loop"])
+@pytest.mark.parametrize(
+    "args", [["--resume"], ["--resume", "--no-loop"]], ids=["resume", "resume-no-loop"]
+)
 def test_resume_in_a_repo_with_no_sdlc_config_as_a_script_prints_nothing_and_writes_nothing(
-        real_repo, tmp_path, args):
+    real_repo, tmp_path, args
+):
     fake = FakeHerdr(tmp_path)
     assert loop_script(real_repo, "on")[0] == 0
     assert loop_script(real_repo, "off")[0] == 0
@@ -711,4 +890,6 @@ def test_resume_in_a_repo_with_no_sdlc_config_as_a_script_prints_nothing_and_wri
     rc, out, err = fake.resume(real_repo, *args)
     assert (rc, out) == (0, ""), (rc, out, err)
     assert fake.calls() == []
-    assert snapshot(folder_of(real_repo)) == before, "off.json stays; no loop.json written"
+    assert snapshot(folder_of(real_repo)) == before, (
+        "off.json stays; no loop.json written"
+    )

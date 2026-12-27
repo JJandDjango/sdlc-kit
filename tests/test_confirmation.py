@@ -15,8 +15,10 @@ import yaml
 from taskcontract.__main__ import main
 from taskcontract.checker import validate_path
 
-INTENT = ("Every unit records the seats that answered for it at intake, "
-          "and the ready door checks the record against the seat term.")
+INTENT = (
+    "Every unit records the seats that answered for it at intake, "
+    "and the ready door checks the record against the seat term."
+)
 
 
 def _unit(uid, confirmed_by=None):
@@ -52,15 +54,21 @@ def _tree(tmp_path, units, term_status=None, values=("po", "engineer")):
     if term_status is not None:
         vocab = tmp_path / "specs" / "vocabulary"
         vocab.mkdir()
-        (vocab / "intake-seat.yaml").write_text(yaml.safe_dump({
-            "term": "intake-seat",
-            "name": "Intake seat",
-            "definition": "A human position that answers for a decomposition unit at intake.",
-            "kind": "value-set",
-            "values": list(values),
-            "status": term_status,
-            "since": "2026-08-26",
-        }, sort_keys=False), encoding="utf-8")
+        (vocab / "intake-seat.yaml").write_text(
+            yaml.safe_dump(
+                {
+                    "term": "intake-seat",
+                    "name": "Intake seat",
+                    "definition": "A human position that answers for a decomposition unit at intake.",
+                    "kind": "value-set",
+                    "values": list(values),
+                    "status": term_status,
+                    "since": "2026-08-26",
+                },
+                sort_keys=False,
+            ),
+            encoding="utf-8",
+        )
     return contract
 
 
@@ -70,8 +78,11 @@ def _findings(path, profile="ready"):
 
 # --- the roster ratified: an answer is demanded per unit --------------------
 
+
 def test_unit_without_confirmed_by_is_tc016_naming_the_unit(tmp_path):
-    path = _tree(tmp_path, [_unit("alpha", ["po"]), _unit("beta")], term_status="ratified")
+    path = _tree(
+        tmp_path, [_unit("alpha", ["po"]), _unit("beta")], term_status="ratified"
+    )
     found = _findings(path)
     assert [v.path for v in found] == ["$.decomposition[1]"]
     assert "'beta'" in found[0].message
@@ -87,12 +98,16 @@ def test_seat_the_term_lacks_is_tc016_naming_the_seat(tmp_path):
 
 
 def test_every_unit_confirmed_by_listed_seats_is_green(tmp_path):
-    path = _tree(tmp_path, [_unit("alpha", ["po", "engineer"]), _unit("beta", ["engineer"])],
-                 term_status="ratified")
+    path = _tree(
+        tmp_path,
+        [_unit("alpha", ["po", "engineer"]), _unit("beta", ["engineer"])],
+        term_status="ratified",
+    )
     assert validate_path(path, profile="ready") == []
 
 
 # --- required: the roster is a declaration, not an arming switch ------------
+
 
 def test_tree_with_no_seat_term_is_tc018_naming_the_file(tmp_path):
     path = _tree(tmp_path, [_unit("alpha")])
@@ -101,7 +116,8 @@ def test_tree_with_no_seat_term_is_tc018_naming_the_file(tmp_path):
     assert found[0].message == (
         "no seat roster - the term 'intake-seat' does not exist; author "
         "specs/vocabulary/intake-seat.yaml (a value-set of the seats this "
-        "repo recognizes) and ratify it before any contract reaches ready")
+        "repo recognizes) and ratify it before any contract reaches ready"
+    )
 
 
 def test_draft_seat_term_is_tc018_in_its_not_ratified_wording(tmp_path):
@@ -110,7 +126,8 @@ def test_draft_seat_term_is_tc018_in_its_not_ratified_wording(tmp_path):
     assert [(v.rule, v.path) for v in found] == [("TC018", "$")]
     assert found[0].message == (
         "seat roster not ratified - 'intake-seat' is draft; ratify "
-        "specs/vocabulary/intake-seat.yaml before any contract reaches ready")
+        "specs/vocabulary/intake-seat.yaml before any contract reaches ready"
+    )
 
 
 def test_tc018_fires_once_per_contract_not_once_per_unit(tmp_path):
@@ -138,11 +155,14 @@ def test_draft_profile_never_runs_the_rule(tmp_path):
 def test_loose_file_never_enters_the_join(tmp_path):
     _tree(tmp_path, [_unit("alpha")], term_status="ratified")
     loose = tmp_path / "contract.yaml"
-    loose.write_text(yaml.safe_dump(_doc([_unit("alpha")]), sort_keys=False), encoding="utf-8")
+    loose.write_text(
+        yaml.safe_dump(_doc([_unit("alpha")]), sort_keys=False), encoding="utf-8"
+    )
     assert validate_path(loose, profile="ready") == []
 
 
 # --- the CLI speaks the verdict contract ------------------------------------
+
 
 def test_cli_exit_is_red_when_rostered_and_unanswered(tmp_path, capsys):
     path = _tree(tmp_path, [_unit("alpha")], term_status="ratified")

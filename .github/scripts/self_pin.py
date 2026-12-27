@@ -13,6 +13,7 @@ Pull requests read and write and Metadata read. Its id goes in the repo
 variable SELF_PIN_APP_ID and its private key in the repo secret
 SELF_PIN_APP_KEY.
 """
+
 import json
 import os
 import re
@@ -53,7 +54,9 @@ def is_release_tag(tag):
     kind = run(["git", "cat-file", "-t", tag])
     if kind.returncode != 0 or kind.stdout.strip() != "tag":
         return False
-    return run(["git", "merge-base", "--is-ancestor", tag, "origin/main"]).returncode == 0
+    return (
+        run(["git", "merge-base", "--is-ancestor", tag, "origin/main"]).returncode == 0
+    )
 
 
 def find_pins(text, repo):
@@ -70,7 +73,9 @@ def name(version):
 
 def failed(label, result):
     last = (result.stderr.strip().splitlines() or [""])[-1]
-    print(f"Self-pin: {label} failed (exit {result.returncode}): {last}", file=sys.stderr)
+    print(
+        f"Self-pin: {label} failed (exit {result.returncode}): {last}", file=sys.stderr
+    )
     return 1
 
 
@@ -91,7 +96,10 @@ def move_pins(path, repo, version):
     def move(match):
         if tuple(int(n) for n in match.groups()) >= version:
             return match.group(0)
-        return match.group(0)[: match.start(1) - match.start(0) - 1] + name(version).encode()
+        return (
+            match.group(0)[: match.start(1) - match.start(0) - 1]
+            + name(version).encode()
+        )
 
     with open(path, "rb") as f:
         old = f.read()
@@ -121,8 +129,16 @@ def open_pr(tag, version, newest, repo, bot, listed, as_app):
     first = f"The {tag} tag points at {sha.stdout.strip()[:12]}. This PR moves each pin from {name(newest)} to {tag}:"
     message = f"{title}\n\n{first}\n\nContract: self-pin\nTheory: {THEORY}"
     committed = run(
-        ["git", "-c", f"user.name={bot}", "-c", f"user.email={bot}@users.noreply.github.com",
-         "commit", "-m", message]
+        [
+            "git",
+            "-c",
+            f"user.name={bot}",
+            "-c",
+            f"user.email={bot}@users.noreply.github.com",
+            "commit",
+            "-m",
+            message,
+        ]
     )
     if committed.returncode != 0:
         return failed("git commit", committed)
@@ -132,9 +148,25 @@ def open_pr(tag, version, newest, repo, bot, listed, as_app):
     body = "\n".join(
         [first]
         + [f"- {path}" for path in PINNED_FILES]
-        + [f"Opened by the self-pin workflow: {url}. Auto-merge is on; test and contracts gate it."]
+        + [
+            f"Opened by the self-pin workflow: {url}. Auto-merge is on; test and contracts gate it."
+        ]
     )
-    opened = as_app(["gh", "pr", "create", "--base", "main", "--head", branch, "--title", title, "--body", body])
+    opened = as_app(
+        [
+            "gh",
+            "pr",
+            "create",
+            "--base",
+            "main",
+            "--head",
+            branch,
+            "--title",
+            title,
+            "--body",
+            body,
+        ]
+    )
     found = re.search(r"/pull/([0-9]+)", opened.stdout)
     if opened.returncode != 0 or not found:
         return failed("gh pr create", opened)
@@ -142,7 +174,9 @@ def open_pr(tag, version, newest, repo, bot, listed, as_app):
     merging = as_app(["gh", "pr", "merge", str(number), "--auto", "--merge"])
     if merging.returncode != 0:
         return failed("gh pr merge", merging)
-    print(f"Self-pin: PR #{number} opened for {tag} ({name(newest)} to {tag}); auto-merge on.")
+    print(
+        f"Self-pin: PR #{number} opened for {tag} ({name(newest)} to {tag}); auto-merge on."
+    )
     ended = close_older(tag, version, number, listed, as_app)
     if ended:
         return ended
@@ -155,7 +189,15 @@ def close_older(tag, version, number, listed, as_app):
         if not older or tuple(int(n) for n in older.group(1)[1:].split(".")) >= version:
             continue
         closing = as_app(
-            ["gh", "pr", "close", str(pr["number"]), "--comment", f"Superseded by #{number} ({tag}).", "--delete-branch"]
+            [
+                "gh",
+                "pr",
+                "close",
+                str(pr["number"]),
+                "--comment",
+                f"Superseded by #{number} ({tag}).",
+                "--delete-branch",
+            ]
         )
         if closing.returncode != 0:
             return failed("gh pr close", closing)
@@ -165,14 +207,22 @@ def close_older(tag, version, number, listed, as_app):
 
 def read_checks(number):
     """The result of each check: True passed, False failed, None no result yet; or the failed gh call."""
-    answer = run(["gh", "pr", "checks", str(number), "--required", "--json", "name,bucket"])
-    if answer.returncode == 1 and not answer.stdout.strip() and re.search(
-        r"no (required )?checks reported on the '.*' branch", answer.stderr
+    answer = run(
+        ["gh", "pr", "checks", str(number), "--required", "--json", "name,bucket"]
+    )
+    if (
+        answer.returncode == 1
+        and not answer.stdout.strip()
+        and re.search(
+            r"no (required )?checks reported on the '.*' branch", answer.stderr
+        )
     ):
         return {}, None
     if answer.returncode != 0:
         return None, failed("gh pr checks", answer)
-    buckets = {entry["name"]: entry["bucket"] for entry in json.loads(answer.stdout or "[]")}
+    buckets = {
+        entry["name"]: entry["bucket"] for entry in json.loads(answer.stdout or "[]")
+    }
     results = {}
     for check in CHECKS:
         bucket = buckets.get(check)
@@ -212,7 +262,19 @@ def watch(tag, number, repo):
     if bad:
         title = f"Self-pin {tag}: {' and '.join(bad)} failed on PR #{number}"
         body = f"PR #{number} stays open and unmerged. Run: {run_url(repo)}."
-        filed = run(["gh", "issue", "create", "--label", "needs-ruling", "--title", title, "--body", body])
+        filed = run(
+            [
+                "gh",
+                "issue",
+                "create",
+                "--label",
+                "needs-ruling",
+                "--title",
+                title,
+                "--body",
+                body,
+            ]
+        )
         if filed.returncode != 0:
             return failed("gh issue create", filed)
         print(title)
@@ -231,7 +293,10 @@ def watch(tag, number, repo):
             return None
 
     if wait(5 * 60, read_state) is not True:
-        print(f"Self-pin: PR #{number} passed its checks but did not merge in 5 minutes.", file=sys.stderr)
+        print(
+            f"Self-pin: PR #{number} passed its checks but did not merge in 5 minutes.",
+            file=sys.stderr,
+        )
         return 1
     if "stopped" in merged:
         return merged["stopped"]
@@ -260,7 +325,19 @@ def main(argv):
         for path in bare:
             title = f"Self-pin {tag}: {path} holds no pin; no PR opened."
             body = f"No line in the file installs the kit from its git URL at a tag. Run: {url}."
-            filed = run(["gh", "issue", "create", "--label", "needs-ruling", "--title", title, "--body", body])
+            filed = run(
+                [
+                    "gh",
+                    "issue",
+                    "create",
+                    "--label",
+                    "needs-ruling",
+                    "--title",
+                    title,
+                    "--body",
+                    body,
+                ]
+            )
             if filed.returncode != 0:
                 return failed("gh issue create", filed)
             print(title)
@@ -272,7 +349,9 @@ def main(argv):
         return 0
     newest = max(every)
     if version <= newest:
-        print(f"Self-pin: {tag} is not newer than the pinned {name(newest)}; no PR opened.")
+        print(
+            f"Self-pin: {tag} is not newer than the pinned {name(newest)}; no PR opened."
+        )
         return 0
 
     run_token = os.environ.get("GH_TOKEN")
@@ -287,14 +366,30 @@ def main(argv):
             else:
                 os.environ["GH_TOKEN"] = run_token
 
-    listing = run(["gh", "pr", "list", "--state", "open", "--json", "number,headRefName,isCrossRepository"])
+    listing = run(
+        [
+            "gh",
+            "pr",
+            "list",
+            "--state",
+            "open",
+            "--json",
+            "number,headRefName,isCrossRepository",
+        ]
+    )
     if listing.returncode != 0:
         return failed("gh pr list", listing)
     # Anyone can name a fork's branch self-pin/{tag}: only this repository's own PRs count.
-    listed = [pr for pr in json.loads(listing.stdout or "[]") if pr.get("isCrossRepository") is False]
+    listed = [
+        pr
+        for pr in json.loads(listing.stdout or "[]")
+        if pr.get("isCrossRepository") is False
+    ]
     for pr in listed:
         if pr["headRefName"] == f"self-pin/{tag}":
-            merging = as_app(["gh", "pr", "merge", str(pr["number"]), "--auto", "--merge"])
+            merging = as_app(
+                ["gh", "pr", "merge", str(pr["number"]), "--auto", "--merge"]
+            )
             if merging.returncode != 0:
                 return failed("gh pr merge", merging)
             print(f"Self-pin: PR #{pr['number']} is open for {tag}; watching it again.")

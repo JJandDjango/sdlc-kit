@@ -32,7 +32,11 @@ MESSAGES = {
     LIMIT: "This session has passed 400K tokens, the limit. Save the notes and close now.",
 }
 
-USAGE_FIELDS = ("input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")
+USAGE_FIELDS = (
+    "input_tokens",
+    "cache_creation_input_tokens",
+    "cache_read_input_tokens",
+)
 CHUNK = 64 * 1024
 
 
@@ -61,7 +65,10 @@ def newest_assistant(path: str) -> dict | None:
                 line = json.loads(raw.decode("utf-8"))
                 if not isinstance(line, dict):
                     raise ValueError("a transcript line is not an object")
-                if line.get("type") == "assistant" and line.get("isSidechain") is not True:
+                if (
+                    line.get("type") == "assistant"
+                    and line.get("isSidechain") is not True
+                ):
                     return line
             if pos == 0:
                 return None
@@ -115,13 +122,18 @@ def respond(data: bytes) -> str:
         text = None
     if text is None:
         return ""
-    return json.dumps({
-        "systemMessage": text,
-        "hookSpecificOutput": {
-            "hookEventName": event["hook_event_name"],
-            "additionalContext": text,
-        },
-    }) + "\n"
+    return (
+        json.dumps(
+            {
+                "systemMessage": text,
+                "hookSpecificOutput": {
+                    "hookEventName": event["hook_event_name"],
+                    "additionalContext": text,
+                },
+            }
+        )
+        + "\n"
+    )
 
 
 def main() -> int:

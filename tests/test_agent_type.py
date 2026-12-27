@@ -47,11 +47,18 @@ TYPE_ARG = '"agentType": "{plugin}:sdlc-team"'
 MISSING = "missing required argument(s): agentType"
 CHAR_CEILING = 12_000  # the flow's PromptLang budget (tests/test_team.py)
 # The six member starts of the flow, in order: (step, member).
-STARTS = [("E3", "qa"), ("E4", "qa-verifier"), ("E5", "qa-verifier"),
-          ("E6", "developer"), ("E9", "dev-verifier"), ("E9", "qa-verifier")]
+STARTS = [
+    ("E3", "qa"),
+    ("E4", "qa-verifier"),
+    ("E5", "qa-verifier"),
+    ("E6", "developer"),
+    ("E9", "dev-verifier"),
+    ("E9", "qa-verifier"),
+]
 
 
 # --- readers ----------------------------------------------------------------
+
 
 def read(path: Path) -> str:
     """The file's text; an assertion, not an error, when the unit has not written it."""
@@ -98,8 +105,15 @@ def member_starts(step: str) -> list[tuple[str, str]]:
     (plugin-name, segment). The agent type's own name, which a start's args now
     carry, is no member."""
     found = list(re.finditer(r"\{plugin\}:((?!sdlc-team)[a-z][a-z-]*)", step))
-    return [(m[1], step[m.start():(found[i + 1].start() if i + 1 < len(found) else len(step))])
-            for i, m in enumerate(found)]
+    return [
+        (
+            m[1],
+            step[
+                m.start() : (found[i + 1].start() if i + 1 < len(found) else len(step))
+            ],
+        )
+        for i, m in enumerate(found)
+    ]
 
 
 def args_of(segment: str) -> str:
@@ -125,11 +139,26 @@ def listed(path: str) -> bool:
     file's presence stands in there."""
     if not (PLUGIN / ".git").exists():
         return (PLUGIN / path).is_file()
-    done = subprocess.run(["git", "-C", str(PLUGIN), "ls-files", "--cached", "--others",
-                           "--exclude-standard", "--", path],
-                          capture_output=True, encoding="utf-8", errors="replace",
-                          creationflags=NO_WINDOW)
-    assert done.returncode == 0, f"git ls-files failed at {PLUGIN}: {done.stderr.strip()}"
+    done = subprocess.run(
+        [
+            "git",
+            "-C",
+            str(PLUGIN),
+            "ls-files",
+            "--cached",
+            "--others",
+            "--exclude-standard",
+            "--",
+            path,
+        ],
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+        creationflags=NO_WINDOW,
+    )
+    assert done.returncode == 0, (
+        f"git ls-files failed at {PLUGIN}: {done.stderr.strip()}"
+    )
     return path in done.stdout.split()
 
 
@@ -154,51 +183,112 @@ run(args, agent, m => logs.push(String(m)), () => {})
   .catch(err => console.log(JSON.stringify({ thrown: String((err && err.stack) || err) })))
 """
 
-TEST = {"command": ["run-all.bat"], "file": ["run-one.bat", "{file}"], "build": ["build.bat"]}
-WALL = {"functional": ["tests/run_*.bat"], "unit": ["tests/*.cpp"], "code": ["src/"],
-        "interface": ["src/*.h"]}
+TEST = {
+    "command": ["run-all.bat"],
+    "file": ["run-one.bat", "{file}"],
+    "build": ["build.bat"],
+}
+WALL = {
+    "functional": ["tests/run_*.bat"],
+    "unit": ["tests/*.cpp"],
+    "code": ["src/"],
+    "interface": ["src/*.h"],
+}
 TYPE = "plug-x:sdlc-team"
-BASE = {"model": "m-from-args", "effort": "e-from-args", "agentType": TYPE, "unit": "u1",
-        "contract": "contract-1", "repo": "/r"}
+BASE = {
+    "model": "m-from-args",
+    "effort": "e-from-args",
+    "agentType": TYPE,
+    "unit": "u1",
+    "contract": "contract-1",
+    "repo": "/r",
+}
 TEST_FILE = "tests/run_x.bat"
 RECEIPTS_OK = {"ok": True, "commands": [{"command": ["run-all.bat"], "exit_code": 0}]}
 DRAFT = {
-    "test_file": TEST_FILE, "interface": "NOTE-TEXT",
+    "test_file": TEST_FILE,
+    "interface": "NOTE-TEXT",
     "tests": [{"name": "t1", "proves": "SC1.1", "intent": "pins x"}],
-    "red_proof": {"command": "prove", "summary": "red", "every_failure_on_the_missing_behavior": True},
-    "details_fixed": ["d1"], "questions": [],
+    "red_proof": {
+        "command": "prove",
+        "summary": "red",
+        "every_failure_on_the_missing_behavior": True,
+    },
+    "details_fixed": ["d1"],
+    "questions": [],
 }
 
 
 def verifier_args(task: str) -> dict:
     extra = {
-        "approve-tests": {"contractPath": "specs/c1/contract.yaml",
-                          "requestPath": "docs/features/c1.md", "draft": DRAFT},
+        "approve-tests": {
+            "contractPath": "specs/c1/contract.yaml",
+            "requestPath": "docs/features/c1.md",
+            "draft": DRAFT,
+        },
         "prove-red": {},
-        "two-key": {"commit": "abc1234", "contractPath": "specs/c1/contract.yaml",
-                    "requestPath": "docs/features/c1.md"},
+        "two-key": {
+            "commit": "abc1234",
+            "contractPath": "specs/c1/contract.yaml",
+            "requestPath": "docs/features/c1.md",
+        },
     }[task]
-    return {**BASE, "scratch": "/s", "pluginRoot": "/p", "task": task, "testFile": TEST_FILE, **extra}
+    return {
+        **BASE,
+        "scratch": "/s",
+        "pluginRoot": "/p",
+        "task": task,
+        "testFile": TEST_FILE,
+        **extra,
+    }
 
 
 ARGS = {
-    "qa": {**BASE, "scratch": "/s", "pluginRoot": "/p", "test": TEST, "wall": WALL,
-           "sources": ["specs/c1/contract.yaml"]},
+    "qa": {
+        **BASE,
+        "scratch": "/s",
+        "pluginRoot": "/p",
+        "test": TEST,
+        "wall": WALL,
+        "sources": ["specs/c1/contract.yaml"],
+    },
     "qa-verifier:approve-tests": verifier_args("approve-tests"),
     "qa-verifier:prove-red": verifier_args("prove-red"),
     "qa-verifier:two-key": verifier_args("two-key"),
-    "developer": {**BASE, "branch": "b1", "testFile": TEST_FILE, "scratchRoot": "/s",
-                  "files": ["src/a.cpp"], "sources": ["s1"], "interface": "NOTE-TEXT",
-                  "test": TEST, "wall": WALL},
-    "dev-verifier": {**BASE, "branch": "b1", "commit": "abc1234",
-                     "contractPath": "specs/c1/contract.yaml",
-                     "requestPath": "docs/features/c1.md", "receiptsResult": RECEIPTS_OK},
-    "test-retirer": {**BASE, "scratch": "/s", "test": TEST, "deletions": ["a.py:b"], "keep": "k",
-                     "retiredMeans": "r", "context": ["c"]},
+    "developer": {
+        **BASE,
+        "branch": "b1",
+        "testFile": TEST_FILE,
+        "scratchRoot": "/s",
+        "files": ["src/a.cpp"],
+        "sources": ["s1"],
+        "interface": "NOTE-TEXT",
+        "test": TEST,
+        "wall": WALL,
+    },
+    "dev-verifier": {
+        **BASE,
+        "branch": "b1",
+        "commit": "abc1234",
+        "contractPath": "specs/c1/contract.yaml",
+        "requestPath": "docs/features/c1.md",
+        "receiptsResult": RECEIPTS_OK,
+    },
+    "test-retirer": {
+        **BASE,
+        "scratch": "/s",
+        "test": TEST,
+        "deletions": ["a.py:b"],
+        "keep": "k",
+        "retiredMeans": "r",
+        "context": ["c"],
+    },
 }
 CASES = list(ARGS)
 ERROR_CASES = ["qa", "developer", "test-retirer"]  # a missing type is an error
-VERDICT_CASES = [c for c in CASES if c not in ERROR_CASES]  # a missing type is INCOMPLETE
+VERDICT_CASES = [
+    c for c in CASES if c not in ERROR_CASES
+]  # a missing type is INCOMPLETE
 
 
 def run_member(tmp_path: Path, case: str, args: dict, responses=()) -> dict:
@@ -207,11 +297,17 @@ def run_member(tmp_path: Path, case: str, args: dict, responses=()) -> dict:
     file = WORKFLOWS / f"{case.split(':')[0]}.js"
     assert file.is_file(), f"{file.relative_to(PLUGIN).as_posix()} is not written"
     (tmp_path / "harness.js").write_text(HARNESS, encoding="utf-8")
-    (tmp_path / "cfg.json").write_text(json.dumps({"args": args, "responses": list(responses)}),
-                                       encoding="utf-8")
-    done = subprocess.run([NODE, str(tmp_path / "harness.js"), str(file), str(tmp_path / "cfg.json")],
-                          capture_output=True, encoding="utf-8", errors="replace", timeout=60,
-                          creationflags=NO_WINDOW)
+    (tmp_path / "cfg.json").write_text(
+        json.dumps({"args": args, "responses": list(responses)}), encoding="utf-8"
+    )
+    done = subprocess.run(
+        [NODE, str(tmp_path / "harness.js"), str(file), str(tmp_path / "cfg.json")],
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=60,
+        creationflags=NO_WINDOW,
+    )
     assert done.returncode == 0, f"node failed: {done.stderr.strip()}"
     out = json.loads(done.stdout.strip().splitlines()[-1])
     assert "thrown" not in out, out["thrown"]
@@ -226,6 +322,7 @@ def without_type(case: str, how: str) -> dict:
 
 
 # --- SC1.1: the type ships, each member starts as it -------------------------
+
 
 def test_sc1_1_the_definition_stands_in_the_plugins_agents_folder_and_git_lists_it():
     assert DEFINITION.is_file(), "agents/sdlc-team.md is not written"
@@ -260,14 +357,22 @@ def test_sc1_1_the_definition_body_is_a_short_promptlang_body_about_the_brief_an
 def test_sc1_1_the_agents_folder_ships_the_two_operators_and_the_type_and_neither_registered_one():
     assert DEFINITION.is_file(), "agents/sdlc-team.md is not written"
     assert {p.name for p in AGENTS.glob("*.md")} == SHIPPED
-    assert not any(p.name.startswith(("sdlc-spec", "sdlc-qa")) for p in AGENTS.iterdir())
-    assert not any(p.name.startswith(("sdlc-spec", "sdlc-qa")) for p in WORKFLOWS.glob("*"))
+    assert not any(
+        p.name.startswith(("sdlc-spec", "sdlc-qa")) for p in AGENTS.iterdir()
+    )
+    assert not any(
+        p.name.startswith(("sdlc-spec", "sdlc-qa")) for p in WORKFLOWS.glob("*")
+    )
 
 
 def test_sc1_1_the_operators_page_gains_the_type_and_keeps_spec_and_qa_registered():
     page = read(OPERATORS_PAGE).splitlines()
-    rows = {name: line for line in page for name in ("sdlc-team", "sdlc-spec", "sdlc-qa")
-            if line.startswith(f"| `{name}` |")}
+    rows = {
+        name: line
+        for line in page
+        for name in ("sdlc-team", "sdlc-spec", "sdlc-qa")
+        if line.startswith(f"| `{name}` |")
+    }
     assert sorted(rows) == ["sdlc-qa", "sdlc-spec", "sdlc-team"], sorted(rows)
     for name in ("sdlc-spec", "sdlc-qa"):
         assert "registered" in rows[name], name
@@ -297,7 +402,9 @@ def test_sc1_1_the_flow_copies_nothing_into_the_consumers_agents():
     assert ".claude/agents" not in text and "~/.claude" not in text
     # One copy is allowed, once: the approved draft to its own test file (tests/test_team.py).
     rest = text.replace("`cp {scratch}/draft/{testFile} {testFile}`", "", 1)
-    assert not re.search(r"(?:^|`)\s*(?:cp|copy|xcopy|robocopy|Copy-Item|mv)\s", rest, re.MULTILINE)
+    assert not re.search(
+        r"(?:^|`)\s*(?:cp|copy|xcopy|robocopy|Copy-Item|mv)\s", rest, re.MULTILINE
+    )
 
 
 @pytest.mark.parametrize("member", MEMBERS)
@@ -312,14 +419,17 @@ def test_sc1_1_each_workflow_reads_the_type_as_an_argument_and_names_it_nowhere(
 def test_sc1_1_each_workflow_checks_the_type_before_its_first_agent_call(member):
     text = member_text(member)
     guard, first = text.find("a.agentType"), text.find("await agent(")
-    assert 0 <= guard < first, f"workflows/{member}.js starts an agent before it checks agentType"
+    assert 0 <= guard < first, (
+        f"workflows/{member}.js starts an agent before it checks agentType"
+    )
 
 
 @needs_node
 @pytest.mark.parametrize("how", ["absent", "empty"])
 @pytest.mark.parametrize("case", CASES)
 def test_sc1_1_a_member_given_no_type_starts_no_agent_and_logs_its_missing_argument(
-        tmp_path, case, how):
+    tmp_path, case, how
+):
     out = run_member(tmp_path, case, without_type(case, how))
     assert out["calls"] == [], out["calls"]
     assert f"u1: {MISSING}" in out["logs"], out["logs"]
@@ -329,7 +439,8 @@ def test_sc1_1_a_member_given_no_type_starts_no_agent_and_logs_its_missing_argum
 @pytest.mark.parametrize("how", ["absent", "empty"])
 @pytest.mark.parametrize("case", ERROR_CASES)
 def test_sc1_1_qa_the_developer_and_the_retirer_return_the_missing_type_as_an_error(
-        tmp_path, case, how):
+    tmp_path, case, how
+):
     result = run_member(tmp_path, case, without_type(case, how))["result"]
     assert result["error"] == MISSING, result
     assert result["unit"] == "u1"
@@ -340,7 +451,8 @@ def test_sc1_1_qa_the_developer_and_the_retirer_return_the_missing_type_as_an_er
 @pytest.mark.parametrize("how", ["absent", "empty"])
 @pytest.mark.parametrize("case", VERDICT_CASES)
 def test_sc1_1_the_verifiers_return_the_missing_type_as_an_incomplete_verdict(
-        tmp_path, case, how):
+    tmp_path, case, how
+):
     result = run_member(tmp_path, case, without_type(case, how))["result"]
     assert result["verdict"] == "INCOMPLETE", result
     assert result["reasons"] == [MISSING], result
@@ -351,6 +463,7 @@ def test_sc1_1_the_verifiers_return_the_missing_type_as_an_incomplete_verdict(
 
 
 # --- SC1.3: each agent call carries model, effort and the type ---------------
+
 
 def test_sc1_3_the_type_names_no_model_and_no_effort_so_the_execution_row_stays_the_one_source():
     fields, body = definition()
@@ -364,27 +477,40 @@ def test_sc1_3_the_flow_passes_the_type_beside_model_and_effort_in_each_start():
     starts = start_args()
     assert len(starts) == len(STARTS)
     for label, name, args in starts:
-        assert '"model": "{model}"' in args and '"effort": "{effort}"' in args, (label, name)
+        assert '"model": "{model}"' in args and '"effort": "{effort}"' in args, (
+            label,
+            name,
+        )
         assert TYPE_ARG in args, (label, name)
     assert not re.search(r"\b(sonnet|opus|haiku)\b", flow_text(), re.IGNORECASE)
 
 
 @pytest.mark.parametrize("member", MEMBERS)
-def test_sc1_3_each_agent_call_passes_model_effort_and_the_type_from_the_arguments(member):
-    calls = [line for line in member_text(member).splitlines() if "await agent(" in line]
+def test_sc1_3_each_agent_call_passes_model_effort_and_the_type_from_the_arguments(
+    member,
+):
+    calls = [
+        line for line in member_text(member).splitlines() if "await agent(" in line
+    ]
     assert calls, f"workflows/{member}.js makes no agent call"
     for line in calls:
-        assert "model: a.model" in line and "effort: a.effort" in line, (member, line.strip())
+        assert "model: a.model" in line and "effort: a.effort" in line, (
+            member,
+            line.strip(),
+        )
         assert re.search(r"agentType:\s*a\.agentType", line), (member, line.strip())
 
 
 @needs_node
 @pytest.mark.parametrize("case", CASES)
 def test_sc1_3_each_member_calls_its_agent_with_the_type_model_and_effort_it_was_given(
-        tmp_path, case):
+    tmp_path, case
+):
     out = run_member(tmp_path, case, ARGS[case])
     assert len(out["calls"]) == 1
     options = out["calls"][0]["opts"]
     assert options.get("agentType") == TYPE, options
-    assert options.get("model") == "m-from-args" and options.get("effort") == "e-from-args", options
+    assert (
+        options.get("model") == "m-from-args" and options.get("effort") == "e-from-args"
+    ), options
     assert f"u1: {MISSING}" not in out["logs"]

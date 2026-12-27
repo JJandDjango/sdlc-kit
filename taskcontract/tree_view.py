@@ -82,8 +82,14 @@ from .tree import CURRENT, STATUSES, G0Reading, Item, build
 
 INDENT = "  "
 # The folders the pane lists afresh at every scan, every file under each.
-WATCHED = ("specs", ".sdlc/findings", ".sdlc/progress", ".sdlc/g1", ".sdlc/g2",
-           "docs/features")
+WATCHED = (
+    "specs",
+    ".sdlc/findings",
+    ".sdlc/progress",
+    ".sdlc/g1",
+    ".sdlc/g2",
+    "docs/features",
+)
 CONFIG = ".sdlc/config.yaml"
 VOCABULARY = "specs/vocabulary/"
 
@@ -95,7 +101,9 @@ def render(items: list[Item]) -> str:
 
     def walk(item: Item, depth: int) -> None:
         lines.append(INDENT * depth + line(item))
-        lines.extend(f"{INDENT * (depth + 1)}- {message}" for message in item.diagnostics)
+        lines.extend(
+            f"{INDENT * (depth + 1)}- {message}" for message in item.diagnostics
+        )
         for child in item.children:
             walk(child, depth + 1)
 
@@ -116,9 +124,15 @@ def line(item: Item, parts: list[str] | None = None) -> str:
         "doc": f" doc: {item.doc}" if item.doc else "",
         "summary": f" | {item.summary}" if item.summary else "",
     }
-    return (_flat(item.id) + (_flat(f" {item.name}") if item.name else "")
-            + "".join(_flat(text) for name, text in fields.items()
-                      if parts is None or name in parts))
+    return (
+        _flat(item.id)
+        + (_flat(f" {item.name}") if item.name else "")
+        + "".join(
+            _flat(text)
+            for name, text in fields.items()
+            if parts is None or name in parts
+        )
+    )
 
 
 def _tag(item: Item) -> str:
@@ -182,8 +196,10 @@ def _fold(items: list[Item], depth: int, fold: str | None) -> str:
     finding's kind in its status's place; else the counts."""
     if fold != "names":
         return _counts(items)
-    return ", ".join(f"{item.id.rpartition('/')[2] if depth else item.id} [{_tag(item)}]"
-                     for item in items)
+    return ", ".join(
+        f"{item.id.rpartition('/')[2] if depth else item.id} [{_tag(item)}]"
+        for item in items
+    )
 
 
 def _counts(items: list[Item]) -> str:
@@ -191,8 +207,9 @@ def _counts(items: list[Item]) -> str:
     finding kind in the order it first shows, zeros left out."""
     tags = [_tag(item) for item in items]
     kinds = [tag for tag in dict.fromkeys(tags) if tag not in STATUSES]
-    return ", ".join(f"{tags.count(tag)} {tag}"
-                     for tag in [*STATUSES, *kinds] if tag in tags)
+    return ", ".join(
+        f"{tags.count(tag)} {tag}" for tag in [*STATUSES, *kinds] if tag in tags
+    )
 
 
 def scan(root: Path) -> dict[str, tuple[int, int]]:
@@ -217,7 +234,9 @@ def scan(root: Path) -> dict[str, tuple[int, int]]:
 def forget(cache: dict[str, G0Reading], before: dict, after: dict) -> None:
     """Drop the `G0` readings a change may alter: all of them when the
     vocabulary changed, else each contract whose file changed."""
-    changed = {key for key in before.keys() | after.keys() if before.get(key) != after.get(key)}
+    changed = {
+        key for key in before.keys() | after.keys() if before.get(key) != after.get(key)
+    }
     if any(key.startswith(VOCABULARY) for key in changed):
         cache.clear()
         return
@@ -263,15 +282,20 @@ def main_tree(args) -> int:
     """
     node = getattr(args, "node", None)
     if node is not None and getattr(args, "follow", False):
-        print("taskcontract tree: --follow takes no id - give the id or --follow, not both",
-              file=sys.stderr)
+        print(
+            "taskcontract tree: --follow takes no id - give the id or --follow, not both",
+            file=sys.stderr,
+        )
         return 2
     if getattr(args, "follow", False):
         try:
             from . import pane as interactive  # Textual, the pane extra
         except ImportError:
-            print("taskcontract tree: --follow needs the pane extra"
-                  " - pip install 'sdlc-taskcontract[pane]'", file=sys.stderr)
+            print(
+                "taskcontract tree: --follow needs the pane extra"
+                " - pip install 'sdlc-taskcontract[pane]'",
+                file=sys.stderr,
+            )
             return 2
         return interactive.run(Path(args.root))
     items, problems = build(Path(args.root))

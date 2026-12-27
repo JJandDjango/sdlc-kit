@@ -20,9 +20,18 @@ SKILL = ROOT / "skills" / "resume-session" / "SKILL.md"
 ADR = ROOT / "decisions" / "0044-the-kits-resume-session-starts-the-herdr-launcher.md"
 MARKETPLACE = ROOT / ".claude-plugin" / "marketplace.json"
 
-PROMPTLANG_TAGS = {"purpose", "instructions", "variables", "context",
-                   "constraints", "examples", "output", "criteria",
-                   "routing", "directives"}
+PROMPTLANG_TAGS = {
+    "purpose",
+    "instructions",
+    "variables",
+    "context",
+    "constraints",
+    "examples",
+    "output",
+    "criteria",
+    "routing",
+    "directives",
+}
 CHAIN_CHARS = ";|&>"
 # Coarse token-budget proxy: PromptLang fails a file at 4000 cl100k tokens.
 CHAR_CEILING = 12_000
@@ -58,11 +67,13 @@ def _spans(text: str) -> list[str]:
 
 
 def _lines_with(text: str, *needles: str) -> list[str]:
-    return [line for line in text.splitlines()
-            if all(needle in line for needle in needles)]
+    return [
+        line for line in text.splitlines() if all(needle in line for needle in needles)
+    ]
 
 
 # --- done_means 1, SC5.2: the plugin ships /resume-session ---
+
 
 def test_sc5_2_the_plugin_ships_the_skill_under_its_own_name():
     frontmatter = _frontmatter(_text())
@@ -75,13 +86,15 @@ def test_sc5_2_the_plugin_ships_the_skill_under_its_own_name():
 
 def test_sc5_2_frontmatter_is_plain_safe_and_takes_no_loop():
     frontmatter = _frontmatter(_text())
-    description = next(line for line in frontmatter.splitlines()
-                       if line.startswith("description:"))
-    value = description[len("description:"):].strip()
+    description = next(
+        line for line in frontmatter.splitlines() if line.startswith("description:")
+    )
+    value = description[len("description:") :].strip()
     assert value and not value.startswith(('"', "'", ">", "|"))
     assert ": " not in value and " #" not in value
-    hint = next(line for line in frontmatter.splitlines()
-                if line.startswith("argument-hint:"))
+    hint = next(
+        line for line in frontmatter.splitlines() if line.startswith("argument-hint:")
+    )
     assert "no-loop" in hint
 
 
@@ -107,6 +120,7 @@ def test_sc5_2_no_step_asks_the_user_to_copy_the_skill_by_hand():
 
 # --- done_means 2, SC4.1: the loop step runs only behind both gates ---
 
+
 def test_sc4_1_the_loop_step_is_the_start_with_resume():
     spans = _spans(_text())
     assert START_CMD in spans
@@ -127,9 +141,18 @@ def test_sc4_1_both_gates_are_named_before_the_first_start_command():
 
 
 def test_sc4_1_outside_a_gate_the_skill_runs_no_loop_script_and_writes_no_file():
-    lines = _lines_with(_body(_text()), "HERDR_PANE_ID", ".sdlc/config.yaml",
-                        "neither", "`loop.py`", "`herdr_start.py`", "sdlc-loop/")
-    assert lines, "no one line says neither script runs and no sdlc-loop/ file is written"
+    lines = _lines_with(
+        _body(_text()),
+        "HERDR_PANE_ID",
+        ".sdlc/config.yaml",
+        "neither",
+        "`loop.py`",
+        "`herdr_start.py`",
+        "sdlc-loop/",
+    )
+    assert lines, (
+        "no one line says neither script runs and no sdlc-loop/ file is written"
+    )
     assert "no loop line" in lines[0]
 
 
@@ -159,6 +182,7 @@ def test_sc4_1_the_plugin_folder_is_two_folders_above_the_skill():
 
 # --- SC4.2: any project resumes from the first spine it finds ---
 
+
 def test_sc4_2_the_four_spine_routes_come_in_order():
     body = _body(_text())
     marks = ["ARCHITECTURE.md", "STATE.md", "handoff_report.md", "cold-start"]
@@ -179,11 +203,13 @@ def test_sc4_2_the_cold_start_is_one_line_and_the_report_has_its_three_parts():
 
 def test_sc4_2_a_repo_without_the_kit_writes_no_loop_file():
     lines = _lines_with(_body(_text()), "no `.sdlc/config.yaml`")
-    assert lines and any("no loop line" in line or "no loop file" in line
-                         for line in lines)
+    assert lines and any(
+        "no loop line" in line or "no loop file" in line for line in lines
+    )
 
 
 # --- SC4.3: no Cairn skill reads git alone ---
+
 
 def test_sc4_3_the_git_alone_line_stands_word_for_word():
     assert GIT_ALONE in _body(_text())
@@ -203,6 +229,7 @@ def test_sc4_3_a_failing_status_call_reads_as_no_cairn_skill():
 
 
 # --- design Units table: the ADR rides with ks2 ---
+
 
 def test_ks2_adr_0044_records_the_one_loop_step_against_adr_0043():
     assert ADR.is_file(), "decisions/0044-... is missing"

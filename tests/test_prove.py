@@ -27,14 +27,18 @@ import yaml
 PROVE = Path(__file__).resolve().parents[1] / "workflows" / "tools" / "prove.py"
 
 TEST = "tests/test_toy.py"
-CONFIG = {"test": {"command": [sys.executable, "-m", "pytest", "tests", "-q"],
-                   "file": [sys.executable, "-m", "pytest", "{file}", "-q"]}}
+CONFIG = {
+    "test": {
+        "command": [sys.executable, "-m", "pytest", "tests", "-q"],
+        "file": [sys.executable, "-m", "pytest", "{file}", "-q"],
+    }
+}
 
 OLD = 'def greet(name):\n    return "hello"\n'
 NEW = 'def greet(name):\n    return "hello " + name\n'
 UNUSED = "\n\ndef unused():\n    return 1\n"
 
-DRAFT = '''import taskcontract
+DRAFT = """import taskcontract
 
 
 def test_sc1_1_greets_by_name():
@@ -47,7 +51,7 @@ def test_sc1_2_greets_an_empty_name_with_a_space():
 
 def test_sc1_3_keeps_accents():
     assert taskcontract.greet("zoé") == "hello zoé"
-'''
+"""
 
 
 def digest(path: Path) -> str:
@@ -61,9 +65,24 @@ def put(path: Path, text: str) -> None:
 
 def git(repo: Path, *args: str) -> str:
     done = subprocess.run(
-        ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "core.autocrlf=false",
-         "-c", "commit.gpgsign=false", *args],
-        cwd=repo, capture_output=True, encoding="utf-8", errors="replace", timeout=60)
+        [
+            "git",
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.com",
+            "-c",
+            "core.autocrlf=false",
+            "-c",
+            "commit.gpgsign=false",
+            *args,
+        ],
+        cwd=repo,
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=60,
+    )
     assert done.returncode == 0, done.stderr
     return done.stdout.strip()
 
@@ -86,19 +105,39 @@ def world(tmp_path):
     scratch = tmp_path / "scratch"
     draft = scratch / "draft" / "tests" / "test_toy.py"
     put(draft, DRAFT)
-    return SimpleNamespace(repo=repo, scratch=scratch, draft=draft, package=package,
-                           exported=scratch / "export" / "taskcontract" / "__init__.py")
+    return SimpleNamespace(
+        repo=repo,
+        scratch=scratch,
+        draft=draft,
+        package=package,
+        exported=scratch / "export" / "taskcontract" / "__init__.py",
+    )
 
 
 def prove(world, *args, test=TEST):
     env = {k: v for k, v in os.environ.items() if k != "PYTHONUTF8"}
     done = subprocess.run(
-        [sys.executable, str(PROVE), "--scratch", str(world.scratch), "--test", test, *args],
-        cwd=world.repo, env=env, capture_output=True, timeout=300)
+        [
+            sys.executable,
+            str(PROVE),
+            "--scratch",
+            str(world.scratch),
+            "--test",
+            test,
+            *args,
+        ],
+        cwd=world.repo,
+        env=env,
+        capture_output=True,
+        timeout=300,
+    )
     text = done.stdout.decode("utf-8")
-    return SimpleNamespace(code=done.returncode, text=text,
-                           out=json.loads(text) if text.strip() else None,
-                           err=done.stderr.decode("utf-8", "replace"))
+    return SimpleNamespace(
+        code=done.returncode,
+        text=text,
+        out=json.loads(text) if text.strip() else None,
+        err=done.stderr.decode("utf-8", "replace"),
+    )
 
 
 def mutations(world, *items):
@@ -123,12 +162,24 @@ def prove_mod():
 
 def test_caught_mutations_exit_zero_and_leave_the_export_byte_for_byte(world):
     fixed(world)
-    run = prove(world, *mutations(
+    run = prove(
         world,
-        {"name": "drop-space", "file": "taskcontract/__init__.py",
-         "old": '"hello " + name', "new": '"hello" + name'},
-        {"name": "same-size", "file": "taskcontract/__init__.py",
-         "old": '"hello " + name', "new": '"hellO " + name'}))
+        *mutations(
+            world,
+            {
+                "name": "drop-space",
+                "file": "taskcontract/__init__.py",
+                "old": '"hello " + name',
+                "new": '"hello" + name',
+            },
+            {
+                "name": "same-size",
+                "file": "taskcontract/__init__.py",
+                "old": '"hello " + name',
+                "new": '"hellO " + name',
+            },
+        ),
+    )
     caught = run.out["mutations"]
     assert [m["name"] for m in caught] == ["drop-space", "same-size"]
     assert "test_sc1_1_greets_by_name" in caught[0]["caught_by"]
@@ -140,15 +191,28 @@ def test_caught_mutations_exit_zero_and_leave_the_export_byte_for_byte(world):
 def test_a_mutation_path_outside_the_export_is_refused(world):
     fixed(world)
     before = digest(world.draft)
-    run = prove(world, *mutations(
-        world, {"name": "escape", "file": "../draft/tests/test_toy.py", "old": "import", "new": "mport"}))
+    run = prove(
+        world,
+        *mutations(
+            world,
+            {
+                "name": "escape",
+                "file": "../draft/tests/test_toy.py",
+                "old": "import",
+                "new": "mport",
+            },
+        ),
+    )
     assert run.out["mutations"][0]["applied"] is False
     assert digest(world.draft) == before
     assert run.code == 1
 
 
 def test_red_is_not_ok_on_a_collection_error(world):
-    put(world.draft, "import taskcontract.nope\n\n\ndef test_sc1_1_x():\n    assert True\n")
+    put(
+        world.draft,
+        "import taskcontract.nope\n\n\ndef test_sc1_1_x():\n    assert True\n",
+    )
     run = prove(world)
     assert run.out["red"]["red_ok"] is False
     assert run.out["red"]["not_assertion"][0]["kind"] == "error"
@@ -156,7 +220,10 @@ def test_red_is_not_ok_on_a_collection_error(world):
 
 
 def test_red_is_not_ok_when_a_test_fails_on_an_exception_not_an_assertion(world):
-    put(world.draft, "import taskcontract\n\n\ndef test_sc1_1_x():\n    taskcontract.nope()\n")
+    put(
+        world.draft,
+        "import taskcontract\n\n\ndef test_sc1_1_x():\n    taskcontract.nope()\n",
+    )
     run = prove(world)
     assert run.out["red"]["red_ok"] is False
     bad = run.out["red"]["not_assertion"]
@@ -165,7 +232,10 @@ def test_red_is_not_ok_when_a_test_fails_on_an_exception_not_an_assertion(world)
 
 
 def test_red_lists_a_failing_line_decoded_as_utf8(world):
-    put(world.draft, DRAFT + '\n\ndef test_sc1_4_raises():\n    raise ValueError("zoé")\n')
+    put(
+        world.draft,
+        DRAFT + '\n\ndef test_sc1_4_raises():\n    raise ValueError("zoé")\n',
+    )
     run = prove(world)
     bad = run.out["red"]["not_assertion"]
     assert [(b["id"], b["kind"]) for b in bad] == [("test_sc1_4_raises", "ValueError")]
@@ -176,17 +246,36 @@ def test_red_lists_a_failing_line_decoded_as_utf8(world):
 def test_stdout_is_one_compact_json_line_and_logs_hold_the_full_output(world):
     red = prove(world)
     assert red.text.count("\n") <= 1
-    assert json.dumps(red.out, separators=(",", ":"), ensure_ascii=False) == red.text.strip()
+    assert (
+        json.dumps(red.out, separators=(",", ":"), ensure_ascii=False)
+        == red.text.strip()
+    )
     assert red.out["scratch"] == str(world.scratch.resolve())
     assert red.out["red"]["log"] == "logs/red.log"
-    assert "3 failed" in (world.scratch / red.out["red"]["log"]).read_text(encoding="utf-8")
+    assert "3 failed" in (world.scratch / red.out["red"]["log"]).read_text(
+        encoding="utf-8"
+    )
     fixed(world)
-    run = prove(world, *mutations(
-        world, {"name": "drop-space", "file": "taskcontract/__init__.py",
-                "old": '"hello " + name', "new": '"hello" + name'}))
+    run = prove(
+        world,
+        *mutations(
+            world,
+            {
+                "name": "drop-space",
+                "file": "taskcontract/__init__.py",
+                "old": '"hello " + name',
+                "new": '"hello" + name',
+            },
+        ),
+    )
     assert run.text.count("\n") <= 1
-    assert json.dumps(run.out, separators=(",", ":"), ensure_ascii=False) == run.text.strip()
-    assert "3 passed" in (world.scratch / "logs" / "baseline.log").read_text(encoding="utf-8")
+    assert (
+        json.dumps(run.out, separators=(",", ":"), ensure_ascii=False)
+        == run.text.strip()
+    )
+    assert "3 passed" in (world.scratch / "logs" / "baseline.log").read_text(
+        encoding="utf-8"
+    )
     log = run.out["mutations"][0]["log"]
     assert log == "logs/mutation-1.log"
     assert "failed" in (world.scratch / log).read_text(encoding="utf-8")
@@ -196,14 +285,26 @@ def test_a_run_leaves_the_repo_tree_as_it_found_it(world):
     fixed(world)
 
     def tree():
-        return sorted(p.relative_to(world.repo).as_posix() for p in world.repo.rglob("*")
-                      if ".git" not in p.relative_to(world.repo).parts)
+        return sorted(
+            p.relative_to(world.repo).as_posix()
+            for p in world.repo.rglob("*")
+            if ".git" not in p.relative_to(world.repo).parts
+        )
 
     before = tree()
     prove(world)
-    prove(world, *mutations(
-        world, {"name": "drop-space", "file": "taskcontract/__init__.py",
-                "old": '"hello " + name', "new": '"hello" + name'}))
+    prove(
+        world,
+        *mutations(
+            world,
+            {
+                "name": "drop-space",
+                "file": "taskcontract/__init__.py",
+                "old": '"hello " + name',
+                "new": '"hello" + name',
+            },
+        ),
+    )
     assert tree() == before
     assert git(world.repo, "status", "--porcelain", "--untracked-files=all") == ""
 
@@ -242,9 +343,21 @@ def test_a_crash_mid_mutation_still_restores_the_file(world, prove_mod, monkeypa
         return real(argv, *args, **kwargs)
 
     monkeypatch.setattr(prove_mod.subprocess, "run", crashing)
-    argv = ["--scratch", str(world.scratch), "--test", TEST,
-            *mutations(world, {"name": "drop-space", "file": "taskcontract/__init__.py",
-                               "old": '"hello " + name', "new": '"hello" + name'})]
+    argv = [
+        "--scratch",
+        str(world.scratch),
+        "--test",
+        TEST,
+        *mutations(
+            world,
+            {
+                "name": "drop-space",
+                "file": "taskcontract/__init__.py",
+                "old": '"hello " + name',
+                "new": '"hello" + name',
+            },
+        ),
+    ]
     with pytest.raises(RuntimeError):
         prove_mod.main(argv)
     assert len(calls) == 2

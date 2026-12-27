@@ -20,10 +20,17 @@ from jsonschema import Draft202012Validator
 
 from .checker import Violation, _leaf_errors
 
-GLOSSARY_SCHEMA_PATH = Path(__file__).resolve().parent / "schemas" / "glossary-term.schema.json"
-REGISTRY_SCHEMA_PATH = Path(__file__).resolve().parent / "schemas" / "constraint-registry.schema.json"
+GLOSSARY_SCHEMA_PATH = (
+    Path(__file__).resolve().parent / "schemas" / "glossary-term.schema.json"
+)
+REGISTRY_SCHEMA_PATH = (
+    Path(__file__).resolve().parent / "schemas" / "constraint-registry.schema.json"
+)
 VOCAB_DIR = Path("specs") / "vocabulary"
-RESERVED_STEMS = {"constraints", "dictionary"}  # registry (V6) + controlled-language dictionary (F1) - own schemas, never terms
+RESERVED_STEMS = {
+    "constraints",
+    "dictionary",
+}  # registry (V6) + controlled-language dictionary (F1) - own schemas, never terms
 
 
 def load_glossary_schema(schema_path: Path | None = None) -> dict:
@@ -46,7 +53,9 @@ def _normalized(instance):
     if isinstance(instance, dict):
         for field in DATE_FIELDS:
             value = instance.get(field)
-            if isinstance(value, datetime.date) and not isinstance(value, datetime.datetime):
+            if isinstance(value, datetime.date) and not isinstance(
+                value, datetime.datetime
+            ):
                 instance[field] = value.isoformat()
     return instance
 
@@ -79,7 +88,10 @@ def _classify(err) -> tuple[str, str]:
     if kw == "additionalProperties":
         return "VT005", err.message
     if path[:1] == ["term"] and kw == "pattern":
-        return "VT006", f"term must match ^[a-z][a-z0-9-]{{2,63}}$ (got {err.instance!r})"
+        return (
+            "VT006",
+            f"term must match ^[a-z][a-z0-9-]{{2,63}}$ (got {err.instance!r})",
+        )
     if path[:1] == ["definition"] and kw in ("minLength", "maxLength"):
         return "VT002", f"definition must be 20-1200 chars (got {len(err.instance)})"
     if path[:1] == ["relations"]:
@@ -87,8 +99,9 @@ def _classify(err) -> tuple[str, str]:
     return "VT002", err.message
 
 
-def validate_term_path(file, schema_doc: dict | None = None,
-                       known_terms: set[str] | None = None) -> list[Violation]:
+def validate_term_path(
+    file, schema_doc: dict | None = None, known_terms: set[str] | None = None
+) -> list[Violation]:
     """Validate one term file; known_terms=None skips ref resolution (single-file mode)."""
     name = str(file)
     path_obj = Path(file)
@@ -110,9 +123,14 @@ def validate_term_path(file, schema_doc: dict | None = None,
     if isinstance(instance, dict):
         term = instance.get("term")
         if isinstance(term, str) and term != path_obj.stem:
-            violations.append(Violation(
-                name, "$.term", "VT003",
-                f"term '{term}' must equal the filename '{path_obj.stem}' (stable-ID rule)"))
+            violations.append(
+                Violation(
+                    name,
+                    "$.term",
+                    "VT003",
+                    f"term '{term}' must equal the filename '{path_obj.stem}' (stable-ID rule)",
+                )
+            )
         if known_terms is not None:
             relations = instance.get("relations")
             if isinstance(relations, dict):
@@ -121,9 +139,14 @@ def validate_term_path(file, schema_doc: dict | None = None,
                         continue
                     for ref in refs:
                         if isinstance(ref, str) and ref not in known_terms:
-                            violations.append(Violation(
-                                name, f"$.relations.{rel}", "VT009",
-                                f"relation ref '{ref}' names no term file"))
+                            violations.append(
+                                Violation(
+                                    name,
+                                    f"$.relations.{rel}",
+                                    "VT009",
+                                    f"relation ref '{ref}' names no term file",
+                                )
+                            )
 
     violations.sort(key=lambda v: (v.path, v.rule))
     return violations
@@ -163,8 +186,12 @@ since: {today}
 """
 
 
-def scaffold_term(slug: str, root: Path | str = ".", schema_doc: dict | None = None,
-                  today: datetime.date | None = None) -> Path:
+def scaffold_term(
+    slug: str,
+    root: Path | str = ".",
+    schema_doc: dict | None = None,
+    today: datetime.date | None = None,
+) -> Path:
     """Write specs/vocabulary/<slug>.yaml under root; refuse bad slugs and clobbers.
 
     Born draft with a VT002 tripwire definition - a fresh term can never
@@ -179,7 +206,9 @@ def scaffold_term(slug: str, root: Path | str = ".", schema_doc: dict | None = N
         raise ValueError(f"term {slug!r} is reserved for the constraint registry")
     path = Path(root) / VOCAB_DIR / f"{slug}.yaml"
     if path.exists():
-        raise FileExistsError(f"{path} already exists (terms are edited, never re-scaffolded)")
+        raise FileExistsError(
+            f"{path} already exists (terms are edited, never re-scaffolded)"
+        )
     path.parent.mkdir(parents=True, exist_ok=True)
     stamp = (today or datetime.date.today()).isoformat()
     path.write_text(TERM_SKELETON.format(slug=slug, today=stamp), encoding="utf-8")
@@ -196,13 +225,20 @@ def list_terms(root=Path(".")):
     if not vocab.is_dir():
         return [], []
     terms = load_terms(root)
-    rows = [(slug,
-             str(terms[slug].get("kind", "?")),
-             str(terms[slug].get("status", "?")),
-             str(terms[slug].get("name", "?")))
-            for slug in sorted(terms)]
-    unreadable = [p for p in sorted(vocab.glob("*.yaml"))
-                  if p.stem not in RESERVED_STEMS and p.stem not in terms]
+    rows = [
+        (
+            slug,
+            str(terms[slug].get("kind", "?")),
+            str(terms[slug].get("status", "?")),
+            str(terms[slug].get("name", "?")),
+        )
+        for slug in sorted(terms)
+    ]
+    unreadable = [
+        p
+        for p in sorted(vocab.glob("*.yaml"))
+        if p.stem not in RESERVED_STEMS and p.stem not in terms
+    ]
     return rows, unreadable
 
 
@@ -229,8 +265,9 @@ def load_terms(root=Path(".")) -> dict[str, dict]:
     return terms
 
 
-def coverage_join(contract_file, instance, root,
-                  today: datetime.date | None = None) -> list[Violation]:
+def coverage_join(
+    contract_file, instance, root, today: datetime.date | None = None
+) -> list[Violation]:
     """G0 coverage join (ADR 0017 V3): every entities ref resolves ratified-only.
 
     Missing and draft terms are unresolved dependencies - the remedy is a
@@ -250,10 +287,15 @@ def coverage_join(contract_file, instance, root,
         path = f"$.entities[{i}]"
         term = terms.get(ref)
         if term is None:
-            out.append(Violation(
-                name, path, "TC010",
-                f"entity '{ref}' names no vocabulary term - fork a vocabulary "
-                f"task (specs/vocabulary/{ref}.yaml)"))
+            out.append(
+                Violation(
+                    name,
+                    path,
+                    "TC010",
+                    f"entity '{ref}' names no vocabulary term - fork a vocabulary "
+                    f"task (specs/vocabulary/{ref}.yaml)",
+                )
+            )
             continue
         status = term.get("status")
         if status == "ratified":
@@ -266,18 +308,32 @@ def coverage_join(contract_file, instance, root,
                 sunset = None
             if sunset is None or sunset < today:
                 tail = f"sunset {sunset_raw} passed" if sunset else "sunset unknown"
-                out.append(Violation(
-                    name, path, "TC012", f"entity '{ref}' is deprecated ({tail})"))
+                out.append(
+                    Violation(
+                        name, path, "TC012", f"entity '{ref}' is deprecated ({tail})"
+                    )
+                )
             else:
-                out.append(Violation(
-                    name, path, "W001",
-                    f"entity '{ref}' is deprecated, sunset {sunset_raw} "
-                    f"(inside the notice window)", severity="warning"))
+                out.append(
+                    Violation(
+                        name,
+                        path,
+                        "W001",
+                        f"entity '{ref}' is deprecated, sunset {sunset_raw} "
+                        f"(inside the notice window)",
+                        severity="warning",
+                    )
+                )
             continue
-        out.append(Violation(
-            name, path, "TC011",
-            f"entity '{ref}' is not ratified (status: {status}) - draft does "
-            f"not resolve; ratify the term or fork the vocabulary task"))
+        out.append(
+            Violation(
+                name,
+                path,
+                "TC011",
+                f"entity '{ref}' is not ratified (status: {status}) - draft does "
+                f"not resolve; ratify the term or fork the vocabulary task",
+            )
+        )
     return out
 
 
@@ -292,10 +348,12 @@ TC_NO_ROSTER = "TC018"
 TC018_ABSENT = (
     f"no seat roster - the term '{SEAT_TERM}' does not exist; author "
     f"specs/vocabulary/{SEAT_TERM}.yaml (a value-set of the seats this repo "
-    f"recognizes) and ratify it before any contract reaches ready")
+    f"recognizes) and ratify it before any contract reaches ready"
+)
 TC018_UNRATIFIED = (
     "seat roster not ratified - '{term}' is {status}; ratify "
-    "specs/vocabulary/{term}.yaml before any contract reaches ready")
+    "specs/vocabulary/{term}.yaml before any contract reaches ready"
+)
 
 
 def confirmation_join(contract_file, instance, root) -> list[Violation]:
@@ -319,10 +377,20 @@ def confirmation_join(contract_file, instance, root) -> list[Violation]:
         return [Violation(name, "$", TC_NO_ROSTER, TC018_ABSENT)]
     status = term.get("status")
     if status != "ratified":
-        return [Violation(name, "$", TC_NO_ROSTER,
-                          TC018_UNRATIFIED.format(term=SEAT_TERM, status=status))]
+        return [
+            Violation(
+                name,
+                "$",
+                TC_NO_ROSTER,
+                TC018_UNRATIFIED.format(term=SEAT_TERM, status=status),
+            )
+        ]
     raw_values = term.get("values")
-    seats = {v for v in raw_values if isinstance(v, str)} if isinstance(raw_values, list) else set()
+    seats = (
+        {v for v in raw_values if isinstance(v, str)}
+        if isinstance(raw_values, list)
+        else set()
+    )
     roster = ", ".join(sorted(seats)) or "<none>"
 
     out: list[Violation] = []
@@ -335,23 +403,34 @@ def confirmation_join(contract_file, instance, root) -> list[Violation]:
         uid = unit.get("id") if isinstance(unit.get("id"), str) else f"#{i}"
         confirmed = unit.get("confirmed_by")
         if not isinstance(confirmed, list):
-            out.append(Violation(
-                name, f"$.decomposition[{i}]", TC_UNCONFIRMED,
-                f"unit '{uid}' has no confirmed_by - the seat term "
-                f"'{SEAT_TERM}' is ratified here (seats: {roster}); take the "
-                f"intake answer for this unit"))
+            out.append(
+                Violation(
+                    name,
+                    f"$.decomposition[{i}]",
+                    TC_UNCONFIRMED,
+                    f"unit '{uid}' has no confirmed_by - the seat term "
+                    f"'{SEAT_TERM}' is ratified here (seats: {roster}); take the "
+                    f"intake answer for this unit",
+                )
+            )
             continue
         for j, seat in enumerate(confirmed):
             if isinstance(seat, str) and seat not in seats:
-                out.append(Violation(
-                    name, f"$.decomposition[{i}].confirmed_by[{j}]", TC_UNCONFIRMED,
-                    f"seat '{seat}' is not a value of '{SEAT_TERM}' "
-                    f"(seats: {roster})"))
+                out.append(
+                    Violation(
+                        name,
+                        f"$.decomposition[{i}].confirmed_by[{j}]",
+                        TC_UNCONFIRMED,
+                        f"seat '{seat}' is not a value of '{SEAT_TERM}' "
+                        f"(seats: {roster})",
+                    )
+                )
     return out
 
 
-def validate_constraints(root=Path("."), schema_doc: dict | None = None,
-                         known_terms: set[str] | None = None) -> list[Violation]:
+def validate_constraints(
+    root=Path("."), schema_doc: dict | None = None, known_terms: set[str] | None = None
+) -> list[Violation]:
     """Validate <root>/specs/vocabulary/constraints.yaml (ADR 0017 V6).
 
     VC000 unreadable - VC001 schema violation - VC002 subject names no
@@ -387,17 +466,27 @@ def validate_constraints(root=Path("."), schema_doc: dict | None = None,
             cid = entry.get("id")
             if isinstance(cid, str):
                 if cid in ids:
-                    violations.append(Violation(
-                        name, f"$.constraints[{i}].id", "VC003",
-                        f"duplicate constraint id '{cid}'"))
+                    violations.append(
+                        Violation(
+                            name,
+                            f"$.constraints[{i}].id",
+                            "VC003",
+                            f"duplicate constraint id '{cid}'",
+                        )
+                    )
                 ids.add(cid)
             subjects = entry.get("subjects")
             if isinstance(subjects, list):
                 for j, ref in enumerate(subjects):
                     if isinstance(ref, str) and ref not in known_terms:
-                        violations.append(Violation(
-                            name, f"$.constraints[{i}].subjects[{j}]", "VC002",
-                            f"subject '{ref}' names no term file"))
+                        violations.append(
+                            Violation(
+                                name,
+                                f"$.constraints[{i}].subjects[{j}]",
+                                "VC002",
+                                f"subject '{ref}' names no term file",
+                            )
+                        )
 
     violations.sort(key=lambda v: (v.path, v.rule))
     return violations

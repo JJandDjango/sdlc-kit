@@ -37,19 +37,37 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "taskcontract" / "data"
 
 STATUSES = {"to do", "doing", "done", "failed", "blocked", "waiting on a seat"}
-TASK_KEYS = ["approve-tests", "write-tests", "prove-red", "green",
-             "approve-commit", "commit", "two-key"]
-TASK_NAMES = ["Approve the test list", "Write the tests", "Prove red", "Green",
-              "Approve the commit", "Commit", "Two-Key PASS"]
+TASK_KEYS = [
+    "approve-tests",
+    "write-tests",
+    "prove-red",
+    "green",
+    "approve-commit",
+    "commit",
+    "two-key",
+]
+TASK_NAMES = [
+    "Approve the test list",
+    "Write the tests",
+    "Prove red",
+    "Green",
+    "Approve the commit",
+    "Commit",
+    "Two-Key PASS",
+]
 
-INTENT = ("A fixture contract for the tree suite; its units carry the sketch "
-          "shapes that check ids come from.")
+INTENT = (
+    "A fixture contract for the tree suite; its units carry the sketch "
+    "shapes that check ids come from."
+)
 
 # One item per line: its full id, then its plain name when it has one
 # (project-tree o2), then its status (a finding: its kind) in brackets, then
 # anything later units add.
-ROW = re.compile(r"^(?P<indent> *)(?P<id>\S+)(?: (?P<name>.*?))? \[(?P<tag>[^\]]*)\]"
-                 r"(?P<rest>.*)$")
+ROW = re.compile(
+    r"^(?P<indent> *)(?P<id>\S+)(?: (?P<name>.*?))? \[(?P<tag>[^\]]*)\]"
+    r"(?P<rest>.*)$"
+)
 
 
 class _Row(tuple):
@@ -73,11 +91,19 @@ def _unit(uid, sketches, depends_on=None):
 
 
 ALPHA = [
-    _unit("a1-core", ["verify the core prints (SC1.1)",
-                      "verify both links print (SC5.1, SC5.2)"]),
-    _unit("a2-edges", ["verify an edge holds",
-                       "verify it again (SC2.1)",
-                       "verify it once more (SC2.1)"], depends_on=["a1-core"]),
+    _unit(
+        "a1-core",
+        ["verify the core prints (SC1.1)", "verify both links print (SC5.1, SC5.2)"],
+    ),
+    _unit(
+        "a2-edges",
+        [
+            "verify an edge holds",
+            "verify it again (SC2.1)",
+            "verify it once more (SC2.1)",
+        ],
+        depends_on=["a1-core"],
+    ),
 ]
 BETA = [_unit("b1-solo", ["verify the price rounds (by the house rule)"])]
 
@@ -117,9 +143,15 @@ def _dump(path, doc):
 
 
 def _config(root, gates):
-    _dump(root / ".sdlc" / "config.yaml", {
-        "kit": "fixture", "adoption": "greenfield", "stack": "python",
-        "active_gates": list(gates)})
+    _dump(
+        root / ".sdlc" / "config.yaml",
+        {
+            "kit": "fixture",
+            "adoption": "greenfield",
+            "stack": "python",
+            "active_gates": list(gates),
+        },
+    )
 
 
 def _repo(tmp_path):
@@ -128,9 +160,15 @@ def _repo(tmp_path):
     _config(root, ["G0"])
     _dump(root / "specs" / "alpha" / "contract.yaml", _contract("alpha", ALPHA))
     _dump(root / "specs" / "beta" / "contract.yaml", _contract("beta", BETA))
-    _dump(root / "specs" / "vocabulary" / "intake-seat.yaml", {
-        "term": "intake-seat", "kind": "value-set", "values": ["user"],
-        "status": "ratified"})
+    _dump(
+        root / "specs" / "vocabulary" / "intake-seat.yaml",
+        {
+            "term": "intake-seat",
+            "kind": "value-set",
+            "values": ["user"],
+            "status": "ratified",
+        },
+    )
     findings = root / ".sdlc" / "findings"
     _dump(findings / "TEMPLATE.yaml", _finding("TODO", "TODO", "TODO"))
     _dump(findings / "stale-pin.yaml", _finding("stale-pin", "G0", "gap"))
@@ -153,8 +191,9 @@ def _rows(out):
     for line in out.splitlines():
         match = ROW.match(line)
         if match:
-            row = _Row((len(match["indent"]) // 2, match["id"], match["tag"],
-                        match["rest"]))
+            row = _Row(
+                (len(match["indent"]) // 2, match["id"], match["tag"], match["rest"])
+            )
             row.name = match["name"]
             rows.append(row)
     return rows
@@ -182,7 +221,7 @@ def _children(rows, parent):
     for i, (depth, rid, _, _) in enumerate(rows):
         if rid == parent:
             found = []
-            for child_depth, cid, _, _ in rows[i + 1:]:
+            for child_depth, cid, _, _ in rows[i + 1 :]:
                 if child_depth <= depth:
                     break
                 if child_depth == depth + 1:
@@ -193,10 +232,11 @@ def _children(rows, parent):
 
 def _checks(rows, unit):
     """The last id segment of a unit's checks: its children after the seven tasks."""
-    return [cid.rsplit("/", 1)[1] for cid in _children(rows, unit)][len(TASK_KEYS):]
+    return [cid.rsplit("/", 1)[1] for cid in _children(rows, unit)][len(TASK_KEYS) :]
 
 
 # --- SC1.1 the whole tree (unit t1-tree-shape) -----------------------------
+
 
 def test_gates_print_first_then_each_contract_in_folder_order(tmp_path, capsys):
     rows = _tree(_repo(tmp_path), capsys)
@@ -209,10 +249,19 @@ def test_a_contract_prints_a_verdict_per_active_gate_before_its_units(tmp_path, 
     root = _repo(tmp_path)
     # after the active gates, the next gate in the kit's order, inactive (project-tree o1)
     assert _children(_tree(root, capsys), "alpha") == [
-        "alpha/G0", "alpha/G1", "alpha/a1-core", "alpha/a2-edges"]
+        "alpha/G0",
+        "alpha/G1",
+        "alpha/a1-core",
+        "alpha/a2-edges",
+    ]
     _config(root, ["G0", "G4"])
     assert _children(_tree(root, capsys), "alpha") == [
-        "alpha/G0", "alpha/G4", "alpha/G5", "alpha/a1-core", "alpha/a2-edges"]
+        "alpha/G0",
+        "alpha/G4",
+        "alpha/G5",
+        "alpha/a1-core",
+        "alpha/a2-edges",
+    ]
 
 
 def test_a_unit_prints_its_seven_tasks_then_its_checks(tmp_path, capsys):
@@ -220,7 +269,8 @@ def test_a_unit_prints_its_seven_tasks_then_its_checks(tmp_path, capsys):
     rows = _tree(_repo(tmp_path), capsys)
     assert _children(rows, "alpha/a1-core") == (
         [f"alpha/a1-core/{task['id']}" for task in listed]
-        + ["alpha/a1-core/SC1.1", "alpha/a1-core/SC5.1+SC5.2"])
+        + ["alpha/a1-core/SC1.1", "alpha/a1-core/SC5.1+SC5.2"]
+    )
 
 
 def test_check_ids_come_from_the_trailing_parentheses(tmp_path, capsys):
@@ -238,8 +288,11 @@ def test_every_item_but_a_finding_shows_one_of_six_statuses(tmp_path, capsys):
     # beta: each contract's G0 and its next gate, G1, open into their conditions
     assert len(rows) == 61
     slugs = {"stale-pin", "slow-loop", "idea", "loose-end"}
-    findings = [row for row in rows
-                if row[1].startswith("gates/") and row[1].rsplit("/", 1)[1] in slugs]
+    findings = [
+        row
+        for row in rows
+        if row[1].startswith("gates/") and row[1].rsplit("/", 1)[1] in slugs
+    ]
     others = [row for row in rows if row not in findings]
     assert len(findings) == 4
     assert all(tag in STATUSES for _, _, tag, _ in others)
@@ -255,12 +308,21 @@ def test_a_finding_shows_its_kind_in_place_of_a_status(tmp_path, capsys):
 
 # --- SC1.2 every finding once -----------------------------------------------
 
+
 def test_each_finding_prints_once_under_the_gate_it_names(tmp_path, capsys):
     rows = _tree(_repo(tmp_path), capsys)
     # a gate opens into its conditions; a finding naming a condition stands under it
     assert _children(rows, "gates/G0") == [
-        "gates/G0/G0.1", "gates/G0/G0.2", "gates/G0/G0.3", "gates/G0/stale-pin"]
-    assert _children(rows, "gates/G3") == ["gates/G3/G3.1", "gates/G3/G3.2", "gates/G3/G3.3"]
+        "gates/G0/G0.1",
+        "gates/G0/G0.2",
+        "gates/G0/G0.3",
+        "gates/G0/stale-pin",
+    ]
+    assert _children(rows, "gates/G3") == [
+        "gates/G3/G3.1",
+        "gates/G3/G3.2",
+        "gates/G3/G3.3",
+    ]
     assert _children(rows, "gates/G3/G3.1") == ["gates/G3/G3.1/slow-loop"]
     for slug in ("stale-pin", "slow-loop", "idea", "loose-end"):
         assert sum(rid.endswith("/" + slug) for rid in _ids(rows)) == 1, slug
@@ -270,9 +332,14 @@ def test_a_named_gate_outside_active_gates_prints_inactive(tmp_path, capsys):
     rows = _tree(_repo(tmp_path), capsys)
     assert _row(rows, "gates/G3")[3].split()[:1] == ["inactive"]
     assert "inactive" not in _row(rows, "gates/G0")[3].split()
-    gate_items = [rid for rid in _ids(rows)
-                  if rid.startswith("gates/") and rid.count("/") == 1]
-    assert gate_items == ["gates/G0", "gates/G3", "gates/none"]  # no gate neither active nor named
+    gate_items = [
+        rid for rid in _ids(rows) if rid.startswith("gates/") and rid.count("/") == 1
+    ]
+    assert gate_items == [
+        "gates/G0",
+        "gates/G3",
+        "gates/none",
+    ]  # no gate neither active nor named
 
 
 def test_gate_none_and_a_missing_gate_print_under_the_none_item(tmp_path, capsys):
@@ -288,9 +355,12 @@ def test_the_finding_form_prints_nothing(tmp_path, capsys):
 
 # --- SC1.3 derived, never stored --------------------------------------------
 
+
 def _snapshot(root):
-    return {str(p.relative_to(root)): (p.is_dir(), p.stat().st_size, p.stat().st_mtime_ns)
-            for p in root.rglob("*")}
+    return {
+        str(p.relative_to(root)): (p.is_dir(), p.stat().st_size, p.stat().st_mtime_ns)
+        for p in root.rglob("*")
+    }
 
 
 def test_the_tree_writes_no_file(tmp_path, capsys):
@@ -303,8 +373,10 @@ def test_the_tree_writes_no_file(tmp_path, capsys):
 def test_a_new_unit_shows_at_the_next_run(tmp_path, capsys):
     root = _repo(tmp_path)
     assert "alpha/a3-new" not in _ids(_tree(root, capsys))
-    _dump(root / "specs" / "alpha" / "contract.yaml",
-          _contract("alpha", ALPHA + [_unit("a3-new", ["verify the new unit prints"])]))
+    _dump(
+        root / "specs" / "alpha" / "contract.yaml",
+        _contract("alpha", ALPHA + [_unit("a3-new", ["verify the new unit prints"])]),
+    )
     rows = _tree(root, capsys)
     assert _children(rows, "alpha")[-1] == "alpha/a3-new"
     assert len(_children(rows, "alpha/a3-new")) == len(TASK_KEYS) + 1
@@ -317,7 +389,10 @@ def test_a_removed_finding_is_gone_at_the_next_run(tmp_path, capsys):
     rows = _tree(root, capsys)
     assert "gates/G0/stale-pin" not in _ids(rows)
     assert _children(rows, "gates/G0") == [  # an active gate prints with no findings
-        "gates/G0/G0.1", "gates/G0/G0.2", "gates/G0/G0.3"]
+        "gates/G0/G0.1",
+        "gates/G0/G0.2",
+        "gates/G0/G0.3",
+    ]
 
 
 def test_a_gate_added_to_active_gates_shows_at_the_next_run(tmp_path, capsys):
@@ -330,6 +405,7 @@ def test_a_gate_added_to_active_gates_shows_at_the_next_run(tmp_path, capsys):
 
 
 # --- the name lists and the command -----------------------------------------
+
 
 def _registry():
     """{id: name} from the Overview table of docs/gates.md, in table order."""
@@ -362,10 +438,14 @@ def test_the_kit_tree_prints_every_contract(capsys):
     top = [rid for depth, rid, _, _ in _rows(out) if depth == 0]
     contracts = sorted(p.parent.name for p in (ROOT / "specs").glob("*/contract.yaml"))
     assert contracts
-    documents = {p.stem for p in (ROOT / "docs" / "features").glob("*.md")
-                 if p.is_file() and not p.name.endswith(".design.md")}
+    documents = {
+        p.stem
+        for p in (ROOT / "docs" / "features").glob("*.md")
+        if p.is_file() and not p.name.endswith(".design.md")
+    }
     assert [rid for rid in top if not rid.startswith("gates/")] == sorted(
-        set(contracts) | documents)
+        set(contracts) | documents
+    )
     assert "gates/G0" in top
 
 
@@ -375,7 +455,8 @@ def test_an_unreadable_source_never_stops_the_print(tmp_path, capsys):
     broken.parent.mkdir(parents=True)
     broken.write_text("id: [unclosed\n", encoding="utf-8")
     (root / ".sdlc" / "findings" / "garbled.yaml").write_text(
-        "gate: [unclosed\n", encoding="utf-8")
+        "gate: [unclosed\n", encoding="utf-8"
+    )
     code, out, err = _run(root, capsys)
     assert code == 0
     assert "specs/broken/contract.yaml" in err
@@ -393,8 +474,9 @@ def test_an_unreadable_source_never_stops_the_print(tmp_path, capsys):
 # the summary off at the first " | " after the tag.
 
 BAR = " | "
-BETA_INTENT = ("A second fixture contract, so that each contract's line shows "
-               "its own intent.")
+BETA_INTENT = (
+    "A second fixture contract, so that each contract's line shows its own intent."
+)
 
 
 def _gate_names():
@@ -463,6 +545,7 @@ def _edit(path, **fields):
 
 # --- SC4.1 each item's summary is its source's text (unit t2) -----------------
 
+
 def test_a_contract_shows_its_intent(tmp_path, capsys):
     root = _repo(tmp_path)
     _edit(_contract_path(root, "beta"), intent=BETA_INTENT)
@@ -490,14 +573,24 @@ def test_a_check_shows_its_sketch_line(tmp_path, capsys):
 
 def test_a_finding_shows_its_statement(tmp_path, capsys):
     root = _repo(tmp_path)
-    findings = ["gates/G0/stale-pin", "gates/G3/G3.1/slow-loop", "gates/none/idea",
-                "gates/none/loose-end"]
+    findings = [
+        "gates/G0/stale-pin",
+        "gates/G3/G3.1/slow-loop",
+        "gates/none/idea",
+        "gates/none/loose-end",
+    ]
     for rid in findings:
         slug = rid.rsplit("/", 1)[1]
-        _edit(_finding_path(root, slug), statement=f"The {slug} finding, in its own words.")
+        _edit(
+            _finding_path(root, slug),
+            statement=f"The {slug} finding, in its own words.",
+        )
     rows = _tree(root, capsys)
     for rid in findings:
-        assert _name(rows, rid) == f"The {rid.rsplit('/', 1)[1]} finding, in its own words."
+        assert (
+            _name(rows, rid)
+            == f"The {rid.rsplit('/', 1)[1]} finding, in its own words."
+        )
 
 
 def test_a_gate_shows_its_name_from_the_gate_list(tmp_path, capsys):
@@ -520,14 +613,21 @@ def test_a_verdict_shows_the_name_of_its_gate(tmp_path, capsys):
     names = _gate_names()
     rows = _tree(root, capsys)
     for cid in ("alpha", "beta"):
-        assert _name(rows, f"{cid}/G0") == names["G0"], cid  # before its status and evidence
+        assert _name(rows, f"{cid}/G0") == names["G0"], (
+            cid
+        )  # before its status and evidence
         assert _name(rows, f"{cid}/G4") == names["G4"], cid
 
 
 def test_the_no_gate_item_shows_no_summary(tmp_path, capsys):
     rows = _tree(_repo(tmp_path), capsys)
-    assert _name(rows, "gates/G0") == _gate_names()["G0"]  # the gate beside it shows its name
-    assert (_name(rows, "gates/none"), _row(rows, "gates/none")[3]) == (None, "")  # nothing
+    assert (
+        _name(rows, "gates/G0") == _gate_names()["G0"]
+    )  # the gate beside it shows its name
+    assert (_name(rows, "gates/none"), _row(rows, "gates/none")[3]) == (
+        None,
+        "",
+    )  # nothing
 
 
 def test_a_gate_the_gate_list_lacks_shows_no_summary(tmp_path, capsys):
@@ -537,29 +637,42 @@ def test_a_gate_the_gate_list_lacks_shows_no_summary(tmp_path, capsys):
     assert "X1" not in names
     rows = _tree(root, capsys)
     assert [_name(rows, rid) for rid in ("gates/G0", "alpha/G0")] == [names["G0"]] * 2
-    assert [(_name(rows, rid), _row(rows, rid)[3]) for rid in ("gates/X1", "alpha/X1")] == [
-        (None, ""), (None, "")]
+    assert [
+        (_name(rows, rid), _row(rows, rid)[3]) for rid in ("gates/X1", "alpha/X1")
+    ] == [(None, ""), (None, "")]
 
 
 def test_a_field_absent_blank_or_not_a_string_gives_no_summary(tmp_path, capsys):
     root = _repo(tmp_path)
-    alpha = _contract("alpha", [
-        {**_unit("a1-core", ["verify the core prints (SC1.1)", {"verify": "a mapping"}]),
-         "done_means": 42},
-        {**_unit("a2-edges", ["verify an edge holds"]), "done_means": " \n"},
-        _unit("a3-plain", ["verify it holds"]),
-    ])
+    alpha = _contract(
+        "alpha",
+        [
+            {
+                **_unit(
+                    "a1-core",
+                    ["verify the core prints (SC1.1)", {"verify": "a mapping"}],
+                ),
+                "done_means": 42,
+            },
+            {**_unit("a2-edges", ["verify an edge holds"]), "done_means": " \n"},
+            _unit("a3-plain", ["verify it holds"]),
+        ],
+    )
     del alpha["intent"]
     _dump(_contract_path(root, "alpha"), alpha)
     _edit(_finding_path(root, "stale-pin"), statement=None)
     rows = _tree(root, capsys)
-    assert _name(rows, "alpha/a3-plain") == "the work for a3-plain is done"  # a string shows
+    assert (
+        _name(rows, "alpha/a3-plain") == "the work for a3-plain is done"
+    )  # a string shows
     assert _name(rows, "alpha/a1-core/SC1.1") == "verify the core prints (SC1.1)"
     assert _summary(rows, "alpha") is None  # no intent
-    for rid in ("alpha/a1-core",           # done_means a number
-                "alpha/a2-edges",          # done_means blank
-                "alpha/a1-core/sketch-2",  # a sketch line that is a mapping
-                "gates/G0/stale-pin"):     # no statement
+    for rid in (
+        "alpha/a1-core",  # done_means a number
+        "alpha/a2-edges",  # done_means blank
+        "alpha/a1-core/sketch-2",  # a sketch line that is a mapping
+        "gates/G0/stale-pin",
+    ):  # no statement
         assert (_name(rows, rid), _summary(rows, rid)) == (None, None), rid
 
 
@@ -587,24 +700,39 @@ def test_a_summary_drops_the_whitespace_around_its_text(tmp_path, capsys):
     root = _repo(tmp_path)
     assert yaml.safe_load(FORM_SHAPED)["statement"].endswith("run.\n")  # the form's `>`
     _finding_path(root, "slow-loop").write_text(FORM_SHAPED, encoding="utf-8")
-    _dump(_contract_path(root, "beta"), _contract("beta", [
-        {**BETA[0], "done_means": " \tthe work for b1-solo is done  \n"}]))
+    _dump(
+        _contract_path(root, "beta"),
+        _contract(
+            "beta", [{**BETA[0], "done_means": " \tthe work for b1-solo is done  \n"}]
+        ),
+    )
     rows, out = _printed(root, capsys)
     assert _name(rows, "gates/G3/G3.1/slow-loop") == (
-        "The loop runs slow on each save. It costs a minute each run.")
+        "The loop runs slow on each save. It costs a minute each run."
+    )
     assert _name(rows, "beta/b1-solo") == "the work for b1-solo is done"
     assert _one_line_each(out)
 
 
 def test_each_line_break_inside_a_summary_prints_as_one_space(tmp_path, capsys):
     root = _repo(tmp_path)
-    _dump(_contract_path(root, "beta"), _contract("beta", [
-        {**BETA[0],
-         "done_means": "first line\nsecond line\r\nthird line\n\nafter a blank line\n"}]))
+    _dump(
+        _contract_path(root, "beta"),
+        _contract(
+            "beta",
+            [
+                {
+                    **BETA[0],
+                    "done_means": "first line\nsecond line\r\nthird line\n\nafter a blank line\n",
+                }
+            ],
+        ),
+    )
     rows, out = _printed(root, capsys)
     # \r\n is one line break; a blank line is two, so two spaces
     assert _name(rows, "beta/b1-solo") == (
-        "first line second line third line  after a blank line")
+        "first line second line third line  after a blank line"
+    )
     assert _one_line_each(out)
 
 
@@ -613,21 +741,26 @@ LONG_INTENT = (
     '"double quotes", a bar | inside it, [brackets], a hash # and `backticks`, '
     "two  spaces kept as two, and it runs on well past the width of any "
     "terminal, so a tree that cut, wrapped or quoted its summary would print "
-    "something other than this text, which the line must carry whole.")
+    "something other than this text, which the line must carry whole."
+)
 
 
 def test_a_summary_prints_its_text_whole(tmp_path, capsys):
     root = _repo(tmp_path)
     _edit(_contract_path(root, "alpha"), intent=LONG_INTENT)
     rows, out = _printed(root, capsys)
-    assert _summary(rows, "alpha") == LONG_INTENT  # no cut, no wrap, no quotes, its bar kept
+    assert (
+        _summary(rows, "alpha") == LONG_INTENT
+    )  # no cut, no wrap, no quotes, its bar kept
     assert _one_line_each(out)
 
 
 # --- the line: marks, evidence, links, the reference, then the summary --------
 
-FEATURE_DOC = ("# A feature\n\nFEATURE-DOC-ONLY: these words live in the feature "
-               "document and in no source field.\n")
+FEATURE_DOC = (
+    "# A feature\n\nFEATURE-DOC-ONLY: these words live in the feature "
+    "document and in no source field.\n"
+)
 
 
 def _feature_doc(root, cid):
@@ -644,11 +777,19 @@ def test_the_summary_comes_last_after_one_bar(tmp_path, capsys):
     statement = "A fixture finding for the tree suite."
     rows = _tree(root, capsys)
     # only a contract keeps a bar: every other item's source text is its plain name
-    assert (_name(rows, "gates/G3"), _row(rows, "gates/G3")[3]) == (names["G3"], " inactive")
-    assert (_name(rows, "gates/G3/G3.1/slow-loop"),
-            _row(rows, "gates/G3/G3.1/slow-loop")[3]) == (statement, " gate: G3.1")
+    assert (_name(rows, "gates/G3"), _row(rows, "gates/G3")[3]) == (
+        names["G3"],
+        " inactive",
+    )
+    assert (
+        _name(rows, "gates/G3/G3.1/slow-loop"),
+        _row(rows, "gates/G3/G3.1/slow-loop")[3],
+    ) == (statement, " gate: G3.1")
     # the feature doc holds no revision table: its mark (project-tree o3), then the reference
-    assert _row(rows, "alpha")[3] == f' no "Ready:" row doc: docs/features/alpha.md | {INTENT}'
+    assert (
+        _row(rows, "alpha")[3]
+        == f' no "Ready:" row doc: docs/features/alpha.md | {INTENT}'
+    )
     assert _row(rows, "alpha/a1-core")[3] == ""
     assert _row(rows, "alpha/a2-edges")[3] == " depends_on: alpha/a1-core"
     head, summary = _parts(rows, "alpha/G0")
@@ -658,38 +799,63 @@ def test_the_summary_comes_last_after_one_bar(tmp_path, capsys):
 
 # --- SC5.1, SC5.2 links, typed and read from source fields --------------------
 
+
 def test_a_unit_shows_one_depends_on_link_per_entry_in_its_order(tmp_path, capsys):
     root = _repo(tmp_path)
-    _dump(_contract_path(root, "alpha"), _contract("alpha", ALPHA + [
-        _unit("a3-join", ["verify the join holds"], depends_on=["a2-edges", "a1-core"])]))
+    _dump(
+        _contract_path(root, "alpha"),
+        _contract(
+            "alpha",
+            ALPHA
+            + [
+                _unit(
+                    "a3-join",
+                    ["verify the join holds"],
+                    depends_on=["a2-edges", "a1-core"],
+                )
+            ],
+        ),
+    )
     rows = _tree(root, capsys)
     assert _head(rows, "alpha/a2-edges") == " depends_on: alpha/a1-core"
     assert _head(rows, "alpha/a3-join") == (
-        " depends_on: alpha/a2-edges depends_on: alpha/a1-core")  # the field's order, full ids
+        " depends_on: alpha/a2-edges depends_on: alpha/a1-core"
+    )  # the field's order, full ids
 
 
 def test_a_finding_links_to_the_gate_its_field_names_as_written(tmp_path, capsys):
     rows = _tree(_repo(tmp_path), capsys)
     assert _head(rows, "gates/G0/stale-pin") == " gate: G0"
-    assert _head(rows, "gates/G3/G3.1/slow-loop") == " gate: G3.1"  # the condition, kept, under it
+    assert (
+        _head(rows, "gates/G3/G3.1/slow-loop") == " gate: G3.1"
+    )  # the condition, kept, under it
 
 
 def test_a_link_prints_only_from_depends_on_or_a_finding_gate(tmp_path, capsys):
     root = _repo(tmp_path)
     beta = _contract("beta", [{**BETA[0], "depends_on": []}])
-    beta["dependencies"] = [{"ref": "vendor-feed", "status": "blocked",
-                             "blocked_by": "the vendor feed"}]  # names other work, links nothing
+    beta["dependencies"] = [
+        {"ref": "vendor-feed", "status": "blocked", "blocked_by": "the vendor feed"}
+    ]  # names other work, links nothing
     _dump(_contract_path(root, "beta"), beta)
     rows = _tree(root, capsys)
-    assert _head(rows, "alpha/a2-edges") == " depends_on: alpha/a1-core"  # a source field
-    assert [_head(rows, rid) for rid in (
-        "alpha/a1-core",         # no depends_on
-        "beta/b1-solo",          # depends_on: []
-        "gates/none/idea",       # gate: none
-        "gates/none/loose-end",  # no gate field
-    )] == [""] * 4
-    linked = [rid for _, rid, _, rest in rows
-              if {"depends_on:", "gate:"} & set(rest.partition(BAR)[0].split())]
+    assert (
+        _head(rows, "alpha/a2-edges") == " depends_on: alpha/a1-core"
+    )  # a source field
+    assert [
+        _head(rows, rid)
+        for rid in (
+            "alpha/a1-core",  # no depends_on
+            "beta/b1-solo",  # depends_on: []
+            "gates/none/idea",  # gate: none
+            "gates/none/loose-end",  # no gate field
+        )
+    ] == [""] * 4
+    linked = [
+        rid
+        for _, rid, _, rest in rows
+        if {"depends_on:", "gate:"} & set(rest.partition(BAR)[0].split())
+    ]
     assert linked == ["gates/G0/stale-pin", "gates/G3/G3.1/slow-loop", "alpha/a2-edges"]
 
 
@@ -701,7 +867,12 @@ _HOOKED: list = []
 
 
 def _on_audit(event, args):
-    if event == "open" and _WATCHES and args and isinstance(args[0], (str, bytes, os.PathLike)):
+    if (
+        event == "open"
+        and _WATCHES
+        and args
+        and isinstance(args[0], (str, bytes, os.PathLike))
+    ):
         for seen in _WATCHES:
             seen.append(os.fsdecode(os.fspath(args[0])))
 
@@ -729,12 +900,17 @@ def _under(path, place):
 
 
 def test_a_feature_doc_is_opened_for_its_revision_table_alone_and_no_other_document(
-        tmp_path, capsys):
+    tmp_path, capsys
+):
     root = _repo(tmp_path)
     _feature_doc(root, "alpha")
     (root / "docs" / "gates").mkdir()
-    (root / "docs" / "gates" / "G0-planning-intake.md").write_text("# G0\n", encoding="utf-8")
-    documents = [root / name for name in ("REQUEST_alpha_2026-09-22.md", "STATE.md", "plan.md")]
+    (root / "docs" / "gates" / "G0-planning-intake.md").write_text(
+        "# G0\n", encoding="utf-8"
+    )
+    documents = [
+        root / name for name in ("REQUEST_alpha_2026-09-22.md", "STATE.md", "plan.md")
+    ]
     for path in documents:
         path.write_text("# A document, never a source\n", encoding="utf-8")
     opened, (code, out, _) = _opened_while(lambda: _run(root, capsys))
@@ -745,24 +921,35 @@ def test_a_feature_doc_is_opened_for_its_revision_table_alone_and_no_other_docum
     assert _head(rows, "alpha") == ' no "Ready:" row doc: docs/features/alpha.md'
     assert _head(rows, "beta") == " no feature document"  # no feature doc, no reference
     assert "FEATURE-DOC-ONLY" not in out
-    assert any(_under(path, _contract_path(root, "alpha")) for path in opened)  # the watch works
-    read = {os.path.normcase(os.path.realpath(path)) for path in opened
-            if _under(path, root / "docs") or any(_under(path, doc) for doc in documents)}
-    assert read == {os.path.normcase(os.path.realpath(root / "docs" / "features" / "alpha.md"))}
+    assert any(
+        _under(path, _contract_path(root, "alpha")) for path in opened
+    )  # the watch works
+    read = {
+        os.path.normcase(os.path.realpath(path))
+        for path in opened
+        if _under(path, root / "docs") or any(_under(path, doc) for doc in documents)
+    }
+    assert read == {
+        os.path.normcase(os.path.realpath(root / "docs" / "features" / "alpha.md"))
+    }
 
 
 def test_with_docs_gone_every_line_prints_the_same_but_its_reference_and_its_mark(
-        tmp_path, capsys):
+    tmp_path, capsys
+):
     root = _repo(tmp_path)
     _feature_doc(root, "alpha")
     _feature_doc(root, "beta")
     rows, first = _printed(root, capsys)
-    references = [' no "Ready:" row doc: docs/features/alpha.md',
-                  ' no "Ready:" row doc: docs/features/beta.md']
+    references = [
+        ' no "Ready:" row doc: docs/features/alpha.md',
+        ' no "Ready:" row doc: docs/features/beta.md',
+    ]
     assert [_head(rows, "alpha"), _head(rows, "beta")] == references
     assert _summary(rows, "alpha") == INTENT  # the print holds summaries to compare
     (root / "docs").rename(tmp_path / "docs-aside")
     _, second = _printed(root, capsys)
     # the reference goes, and the mark reads the missing file (project-tree o3)
     assert second == first.replace(references[0], " no feature document").replace(
-        references[1], " no feature document")
+        references[1], " no feature document"
+    )

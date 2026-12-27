@@ -14,14 +14,16 @@ from pathlib import Path
 ROOT = Path(__file__).parent.parent
 FLOW = ROOT / "skills" / "sdlc" / "flows" / "intake.md"
 CHAR_CEILING = 12_000  # PromptLang fails at 4000 tokens; ~3.5 chars per token
-NO_ROSTER = ("No ratified seat roster. Author and ratify specs/vocabulary/intake-seat.yaml "
-             "(`/sdlc vocab add intake-seat` drafts it), then run intake again.")
+NO_ROSTER = (
+    "No ratified seat roster. Author and ratify specs/vocabulary/intake-seat.yaml "
+    "(`/sdlc vocab add intake-seat` drafts it), then run intake again."
+)
 
 
 def _step(text: str, label: str) -> str:
     start = re.search(rf"^{label}\. ", text, re.MULTILINE).start()
     end = text.find("\n\nI", start + 1)
-    return text[start:end if end > 0 else None]
+    return text[start : end if end > 0 else None]
 
 
 def test_i4_asks_the_three_plan_questions_in_the_playbook_words():

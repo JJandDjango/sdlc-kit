@@ -32,13 +32,21 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import PurePosixPath
 
-SEVERITY_ORDER = {"error": 4, "warning": 3, "suggestion": 2, "silent": 1,
-                  "refactoring": 1, "none": 0}
+SEVERITY_ORDER = {
+    "error": 4,
+    "warning": 3,
+    "suggestion": 2,
+    "silent": 1,
+    "refactoring": 1,
+    "none": 0,
+}
 WEAK_SEVERITIES = {"none", "silent", "refactoring", "suggestion"}
 
 ROUTE = {
-    1: ("remove the suppression, or route a permanent exception through "
-        "the committed class-E suppression config (PL-PIPE.1)"),
+    1: (
+        "remove the suppression, or route a permanent exception through "
+        "the committed class-E suppression config (PL-PIPE.1)"
+    ),
     2: "severity policy is enforcement-layer config - PL-PIPE.1 second channel",
     3: "strictness flags are enforcement-layer config - PL-PIPE.1 second channel",
     4: "exclusion scope is enforcement-layer config - PL-PIPE.1 second channel",
@@ -56,7 +64,8 @@ V1_PATTERNS = (
 # V2 - severity assignment in analysis config.
 V2_SEVERITY = re.compile(
     r"^\s*(?P<key>dotnet_(?:analyzer_)?diagnostic\.[\w.-]+\.severity|"
-    r"dotnet_analyzer_diagnostic\.severity)\s*=\s*(?P<value>\w+)")
+    r"dotnet_analyzer_diagnostic\.severity)\s*=\s*(?P<value>\w+)"
+)
 
 # V3 - strictness-flag weakening in MSBuild config (flag -> weak values).
 V3_WEAK_FLAGS = {
@@ -69,8 +78,13 @@ V3_WEAK_FLAGS = {
     "RunAnalyzers": {"false"},
     "NuGetAudit": {"false"},
     "RestorePackagesWithLockFile": {"false"},
-    "AnalysisLevel": {"none", "latest-minimum", "latest-recommended",
-                      "minimum", "recommended"},
+    "AnalysisLevel": {
+        "none",
+        "latest-minimum",
+        "latest-recommended",
+        "minimum",
+        "recommended",
+    },
 }
 V3_ELEMENT = re.compile(r"<(?P<flag>\w+)>\s*(?P<value>[\w.-]+)\s*</")
 V3_NOWARN = re.compile(r"<NoWarn>")
@@ -99,8 +113,10 @@ class Finding:
     @property
     def line(self) -> str:
         detail = f" {self.detail}" if self.detail else ""
-        return (f"G410-V{self.vector} {self.file}:{self.line_no}: "
-                f"{self.construct}{detail} - route: {ROUTE[self.vector]}")
+        return (
+            f"G410-V{self.vector} {self.file}:{self.line_no}: "
+            f"{self.construct}{detail} - route: {ROUTE[self.vector]}"
+        )
 
 
 @dataclass(frozen=True)
@@ -124,7 +140,9 @@ def parse_diff(diff_text: str):
     for raw in diff_text.splitlines():
         if raw.startswith("+++ "):
             target = raw[4:].strip()
-            path = None if target == "/dev/null" else target.partition("b/")[2] or target
+            path = (
+                None if target == "/dev/null" else target.partition("b/")[2] or target
+            )
             continue
         if raw.startswith("@@"):
             match = re.match(r"@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@", raw)
@@ -154,8 +172,9 @@ def _name(path: str) -> str:
 
 
 def _is_analysis_config(path: str) -> bool:
-    return _name(path) in ANALYSIS_CONFIG_NAMES or \
-        _suffix(path) in ANALYSIS_CONFIG_NAMES
+    return (
+        _name(path) in ANALYSIS_CONFIG_NAMES or _suffix(path) in ANALYSIS_CONFIG_NAMES
+    )
 
 
 def _severities(lines) -> dict[tuple[str, str], str]:
@@ -180,52 +199,70 @@ def audit_diff_text(diff_text: str) -> list[Finding]:
 
         if suffix in CS_SUFFIXES:
             if name == "globalsuppressions.cs":
-                findings.append(Finding(entry.path, entry.line_no, 1,
-                                        "GlobalSuppressions.cs addition"))
+                findings.append(
+                    Finding(
+                        entry.path, entry.line_no, 1, "GlobalSuppressions.cs addition"
+                    )
+                )
             else:
                 for pattern, construct in V1_PATTERNS:
                     if pattern.search(entry.text):
-                        findings.append(Finding(entry.path, entry.line_no, 1,
-                                                construct))
+                        findings.append(
+                            Finding(entry.path, entry.line_no, 1, construct)
+                        )
             for pattern, construct in V4_PATTERNS:
                 if pattern.search(entry.text) and construct.startswith("[Exclude"):
-                    findings.append(Finding(entry.path, entry.line_no, 4,
-                                            construct))
+                    findings.append(Finding(entry.path, entry.line_no, 4, construct))
 
         elif _is_analysis_config(entry.path):
             match = V2_SEVERITY.match(entry.text)
             if match:
                 key, value = match.group("key"), match.group("value").lower()
                 prior = removed_severities.get((entry.path, key))
-                if prior is not None and SEVERITY_ORDER.get(value, 0) < \
-                        SEVERITY_ORDER.get(prior, 0):
-                    findings.append(Finding(
-                        entry.path, entry.line_no, 2, key,
-                        f"downgraded {prior} -> {value}"))
+                if prior is not None and SEVERITY_ORDER.get(
+                    value, 0
+                ) < SEVERITY_ORDER.get(prior, 0):
+                    findings.append(
+                        Finding(
+                            entry.path,
+                            entry.line_no,
+                            2,
+                            key,
+                            f"downgraded {prior} -> {value}",
+                        )
+                    )
                 elif prior is None and value in WEAK_SEVERITIES:
-                    findings.append(Finding(
-                        entry.path, entry.line_no, 2, key,
-                        f"introduced at {value}"))
+                    findings.append(
+                        Finding(
+                            entry.path, entry.line_no, 2, key, f"introduced at {value}"
+                        )
+                    )
             for pattern, construct in V4_PATTERNS:
                 if pattern.search(entry.text) and construct.startswith("generated"):
-                    findings.append(Finding(entry.path, entry.line_no, 4,
-                                            construct))
+                    findings.append(Finding(entry.path, entry.line_no, 4, construct))
 
         elif suffix in BUILD_CONFIG_SUFFIXES:
             if V3_NOWARN.search(entry.text):
-                findings.append(Finding(entry.path, entry.line_no, 3,
-                                        "<NoWarn> addition"))
+                findings.append(
+                    Finding(entry.path, entry.line_no, 3, "<NoWarn> addition")
+                )
             match = V3_ELEMENT.search(entry.text)
             if match:
                 flag, value = match.group("flag"), match.group("value").lower()
                 if value in V3_WEAK_FLAGS.get(flag, ()):
-                    findings.append(Finding(
-                        entry.path, entry.line_no, 3,
-                        f"<{flag}>{match.group('value')}"))
+                    findings.append(
+                        Finding(
+                            entry.path,
+                            entry.line_no,
+                            3,
+                            f"<{flag}>{match.group('value')}",
+                        )
+                    )
 
         if "quarantine" in name:
-            findings.append(Finding(entry.path, entry.line_no, 4,
-                                    "quarantine-list addition"))
+            findings.append(
+                Finding(entry.path, entry.line_no, 4, "quarantine-list addition")
+            )
 
     return findings
 
@@ -236,23 +273,29 @@ def resolve_base(environ=os.environ) -> str:
     if not event_path or not os.path.exists(event_path):
         raise ValueError(
             "no --base given and no Actions event to read "
-            "(GITHUB_EVENT_PATH unset) - pass --base <sha>")
+            "(GITHUB_EVENT_PATH unset) - pass --base <sha>"
+        )
     with open(event_path, encoding="utf-8") as fh:
         event = json.load(fh)
-    base = (event.get("pull_request", {}).get("base", {}).get("sha")
-            or event.get("merge_group", {}).get("base_sha")
-            or event.get("before"))
+    base = (
+        event.get("pull_request", {}).get("base", {}).get("sha")
+        or event.get("merge_group", {}).get("base_sha")
+        or event.get("before")
+    )
     if not base or set(base) == {"0"}:
         raise ValueError(
-            "the Actions event carries no diffable base - pass --base <sha>")
+            "the Actions event carries no diffable base - pass --base <sha>"
+        )
     return base
 
 
 def run_git_diff(repo: str, base: str, head: str) -> str:
     result = subprocess.run(
-        ["git", "-C", repo, "diff", "--no-color", "--unified=0",
-         f"{base}..{head}"],
-        capture_output=True, encoding="utf-8", errors="replace")
+        ["git", "-C", repo, "diff", "--no-color", "--unified=0", f"{base}..{head}"],
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+    )
     if result.returncode != 0:
         raise RuntimeError(f"git diff failed: {result.stderr.strip()}")
     return result.stdout
@@ -273,6 +316,8 @@ def main_audit(args) -> int:
         for finding in findings:
             print(finding.line)
         if not findings:
-            print(f"suppression-green: {base[:12]}..{args.head} "
-                  "(no new weakening on any vector)")
+            print(
+                f"suppression-green: {base[:12]}..{args.head} "
+                "(no new weakening on any vector)"
+            )
     return 1 if findings else 0

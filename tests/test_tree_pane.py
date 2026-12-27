@@ -22,10 +22,19 @@ from taskcontract.__main__ import main
 
 progress_module = importlib.import_module("taskcontract.progress")
 
-TASK_KEYS = ["approve-tests", "write-tests", "prove-red", "green",
-             "approve-commit", "commit", "two-key"]
-INTENT = ("A fixture contract for the pane suite; its units carry the "
-          "sketch shapes that check ids come from.")
+TASK_KEYS = [
+    "approve-tests",
+    "write-tests",
+    "prove-red",
+    "green",
+    "approve-commit",
+    "commit",
+    "two-key",
+]
+INTENT = (
+    "A fixture contract for the pane suite; its units carry the "
+    "sketch shapes that check ids come from."
+)
 
 
 @pytest.fixture(autouse=True)
@@ -36,6 +45,7 @@ def _wide_and_outside_git(tmp_path, monkeypatch):
 
 
 # --- the fixture repository -----------------------------------------------------
+
 
 def _unit(uid, sketches, depends_on=None):
     unit = {
@@ -53,11 +63,19 @@ def _unit(uid, sketches, depends_on=None):
 # alpha/a1-core checks SC1.1 and SC5.1+SC5.2; alpha/a2-edges checks sketch-1,
 # SC2.1 and sketch-3; beta/b1-solo checks sketch-1.
 ALPHA = [
-    _unit("a1-core", ["verify the core prints (SC1.1)",
-                      "verify both links print (SC5.1, SC5.2)"]),
-    _unit("a2-edges", ["verify an edge holds",
-                       "verify it again (SC2.1)",
-                       "verify it once more (SC2.1)"], depends_on=["a1-core"]),
+    _unit(
+        "a1-core",
+        ["verify the core prints (SC1.1)", "verify both links print (SC5.1, SC5.2)"],
+    ),
+    _unit(
+        "a2-edges",
+        [
+            "verify an edge holds",
+            "verify it again (SC2.1)",
+            "verify it once more (SC2.1)",
+        ],
+        depends_on=["a1-core"],
+    ),
 ]
 BETA = [_unit("b1-solo", ["verify the price rounds (by the house rule)"])]
 
@@ -88,9 +106,16 @@ def _dump(path, doc):
 
 
 def _config(root, gates, **more):
-    _dump(root / ".sdlc" / "config.yaml", {
-        "kit": "fixture", "adoption": "greenfield", "stack": "python",
-        "active_gates": list(gates), **more})
+    _dump(
+        root / ".sdlc" / "config.yaml",
+        {
+            "kit": "fixture",
+            "adoption": "greenfield",
+            "stack": "python",
+            "active_gates": list(gates),
+            **more,
+        },
+    )
 
 
 def _repo(tmp_path, gates=("G0",)):
@@ -104,6 +129,7 @@ def _repo(tmp_path, gates=("G0",)):
 
 
 # --- git status takes no optional lock --------------------------------------------------------------
+
 
 def _git_spy(monkeypatch):
     """Every argv the kit hands subprocess.run, as the progress module sees it."""
@@ -121,23 +147,45 @@ def _git_spy(monkeypatch):
 
 def _status_calls(calls):
     """The git calls whose subcommand is status."""
-    return [argv for argv in calls
-            if Path(argv[0]).name.lower() in ("git", "git.exe") and "status" in argv]
+    return [
+        argv
+        for argv in calls
+        if Path(argv[0]).name.lower() in ("git", "git.exe") and "status" in argv
+    ]
 
 
 def _takes_no_lock(argv):
     return "--no-optional-locks" in argv and (
-        argv.index("--no-optional-locks") < argv.index("status"))
+        argv.index("--no-optional-locks") < argv.index("status")
+    )
 
 
 def test_every_git_status_of_the_tree_and_progress_takes_no_optional_locks(
-        tmp_path, capsys, monkeypatch):
+    tmp_path, capsys, monkeypatch
+):
     root = _repo(tmp_path)
     calls = _git_spy(monkeypatch)
     assert main(["tree", "--root", str(root)]) == 0
-    assert main(["progress", "run", "alpha/a1-core/SC1.1", "--root", str(root),
-                 "--", sys.executable, "-c", "pass"]) == 0
-    assert main(["progress", "done", "alpha/a1-core/write-tests", "--root", str(root)]) == 0
+    assert (
+        main(
+            [
+                "progress",
+                "run",
+                "alpha/a1-core/SC1.1",
+                "--root",
+                str(root),
+                "--",
+                sys.executable,
+                "-c",
+                "pass",
+            ]
+        )
+        == 0
+    )
+    assert (
+        main(["progress", "done", "alpha/a1-core/write-tests", "--root", str(root)])
+        == 0
+    )
     capsys.readouterr()
     status = _status_calls(calls)
     assert len(status) >= 3, calls  # the tree's, the run's and the done's

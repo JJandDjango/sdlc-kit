@@ -15,8 +15,10 @@ from taskcontract.__main__ import main
 from taskcontract.checker import load_schema, validate_path
 from taskcontract.graph import render_mermaid
 
-INTENT = ("Unit order is declared in the contract and checked at the door, "
-          "so the decomposition can be read as a shape rather than a list.")
+INTENT = (
+    "Unit order is declared in the contract and checked at the door, "
+    "so the decomposition can be read as a shape rather than a list."
+)
 
 
 def _doc(units):
@@ -51,12 +53,15 @@ def _write(tmp_path, doc):
 
 
 def _rules(tmp_path, units, profile="ready"):
-    return {v.rule for v in validate_path(_write(tmp_path, _doc(units)), profile=profile)}
+    return {
+        v.rule for v in validate_path(_write(tmp_path, _doc(units)), profile=profile)
+    }
 
 
 # --- schema surface (unit schema-1-2-0; pin moved by schema-1-3-0, then by
 # d1-schema-entities to 1.4.0: entities required at ready, ADR 0030, then by
 # project-tree o2-titles to 1.5.0: an optional one-line `title`) ------------
+
 
 def test_schema_version_is_1_5_0():
     assert load_schema()["version"] == "1.5.0"
@@ -80,6 +85,7 @@ def test_isolated_units_are_valid(tmp_path):
 
 # --- graph door (unit tc013-tc015-door) ------------------------------------
 
+
 def _violations(tmp_path, units, profile="ready"):
     return validate_path(_write(tmp_path, _doc(units)), profile=profile)
 
@@ -90,7 +96,7 @@ def test_duplicate_id_yields_tc013_naming_both_units(tmp_path):
     assert len(hits) == 1
     assert "twin" in hits[0].message
     assert "$.decomposition[0]" in hits[0].message  # the first occurrence
-    assert hits[0].path == "$.decomposition[1]"     # and the duplicate
+    assert hits[0].path == "$.decomposition[1]"  # and the duplicate
 
 
 def test_dangling_depends_on_yields_tc014(tmp_path):
@@ -102,8 +108,9 @@ def test_dangling_depends_on_yields_tc014(tmp_path):
 
 
 def test_self_loop_yields_tc015(tmp_path):
-    hits = [v for v in _violations(tmp_path, [_unit("solo", ["solo"])])
-            if v.rule == "TC015"]
+    hits = [
+        v for v in _violations(tmp_path, [_unit("solo", ["solo"])]) if v.rule == "TC015"
+    ]
     assert len(hits) == 1
     assert hits[0].message.endswith("solo depends on solo")
 
@@ -116,12 +123,16 @@ def test_two_cycle_yields_tc015(tmp_path):
 
 
 def test_three_cycle_message_names_the_ring(tmp_path):
-    units = [_unit("a-one", ["c-three"]), _unit("b-two", ["a-one"]),
-             _unit("c-three", ["b-two"])]
+    units = [
+        _unit("a-one", ["c-three"]),
+        _unit("b-two", ["a-one"]),
+        _unit("c-three", ["b-two"]),
+    ]
     hits = [v for v in _violations(tmp_path, units) if v.rule == "TC015"]
     assert len(hits) == 1
-    assert ("a-one depends on c-three depends on b-two depends on a-one"
-            in hits[0].message)
+    assert (
+        "a-one depends on c-three depends on b-two depends on a-one" in hits[0].message
+    )
 
 
 def test_cycle_is_red_in_draft_too(tmp_path):
@@ -131,8 +142,12 @@ def test_cycle_is_red_in_draft_too(tmp_path):
 
 
 def test_diamond_is_valid(tmp_path):
-    units = [_unit("root"), _unit("left", ["root"]), _unit("right", ["root"]),
-             _unit("join", ["left", "right"])]
+    units = [
+        _unit("root"),
+        _unit("left", ["root"]),
+        _unit("right", ["root"]),
+        _unit("join", ["left", "right"]),
+    ]
     assert _rules(tmp_path, units) == set()
 
 
@@ -145,8 +160,12 @@ def test_cycle_reporting_is_deterministic(tmp_path):
 
 # --- render (unit g0-graph-render) -----------------------------------------
 
-DIAMOND = [_unit("root"), _unit("left", ["root"]), _unit("right", ["root"]),
-           _unit("join", ["left", "right"])]
+DIAMOND = [
+    _unit("root"),
+    _unit("left", ["root"]),
+    _unit("right", ["root"]),
+    _unit("join", ["left", "right"]),
+]
 
 
 def test_render_opens_a_flowchart():
@@ -182,14 +201,15 @@ def test_render_is_byte_identical_across_runs():
 def test_label_quotes_are_neutralised():
     unit = _unit("quoted")
     unit["unit"] = 'ship the "graph" command'
-    assert '#quot;graph#quot;' in render_mermaid(_doc([unit]))
+    assert "#quot;graph#quot;" in render_mermaid(_doc([unit]))
 
 
 def test_label_newlines_collapse():
     unit = _unit("wrapped")
     unit["unit"] = "render the graph\n  across two lines"
     assert '    wrapped["render the graph across two lines"]' in render_mermaid(
-        _doc([unit]))
+        _doc([unit])
+    )
 
 
 def test_duplicate_id_draws_one_node():

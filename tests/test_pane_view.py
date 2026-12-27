@@ -22,8 +22,10 @@ from taskcontract.__main__ import main
 
 
 HEAD = "1a2b3c4"
-INTENT = ("A fixture contract for the pane-view suite; its units carry the "
-          "sketch shapes that check ids come from.")
+INTENT = (
+    "A fixture contract for the pane-view suite; its units carry the "
+    "sketch shapes that check ids come from."
+)
 # A feature's mark after its status (project-tree o3): a contract with no file
 # at docs/features/<id>.md, and one whose document holds no Ready row.
 NO_DOCUMENT = " no feature document"
@@ -37,6 +39,7 @@ def _wide_and_outside_git(tmp_path, monkeypatch):
 
 
 # --- the fixture repository -----------------------------------------------------
+
 
 def _unit(uid, sketches, depends_on=None):
     unit = {
@@ -52,11 +55,19 @@ def _unit(uid, sketches, depends_on=None):
 
 
 ALPHA = [
-    _unit("a1-core", ["verify the core prints (SC1.1)",
-                      "verify both links print (SC5.1, SC5.2)"]),
-    _unit("a2-edges", ["verify an edge holds",
-                       "verify it again (SC2.1)",
-                       "verify it once more (SC2.1)"], depends_on=["a1-core"]),
+    _unit(
+        "a1-core",
+        ["verify the core prints (SC1.1)", "verify both links print (SC5.1, SC5.2)"],
+    ),
+    _unit(
+        "a2-edges",
+        [
+            "verify an edge holds",
+            "verify it again (SC2.1)",
+            "verify it once more (SC2.1)",
+        ],
+        depends_on=["a1-core"],
+    ),
 ]
 BETA = [_unit("b1-solo", ["verify the price rounds (by the house rule)"])]
 
@@ -87,9 +98,16 @@ def _dump(path, doc):
 
 
 def _config(root, gates, **more):
-    _dump(root / ".sdlc" / "config.yaml", {
-        "kit": "fixture", "adoption": "greenfield", "stack": "python",
-        "active_gates": list(gates), **more})
+    _dump(
+        root / ".sdlc" / "config.yaml",
+        {
+            "kit": "fixture",
+            "adoption": "greenfield",
+            "stack": "python",
+            "active_gates": list(gates),
+            **more,
+        },
+    )
 
 
 def _repo(tmp_path, gates=("G0",)):
@@ -155,17 +173,29 @@ def _solo_repo(tmp_path):
     """solo-2: s1-base closed, s2-top at approve-tests; no active gate."""
     root = tmp_path / "repo"
     _config(root, [])
-    _dump(root / "specs" / "solo-2" / "contract.yaml", _contract("solo-2", [
-        _unit("s1-base", ["verify it holds (SC3.1)"]),
-        _unit("s2-top", ["verify it stays (SC3.2)"], depends_on=["s1-base"]),
-    ]))
+    _dump(
+        root / "specs" / "solo-2" / "contract.yaml",
+        _contract(
+            "solo-2",
+            [
+                _unit("s1-base", ["verify it holds (SC3.1)"]),
+                _unit("s2-top", ["verify it stays (SC3.2)"], depends_on=["s1-base"]),
+            ],
+        ),
+    )
     write_seat_roster(root)
-    _progress(root, "solo-2", _step("solo-2/s1-base", "done", "09:00"),
-              _step("solo-2/s2-top/approve-tests", "doing", "10:00"))
+    _progress(
+        root,
+        "solo-2",
+        _step("solo-2/s1-base", "done", "09:00"),
+        _step("solo-2/s2-top/approve-tests", "doing", "10:00"),
+    )
     return root
 
 
-def test_sc3_2_taskcontract_tree_prints_the_same_bytes_with_every_id_full(tmp_path, capsys):
+def test_sc3_2_taskcontract_tree_prints_the_same_bytes_with_every_id_full(
+    tmp_path, capsys
+):
     root = _solo_repo(tmp_path)
     code = main(["tree", "--root", str(root)])
     printed = capsys.readouterr()
@@ -182,7 +212,8 @@ def test_sc3_2_taskcontract_tree_prints_the_same_bytes_with_every_id_full(tmp_pa
 # alpha's feature doc on disk, for the whole-print test that follows.
 
 UNREADABLE_BETA = re.compile(
-    r"^taskcontract tree: unreadable progress: \.sdlc/progress/beta\.yaml \(.+\)$")
+    r"^taskcontract tree: unreadable progress: \.sdlc/progress/beta\.yaml \(.+\)$"
+)
 
 
 def _doc_repo(tmp_path):
@@ -190,9 +221,12 @@ def _doc_repo(tmp_path):
     current task is alpha/a2-edges/prove-red, doing, not an approval."""
     root = _repo(tmp_path, gates=())
     _append(root / "docs" / "features" / "alpha.md", "# Alpha\n")
-    _progress(root, "alpha",
-              _step("alpha/a1-core/approve-tests", "done", "10:00", by="user"),
-              _step("alpha/a2-edges/prove-red", "doing", "10:04"))
+    _progress(
+        root,
+        "alpha",
+        _step("alpha/a1-core/approve-tests", "done", "10:00", by="user"),
+        _step("alpha/a2-edges/prove-red", "doing", "10:04"),
+    )
     return root
 
 
@@ -212,10 +246,12 @@ WHOLE_TREE = [
 
 @pytest.mark.parametrize("parts", WHOLE_TREE)
 def test_sc2_2_taskcontract_tree_prints_the_same_stdout_and_stderr_with_parts_set(
-        tmp_path, capsys, parts):
+    tmp_path, capsys, parts
+):
     root = _doc_repo(tmp_path)
-    (root / ".sdlc" / "progress" / "beta.yaml").write_text("records: [unclosed\n",
-                                                           encoding="utf-8")
+    (root / ".sdlc" / "progress" / "beta.yaml").write_text(
+        "records: [unclosed\n", encoding="utf-8"
+    )
     _parts(root, parts)
     code = main(["tree", "--root", str(root)])
     with_key = capsys.readouterr()
@@ -253,10 +289,12 @@ FOLD_WHOLE_TREE = [
 
 @pytest.mark.parametrize("fold", FOLD_WHOLE_TREE)
 def test_sc4_2_taskcontract_tree_prints_the_same_stdout_and_stderr_with_fold_set(
-        tmp_path, capsys, fold):
+    tmp_path, capsys, fold
+):
     root = _doc_repo(tmp_path)
-    (root / ".sdlc" / "progress" / "beta.yaml").write_text("records: [unclosed\n",
-                                                           encoding="utf-8")
+    (root / ".sdlc" / "progress" / "beta.yaml").write_text(
+        "records: [unclosed\n", encoding="utf-8"
+    )
     _fold(root, fold)
     code = main(["tree", "--root", str(root)])
     with_key = capsys.readouterr()

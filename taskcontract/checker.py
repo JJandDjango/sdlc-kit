@@ -23,7 +23,8 @@ PROFILES = ("ready", "draft")
 TC017_MESSAGE = (
     "contract declares no entities - the field is required at ready; list "
     "the glossary terms this contract operates on, or write `entities: []` "
-    "to state that it operates on none")
+    "to state that it operates on none"
+)
 
 
 @dataclass(frozen=True)
@@ -56,7 +57,11 @@ def _dependency(instance, err):
     path = list(err.absolute_path)
     if len(path) >= 2 and path[0] == "dependencies" and isinstance(path[1], int):
         deps = instance.get("dependencies") if isinstance(instance, dict) else None
-        if isinstance(deps, list) and path[1] < len(deps) and isinstance(deps[path[1]], dict):
+        if (
+            isinstance(deps, list)
+            and path[1] < len(deps)
+            and isinstance(deps[path[1]], dict)
+        ):
             return deps[path[1]]
     return None
 
@@ -76,7 +81,9 @@ def _classify(err, instance) -> tuple[str, str]:
     if path[:1] == ["provenance"]:
         if kw == "required" and "'ref'" in err.message:
             origin = ""
-            if isinstance(instance, dict) and isinstance(instance.get("provenance"), dict):
+            if isinstance(instance, dict) and isinstance(
+                instance.get("provenance"), dict
+            ):
                 origin = instance["provenance"].get("origin", "")
             return "TC009", f"origin '{origin}' requires ref (the escape's incident)"
         return "TC009", err.message
@@ -108,7 +115,9 @@ def validate_instance(instance, profile: str = "ready", schema_doc: dict | None 
         yield from _leaf_errors(validator.iter_errors(instance))
 
 
-def validate_path(file, profile: str = "ready", schema_doc: dict | None = None) -> list[Violation]:
+def validate_path(
+    file, profile: str = "ready", schema_doc: dict | None = None
+) -> list[Violation]:
     """Validate one contract file; return TCnnn violations (empty = pass)."""
     name = str(file)
     try:
@@ -130,6 +139,7 @@ def validate_path(file, profile: str = "ready", schema_doc: dict | None = None) 
     # malformed at draft too, not only at the ready gate. Local import -
     # graph imports Violation from this module.
     from .graph import graph_checks
+
     violations.extend(graph_checks(name, instance))
 
     if profile == "ready":
@@ -141,6 +151,7 @@ def validate_path(file, profile: str = "ready", schema_doc: dict | None = None) 
         parents = list(Path(file).resolve().parents)
         if len(parents) >= 3 and parents[1].name == "specs":
             from .vocabulary import confirmation_join, coverage_join
+
             violations.extend(coverage_join(name, instance, parents[2]))
             # G0.3 unit confirmation (ADR 0025) rides the same tree rule. Since
             # ADR 0030 the sibling intake-seat term is required rather than

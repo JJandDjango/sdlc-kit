@@ -61,8 +61,10 @@ TASKS = [
     ("E8", "commit", "orchestrator"),
     ("E9", "two-key", "dev-verifier"),
 ]
-START = ("python {skill-dir}/../../workflows/tools/task.py start --unit {contract}/{unit} "
-         "--task %s --operator %s")
+START = (
+    "python {skill-dir}/../../workflows/tools/task.py start --unit {contract}/{unit} "
+    "--task %s --operator %s"
+)
 DONE = "python -m taskcontract progress done {contract}/{unit}/%s"
 LINES = {
     "E3": ["Task write-tests: QA, round 1: done"],
@@ -71,8 +73,10 @@ LINES = {
     "E6": ["Task green: Developer, round 1: done"],
     "E7": ["Task approve-commit: receipts, round 1: exit {code}"],
     "E8": ["Task commit: Orchestrator: {sha}"],
-    "E9": ["Task two-key: Dev verifier, round 1: {verdict}",
-           "Task two-key: QA verifier, round 1: {verdict}"],
+    "E9": [
+        "Task two-key: Dev verifier, round 1: {verdict}",
+        "Task two-key: QA verifier, round 1: {verdict}",
+    ],
 }
 MUTATIONS_TAIL = " (mutations: {caught} of {total} caught)"
 # The design's run (Interfaces 5), the lines a one-round run prints.
@@ -88,8 +92,12 @@ DESIGN_LINES = [
     "Task two-key: QA verifier, round 1: PASS (mutations: 4 of 4 caught)",
 ]
 HEADER = "Execution: {contract} unit {unit}, {model} at {effort}, test command: {argv0}"
-REFUSAL_NO_UNIT = "Execution did not start: no unit {unit} in specs/{contract}/contract.yaml."
-REFUSAL_NOT_READY = "Execution did not start: specs/{contract}/contract.yaml is not ready-green."
+REFUSAL_NO_UNIT = (
+    "Execution did not start: no unit {unit} in specs/{contract}/contract.yaml."
+)
+REFUSAL_NOT_READY = (
+    "Execution did not start: specs/{contract}/contract.yaml is not ready-green."
+)
 NODE_LINE = "Node execution: claude --model {model} --effort {effort}"
 
 # The arguments the flow must pass each member start (the step, the member),
@@ -98,18 +106,46 @@ NODE_LINE = "Node execution: claude --model {model} --effort {effort}"
 COMMON = {"model", "effort", "unit", "contract", "repo"}
 FLOW_KEYS = {
     ("E3", "qa"): COMMON | {"scratch", "pluginRoot", "test", "wall", "sources"},
-    ("E4", "qa-verifier"): COMMON | {"scratch", "pluginRoot", "task", "testFile",
-                                     "contractPath", "requestPath", "draft"},
+    ("E4", "qa-verifier"): COMMON
+    | {
+        "scratch",
+        "pluginRoot",
+        "task",
+        "testFile",
+        "contractPath",
+        "requestPath",
+        "draft",
+    },
     ("E5", "qa-verifier"): COMMON | {"scratch", "pluginRoot", "task", "testFile"},
-    ("E6", "developer"): COMMON | {"branch", "testFile", "scratchRoot", "files", "sources",
-                                   "interface", "test", "wall"},
-    ("E9", "dev-verifier"): COMMON | {"branch", "commit", "contractPath", "requestPath",
-                                      "receiptsResult"},
-    ("E9", "qa-verifier"): COMMON | {"scratch", "pluginRoot", "task", "testFile", "commit",
-                                     "contractPath", "requestPath"},
+    ("E6", "developer"): COMMON
+    | {
+        "branch",
+        "testFile",
+        "scratchRoot",
+        "files",
+        "sources",
+        "interface",
+        "test",
+        "wall",
+    },
+    ("E9", "dev-verifier"): COMMON
+    | {"branch", "commit", "contractPath", "requestPath", "receiptsResult"},
+    ("E9", "qa-verifier"): COMMON
+    | {
+        "scratch",
+        "pluginRoot",
+        "task",
+        "testFile",
+        "commit",
+        "contractPath",
+        "requestPath",
+    },
 }
-TASK_OF = {("E4", "qa-verifier"): "approve-tests", ("E5", "qa-verifier"): "prove-red",
-           ("E9", "qa-verifier"): "two-key"}
+TASK_OF = {
+    ("E4", "qa-verifier"): "approve-tests",
+    ("E5", "qa-verifier"): "prove-red",
+    ("E9", "qa-verifier"): "two-key",
+}
 
 # The dispatch block of SKILL.md as the g1 unit left it (tests/test_g1_flow.py).
 DISPATCH_KEPT = [
@@ -120,11 +156,14 @@ DISPATCH_KEPT = [
     "   Otherwise (no args, or a scaffold / `init` intent) LOAD {skill-dir}/flows/init.md and EXECUTE the Init interview, steps 1-6.",
 ]
 G1_DISPATCH = "   - `g1` - LOAD {skill-dir}/flows/g1.md and EXECUTE the G1 flow (R1-R7)"
-DISPATCH_HEAD = ("0. DISPATCH. If this skill was invoked with a first argument naming a "
-                 "subcommand, do NOT run the interview:")
+DISPATCH_HEAD = (
+    "0. DISPATCH. If this skill was invoked with a first argument naming a "
+    "subcommand, do NOT run the interview:"
+)
 
 
 # --- readers ----------------------------------------------------------------
+
 
 def read(path: Path) -> str:
     """The file's text; an assertion, not an error, when the unit has not written it."""
@@ -159,8 +198,15 @@ def member_starts(step: str) -> list[tuple[str, str]]:
     (plugin-name, segment). The agent type's own name, which a start's args
     carry (e7), is no member."""
     found = list(re.finditer(r"\{plugin\}:((?!sdlc-team)[a-z][a-z-]*)", step))
-    return [(m[1], step[m.start():(found[i + 1].start() if i + 1 < len(found) else len(step))])
-            for i, m in enumerate(found)]
+    return [
+        (
+            m[1],
+            step[
+                m.start() : (found[i + 1].start() if i + 1 < len(found) else len(step))
+            ],
+        )
+        for i, m in enumerate(found)
+    ]
 
 
 def recorded(step: str, task: str) -> int:
@@ -183,7 +229,8 @@ def operators() -> dict[str, str]:
     tree = ast.parse(read(TOOLS / "task.py"))
     for node in tree.body:
         if isinstance(node, ast.Assign) and any(
-                isinstance(t, ast.Name) and t.id == "OPERATORS" for t in node.targets):
+            isinstance(t, ast.Name) and t.id == "OPERATORS" for t in node.targets
+        ):
             return ast.literal_eval(node.value)
     raise AssertionError("task.py holds no OPERATORS table")
 
@@ -193,10 +240,16 @@ def listed(path: str, strict: bool) -> bool:
     tracked, or new and not ignored, which is how a file reads before the commit
     task adds it (the Developer's green and approve-commit run before that)."""
     flags = [] if strict else ["--cached", "--others", "--exclude-standard"]
-    done = subprocess.run(["git", "-C", str(PLUGIN), "ls-files", *flags, "--", path],
-                          capture_output=True, encoding="utf-8", errors="replace",
-                          creationflags=NO_WINDOW)
-    assert done.returncode == 0, f"git ls-files failed at {PLUGIN}: {done.stderr.strip()}"
+    done = subprocess.run(
+        ["git", "-C", str(PLUGIN), "ls-files", *flags, "--", path],
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+        creationflags=NO_WINDOW,
+    )
+    assert done.returncode == 0, (
+        f"git ls-files failed at {PLUGIN}: {done.stderr.strip()}"
+    )
     return path in done.stdout.split()
 
 
@@ -226,55 +279,126 @@ run(args, agent, m => logs.push(String(m)), () => {})
   .catch(err => console.log(JSON.stringify({ thrown: String((err && err.stack) || err) })))
 """
 
-TEST = {"command": ["run-all.bat"], "file": ["run-one.bat", "{file}"], "build": ["build.bat"]}
-WALL = {"functional": ["tests/run_*.bat"], "unit": ["tests/*.cpp"], "code": ["src/"],
-        "interface": ["src/*.h"]}
-BASE = {"model": "m-from-args", "effort": "e-from-args", "agentType": "t-from-args", "unit": "u1",
-        "contract": "contract-1", "repo": "/r"}
+TEST = {
+    "command": ["run-all.bat"],
+    "file": ["run-one.bat", "{file}"],
+    "build": ["build.bat"],
+}
+WALL = {
+    "functional": ["tests/run_*.bat"],
+    "unit": ["tests/*.cpp"],
+    "code": ["src/"],
+    "interface": ["src/*.h"],
+}
+BASE = {
+    "model": "m-from-args",
+    "effort": "e-from-args",
+    "agentType": "t-from-args",
+    "unit": "u1",
+    "contract": "contract-1",
+    "repo": "/r",
+}
 TEST_FILE = "tests/run_x.bat"
 RECEIPTS_OK = {"ok": True, "commands": [{"command": ["run-all.bat"], "exit_code": 0}]}
 GRADE_OK = {
-    "commit_checked": "abc1234", "files_in_commit": ["src/a.cpp"],
-    "trailers": {"contract_trailer": "Contract: contract-1", "theory_trailer_present": True},
+    "commit_checked": "abc1234",
+    "files_in_commit": ["src/a.cpp"],
+    "trailers": {
+        "contract_trailer": "Contract: contract-1",
+        "theory_trailer_present": True,
+    },
     "every_path_inside_scope_or_free": True,
     "sketches": [{"sketch": "s1", "verdict": "PASS", "evidence": "src/a.cpp:1"}],
-    "done_means_held": True, "defects": [], "summary": "ok",
+    "done_means_held": True,
+    "defects": [],
+    "summary": "ok",
 }
 DRAFT = {
-    "test_file": TEST_FILE, "interface": "NOTE-TEXT",
+    "test_file": TEST_FILE,
+    "interface": "NOTE-TEXT",
     "tests": [{"name": "t1", "proves": "SC1.1", "intent": "pins x"}],
-    "red_proof": {"command": "prove", "summary": "red", "every_failure_on_the_missing_behavior": True},
-    "details_fixed": ["d1"], "questions": ["Which exit code?"],
+    "red_proof": {
+        "command": "prove",
+        "summary": "red",
+        "every_failure_on_the_missing_behavior": True,
+    },
+    "details_fixed": ["d1"],
+    "questions": ["Which exit code?"],
 }
-DEV = {"files_changed": ["src/a.cpp"], "summary": "s", "unit_tests": "1 passed", "suite": "9 passed",
-       "deviations": [], "questions": ["Which flag?"]}
+DEV = {
+    "files_changed": ["src/a.cpp"],
+    "summary": "s",
+    "unit_tests": "1 passed",
+    "suite": "9 passed",
+    "deviations": [],
+    "questions": ["Which flag?"],
+}
 
 
 def verifier_args(task: str) -> dict:
     extra = {
-        "approve-tests": {"contractPath": "specs/c1/contract.yaml",
-                          "requestPath": "docs/features/c1.md", "draft": DRAFT},
+        "approve-tests": {
+            "contractPath": "specs/c1/contract.yaml",
+            "requestPath": "docs/features/c1.md",
+            "draft": DRAFT,
+        },
         "prove-red": {},
-        "two-key": {"commit": "abc1234", "contractPath": "specs/c1/contract.yaml",
-                    "requestPath": "docs/features/c1.md"},
+        "two-key": {
+            "commit": "abc1234",
+            "contractPath": "specs/c1/contract.yaml",
+            "requestPath": "docs/features/c1.md",
+        },
     }[task]
-    return {**BASE, "scratch": "/s", "pluginRoot": "/p", "task": task, "testFile": TEST_FILE, **extra}
+    return {
+        **BASE,
+        "scratch": "/s",
+        "pluginRoot": "/p",
+        "task": task,
+        "testFile": TEST_FILE,
+        **extra,
+    }
 
 
 ARGS = {
-    "qa": {**BASE, "scratch": "/s", "pluginRoot": "/p", "test": TEST, "wall": WALL,
-           "sources": ["specs/c1/contract.yaml"]},
+    "qa": {
+        **BASE,
+        "scratch": "/s",
+        "pluginRoot": "/p",
+        "test": TEST,
+        "wall": WALL,
+        "sources": ["specs/c1/contract.yaml"],
+    },
     "qa-verifier:approve-tests": verifier_args("approve-tests"),
     "qa-verifier:prove-red": verifier_args("prove-red"),
     "qa-verifier:two-key": verifier_args("two-key"),
-    "developer": {**BASE, "branch": "b1", "testFile": TEST_FILE, "scratchRoot": "/s",
-                  "files": ["src/a.cpp"], "sources": ["s1"], "interface": "NOTE-TEXT",
-                  "test": TEST, "wall": WALL},
-    "dev-verifier": {**BASE, "branch": "b1", "commit": "abc1234",
-                     "contractPath": "specs/c1/contract.yaml",
-                     "requestPath": "docs/features/c1.md", "receiptsResult": RECEIPTS_OK},
-    "test-retirer": {**BASE, "scratch": "/s", "test": TEST, "deletions": ["a.py:b"], "keep": "k",
-                     "retiredMeans": "r", "context": ["c"]},
+    "developer": {
+        **BASE,
+        "branch": "b1",
+        "testFile": TEST_FILE,
+        "scratchRoot": "/s",
+        "files": ["src/a.cpp"],
+        "sources": ["s1"],
+        "interface": "NOTE-TEXT",
+        "test": TEST,
+        "wall": WALL,
+    },
+    "dev-verifier": {
+        **BASE,
+        "branch": "b1",
+        "commit": "abc1234",
+        "contractPath": "specs/c1/contract.yaml",
+        "requestPath": "docs/features/c1.md",
+        "receiptsResult": RECEIPTS_OK,
+    },
+    "test-retirer": {
+        **BASE,
+        "scratch": "/s",
+        "test": TEST,
+        "deletions": ["a.py:b"],
+        "keep": "k",
+        "retiredMeans": "r",
+        "context": ["c"],
+    },
 }
 CASES = list(ARGS)
 
@@ -285,11 +409,17 @@ def run_member(tmp_path: Path, case: str, args: dict, responses=()) -> dict:
     file = WORKFLOWS / f"{case.split(':')[0]}.js"
     assert file.is_file(), f"{file.relative_to(PLUGIN).as_posix()} is not written"
     (tmp_path / "harness.js").write_text(HARNESS, encoding="utf-8")
-    (tmp_path / "cfg.json").write_text(json.dumps({"args": args, "responses": list(responses)}),
-                                       encoding="utf-8")
-    done = subprocess.run([NODE, str(tmp_path / "harness.js"), str(file), str(tmp_path / "cfg.json")],
-                          capture_output=True, encoding="utf-8", errors="replace", timeout=60,
-                          creationflags=NO_WINDOW)
+    (tmp_path / "cfg.json").write_text(
+        json.dumps({"args": args, "responses": list(responses)}), encoding="utf-8"
+    )
+    done = subprocess.run(
+        [NODE, str(tmp_path / "harness.js"), str(file), str(tmp_path / "cfg.json")],
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=60,
+        creationflags=NO_WINDOW,
+    )
     assert done.returncode == 0, f"node failed: {done.stderr.strip()}"
     out = json.loads(done.stdout.strip().splitlines()[-1])
     assert "thrown" not in out, out["thrown"]
@@ -303,6 +433,7 @@ def stopped(result: dict) -> bool:
 
 # --- SC1.1: a consumer session starts each team member ----------------------
 
+
 def test_sc1_1_five_workflow_files_stand_at_the_plugin_root_and_no_other():
     names = sorted(p.name for p in WORKFLOWS.glob("*.js"))
     assert names == sorted(f"{m}.js" for m in MEMBERS), names
@@ -314,7 +445,9 @@ def test_sc1_1_each_workflow_file_names_itself_by_its_file_name():
     # A plugin's workflow is served as {plugin}:{meta.name}; the file name and the
     # name agree so the served name is the same whichever Claude Code takes.
     for member in MEMBERS:
-        found = re.search(r"export const meta = \{\s*name: '([^']+)'", member_text(member))
+        found = re.search(
+            r"export const meta = \{\s*name: '([^']+)'", member_text(member)
+        )
         assert found, f"workflows/{member}.js has no meta name"
         assert found[1] == member, f"workflows/{member}.js is named {found[1]!r}"
 
@@ -322,7 +455,9 @@ def test_sc1_1_each_workflow_file_names_itself_by_its_file_name():
 def test_sc1_1_the_four_run_members_are_operators_of_task_py_and_the_retirer_is_not():
     table = operators()
     for member in RUN_MEMBERS:
-        assert (WORKFLOWS / f"{member}.js").is_file(), f"workflows/{member}.js is not written"
+        assert (WORKFLOWS / f"{member}.js").is_file(), (
+            f"workflows/{member}.js is not written"
+        )
         assert member in table, f"{member} is no operator id of task.py"
     assert "test-retirer" not in table
     # receipts and the Orchestrator run in the session and start no agent.
@@ -333,9 +468,19 @@ def test_sc1_1_the_four_run_members_are_operators_of_task_py_and_the_retirer_is_
 def test_sc1_1_the_flow_starts_each_member_by_its_plugin_name_with_the_workflow_tool():
     text, steps = flow_text(), flow_steps()
     assert "Workflow tool" in text
-    started = [(label, name) for label, step in steps.items() for name, _ in member_starts(step)]
-    assert started == [("E3", "qa"), ("E4", "qa-verifier"), ("E5", "qa-verifier"),
-                       ("E6", "developer"), ("E9", "dev-verifier"), ("E9", "qa-verifier")]
+    started = [
+        (label, name)
+        for label, step in steps.items()
+        for name, _ in member_starts(step)
+    ]
+    assert started == [
+        ("E3", "qa"),
+        ("E4", "qa-verifier"),
+        ("E5", "qa-verifier"),
+        ("E6", "developer"),
+        ("E9", "dev-verifier"),
+        ("E9", "qa-verifier"),
+    ]
     # {plugin} is the plugin the skill runs from (the probe's answer): `sdlc` when
     # installed, the folder's name under `--plugin-dir`.
     assert "`sdlc`" in text and "`--plugin-dir`" in text
@@ -348,10 +493,14 @@ def test_sc1_1_the_flow_starts_each_member_by_its_plugin_name_with_the_workflow_
 def test_sc1_1_the_flow_runs_task_py_and_receipts_py_from_the_plugin_root():
     text, steps = flow_text(), flow_steps()
     for label, task, operator in TASKS:
-        assert (START % (task, operator)) in steps[label], f"{label} does not start {task}"
+        assert (START % (task, operator)) in steps[label], (
+            f"{label} does not start {task}"
+        )
     assert text.count("workflows/tools/task.py start") == len(TASKS)
-    assert ("python {skill-dir}/../../workflows/tools/receipts.py --repo {repo} "
-            "--receipts {scratch}/receipts.json --out {scratch}/receipts") in steps["E7"]
+    assert (
+        "python {skill-dir}/../../workflows/tools/receipts.py --repo {repo} "
+        "--receipts {scratch}/receipts.json --out {scratch}/receipts"
+    ) in steps["E7"]
     # The plugin root is two folders above the skill's own directory.
     assert "{skill-dir}/../.." in text
     # No script path that is not under the plugin root.
@@ -370,8 +519,12 @@ def test_sc1_1_nothing_is_copied_into_the_consumer():
         assert ".claude/workflows" not in text, f"{name} names the untracked folder"
     # One copy is allowed, once: the approved draft to its own test file, whose bytes the red
     # record hashes. It takes no file from the plugin.
-    flow = texts["flows/execute.md"].replace("`cp {scratch}/draft/{testFile} {testFile}`", "", 1)
-    assert not re.search(r"(?:^|`)\s*(?:cp|copy|xcopy|robocopy|Copy-Item|mv)\s", flow, re.MULTILINE)
+    flow = texts["flows/execute.md"].replace(
+        "`cp {scratch}/draft/{testFile} {testFile}`", "", 1
+    )
+    assert not re.search(
+        r"(?:^|`)\s*(?:cp|copy|xcopy|robocopy|Copy-Item|mv)\s", flow, re.MULTILINE
+    )
 
 
 def test_sc1_1_skill_md_dispatches_execute_in_the_shape_of_the_other_lines():
@@ -382,16 +535,27 @@ def test_sc1_1_skill_md_dispatches_execute_in_the_shape_of_the_other_lines():
     lines = block[1].splitlines()
     added = [line for line in lines if line.startswith("   - `execute` - ")]
     assert len(added) == 1, f"SKILL.md holds {len(added)} execute dispatch lines"
-    assert added[0].startswith("   - `execute` - LOAD {skill-dir}/flows/execute.md and EXECUTE "
-                               f"the Execute flow (E1-{last})")
+    assert added[0].startswith(
+        "   - `execute` - LOAD {skill-dir}/flows/execute.md and EXECUTE "
+        f"the Execute flow (E1-{last})"
+    )
     assert "contract" in added[0] and "unit" in added[0]
-    assert lines.index(DISPATCH_HEAD) < lines.index(added[0]) < lines.index(DISPATCH_KEPT[-1])
+    assert (
+        lines.index(DISPATCH_HEAD)
+        < lines.index(added[0])
+        < lines.index(DISPATCH_KEPT[-1])
+    )
     # It loses nothing: the other dispatch lines and the g1 line stand as they did.
     for kept in DISPATCH_KEPT:
         assert kept in lines, kept
     assert sum(1 for line in lines if line.startswith(G1_DISPATCH)) == 1
     assert [t for t in re.findall(r"<([a-z][a-z0-9-]*)>", skill)] == [
-        "purpose", "context", "instructions", "constraints", "criteria"]
+        "purpose",
+        "context",
+        "instructions",
+        "constraints",
+        "criteria",
+    ]
     assert len(skill) < CHAR_CEILING
 
 
@@ -400,8 +564,11 @@ def test_sc1_1_skill_md_lists_execute_md_among_its_flow_files():
     context = re.search(r"<context>\n(.*?)</context>", skill, re.DOTALL)[1].splitlines()
     named = [line for line in context if "execute.md" in line]
     assert named == ["execute.md,"], named
-    assert context.index("g1.md,") < context.index("execute.md,") < context.index(
-        "update.md. This file dispatches; the flow file executes. The")
+    assert (
+        context.index("g1.md,")
+        < context.index("execute.md,")
+        < context.index("update.md. This file dispatches; the flow file executes. The")
+    )
     assert "0025): init.md, new.md, intake.md, vocab.md, lang.md, audit.md," in context
 
 
@@ -412,15 +579,22 @@ def test_sc1_1_sdlc_spec_and_sdlc_qa_stay_registered_and_unshipped():
     shipped = sorted(p.name for p in AGENTS.iterdir())
     assert "sdlc-spec.md" not in shipped and "sdlc-qa.md" not in shipped, shipped
     page = read(OPERATORS_PAGE).splitlines()
-    rows = {name: line for line in page for name in ("sdlc-spec", "sdlc-qa")
-            if line.startswith(f"| `{name}` |")}
+    rows = {
+        name: line
+        for line in page
+        for name in ("sdlc-spec", "sdlc-qa")
+        if line.startswith(f"| `{name}` |")
+    }
     assert sorted(rows) == ["sdlc-qa", "sdlc-spec"]
     for line in rows.values():
         assert "registered" in line
-    assert not any(p.name.startswith(("sdlc-qa", "sdlc-spec")) for p in WORKFLOWS.glob("*"))
+    assert not any(
+        p.name.startswith(("sdlc-qa", "sdlc-spec")) for p in WORKFLOWS.glob("*")
+    )
 
 
 # --- SC1.2: git holds each file the team runs, and the plugin ships it -------
+
 
 def test_sc1_2_git_holds_each_file_the_team_runs():
     # The scripts are tracked today; the new files read as listed once git
@@ -438,7 +612,9 @@ def test_sc1_2_the_plugin_ships_the_tracked_tree_that_holds_them():
     entry = [p for p in market["plugins"] if p["name"] == "sdlc"]
     assert len(entry) == 1 and entry[0]["source"] == "./"
     for member in MEMBERS:
-        assert (WORKFLOWS / f"{member}.js").is_file(), f"workflows/{member}.js is not written"
+        assert (WORKFLOWS / f"{member}.js").is_file(), (
+            f"workflows/{member}.js is not written"
+        )
     assert FLOW.is_file()
 
 
@@ -464,6 +640,7 @@ def test_sc1_2_no_file_the_team_runs_stands_only_under_dot_claude_workflows():
 
 # --- SC1.3: each member runs at the execution row's model and effort ---------
 
+
 def test_sc1_3_the_flow_reads_the_row_with_node_execution_print_and_passes_both_to_each_member():
     text, steps = flow_text(), flow_steps()
     assert "python -m taskcontract node execution --print" in steps["E2"]
@@ -473,7 +650,10 @@ def test_sc1_3_the_flow_reads_the_row_with_node_execution_print_and_passes_both_
         assert segments, f"{label} starts no {name}"
         for segment in segments:
             args = args_of(segment)
-            assert '"model": "{model}"' in args and '"effort": "{effort}"' in args, (label, name)
+            assert '"model": "{model}"' in args and '"effort": "{effort}"' in args, (
+                label,
+                name,
+            )
     # The flow names no model and no effort of its own.
     assert not re.search(r"\b(sonnet|opus|haiku)\b", text, re.IGNORECASE)
     assert not re.search(r"--(?:model|effort) (?!\{)\S", text)
@@ -484,16 +664,23 @@ def test_sc1_3_each_member_refuses_to_start_without_model_and_effort_in_its_sour
         text = member_text(member)
         guard = text.find("!a.model || !a.effort")
         first = text.find("await agent(")
-        assert 0 <= guard < first, f"workflows/{member}.js starts an agent before its guard"
+        assert 0 <= guard < first, (
+            f"workflows/{member}.js starts an agent before its guard"
+        )
         assert "model and effort are required arguments" in text, member
 
 
 def test_sc1_3_each_agent_call_passes_the_arguments_model_and_effort():
     for member in MEMBERS:
-        calls = [line for line in member_text(member).splitlines() if "await agent(" in line]
+        calls = [
+            line for line in member_text(member).splitlines() if "await agent(" in line
+        ]
         assert calls, f"workflows/{member}.js makes no agent call"
         for line in calls:
-            assert "model: a.model" in line and "effort: a.effort" in line, (member, line.strip())
+            assert "model: a.model" in line and "effort: a.effort" in line, (
+                member,
+                line.strip(),
+            )
 
 
 def test_sc1_3_no_workflow_file_names_a_model_or_an_effort_as_a_literal_setting():
@@ -508,7 +695,9 @@ def test_sc1_3_no_workflow_file_names_a_model_or_an_effort_as_a_literal_setting(
 @needs_node
 @pytest.mark.parametrize("case", CASES)
 @pytest.mark.parametrize("missing", ["model", "effort"])
-def test_sc1_3_a_member_given_no_model_or_no_effort_starts_no_agent(tmp_path, case, missing):
+def test_sc1_3_a_member_given_no_model_or_no_effort_starts_no_agent(
+    tmp_path, case, missing
+):
     args = {k: v for k, v in ARGS[case].items() if k != missing}
     out = run_member(tmp_path, case, args)
     assert out["calls"] == []
@@ -518,7 +707,9 @@ def test_sc1_3_a_member_given_no_model_or_no_effort_starts_no_agent(tmp_path, ca
 
 @needs_node
 @pytest.mark.parametrize("case", CASES)
-def test_sc1_3_each_member_calls_its_agent_with_the_arguments_model_and_effort(tmp_path, case):
+def test_sc1_3_each_member_calls_its_agent_with_the_arguments_model_and_effort(
+    tmp_path, case
+):
     out = run_member(tmp_path, case, ARGS[case])
     assert len(out["calls"]) == 1
     options = out["calls"][0]["opts"]
@@ -527,13 +718,16 @@ def test_sc1_3_each_member_calls_its_agent_with_the_arguments_model_and_effort(t
 
 @needs_node
 @pytest.mark.parametrize("case", CASES)
-def test_sc1_3_a_member_whose_agent_returns_nothing_reports_it_and_stops_the_run(tmp_path, case):
+def test_sc1_3_a_member_whose_agent_returns_nothing_reports_it_and_stops_the_run(
+    tmp_path, case
+):
     out = run_member(tmp_path, case, ARGS[case], responses=[None])
     assert stopped(out["result"]), out["result"]
     assert out["result"].get("questions", []) == []
 
 
 # --- reading 4: the declared test command, never pytest ----------------------
+
 
 def test_reading4_no_workflow_file_names_pytest_and_three_take_the_declared_commands():
     for member in MEMBERS:
@@ -549,14 +743,18 @@ def test_reading4_no_workflow_file_names_pytest_and_three_take_the_declared_comm
 
 
 @needs_node
-def test_reading4_qa_developer_and_retirer_name_the_declared_commands_in_their_prompts(tmp_path):
+def test_reading4_qa_developer_and_retirer_name_the_declared_commands_in_their_prompts(
+    tmp_path,
+):
     for case in ("qa", "developer", "test-retirer"):
         prompt = run_member(tmp_path, case, ARGS[case])["calls"][0]["prompt"]
         assert "run-all.bat" in prompt, case
         assert "pytest" not in prompt, case
     qa = run_member(tmp_path, "qa", ARGS["qa"])["calls"][0]["prompt"]
     assert "run-one.bat {file}" in qa and "build.bat" in qa
-    developer = run_member(tmp_path, "developer", ARGS["developer"])["calls"][0]["prompt"]
+    developer = run_member(tmp_path, "developer", ARGS["developer"])["calls"][0][
+        "prompt"
+    ]
     assert "build.bat" in developer
     assert "run-one.bat" not in developer
     assert "{file}" not in developer
@@ -573,14 +771,23 @@ def test_reading4_a_member_given_no_test_command_starts_no_agent(tmp_path):
 
 # --- the wall and the draft (reading f; design Interfaces 4 and 7) -----------
 
+
 @needs_node
-def test_reading_f_qa_writes_its_draft_under_scratch_and_proves_it_with_prove_py(tmp_path):
+def test_reading_f_qa_writes_its_draft_under_scratch_and_proves_it_with_prove_py(
+    tmp_path,
+):
     prompt = run_member(tmp_path, "qa", ARGS["qa"])["calls"][0]["prompt"]
     assert "/s/draft/" in prompt
     assert "python /p/workflows/tools/prove.py --scratch /s --test" in prompt
     assert "python -m taskcontract interface" in prompt
-    assert "src/*.h" in prompt and "tests/*.cpp" in prompt and "tests/run_*.bat" in prompt
-    assert "single command" in prompt and "foreground" in prompt and "no git state" in prompt
+    assert (
+        "src/*.h" in prompt and "tests/*.cpp" in prompt and "tests/run_*.bat" in prompt
+    )
+    assert (
+        "single command" in prompt
+        and "foreground" in prompt
+        and "no git state" in prompt
+    )
     # QA writes no prototype and no mutation.
     assert "prototype" not in prompt.lower() and "proto/" not in prompt
 
@@ -614,15 +821,20 @@ def test_reading_f_each_member_keeps_the_prompt_rules_of_the_file_it_comes_from(
 
 
 @needs_node
-def test_reading_f_qa_and_developer_results_carry_the_draft_the_note_and_the_questions(tmp_path):
+def test_reading_f_qa_and_developer_results_carry_the_draft_the_note_and_the_questions(
+    tmp_path,
+):
     qa = run_member(tmp_path, "qa", ARGS["qa"], responses=[DRAFT])["result"]
     assert qa["draft"] == DRAFT and qa["questions"] == ["Which exit code?"]
-    dev = run_member(tmp_path, "developer", ARGS["developer"], responses=[DEV])["result"]
+    dev = run_member(tmp_path, "developer", ARGS["developer"], responses=[DEV])[
+        "result"
+    ]
     assert dev["dev"] == DEV and dev["questions"] == ["Which flag?"]
     assert not stopped(qa) and not stopped(dev)
 
 
 # --- the QA verifier's three tasks -------------------------------------------
+
 
 def test_reading8_qa_verifier_holds_three_tasks_and_runs_prove_py_on_its_exit_code():
     text = member_text("qa-verifier")
@@ -634,36 +846,60 @@ def test_reading8_qa_verifier_holds_three_tasks_and_runs_prove_py_on_its_exit_co
 
 
 @needs_node
-@pytest.mark.parametrize("code,verdict", [(0, "PASS"), (1, "FAIL"), (2, "FAIL"), (254, "INCOMPLETE")])
-def test_reading8_prove_red_verdict_is_computed_from_prove_pys_exit_code(tmp_path, code, verdict):
+@pytest.mark.parametrize(
+    "code,verdict", [(0, "PASS"), (1, "FAIL"), (2, "FAIL"), (254, "INCOMPLETE")]
+)
+def test_reading8_prove_red_verdict_is_computed_from_prove_pys_exit_code(
+    tmp_path, code, verdict
+):
     case = "qa-verifier:prove-red"
     # The agent's own claim of a verdict is never read.
-    reply = {"command": "prove", "exit_code": code, "output": "{}", "red_summary": "2 passed",
-             "verdict": "PASS", "ok": True}
+    reply = {
+        "command": "prove",
+        "exit_code": code,
+        "output": "{}",
+        "red_summary": "2 passed",
+        "verdict": "PASS",
+        "ok": True,
+    }
     out = run_member(tmp_path, case, ARGS[case], responses=[reply])
     prompt = out["calls"][0]["prompt"]
-    assert "python /p/workflows/tools/prove.py --scratch /s --test tests/run_x.bat" in prompt
+    assert (
+        "python /p/workflows/tools/prove.py --scratch /s --test tests/run_x.bat"
+        in prompt
+    )
     result = out["result"]
     assert result["verdict"] == verdict and result["task"] == "prove-red"
     assert result["questions"] == []
     assert bool(result["reasons"]) == (verdict != "PASS")
 
 
-MUTANTS = [{"name": f"m{i}", "behavior": f"behavior {i}", "applied": True, "caught": True}
-           for i in range(1, 5)]
+MUTANTS = [
+    {"name": f"m{i}", "behavior": f"behavior {i}", "applied": True, "caught": True}
+    for i in range(1, 5)
+]
 
 
 def mutate_reply(code=0, mutations=MUTANTS) -> dict:
-    return {"command": "prove", "exit_code": code, "mutations": mutations,
-            "output": '{"old":"if frames > 0"}'}
+    return {
+        "command": "prove",
+        "exit_code": code,
+        "mutations": mutations,
+        "output": '{"old":"if frames > 0"}',
+    }
 
 
 @needs_node
-def test_reading8_two_key_passes_when_four_mutations_are_all_caught_and_prove_py_exits_0(tmp_path):
+def test_reading8_two_key_passes_when_four_mutations_are_all_caught_and_prove_py_exits_0(
+    tmp_path,
+):
     case = "qa-verifier:two-key"
     out = run_member(tmp_path, case, ARGS[case], responses=[mutate_reply()])
     prompt = out["calls"][0]["prompt"]
-    assert "python /p/workflows/tools/prove.py --scratch /s --test tests/run_x.bat" in prompt
+    assert (
+        "python /p/workflows/tools/prove.py --scratch /s --test tests/run_x.bat"
+        in prompt
+    )
     assert "--at abc1234" in prompt and "--mutations /s/mutations.json" in prompt
     result = out["result"]
     assert result["verdict"] == "PASS" and result["reasons"] == []
@@ -672,11 +908,22 @@ def test_reading8_two_key_passes_when_four_mutations_are_all_caught_and_prove_py
 
 
 @needs_node
-def test_reading8_two_key_fails_an_uncaught_mutation_naming_the_behavior_never_the_code(tmp_path):
+def test_reading8_two_key_fails_an_uncaught_mutation_naming_the_behavior_never_the_code(
+    tmp_path,
+):
     case = "qa-verifier:two-key"
-    mutants = [*MUTANTS[:3], {"name": "m4", "behavior": "frames accepts 0", "applied": True,
-                              "caught": False}]
-    result = run_member(tmp_path, case, ARGS[case], responses=[mutate_reply(1, mutants)])["result"]
+    mutants = [
+        *MUTANTS[:3],
+        {
+            "name": "m4",
+            "behavior": "frames accepts 0",
+            "applied": True,
+            "caught": False,
+        },
+    ]
+    result = run_member(
+        tmp_path, case, ARGS[case], responses=[mutate_reply(1, mutants)]
+    )["result"]
     assert result["verdict"] == "FAIL"
     assert result["mutations"] == {"caught": 3, "total": 4}
     assert any("frames accepts 0" in reason for reason in result["reasons"])
@@ -686,13 +933,25 @@ def test_reading8_two_key_fails_an_uncaught_mutation_naming_the_behavior_never_t
 @needs_node
 def test_reading8_two_key_fails_a_non_zero_exit_and_fewer_than_four_mutations(tmp_path):
     case = "qa-verifier:two-key"
-    exit_one = run_member(tmp_path, case, ARGS[case], responses=[mutate_reply(1)])["result"]
+    exit_one = run_member(tmp_path, case, ARGS[case], responses=[mutate_reply(1)])[
+        "result"
+    ]
     assert exit_one["verdict"] == "FAIL" and exit_one["reasons"]
-    three = run_member(tmp_path, case, ARGS[case], responses=[mutate_reply(0, MUTANTS[:3])])["result"]
-    assert three["verdict"] == "FAIL" and three["mutations"] == {"caught": 3, "total": 3}
+    three = run_member(
+        tmp_path, case, ARGS[case], responses=[mutate_reply(0, MUTANTS[:3])]
+    )["result"]
+    assert three["verdict"] == "FAIL" and three["mutations"] == {
+        "caught": 3,
+        "total": 3,
+    }
     unapplied = [*MUTANTS[:3], {**MUTANTS[3], "applied": False}]
-    result = run_member(tmp_path, case, ARGS[case], responses=[mutate_reply(0, unapplied)])["result"]
-    assert result["verdict"] == "FAIL" and result["mutations"] == {"caught": 3, "total": 4}
+    result = run_member(
+        tmp_path, case, ARGS[case], responses=[mutate_reply(0, unapplied)]
+    )["result"]
+    assert result["verdict"] == "FAIL" and result["mutations"] == {
+        "caught": 3,
+        "total": 4,
+    }
 
 
 def sketch(text: str, pinned: bool) -> dict:
@@ -700,15 +959,24 @@ def sketch(text: str, pinned: bool) -> dict:
 
 
 def approve_reply(sketches, done_means_held=True, defects=(), questions=()) -> dict:
-    return {"sketches": sketches, "done_means_held": done_means_held, "defects": list(defects),
-            "summary": "s", "questions": list(questions)}
+    return {
+        "sketches": sketches,
+        "done_means_held": done_means_held,
+        "defects": list(defects),
+        "summary": "s",
+        "questions": list(questions),
+    }
 
 
 @needs_node
-def test_reading8_approve_tests_passes_a_list_that_pins_every_sketch_and_done_means(tmp_path):
+def test_reading8_approve_tests_passes_a_list_that_pins_every_sketch_and_done_means(
+    tmp_path,
+):
     case = "qa-verifier:approve-tests"
-    reply = approve_reply([sketch("S1", True), sketch("S2", True)],
-                          defects=[{"severity": "advisory", "description": "wording"}])
+    reply = approve_reply(
+        [sketch("S1", True), sketch("S2", True)],
+        defects=[{"severity": "advisory", "description": "wording"}],
+    )
     out = run_member(tmp_path, case, ARGS[case], responses=[reply])
     prompt = out["calls"][0]["prompt"]
     assert "NOTE-TEXT" in prompt and "/s/draft/tests/run_x.bat" in prompt
@@ -719,16 +987,23 @@ def test_reading8_approve_tests_passes_a_list_that_pins_every_sketch_and_done_me
 
 
 @needs_node
-def test_reading8_approve_tests_fails_an_unpinned_sketch_done_means_or_a_blocking_defect(tmp_path):
+def test_reading8_approve_tests_fails_an_unpinned_sketch_done_means_or_a_blocking_defect(
+    tmp_path,
+):
     case = "qa-verifier:approve-tests"
     unpinned = approve_reply([sketch("S1", True), sketch("S2 is not pinned", False)])
     result = run_member(tmp_path, case, ARGS[case], responses=[unpinned])["result"]
     assert result["verdict"] == "FAIL"
     assert any("S2 is not pinned" in reason for reason in result["reasons"])
     done = approve_reply([sketch("S1", True)], done_means_held=False)
-    assert run_member(tmp_path, case, ARGS[case], responses=[done])["result"]["verdict"] == "FAIL"
-    blocking = approve_reply([sketch("S1", True)],
-                             defects=[{"severity": "blocking", "description": "no exit code in note"}])
+    assert (
+        run_member(tmp_path, case, ARGS[case], responses=[done])["result"]["verdict"]
+        == "FAIL"
+    )
+    blocking = approve_reply(
+        [sketch("S1", True)],
+        defects=[{"severity": "blocking", "description": "no exit code in note"}],
+    )
     result = run_member(tmp_path, case, ARGS[case], responses=[blocking])["result"]
     assert result["verdict"] == "FAIL"
     assert any("no exit code in note" in reason for reason in result["reasons"])
@@ -743,10 +1018,17 @@ def test_reading8_a_verifier_question_reaches_the_result(tmp_path):
 
 
 @needs_node
-@pytest.mark.parametrize("case,drop", [("qa-verifier:approve-tests", "draft"),
-                                       ("qa-verifier:two-key", "commit"),
-                                       ("qa-verifier:prove-red", "pluginRoot")])
-def test_reading8_qa_verifier_without_a_required_argument_starts_no_agent(tmp_path, case, drop):
+@pytest.mark.parametrize(
+    "case,drop",
+    [
+        ("qa-verifier:approve-tests", "draft"),
+        ("qa-verifier:two-key", "commit"),
+        ("qa-verifier:prove-red", "pluginRoot"),
+    ],
+)
+def test_reading8_qa_verifier_without_a_required_argument_starts_no_agent(
+    tmp_path, case, drop
+):
     args = {k: v for k, v in ARGS[case].items() if k != drop}
     out = run_member(tmp_path, case, args)
     assert out["calls"] == []
@@ -764,16 +1046,27 @@ def test_reading8_qa_verifier_given_an_unknown_task_starts_no_agent(tmp_path):
 
 # --- the Dev verifier: the verdict reads the exit codes ----------------------
 
+
 @needs_node
-def test_reading_the_dev_verdict_reads_receipts_exit_codes_and_never_the_ok_field(tmp_path):
+def test_reading_the_dev_verdict_reads_receipts_exit_codes_and_never_the_ok_field(
+    tmp_path,
+):
     args = ARGS["dev-verifier"]
     failing = {"ok": True, "commands": [{"command": ["run-all.bat"], "exit_code": 1}]}
-    result = run_member(tmp_path, "dev-verifier", {**args, "receiptsResult": failing},
-                        responses=[GRADE_OK])["result"]
+    result = run_member(
+        tmp_path,
+        "dev-verifier",
+        {**args, "receiptsResult": failing},
+        responses=[GRADE_OK],
+    )["result"]
     assert result["verdict"] == "FAIL" and result["reasons"]
     passing = {"ok": False, "commands": [{"command": ["run-all.bat"], "exit_code": 0}]}
-    result = run_member(tmp_path, "dev-verifier", {**args, "receiptsResult": passing},
-                        responses=[GRADE_OK])["result"]
+    result = run_member(
+        tmp_path,
+        "dev-verifier",
+        {**args, "receiptsResult": passing},
+        responses=[GRADE_OK],
+    )["result"]
     assert result["verdict"] == "PASS" and result["reasons"] == []
     assert result["questions"] == []
     none = {k: v for k, v in args.items() if k != "receiptsResult"}
@@ -782,24 +1075,39 @@ def test_reading_the_dev_verdict_reads_receipts_exit_codes_and_never_the_ok_fiel
 
 
 @needs_node
-def test_reading_the_dev_verifier_words_its_failed_sketches_as_the_design_prints_them(tmp_path):
+def test_reading_the_dev_verifier_words_its_failed_sketches_as_the_design_prints_them(
+    tmp_path,
+):
     def graded(failed: int) -> dict:
-        sketches = [{"sketch": f"s{i}", "verdict": "FAIL", "evidence": "f:1"} for i in range(failed)]
+        sketches = [
+            {"sketch": f"s{i}", "verdict": "FAIL", "evidence": "f:1"}
+            for i in range(failed)
+        ]
         return {**GRADE_OK, "sketches": sketches or GRADE_OK["sketches"]}
-    two = run_member(tmp_path, "dev-verifier", ARGS["dev-verifier"], responses=[graded(2)])["result"]
+
+    two = run_member(
+        tmp_path, "dev-verifier", ARGS["dev-verifier"], responses=[graded(2)]
+    )["result"]
     assert two["verdict"] == "FAIL" and "2 sketches failed" in two["reasons"]
-    one = run_member(tmp_path, "dev-verifier", ARGS["dev-verifier"], responses=[graded(1)])["result"]
+    one = run_member(
+        tmp_path, "dev-verifier", ARGS["dev-verifier"], responses=[graded(1)]
+    )["result"]
     assert one["verdict"] == "FAIL" and "1 sketch failed" in one["reasons"]
 
 
 @needs_node
-def test_reading_a_dev_verifier_question_reaches_the_result_beside_a_passing_verdict(tmp_path):
+def test_reading_a_dev_verifier_question_reaches_the_result_beside_a_passing_verdict(
+    tmp_path,
+):
     grade = {**GRADE_OK, "questions": ["Is the ADR needed?"]}
-    result = run_member(tmp_path, "dev-verifier", ARGS["dev-verifier"], responses=[grade])["result"]
+    result = run_member(
+        tmp_path, "dev-verifier", ARGS["dev-verifier"], responses=[grade]
+    )["result"]
     assert result["verdict"] == "PASS" and result["questions"] == ["Is the ADR needed?"]
 
 
 # --- the flow (done_means: each member starts at the row's settings) ---------
+
 
 def test_flow_keeps_the_promptlang_shape_and_budget():
     text = flow_text()
@@ -826,7 +1134,10 @@ def test_reading5_the_two_refusals_come_first_and_the_header_follows_the_setting
     e1, e2 = steps["E1"], steps["E2"]
     assert REFUSAL_NO_UNIT in e1 and REFUSAL_NOT_READY in e1
     assert e1.index(REFUSAL_NO_UNIT) < e1.index(REFUSAL_NOT_READY)
-    assert "python -m taskcontract validate specs/{contract}/contract.yaml --profile ready" in e1
+    assert (
+        "python -m taskcontract validate specs/{contract}/contract.yaml --profile ready"
+        in e1
+    )
     assert HEADER in e2
     assert e2.index(NODE_LINE) < e2.index(HEADER)
     assert ".sdlc/config.yaml" in e2 and "test:" in e2 and "wall:" in e2
@@ -863,20 +1174,30 @@ def test_reading5_the_lines_the_flow_shows_are_the_design_lines():
     for template in templates:
         for verdict in ("PASS", "FAIL (2 sketches failed)"):
             for tail in ("", MUTATIONS_TAIL):
-                rendered.add((template + tail)
-                             .replace("{verdict}", verdict).replace("{code}", "0")
-                             .replace("{sha}", "3f2a1bc").replace("{contract}", "execution-team")
-                             .replace("{unit}", "u1").replace("{model}", "sonnet")
-                             .replace("{effort}", "high").replace("{argv0}", "test.bat")
-                             .replace("{caught}", "4").replace("{total}", "4"))
+                rendered.add(
+                    (template + tail)
+                    .replace("{verdict}", verdict)
+                    .replace("{code}", "0")
+                    .replace("{sha}", "3f2a1bc")
+                    .replace("{contract}", "execution-team")
+                    .replace("{unit}", "u1")
+                    .replace("{model}", "sonnet")
+                    .replace("{effort}", "high")
+                    .replace("{argv0}", "test.bat")
+                    .replace("{caught}", "4")
+                    .replace("{total}", "4")
+                )
     for line in DESIGN_LINES:
         assert line in rendered, line
 
 
 def test_reading5_the_flow_chains_no_shell_segments():
     text = flow_text()
-    commands = [c for c in re.findall(r"`([^`\n]+)`", text)
-                if c.startswith(("python ", "git ", "rm "))]
+    commands = [
+        c
+        for c in re.findall(r"`([^`\n]+)`", text)
+        if c.startswith(("python ", "git ", "rm "))
+    ]
     assert len(commands) >= 20, len(commands)
     for command in commands:
         assert not re.search(r"\|| && |;|>|<", command), command
@@ -886,7 +1207,9 @@ def test_reading6_the_orchestrator_places_the_draft_after_prove_red_and_commits_
     steps, text = flow_steps(), flow_text()
     e5, draft = steps["E5"], "{scratch}/draft/{testFile}"
     assert e5.index(LINES["E5"][0]) < e5.index(draft) < recorded(e5, "prove-red")
-    assert "{testFile}" in e5[e5.index(draft) + len(draft):], "the draft is placed at {testFile}"
+    assert "{testFile}" in e5[e5.index(draft) + len(draft) :], (
+        "the draft is placed at {testFile}"
+    )
     assert text.count("git commit") == 1 and "git commit" in steps["E8"]
     assert text.count("git add") == 1 and "git add" in steps["E8"]
     e8 = steps["E8"]
@@ -901,7 +1224,11 @@ def test_reading7_two_key_names_the_dev_verifier_and_runs_the_qa_verifier_in_the
     e9 = flow_steps()["E9"]
     assert "--task two-key --operator dev-verifier" in e9
     assert [n for n, _ in member_starts(e9)] == ["dev-verifier", "qa-verifier"]
-    assert e9.index(LINES["E9"][0]) < e9.index("{plugin}:qa-verifier") < e9.index(LINES["E9"][1])
+    assert (
+        e9.index(LINES["E9"][0])
+        < e9.index("{plugin}:qa-verifier")
+        < e9.index(LINES["E9"][1])
+    )
     assert e9.index(LINES["E9"][1]) < recorded(e9, "two-key")
     # The grade reads receipts.py's result from approve-commit.
     assert '"receiptsResult": {receipts}' in e9

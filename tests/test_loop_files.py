@@ -36,13 +36,34 @@ HEAD = "a1b2c3d4e5f60718293a4b5c6d7e8f9012345678"
 OTHER = "0f" * 20
 PICK = "Pick the next deliverable"
 ANSWER = "answered in the session"
-NO_LABEL = "session-loop: the needs-ruling label is missing; run: gh label create needs-ruling"
+NO_LABEL = (
+    "session-loop: the needs-ruling label is missing; run: gh label create needs-ruling"
+)
 NOT_PUSHED = "session-loop: the wrap's commit is not on the remote; push first"
 ON_LINE = "session loop on; a launcher may now restart this repo's sessions"
 OFF_LINE = "session loop off"
-GIT_WRITES = {"add", "commit", "push", "checkout", "switch", "reset", "merge", "rebase",
-              "restore", "stash", "apply", "mv", "rm", "tag", "cherry-pick", "revert",
-              "pull", "fetch", "clean", "config"}
+GIT_WRITES = {
+    "add",
+    "commit",
+    "push",
+    "checkout",
+    "switch",
+    "reset",
+    "merge",
+    "rebase",
+    "restore",
+    "stash",
+    "apply",
+    "mv",
+    "rm",
+    "tag",
+    "cherry-pick",
+    "revert",
+    "pull",
+    "fetch",
+    "clean",
+    "config",
+}
 
 
 def flag(argv, name):
@@ -78,7 +99,9 @@ class Env:
         self.capsys = capsys
         self.repo = tmp_path / "repo"
         (self.repo / "docs").mkdir(parents=True)
-        (self.repo / "docs" / "backlog.md").write_text("## Next\n\n(none)\n", encoding="utf-8")
+        (self.repo / "docs" / "backlog.md").write_text(
+            "## Next\n\n(none)\n", encoding="utf-8"
+        )
         self.git = tmp_path / "gitdir"
         self.git.mkdir()
         self.dir = self.git / "sdlc-loop"
@@ -110,9 +133,13 @@ class Env:
 
         def watch(real):
             def spy(path, *a, **k):
-                if Path(path).name in ("loop.json", "waiting.json") and sentinel.exists():
+                if (
+                    Path(path).name in ("loop.json", "waiting.json")
+                    and sentinel.exists()
+                ):
                     self.removed_after_sentinel.append(Path(path).name)
                 return real(path, *a, **k)
+
             return spy
 
         self.mp.setattr(os, "remove", watch(real_remove))
@@ -123,7 +150,9 @@ class Env:
             self.bad.append(f"not an argument list of strings: {argv!r}")
             raise AssertionError(self.bad[-1])
         self.calls.append(list(argv))
-        self.sentinel_at_call.append((list(argv), (self.dir / "sentinel.json").exists()))
+        self.sentinel_at_call.append(
+            (list(argv), (self.dir / "sentinel.json").exists())
+        )
         self.waiting_at_call.append((list(argv), (self.dir / "waiting.json").exists()))
         out = self._answer(argv)
         if out is None:
@@ -152,18 +181,29 @@ class Env:
             return None
         rest = argv[1:]
         if rest[:2] == ["label", "list"]:
-            if flag(argv, "--search") != "needs-ruling" or flag(argv, "--json") != "name":
+            if (
+                flag(argv, "--search") != "needs-ruling"
+                or flag(argv, "--json") != "name"
+            ):
                 return None
             found = [n for n in self.labels if "needs-ruling" in n]
             return 0, json.dumps([{"name": n} for n in found]), ""
         if rest[:2] == ["issue", "list"]:
             json_fields = (flag(argv, "--json") or "").split(",")
-            if (flag(argv, "--state") != "open" or flag(argv, "--label") != "needs-ruling"
-                    or "title" not in json_fields or "number" not in json_fields):
+            if (
+                flag(argv, "--state") != "open"
+                or flag(argv, "--label") != "needs-ruling"
+                or "title" not in json_fields
+                or "number" not in json_fields
+            ):
                 return None
             return 0, json.dumps(self.open_issues, ensure_ascii=False), ""
         if rest[:2] == ["issue", "create"]:
-            title, body, label = flag(argv, "--title"), flag(argv, "--body"), flag(argv, "--label")
+            title, body, label = (
+                flag(argv, "--title"),
+                flag(argv, "--body"),
+                flag(argv, "--label"),
+            )
             if label != "needs-ruling" or not title or not body:
                 return None
             if self.create_rc:
@@ -171,7 +211,9 @@ class Env:
             number = self.next_number
             self.next_number += 1
             self.open_issues.append({"number": number, "title": title})
-            self.created.append({"number": number, "title": title, "body": body, "label": label})
+            self.created.append(
+                {"number": number, "title": title, "body": body, "label": label}
+            )
             return 0, f"https://github.com/JJandDjango/sdlc-kit/issues/{number}\n", ""
         if rest[:2] == ["issue", "close"]:
             if len(rest) < 3 or flag(argv, "--comment") is None:
@@ -224,10 +266,18 @@ class Env:
         (self.dir / name).write_text(json.dumps(doc), encoding="utf-8")
 
     def gh_calls(self, *words):
-        return [c for c in self.calls if c[0] == "gh" and c[1:1 + len(words)] == list(words)]
+        return [
+            c
+            for c in self.calls
+            if c[0] == "gh" and c[1 : 1 + len(words)] == list(words)
+        ]
 
-    def wrap(self, next_text="Next 31: session-loop-sidebar", *extra, step="4", task="none"):
-        return self.main("wrap", "--plan-step", step, "--task", task, "--next", next_text, *extra)
+    def wrap(
+        self, next_text="Next 31: session-loop-sidebar", *extra, step="4", task="none"
+    ):
+        return self.main(
+            "wrap", "--plan-step", step, "--task", task, "--next", next_text, *extra
+        )
 
 
 @pytest.fixture
@@ -273,9 +323,19 @@ def test_sc2_1_stop_files_the_issue_before_it_writes_the_waiting_file(env):
     question = "Which database does the loop keep its state in?\nOne file or three?"
     rc, out, err = env.main("stop", "--question", question)
     assert rc == 0 and err == ""
-    assert env.created == [{"number": 172, "title": "Which database does the loop keep its state in?",
-                            "body": question, "label": "needs-ruling"}]
-    at_create = [seen for argv, seen in env.waiting_at_call if argv[:3] == ["gh", "issue", "create"]]
+    assert env.created == [
+        {
+            "number": 172,
+            "title": "Which database does the loop keep its state in?",
+            "body": question,
+            "label": "needs-ruling",
+        }
+    ]
+    at_create = [
+        seen
+        for argv, seen in env.waiting_at_call
+        if argv[:3] == ["gh", "issue", "create"]
+    ]
     assert at_create == [False], "waiting.json existed before the issue was filed"
     assert env.has("waiting.json")
     env.clean()
@@ -291,26 +351,40 @@ def test_sc2_1_stop_writes_the_waiting_file_and_prints_the_same_three_keys(env):
     rc, out, err = env.main("stop", "--question", "Which one?")
     assert rc == 0 and err == ""
     printed = json.loads(out)
-    assert printed == {"issue": 172, "due": "2026-11-22T18:36:00", "cron": "36 18 22 11 *"}
+    assert printed == {
+        "issue": 172,
+        "due": "2026-11-22T18:36:00",
+        "cron": "36 18 22 11 *",
+    }
     assert out.count("\n") == 1 and out.endswith("\n")
     waiting = env.file("waiting.json")
-    assert waiting == {"issue": 172, "at": "2026-11-22T17:41:44", "due": "2026-11-22T18:36:00",
-                       "cron": "36 18 22 11 *"}
+    assert waiting == {
+        "issue": 172,
+        "at": "2026-11-22T17:41:44",
+        "due": "2026-11-22T18:36:00",
+        "cron": "36 18 22 11 *",
+    }
     assert env.has("loop.json") is False  # stop never turns the loop on or off
     assert env.has("sentinel.json") is False
     env.clean()
 
 
-@pytest.mark.parametrize("question, title", [
-    ("x" * 100, "x" * 70),
-    ("y" * 70, "y" * 70),
-    ("short?\nsecond line\nthird", "short?"),
-    ("é" * 90 + "\nrest", "é" * 70),
-], ids=["long-line", "exactly-70", "first-line-only", "non-ascii-characters"])
+@pytest.mark.parametrize(
+    "question, title",
+    [
+        ("x" * 100, "x" * 70),
+        ("y" * 70, "y" * 70),
+        ("short?\nsecond line\nthird", "short?"),
+        ("é" * 90 + "\nrest", "é" * 70),
+    ],
+    ids=["long-line", "exactly-70", "first-line-only", "non-ascii-characters"],
+)
 def test_sc2_1_stop_title_is_the_first_line_cut_to_70_characters(env, question, title):
     rc, _, _ = env.main("stop", "--question", question)
     assert rc == 0
-    assert [(c["title"], c["body"], c["label"]) for c in env.created] == [(title, question, "needs-ruling")]
+    assert [(c["title"], c["body"], c["label"]) for c in env.created] == [
+        (title, question, "needs-ruling")
+    ]
     assert len(env.created[0]["title"]) <= 70
 
 
@@ -323,9 +397,14 @@ def test_sc2_1_stop_keeps_non_ascii_question_text_whole(env):
     assert json.loads(out)["issue"] == 172
 
 
-@pytest.mark.parametrize("labels", [[], ["needs-ruling-old", "needs", "ruling"]],
-                         ids=["no-labels", "near-misses-only"])
-def test_sc2_1_stop_without_the_label_prints_its_line_to_stderr_and_writes_nothing(env, labels):
+@pytest.mark.parametrize(
+    "labels",
+    [[], ["needs-ruling-old", "needs", "ruling"]],
+    ids=["no-labels", "near-misses-only"],
+)
+def test_sc2_1_stop_without_the_label_prints_its_line_to_stderr_and_writes_nothing(
+    env, labels
+):
     env.labels = labels
     before = snapshot(env.tmp)
     rc, out, err = env.main("stop", "--question", "Which one?")
@@ -359,8 +438,15 @@ def test_sc2_1_reply_closes_the_waiting_issue_and_removes_the_waiting_file(env):
 
 
 def test_sc2_1_reply_closes_the_issue_the_waiting_file_names(env):
-    env.put("waiting.json", {"issue": 9041, "at": "2026-11-22T17:41:44",
-                             "due": "2026-11-22T18:36:00", "cron": "36 18 22 11 *"})
+    env.put(
+        "waiting.json",
+        {
+            "issue": 9041,
+            "at": "2026-11-22T17:41:44",
+            "due": "2026-11-22T18:36:00",
+            "cron": "36 18 22 11 *",
+        },
+    )
     rc, out, _ = env.main("reply")
     assert rc == 0 and out == "closed issue #9041\n"
     assert env.closed == [{"number": "9041", "comment": ANSWER}]
@@ -400,8 +486,12 @@ def test_sc1_2_wrap_writes_the_continue_sentinel_after_the_push_check(env):
     rc, out, err = env.wrap("Next 31: session-loop-sidebar", step="4", task="none")
     assert (rc, out, err) == (0, "sentinel written: continue\n", "")
     assert env.file("sentinel.json") == {
-        "kind": "continue", "position": "plan step 4, task none",
-        "next": "Next 31: session-loop-sidebar", "head": HEAD, "at": "2026-11-22T17:41:44"}
+        "kind": "continue",
+        "position": "plan step 4, task none",
+        "next": "Next 31: session-loop-sidebar",
+        "head": HEAD,
+        "at": "2026-11-22T17:41:44",
+    }
     assert env.has("loop.json"), "a continue wrap leaves the loop on"
     remote_checks = [c for c in env.calls if c[0] == "git" and c[1] == "ls-remote"]
     assert remote_checks == [["git", "ls-remote", "origin", f"refs/heads/{BRANCH}"]]
@@ -414,7 +504,9 @@ def test_sc1_2_wrap_position_names_the_plan_step_and_the_task(env):
     assert env.file("sentinel.json")["position"] == "plan step 12, task t3"
 
 
-@pytest.mark.parametrize("state", ["no-remote-branch", "stale-remote-head", "detached-head"])
+@pytest.mark.parametrize(
+    "state", ["no-remote-branch", "stale-remote-head", "detached-head"]
+)
 def test_sc1_2_wrap_refuses_when_its_commit_is_not_on_the_remote(env, state):
     if state == "no-remote-branch":
         env.remote = {}
@@ -467,8 +559,12 @@ def test_sc1_2_self_wrap_leaves_the_waiting_issue_open(env):
 def test_sc1_2_self_wrap_writes_the_position_next_and_head_it_was_given(env):
     env.wrap("Next 31: Läuft «schön» ✓", "--self", step="9", task="t2")
     assert env.file("sentinel.json") == {
-        "kind": "self-wrap", "position": "plan step 9, task t2",
-        "next": "Next 31: Läuft «schön» ✓", "head": HEAD, "at": "2026-11-22T17:41:44"}
+        "kind": "self-wrap",
+        "position": "plan step 9, task t2",
+        "next": "Next 31: Läuft «schön» ✓",
+        "head": HEAD,
+        "at": "2026-11-22T17:41:44",
+    }
 
 
 # -- SC5.1: an empty Next files one pick issue ---------------------------------------
@@ -481,8 +577,12 @@ def test_sc5_1_empty_next_files_one_pick_issue_and_the_pick_sentinel(env):
     assert [(c["title"], c["label"]) for c in env.created] == [(PICK, "needs-ruling")]
     assert env.created[0]["body"].strip() != ""
     assert env.file("sentinel.json") == {
-        "kind": "pick", "position": "plan step 6, task none", "next": "(none)",
-        "head": HEAD, "at": "2026-11-22T17:41:44"}
+        "kind": "pick",
+        "position": "plan step 6, task none",
+        "next": "(none)",
+        "head": HEAD,
+        "at": "2026-11-22T17:41:44",
+    }
     assert not env.has("loop.json"), "a pick wrap ends the loop"
     assert env.removed_after_sentinel == []
     assert sorted(p.name for p in env.dir.iterdir()) == ["sentinel.json"]
@@ -493,7 +593,10 @@ def test_sc5_1_empty_next_files_one_pick_issue_and_the_pick_sentinel(env):
 
 
 def test_sc5_1_an_open_pick_issue_means_no_second_one(env):
-    env.open_issues = [{"number": 40, "title": "Fix the Größe check ✓"}, {"number": 41, "title": PICK}]
+    env.open_issues = [
+        {"number": 40, "title": "Fix the Größe check ✓"},
+        {"number": 41, "title": PICK},
+    ]
     rc, out, _ = env.wrap("(none)")
     assert (rc, out) == (0, "sentinel written: pick\n")
     assert env.created == []
@@ -503,21 +606,34 @@ def test_sc5_1_an_open_pick_issue_means_no_second_one(env):
 
 
 def test_sc5_1_the_title_must_match_exactly_to_count_as_open(env):
-    env.open_issues = [{"number": 40, "title": PICK + " now"}, {"number": 41, "title": "pick the next deliverable"}]
+    env.open_issues = [
+        {"number": 40, "title": PICK + " now"},
+        {"number": 41, "title": "pick the next deliverable"},
+    ]
     env.wrap("(none)")
     assert [c["title"] for c in env.created] == [PICK]
 
 
-def test_sc5_1_self_wrap_with_an_empty_next_files_the_one_pick_issue_and_stays_a_self_wrap(env):
+def test_sc5_1_self_wrap_with_an_empty_next_files_the_one_pick_issue_and_stays_a_self_wrap(
+    env,
+):
     env.put("loop.json", {"on": "2026-11-22T16:00:00"})
     env.main("stop", "--question", "Which one?")
     rc, out, err = env.wrap("(none)", "--self", step="6", task="none")
     assert (rc, out, err) == (0, "sentinel written: self-wrap\n", "")
-    assert [(c["title"], c["label"]) for c in env.created if c["number"] != 172] == [(PICK, "needs-ruling")]
+    assert [(c["title"], c["label"]) for c in env.created if c["number"] != 172] == [
+        (PICK, "needs-ruling")
+    ]
     assert env.file("sentinel.json") == {
-        "kind": "self-wrap", "position": "plan step 6, task none", "next": "(none)",
-        "head": HEAD, "at": "2026-11-22T17:41:44"}
-    assert env.closed == [] and env.gh_calls("issue", "close") == [], "no issue is closed"
+        "kind": "self-wrap",
+        "position": "plan step 6, task none",
+        "next": "(none)",
+        "head": HEAD,
+        "at": "2026-11-22T17:41:44",
+    }
+    assert env.closed == [] and env.gh_calls("issue", "close") == [], (
+        "no issue is closed"
+    )
     assert sorted(i["number"] for i in env.open_issues) == [172, 173]
     assert sorted(p.name for p in env.dir.iterdir()) == ["sentinel.json"]
     assert env.removed_after_sentinel == []
@@ -582,12 +698,24 @@ def test_sc5_2_the_loop_runs_no_git_command_that_writes(env):
 
 def test_timer_due_examples(env):
     timer_due = env.loop().timer_due
-    assert timer_due(dt.datetime(2026, 11, 22, 17, 41, 44)) == dt.datetime(2026, 11, 22, 18, 36)
-    assert timer_due(dt.datetime(2026, 11, 22, 12, 4, 59)) == dt.datetime(2026, 11, 22, 12, 59)
-    assert timer_due(dt.datetime(2026, 11, 22, 12, 5, 0)) == dt.datetime(2026, 11, 22, 13, 1)
-    assert timer_due(dt.datetime(2026, 11, 22, 12, 5, 30)) == dt.datetime(2026, 11, 22, 13, 1)
-    assert timer_due(dt.datetime(2026, 11, 22, 12, 35, 10)) == dt.datetime(2026, 11, 22, 13, 31)
-    assert timer_due(dt.datetime(2026, 12, 31, 23, 5, 0)) == dt.datetime(2027, 1, 1, 0, 1)
+    assert timer_due(dt.datetime(2026, 11, 22, 17, 41, 44)) == dt.datetime(
+        2026, 11, 22, 18, 36
+    )
+    assert timer_due(dt.datetime(2026, 11, 22, 12, 4, 59)) == dt.datetime(
+        2026, 11, 22, 12, 59
+    )
+    assert timer_due(dt.datetime(2026, 11, 22, 12, 5, 0)) == dt.datetime(
+        2026, 11, 22, 13, 1
+    )
+    assert timer_due(dt.datetime(2026, 11, 22, 12, 5, 30)) == dt.datetime(
+        2026, 11, 22, 13, 1
+    )
+    assert timer_due(dt.datetime(2026, 11, 22, 12, 35, 10)) == dt.datetime(
+        2026, 11, 22, 13, 31
+    )
+    assert timer_due(dt.datetime(2026, 12, 31, 23, 5, 0)) == dt.datetime(
+        2027, 1, 1, 0, 1
+    )
 
 
 def seconds(start: dt.datetime, count: int, step: int = 1):
@@ -598,13 +726,19 @@ def check_due(stop: dt.datetime, due: dt.datetime):
     gap = (due - stop).total_seconds()
     assert 54 * 60 <= gap <= 56 * 60, f"{stop}: due {due} is {gap} s away"
     assert due.minute not in (0, 30), f"{stop}: due {due} lands on :00 or :30"
-    assert due.second == 0 and due.microsecond == 0, f"{stop}: due {due} is not cut to the minute"
+    assert due.second == 0 and due.microsecond == 0, (
+        f"{stop}: due {due} is not cut to the minute"
+    )
 
 
 # one ordinary day, the last hour of a month's last day, the last hour of a year's
 # last day, and the last hour of a leap February's last day
 DAY = dt.datetime(2026, 11, 22)
-EDGES = [dt.datetime(2026, 11, 30, 23), dt.datetime(2026, 12, 31, 23), dt.datetime(2028, 2, 29, 23)]
+EDGES = [
+    dt.datetime(2026, 11, 30, 23),
+    dt.datetime(2026, 12, 31, 23),
+    dt.datetime(2028, 2, 29, 23),
+]
 
 
 def test_timer_property_every_second_of_an_ordinary_day(env):
@@ -622,12 +756,16 @@ def test_timer_property_last_hour_of_a_month_and_of_a_year(env):
 
 def test_timer_property_the_printed_cron_names_the_due_minute_hour_day_and_month(env):
     stops = list(seconds(DAY, 86400, 61))
-    stops += list(seconds(dt.datetime(2026, 11, 22, 12, 5), 60))   # due lands on :00
+    stops += list(seconds(dt.datetime(2026, 11, 22, 12, 5), 60))  # due lands on :00
     stops += list(seconds(dt.datetime(2026, 11, 22, 12, 35), 60))  # due lands on :30
     for edge in EDGES:
         stops += list(seconds(edge, 3600, 13))
-    stops += [dt.datetime(2026, 11, 30, 23, 59, 59), dt.datetime(2026, 12, 31, 23, 59, 59),
-              dt.datetime(2028, 2, 29, 23, 5, 0), dt.datetime(2028, 2, 29, 23, 35, 0)]
+    stops += [
+        dt.datetime(2026, 11, 30, 23, 59, 59),
+        dt.datetime(2026, 12, 31, 23, 59, 59),
+        dt.datetime(2028, 2, 29, 23, 5, 0),
+        dt.datetime(2028, 2, 29, 23, 35, 0),
+    ]
     for stop in stops:
         env.now = stop
         waiting = env.dir / "waiting.json"
@@ -638,7 +776,9 @@ def test_timer_property_the_printed_cron_names_the_due_minute_hour_day_and_month
         printed = json.loads(out)
         due = dt.datetime.fromisoformat(printed["due"])
         check_due(stop, due)
-        assert printed["cron"] == f"{due.minute} {due.hour} {due.day} {due.month} *", stop
+        assert printed["cron"] == f"{due.minute} {due.hour} {due.day} {due.month} *", (
+            stop
+        )
         assert env.file("waiting.json")["due"] == printed["due"]
         assert env.file("waiting.json")["cron"] == printed["cron"]
         assert env.file("waiting.json")["at"] == iso(stop)
@@ -650,8 +790,10 @@ def test_timer_property_the_printed_cron_names_the_due_minute_hour_day_and_month
 
 def test_run_seam_decodes_utf8_and_replaces_bad_bytes(env):
     run = env.load().run  # the real run, not the fake
-    code = ("import sys; sys.stdout.buffer.write('café Größe ✓'.encode('utf-8') + b'\\xff!');"
-            " sys.stderr.buffer.write('ñ'.encode('utf-8') + b'\\xfe'); sys.exit(3)")
+    code = (
+        "import sys; sys.stdout.buffer.write('café Größe ✓'.encode('utf-8') + b'\\xff!');"
+        " sys.stderr.buffer.write('ñ'.encode('utf-8') + b'\\xfe'); sys.exit(3)"
+    )
     done = run([sys.executable, "-c", code])
     assert done.returncode == 3
     assert done.stdout == "café Größe ✓�!"
@@ -683,15 +825,22 @@ def test_run_seam_is_how_every_git_and_gh_call_runs(env):
 def real_repo(tmp_path):
     repo = tmp_path / "real"
     repo.mkdir()
-    done = subprocess.run(["git", "init", "-q", str(repo)], capture_output=True,
-                          creationflags=NO_WINDOW)
+    done = subprocess.run(
+        ["git", "init", "-q", str(repo)], capture_output=True, creationflags=NO_WINDOW
+    )
     assert done.returncode == 0, "git init failed in the fixture"
     return repo
 
 
 def script(repo, *args):
-    done = subprocess.run([sys.executable, str(LOOP_PY), *args], cwd=repo, capture_output=True,
-                          encoding="utf-8", errors="replace", creationflags=NO_WINDOW)
+    done = subprocess.run(
+        [sys.executable, str(LOOP_PY), *args],
+        cwd=repo,
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+        creationflags=NO_WINDOW,
+    )
     return done.returncode, done.stdout, done.stderr
 
 
@@ -700,11 +849,16 @@ def test_script_on_off_and_due_through_a_real_git_folder(real_repo):
     assert script(real_repo, "due") == (3, "", "")
     assert script(real_repo, "on") == (0, ON_LINE + "\n", "")
     assert set(json.loads((folder / "loop.json").read_text(encoding="utf-8"))) == {"on"}
-    (folder / "waiting.json").write_text(json.dumps({"issue": 5, "at": "x", "due": "y", "cron": "z"}),
-                                         encoding="utf-8")
+    (folder / "waiting.json").write_text(
+        json.dumps({"issue": 5, "at": "x", "due": "y", "cron": "z"}), encoding="utf-8"
+    )
     assert script(real_repo, "due") == (0, "", "")
     assert script(real_repo, "off") == (0, OFF_LINE + "\n", "")
     assert not (folder / "loop.json").exists()
     assert script(real_repo, "off") == (0, OFF_LINE + "\n", "")
-    outside = [p.name for p in real_repo.rglob("*") if p.relative_to(real_repo).parts[0] != ".git"]
+    outside = [
+        p.name
+        for p in real_repo.rglob("*")
+        if p.relative_to(real_repo).parts[0] != ".git"
+    ]
     assert outside == [], "the script wrote outside the git folder"

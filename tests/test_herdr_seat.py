@@ -3,6 +3,7 @@
 Each test calls main(environ, run, sleep, clock) with fakes, except the two
 script tests, which run the module file under sys.executable.
 """
+
 import os
 import subprocess
 import sys
@@ -44,8 +45,16 @@ class Hook:
     call, and moves the clock by its argument unless the clock stands still.
     """
 
-    def __init__(self, reads=(), report=(0, ""), toast=(0, ""), release=(0, ""),
-                 interrupt_at_sleep=None, interrupt_on=None, clock_moves=True):
+    def __init__(
+        self,
+        reads=(),
+        report=(0, ""),
+        toast=(0, ""),
+        release=(0, ""),
+        interrupt_at_sleep=None,
+        interrupt_on=None,
+        clock_moves=True,
+    ):
         self.replies = {
             "pane report-agent": [report],
             "notification show": [toast],
@@ -81,8 +90,9 @@ class Hook:
         return self.now
 
     def main(self, environ=None):
-        return herdr_seat.main(env() if environ is None else environ,
-                               self.run, self.sleep, self.clock)
+        return herdr_seat.main(
+            env() if environ is None else environ, self.run, self.sleep, self.clock
+        )
 
     @property
     def argvs(self):
@@ -97,6 +107,7 @@ def seq_of(argv):
 
 
 # Guards: the hook calls nothing and exits 0.
+
 
 @pytest.mark.parametrize("value", [None, "", "0", "true"])
 def test_outside_herdr_calls_nothing(value):
@@ -121,6 +132,7 @@ def test_missing_or_empty_sdlc_node_calls_nothing(value):
 
 # The seat.
 
+
 def test_seat_splits_node_at_last_slash():
     hook = Hook()
     hook.main(env(SDLC_NODE="a/b/c/approve-code"))
@@ -132,13 +144,25 @@ def test_seat_splits_node_at_last_slash():
 
 # Call 1: the report.
 
+
 def test_report_argv_exact():
     hook = Hook()
     hook.main()
     assert hook.argvs[0] == [
-        "herdr", "pane", "report-agent", PANE, "--source", "sdlc:tree",
-        "--agent", "sdlc", "--state", "blocked", "--message", SEAT,
-        "--seq", SEQ0,
+        "herdr",
+        "pane",
+        "report-agent",
+        PANE,
+        "--source",
+        "sdlc:tree",
+        "--agent",
+        "sdlc",
+        "--state",
+        "blocked",
+        "--message",
+        SEAT,
+        "--seq",
+        SEQ0,
     ]
 
 
@@ -151,12 +175,19 @@ def test_report_failure_exits_with_its_code_before_any_other_call():
 
 # Call 2: the toast.
 
+
 def test_toast_argv_exact():
     hook = Hook()
     hook.main()
     assert hook.argvs[1] == [
-        "herdr", "notification", "show", "waiting on a seat",
-        "--body", SEAT, "--sound", "request",
+        "herdr",
+        "notification",
+        "show",
+        "waiting on a seat",
+        "--body",
+        SEAT,
+        "--sound",
+        "request",
     ]
 
 
@@ -169,11 +200,17 @@ def test_toast_failure_exits_1_but_watch_still_runs():
 
 # Call 3: the watch.
 
+
 def test_read_argv_exact():
     hook = Hook(reads=["", ""])
     hook.main()
     assert hook.calls("pane read")[0] == [
-        "herdr", "pane", "read", PANE, "--source", "visible",
+        "herdr",
+        "pane",
+        "read",
+        PANE,
+        "--source",
+        "visible",
     ]
 
 
@@ -182,8 +219,12 @@ def test_sleep_1_before_each_read():
     hook.main()
     shape = [key_of(e[1]) if e[0] == "run" else ("sleep", e[1]) for e in hook.events]
     assert shape == [
-        "pane report-agent", "notification show",
-        ("sleep", 1), "pane read", ("sleep", 1), "pane read",
+        "pane report-agent",
+        "notification show",
+        ("sleep", 1),
+        "pane read",
+        ("sleep", 1),
+        "pane read",
         "pane release-agent",
     ]
 
@@ -244,7 +285,9 @@ def test_longer_seat_line_is_another_seat():
 
 
 def test_one_no_seat_alone_does_not_release():
-    hook = Hook(reads=["idle", "waiting on a seat: approve-code for tree-view/t9-other"])
+    hook = Hook(
+        reads=["idle", "waiting on a seat: approve-code for tree-view/t9-other"]
+    )
     assert hook.main() == 0
     assert len(hook.calls("pane read")) == 2
     assert hook.calls("pane release-agent") == []
@@ -266,12 +309,21 @@ def test_failed_read_counts_as_no_seat():
 
 # Call 4: the release.
 
+
 def test_release_argv_exact():
     hook = Hook(reads=["", ""])
     hook.main()
     assert hook.argvs[-1] == [
-        "herdr", "pane", "release-agent", PANE, "--source", "sdlc:tree",
-        "--agent", "sdlc", "--seq", "1002000",
+        "herdr",
+        "pane",
+        "release-agent",
+        PANE,
+        "--source",
+        "sdlc:tree",
+        "--agent",
+        "sdlc",
+        "--seq",
+        "1002000",
     ]
 
 
@@ -281,6 +333,7 @@ def test_failed_release_exits_1():
 
 
 # --seq.
+
 
 def test_seq_strictly_increases_when_clock_stands_still():
     hook = Hook(reads=["", ""], clock_moves=False)
@@ -292,6 +345,7 @@ def test_seq_strictly_increases_when_clock_stands_still():
 
 
 # The binary.
+
 
 def test_bin_path_used_as_argv0_when_set():
     hook = Hook(reads=["", ""])
@@ -310,13 +364,24 @@ def test_bin_path_unset_or_empty_uses_herdr(value):
 
 # Ctrl-C.
 
+
 def test_ctrl_c_during_sleep_releases_and_exits_0():
     hook = Hook(reads=[WAITING], interrupt_at_sleep=2)
     assert hook.main() == 0
-    assert hook.calls("pane release-agent") == [[
-        "herdr", "pane", "release-agent", PANE, "--source", "sdlc:tree",
-        "--agent", "sdlc", "--seq", "1001000",
-    ]]
+    assert hook.calls("pane release-agent") == [
+        [
+            "herdr",
+            "pane",
+            "release-agent",
+            PANE,
+            "--source",
+            "sdlc:tree",
+            "--agent",
+            "sdlc",
+            "--seq",
+            "1001000",
+        ]
+    ]
 
 
 def test_ctrl_c_during_read_releases_and_exits_0():
@@ -330,11 +395,14 @@ def test_ctrl_c_during_toast_releases_and_exits_0():
     hook = Hook(interrupt_on="notification show")
     assert hook.main() == 0
     assert [key_of(a) for a in hook.argvs] == [
-        "pane report-agent", "notification show", "pane release-agent",
+        "pane report-agent",
+        "notification show",
+        "pane release-agent",
     ]
 
 
 # Run as a script.
+
 
 def _script_env(**over):
     e = dict(os.environ)
@@ -344,8 +412,12 @@ def _script_env(**over):
 
 
 def test_script_outside_herdr_exits_0():
-    proc = subprocess.run([sys.executable, herdr_seat.__file__],
-                          env=_script_env(), capture_output=True, timeout=60)
+    proc = subprocess.run(
+        [sys.executable, herdr_seat.__file__],
+        env=_script_env(),
+        capture_output=True,
+        timeout=60,
+    )
     assert proc.returncode == 0
 
 
@@ -353,8 +425,10 @@ def test_script_unstartable_binary_exits_127(tmp_path):
     missing = str(tmp_path / "no-such-herdr.exe")
     proc = subprocess.run(
         [sys.executable, herdr_seat.__file__],
-        env=_script_env(HERDR_ENV="1", HERDR_PANE_ID=PANE, SDLC_NODE=NODE,
-                        HERDR_BIN_PATH=missing),
-        capture_output=True, timeout=60,
+        env=_script_env(
+            HERDR_ENV="1", HERDR_PANE_ID=PANE, SDLC_NODE=NODE, HERDR_BIN_PATH=missing
+        ),
+        capture_output=True,
+        timeout=60,
     )
     assert proc.returncode == 127

@@ -11,6 +11,7 @@ SC2.3: a `continue` sentinel that moves lands in `sentinel.seen.json` and the se
 SC5.1 to SC5.3: a failed `gh` or `git` call reads by its exit code, whatever it printed, is
 made once, and ends in the line printed today. No test calls the real `gh`, `git` or herdr.
 """
+
 import importlib.util
 import json
 import os
@@ -38,7 +39,9 @@ POSITION = "plan step 4, task none"
 SOURCE = "sdlc-loop"
 OFF = "herdr-loop: the session loop is off"
 LATE = "herdr-loop: sidebar not updated (herdr exit 124)"
-NO_LABEL = "session-loop: the needs-ruling label is missing; run: gh label create needs-ruling"
+NO_LABEL = (
+    "session-loop: the needs-ruling label is missing; run: gh label create needs-ruling"
+)
 NOT_FILED = "session-loop: could not file the needs-ruling issue"
 LABELS = json.dumps([{"name": "needs-ruling"}])
 ISSUE_URL = "https://github.com/JJandDjango/sdlc-kit/issues/190\n"
@@ -48,10 +51,12 @@ Call = namedtuple("Call", "time argv")
 
 def launcher():
     import herdr_loop
+
     return herdr_loop
 
 
 # The launcher under a fake herdr and a fake clock.
+
 
 class Watch:
     """One run of the launcher. `late(call)` says which sidebar reports ran past their limit;
@@ -87,9 +92,15 @@ class Watch:
         if "report-metadata" in argv:
             return (124, "") if self.late(call) else (0, "")
         if argv[1:3] == ["pane", "get"]:
-            pane = {"pane_id": PANE, "cwd": CWD, "tab_id": "w9:t1", "workspace_id": SPACE,
-                    "agent": "claude", "agent_status": "idle",
-                    "agent_session": {"agent": "claude", "kind": "id", "value": SESSION}}
+            pane = {
+                "pane_id": PANE,
+                "cwd": CWD,
+                "tab_id": "w9:t1",
+                "workspace_id": SPACE,
+                "agent": "claude",
+                "agent_status": "idle",
+                "agent_session": {"agent": "claude", "kind": "id", "value": SESSION},
+            }
             return 0, json.dumps({"result": {"pane": pane, "type": "pane_info"}})
         if argv[1:3] == ["pane", "process-info"]:
             info = {"foreground_processes": [{"name": "claude.exe", "pid": 23648}]}
@@ -98,7 +109,9 @@ class Watch:
 
     def sleep(self, seconds):
         self.now += seconds
-        assert self.now < T0 + 600, "the launcher did not end after loop.json was removed"
+        assert self.now < T0 + 600, (
+            "the launcher did not end after loop.json was removed"
+        )
         due = [fn for moment, fn in self.schedule if moment <= self.now]
         self.schedule = [item for item in self.schedule if item[0] > self.now]
         for fn in due:
@@ -112,9 +125,12 @@ class Watch:
         return code, self.capsys.readouterr().out.splitlines()
 
     def typed(self):
-        return [c.argv[2:] for c in self.calls
-                if c.argv[1:3] in (["pane", "send-text"], ["pane", "send-keys"],
-                                   ["pane", "run"])]
+        return [
+            c.argv[2:]
+            for c in self.calls
+            if c.argv[1:3]
+            in (["pane", "send-text"], ["pane", "send-keys"], ["pane", "run"])
+        ]
 
 
 # SC1.2: a report past its limit. The report is the one a stop's `waiting.json` causes, in
@@ -131,22 +147,39 @@ def stop_waits(h):
 
 
 def test_sc1_2_a_report_past_its_limit_is_named_once_and_its_tokens_go_again_2_seconds_later(
-        tmp_path, monkeypatch, capsys):
+    tmp_path, monkeypatch, capsys
+):
     h = Watch(tmp_path, monkeypatch, capsys, late=lambda call: call.time == T0 + 10)
     stop_waits(h)
     code, lines = h.until_off(24)
     assert code == 0
     assert lines.count(LATE) == 1, lines
     sent = [c for c in h.calls if WAITING in c.argv]
-    assert [c.time - T0 for c in sent] == [10, 12], \
+    assert [c.time - T0 for c in sent] == [10, 12], (
         "the late report goes again 2 seconds later, and once it succeeds no more"
-    assert sent[0].argv == sent[1].argv == ["herdr", "pane", "report-metadata", PANE, "--source",
-                                            SOURCE, "--token", WAITING]
+    )
+    assert (
+        sent[0].argv
+        == sent[1].argv
+        == [
+            "herdr",
+            "pane",
+            "report-metadata",
+            PANE,
+            "--source",
+            SOURCE,
+            "--token",
+            WAITING,
+        ]
+    )
 
 
 def test_sc1_2_reports_that_stay_past_their_limit_print_one_line_and_go_again_at_each_poll(
-        tmp_path, monkeypatch, capsys):
-    h = Watch(tmp_path, monkeypatch, capsys, late=lambda call: T0 + 10 <= call.time < T0 + 16)
+    tmp_path, monkeypatch, capsys
+):
+    h = Watch(
+        tmp_path, monkeypatch, capsys, late=lambda call: T0 + 10 <= call.time < T0 + 16
+    )
     stop_waits(h)
     code, lines = h.until_off(24)
     assert code == 0
@@ -156,22 +189,45 @@ def test_sc1_2_reports_that_stay_past_their_limit_print_one_line_and_go_again_at
 
 # SC1.3: a report that ends in time, through a real child process.
 
-@pytest.mark.parametrize("code, text", [(0, "ok\n"), (0, ""), (3, "no such pane \u2014 w9:p1\n")])
+
+@pytest.mark.parametrize(
+    "code, text", [(0, "ok\n"), (0, ""), (3, "no such pane \u2014 w9:p1\n")]
+)
 def test_sc1_3_a_report_that_ends_within_5_seconds_returns_its_own_exit_code_and_output(
-        code, text):
-    script = (f"import sys; sys.stdout.buffer.write({text.encode('utf-8')!r}); "
-              f"sys.exit({code})")
-    argv = [sys.executable, "-c", script, "pane", "report-metadata", PANE, "--source", SOURCE,
-            "--token", f"sdlc_position={POSITION}"]
+    code, text
+):
+    script = (
+        f"import sys; sys.stdout.buffer.write({text.encode('utf-8')!r}); "
+        f"sys.exit({code})"
+    )
+    argv = [
+        sys.executable,
+        "-c",
+        script,
+        "pane",
+        "report-metadata",
+        PANE,
+        "--source",
+        SOURCE,
+        "--token",
+        f"sdlc_position={POSITION}",
+    ]
     assert launcher().run_command(argv) == (code, text)
 
 
 # SC2.3: a continue sentinel that moves.
 
+
 def test_sc2_3_a_continue_sentinel_that_moves_lands_in_seen_and_the_session_restarts(
-        tmp_path, monkeypatch, capsys):
-    record = {"kind": "continue", "position": POSITION, "next": "Next 49: loop-edges",
-              "head": "0123456789abcdef0123456789abcdef01234567", "at": "2026-12-20T18:00:00"}
+    tmp_path, monkeypatch, capsys
+):
+    record = {
+        "kind": "continue",
+        "position": POSITION,
+        "next": "Next 49: loop-edges",
+        "head": "0123456789abcdef0123456789abcdef01234567",
+        "at": "2026-12-20T18:00:00",
+    }
     h = Watch(tmp_path, monkeypatch, capsys)
     h.at(10, lambda: h.write("sentinel.json", record))
     code, lines = h.until_off(40)
@@ -180,14 +236,21 @@ def test_sc2_3_a_continue_sentinel_that_moves_lands_in_seen_and_the_session_rest
     assert seen.is_file(), "the sentinel did not land in sentinel.seen.json"
     assert json.loads(seen.read_text(encoding="utf-8")) == record
     assert not (h.folder / "sentinel.json").exists()
-    assert h.typed() == [["send-text", PANE, "/clear"], ["send-keys", PANE, "Enter"],
-                         ["send-text", PANE, "/sdlc:resume-session"],
-                         ["send-keys", PANE, "Enter"]]
-    assert lines == [f"herdr-loop: watching pane {PANE} ({CWD})",
-                     f"herdr-loop: restarted pane {PANE} at {POSITION}", OFF]
+    assert h.typed() == [
+        ["send-text", PANE, "/clear"],
+        ["send-keys", PANE, "Enter"],
+        ["send-text", PANE, "/sdlc:resume-session"],
+        ["send-keys", PANE, "Enter"],
+    ]
+    assert lines == [
+        f"herdr-loop: watching pane {PANE} ({CWD})",
+        f"herdr-loop: restarted pane {PANE} at {POSITION}",
+        OFF,
+    ]
 
 
 # SC5.1 and SC5.2: a failed gh call in the loop's stop.
+
 
 class Stop:
     """`loop.py stop` in process; its git and gh calls get the answers given here."""
@@ -210,7 +273,9 @@ class Stop:
         else:
             self.gh.append(argv[1:3])
             code, out = {"label": self.label_list, "issue": self.issue_create}[argv[1]]
-        return subprocess.CompletedProcess(argv, code, out, "gh: not logged in\n" if code else "")
+        return subprocess.CompletedProcess(
+            argv, code, out, "gh: not logged in\n" if code else ""
+        )
 
     def stop(self):
         self.capsys.readouterr()
@@ -238,7 +303,8 @@ def test_sc5_the_fake_gh_files_a_stop_when_no_call_fails(loop_stop):
 @pytest.mark.parametrize("output", ["", LABELS])
 @pytest.mark.parametrize("failure", [1, 4])
 def test_sc5_1_a_failed_gh_label_list_reads_as_the_label_missing_and_files_nothing(
-        loop_stop, failure, output):
+    loop_stop, failure, output
+):
     loop_stop.label_list = (failure, output)
     assert loop_stop.stop() == (1, "", NO_LABEL + "\n")
     assert loop_stop.gh == [["label", "list"]], "one call, no retry and no issue"
@@ -248,14 +314,18 @@ def test_sc5_1_a_failed_gh_label_list_reads_as_the_label_missing_and_files_nothi
 @pytest.mark.parametrize("output", ["", ISSUE_URL])
 @pytest.mark.parametrize("failure", [1, 4])
 def test_sc5_2_a_failed_gh_issue_create_prints_its_line_and_writes_no_waiting_json(
-        loop_stop, failure, output):
+    loop_stop, failure, output
+):
     loop_stop.issue_create = (failure, output)
     assert loop_stop.stop() == (1, "", NOT_FILED + "\n")
-    assert loop_stop.gh == [["label", "list"], ["issue", "create"]], "each call once, no retry"
+    assert loop_stop.gh == [["label", "list"], ["issue", "create"]], (
+        "each call once, no retry"
+    )
     assert not loop_stop.waiting()
 
 
 # SC5.3: a failed git rev-parse in the launcher and its start.
+
 
 class NoGitDir:
     """A kit repo with the loop on, where `git rev-parse --absolute-git-dir` exits 128."""
@@ -268,7 +338,9 @@ class NoGitDir:
         self.work.mkdir()
         self.folder = self.repo / ".git" / "sdlc-loop"
         self.folder.mkdir(parents=True)
-        (self.folder / "loop.json").write_text('{"on": "2026-12-20T17:44:02"}', encoding="utf-8")
+        (self.folder / "loop.json").write_text(
+            '{"on": "2026-12-20T17:44:02"}', encoding="utf-8"
+        )
         self.output = f"{self.repo / '.git'}\n" if output else ""
         self.asked = 0
         self.others = []
@@ -293,7 +365,8 @@ class NoGitDir:
 
 @pytest.mark.parametrize("output", [False, True], ids=["silent", "prints-a-folder"])
 def test_sc5_3_the_launcher_with_no_pane_named_prints_the_no_loop_line_and_exits_2(
-        tmp_path, monkeypatch, capsys, output):
+    tmp_path, monkeypatch, capsys, output
+):
     h = NoGitDir(tmp_path, monkeypatch, output)
 
     def never(seconds):
@@ -301,17 +374,24 @@ def test_sc5_3_the_launcher_with_no_pane_named_prints_the_no_loop_line_and_exits
 
     code = launcher().main([], h.run, never, lambda: T0)
     out = capsys.readouterr()
-    assert out.out == (f"herdr-loop: no session loop is on in {os.getcwd()}; "
-                       "run /sdlc loop on there\n")
+    assert out.out == (
+        f"herdr-loop: no session loop is on in {os.getcwd()}; run /sdlc loop on there\n"
+    )
     assert (code, out.err) == (2, "")
     h.assert_nothing_else_ran()
 
 
 @pytest.mark.parametrize("output", [False, True], ids=["silent", "prints-a-folder"])
-@pytest.mark.parametrize("args", [[], ["--resume"], ["--resume", "--no-loop"]],
-                         ids=["start", "resume", "resume-no-loop"])
-def test_sc5_3_the_start_prints_nothing_and_exits_0(tmp_path, monkeypatch, capsys, args, output):
+@pytest.mark.parametrize(
+    "args",
+    [[], ["--resume"], ["--resume", "--no-loop"]],
+    ids=["start", "resume", "resume-no-loop"],
+)
+def test_sc5_3_the_start_prints_nothing_and_exits_0(
+    tmp_path, monkeypatch, capsys, args, output
+):
     import herdr_start
+
     h = NoGitDir(tmp_path, monkeypatch, output)
     code = herdr_start.main(args, h.run)
     out = capsys.readouterr()
@@ -321,16 +401,20 @@ def test_sc5_3_the_start_prints_nothing_and_exits_0(tmp_path, monkeypatch, capsy
 
 # SC3.3: the launcher's contract names the tab the start uses.
 
+
 def test_sc3_3_the_launchers_contract_says_the_start_reuses_its_one_sdlc_loop_tab():
     text = LAUNCHER_CONTRACT.read_text(encoding="utf-8")
     intent = " ".join(yaml.safe_load(text)["intent"].split())
     # the whole phrase is one code span there: "reused" and "free" are not dictionary words
-    assert ("`from its space's one sdlc-loop tab, reused when free, else a new tab`"
-            in intent), intent
+    assert (
+        "`from its space's one sdlc-loop tab, reused when free, else a new tab`"
+        in intent
+    ), intent
     assert "from a new tab" not in " ".join(text.split())
 
 
 # The release: kit 0.27.1.
+
 
 def version(path, pattern):
     found = re.search(pattern, (ROOT / path).read_text(encoding="utf-8"), re.MULTILINE)
@@ -342,16 +426,27 @@ def test_release_pyproject_and_init_read_kit_0_27_1_or_later_and_agree():
     # a floor, never the literal: the next release moves both numbers
     project = version("pyproject.toml", r'^version\s*=\s*"(\d+\.\d+\.\d+)"')
     kit = version("skills/sdlc/init.py", r'^KIT_VERSION\s*=\s*"(\d+\.\d+\.\d+)"')
-    assert kit == project >= (0, 27, 1), f"pyproject reads {project}, init.py reads {kit}"
+    assert kit == project >= (0, 27, 1), (
+        f"pyproject reads {project}, init.py reads {kit}"
+    )
 
 
 def test_release_the_changelog_entry_of_0_27_1_stands_above_0_27_0_and_names_the_units():
     text = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    heads = re.findall(r"^## 0\.27\.1 - \d{4}-\d{2}-\d{2} \(tag `v0\.27\.1`\)$", text, re.MULTILINE)
+    heads = re.findall(
+        r"^## 0\.27\.1 - \d{4}-\d{2}-\d{2} \(tag `v0\.27\.1`\)$", text, re.MULTILINE
+    )
     assert len(heads) == 1, "one dated entry heads 0.27.1"
     entry, older = text.split(heads[0], 1)[1].split("\n## ", 1)
     assert older.startswith("0.27.0 - ")
     flat = " ".join(entry.split())
-    for held in ("`loop-edges`", "`le1-launcher`", "`le2-start`", "`le3-pins`",
-                 "`0.27.0` -> `0.27.1`", "`1.5.0`", "Delta note"):
+    for held in (
+        "`loop-edges`",
+        "`le1-launcher`",
+        "`le2-start`",
+        "`le3-pins`",
+        "`0.27.0` -> `0.27.1`",
+        "`1.5.0`",
+        "Delta note",
+    ):
         assert held in flat, f"the 0.27.1 entry lacks {held}"

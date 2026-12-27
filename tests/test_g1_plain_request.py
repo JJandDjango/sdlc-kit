@@ -32,7 +32,9 @@ from taskcontract.__main__ import main
 from taskcontract.scaffold import scaffold
 
 ROOT = Path(__file__).resolve().parent.parent
-if not (ROOT / "skills").is_dir():  # run from a scratch folder: read the tree at the cwd
+if not (
+    ROOT / "skills"
+).is_dir():  # run from a scratch folder: read the tree at the cwd
     ROOT = Path.cwd()
 INTAKE = ROOT / "skills" / "sdlc" / "flows" / "intake.md"
 G1_FLOW = ROOT / "skills" / "sdlc" / "flows" / "g1.md"
@@ -52,10 +54,19 @@ PASSED = "G1.3: the review checks all 11 items"
 RECORDED = f"recorded: {RECORD}"
 G1_3_ROW = "Criteria completeness + ambiguity review"
 
-NAMES = ["Testable", "Unambiguous", "Traceable", "Complete over units",
-         "Covers the sketch", "Consistent", "Respects non-goals",
-         "Boundary + error paths", "Property-spec applicability",
-         "Schema presence", "Oracle designation answered"]
+NAMES = [
+    "Testable",
+    "Unambiguous",
+    "Traceable",
+    "Complete over units",
+    "Covers the sketch",
+    "Consistent",
+    "Respects non-goals",
+    "Boundary + error paths",
+    "Property-spec applicability",
+    "Schema presence",
+    "Oracle designation answered",
+]
 ALL = "1,2,3,4,5,6,7,8,9,10,11"
 
 CONTRACT = """id: {id}
@@ -82,23 +93,34 @@ provenance:
 """
 
 SPECTRAL = {"paths": ["schemas/*.yaml"], "linter": "spectral", "pin": ".spectral.yaml"}
-API = {"id": "api", "paths": ["src/api/"], "hard_core": False, "oracle": "none",
-       "oracle_reason": "read-only pass-through, covered by its acceptance tests"}
-ACTIVE = {"active_gates": ["G0", "G1"],
-          "g1": {"exempt": ["controlled-language"], "schemas": [SPECTRAL]}}
+API = {
+    "id": "api",
+    "paths": ["src/api/"],
+    "hard_core": False,
+    "oracle": "none",
+    "oracle_reason": "read-only pass-through, covered by its acceptance tests",
+}
+ACTIVE = {
+    "active_gates": ["G0", "G1"],
+    "g1": {"exempt": ["controlled-language"], "schemas": [SPECTRAL]},
+}
 
 TITLE = "# {id} - A fixture feature\n\n"
 HEAD = "| Date | Revised By | Changes |\n| :-- | :-- | :-- |\n"
 
 
 def message_8(feature: str) -> str:
-    return (f"taskcontract new: no feature document for {feature}, and G1 is active for "
-            f"it; write docs/features/{feature}.md, or add {feature} to g1.exempt")
+    return (
+        f"taskcontract new: no feature document for {feature}, and G1 is active for "
+        f"it; write docs/features/{feature}.md, or add {feature} to g1.exempt"
+    )
 
 
 def message_9(feature: str = ID) -> str:
-    return (f"G1.3: no feature document at docs/features/{feature}.md; write it and run "
-            f"intake again, or add {feature} to g1.exempt")
+    return (
+        f"G1.3: no feature document at docs/features/{feature}.md; write it and run "
+        f"intake again, or add {feature} to g1.exempt"
+    )
 
 
 def rs301(n: int, section: str) -> str:
@@ -113,8 +135,11 @@ def document(revision: int, feature: str = ID) -> str:
     """A feature document with text rows r1 to r<revision>, then the `Ready:`
     row that names r<revision> as the one the contract is derived from."""
     rows = "".join(row(f"r{n}: the text at r{n}") for n in range(1, revision + 1))
-    ready = row(f"r{revision + 1}: Ready: contract `{feature}` validates ready-green, "
-                f"derived from r{revision}", by="intake")
+    ready = row(
+        f"r{revision + 1}: Ready: contract `{feature}` validates ready-green, "
+        f"derived from r{revision}",
+        by="intake",
+    )
     return TITLE.format(id=feature) + HEAD + rows + ready + "\n## Statement\n\nWords.\n"
 
 
@@ -131,17 +156,29 @@ def items(unchecked: dict | None = None) -> list[dict]:
 
 def written(unchecked: dict | None = None, **keys) -> dict:
     """A G1.3 record as `g1-record review` writes it for the fixture's pair."""
-    record = {"condition": "G1.3", "at": "2026-10-07T14:20:40Z", "head": "8635064",
-              "by": "Ann Lee", "seat": "po", "requirements": "r5", "design": "r4",
-              "items": items(unchecked)}
+    record = {
+        "condition": "G1.3",
+        "at": "2026-10-07T14:20:40Z",
+        "head": "8635064",
+        "by": "Ann Lee",
+        "seat": "po",
+        "requirements": "r5",
+        "design": "r4",
+        "items": items(unchecked),
+    }
     record.update(keys)
     return record
 
 
-SEAT_TERM = {"term": "intake-seat", "name": "Intake seat",
-             "definition": "A human position that answers for a unit at intake.",
-             "kind": "value-set", "values": ["po", "engineer"], "status": "ratified",
-             "since": "2026-08-26"}
+SEAT_TERM = {
+    "term": "intake-seat",
+    "name": "Intake seat",
+    "definition": "A human position that answers for a unit at intake.",
+    "kind": "value-set",
+    "values": ["po", "engineer"],
+    "status": "ratified",
+    "since": "2026-08-26",
+}
 
 
 class Repo:
@@ -149,15 +186,19 @@ class Repo:
     a roster and a config that turns G1 on, and the pair of documents of
     `apply-discount` unless the test leaves them out."""
 
-    def __init__(self, tmp: Path, monkeypatch, contract: bool = True, docs: bool = True):
+    def __init__(
+        self, tmp: Path, monkeypatch, contract: bool = True, docs: bool = True
+    ):
         self.root = tmp / "repo"
         self.root.mkdir()
         self.write(ROSTER, yaml.safe_dump(SEAT_TERM, sort_keys=False))
         self.config(ACTIVE)
         # the pattern's one match, outside the contract's scope
         self.write("schemas/openapi.yaml", "openapi: 3.0.0\n")
-        self.write("specs/components.yaml", yaml.safe_dump(
-            {"version": 1, "components": [API]}, sort_keys=False))
+        self.write(
+            "specs/components.yaml",
+            yaml.safe_dump({"version": 1, "components": [API]}, sort_keys=False),
+        )
         # another feature's documents: no document for ID
         self.write(f"docs/features/{OTHER}.md", document(2, OTHER))
         self.write(f"docs/features/{OTHER}.design.md", document(2, OTHER))
@@ -192,18 +233,27 @@ class Repo:
         self.write(f"docs/features/{feature}.design.md", document(revision, feature))
 
     def put(self, *records, feature: str = ID) -> None:
-        self.write(f".sdlc/g1/{feature}.yaml", yaml.safe_dump(
-            {"records": list(records)}, sort_keys=False, allow_unicode=True))
+        self.write(
+            f".sdlc/g1/{feature}.yaml",
+            yaml.safe_dump(
+                {"records": list(records)}, sort_keys=False, allow_unicode=True
+            ),
+        )
 
     def records(self) -> list[dict]:
-        return yaml.safe_load((self.root / RECORD).read_text(encoding="utf-8"))["records"]
+        return yaml.safe_load((self.root / RECORD).read_text(encoding="utf-8"))[
+            "records"
+        ]
 
     def snapshot(self) -> dict:
         """Every path under the root, a folder as None: a refused call leaves
         no file, and no empty folder either."""
-        return {path.relative_to(self.root).as_posix():
-                (path.read_bytes() if path.is_file() else None)
-                for path in sorted(self.root.rglob("*"))}
+        return {
+            path.relative_to(self.root).as_posix(): (
+                path.read_bytes() if path.is_file() else None
+            )
+            for path in sorted(self.root.rglob("*"))
+        }
 
 
 @pytest.fixture(autouse=True)
@@ -232,7 +282,9 @@ def cli(capsys, *argv):
     except SystemExit:  # argparse refused the words themselves
         code = None
     out, err = capsys.readouterr()
-    assert code is not None, f"taskcontract does not take `{' '.join(words[:3])}`: {err!r}"
+    assert code is not None, (
+        f"taskcontract does not take `{' '.join(words[:3])}`: {err!r}"
+    )
     return code, out, err
 
 
@@ -289,14 +341,17 @@ def reference_contract(tmp_path: Path, feature: str = ID) -> str:
 
 # --- SC4.1: `new` refuses a feature with no feature document where G1 is active ---------
 
+
 @pytest.mark.parametrize("feature", [ID, "csv-export", "x-1"])
 def test_sc4_1_new_rejects_a_feature_with_no_feature_document_where_g1_is_active(
-        bare, capsys, feature):
+    bare, capsys, feature
+):
     refused_8(bare, capsys, feature)
 
 
 def test_sc4_1_new_takes_its_root_from_the_working_directory_when_none_is_given(
-        bare, capsys, tmp_path, monkeypatch):
+    bare, capsys, tmp_path, monkeypatch
+):
     before = bare.snapshot()
     elsewhere = tmp_path / "elsewhere"
     elsewhere.mkdir()
@@ -327,9 +382,12 @@ def test_sc4_1_another_features_document_is_no_document_for_this_feature(bare, c
     refused_8(bare, capsys, "csv-export")
 
 
-@pytest.mark.parametrize("with_design", [False, True], ids=["requirements-alone", "a-pair"])
+@pytest.mark.parametrize(
+    "with_design", [False, True], ids=["requirements-alone", "a-pair"]
+)
 def test_sc4_1_new_writes_the_contract_as_today_where_a_feature_document_stands(
-        bare, capsys, tmp_path, with_design):
+    bare, capsys, tmp_path, with_design
+):
     refused_8(bare, capsys)
     bare.requirements(2)
     if with_design:
@@ -341,16 +399,24 @@ def test_sc4_1_new_writes_the_contract_as_today_where_a_feature_document_stands(
     assert normal(contract, bare.root) == reference_contract(tmp_path)
 
 
-@pytest.mark.parametrize("config", [
-    pytest.param(None, id="no-config-file"),
-    pytest.param({"kit": "fixture"}, id="no-active-gates-key"),
-    pytest.param({"active_gates": ["G0"], "g1": {"schemas": [SPECTRAL]}},
-                 id="g1-is-no-active-gate"),
-    pytest.param({"active_gates": ["G0", "G1"], "g1": {"exempt": [ID]}},
-                 id="the-feature-is-exempt"),
-])
+@pytest.mark.parametrize(
+    "config",
+    [
+        pytest.param(None, id="no-config-file"),
+        pytest.param({"kit": "fixture"}, id="no-active-gates-key"),
+        pytest.param(
+            {"active_gates": ["G0"], "g1": {"schemas": [SPECTRAL]}},
+            id="g1-is-no-active-gate",
+        ),
+        pytest.param(
+            {"active_gates": ["G0", "G1"], "g1": {"exempt": [ID]}},
+            id="the-feature-is-exempt",
+        ),
+    ],
+)
 def test_sc4_1_new_writes_the_contract_as_today_where_g1_is_no_active_gate(
-        bare, capsys, tmp_path, config):
+    bare, capsys, tmp_path, config
+):
     refused_8(bare, capsys)  # the same repository, G1 on and no document
     bare.config(config)
     code, out, err = new(capsys, bare)
@@ -366,28 +432,34 @@ def test_sc4_1_new_keeps_its_two_older_refusals_ahead_of_the_new_one(bare, capsy
     # a bad id: today's words, not message 8
     before = bare.snapshot()
     assert new(capsys, bare, "Bad_Id") == (
-        1, "", "taskcontract new: id 'Bad_Id' must match ^[a-z][a-z0-9-]{2,63}$\n")
+        1,
+        "",
+        "taskcontract new: id 'Bad_Id' must match ^[a-z][a-z0-9-]{2,63}$\n",
+    )
     assert bare.snapshot() == before
     # a contract that exists: today's words, the file as it stood
     contract = bare.write(f"specs/{OTHER}x/contract.yaml", "id: kept\n")
     before = bare.snapshot()
     code, out, err = new(capsys, bare, f"{OTHER}x")
     assert (code, out) == (1, "")
-    assert err == (f"taskcontract new: {contract} already exists "
-                   f"(contracts are never overwritten)\n")
+    assert err == (
+        f"taskcontract new: {contract} already exists "
+        f"(contracts are never overwritten)\n"
+    )
     assert "no feature document" not in err
     assert bare.snapshot() == before
     assert contract.read_text(encoding="utf-8") == "id: kept\n"
 
 
 def test_sc4_1_scaffold_refuses_with_a_value_error_that_holds_message_8_less_its_prefix(
-        bare):
+    bare,
+):
     prefix = "taskcontract new: "
     assert message_8(ID).startswith(prefix)
     before = bare.snapshot()
     with pytest.raises(ValueError) as caught:
         scaffold(ID, root=bare.root)
-    assert str(caught.value) == message_8(ID)[len(prefix):]
+    assert str(caught.value) == message_8(ID)[len(prefix) :]
     assert bare.snapshot() == before
 
 
@@ -395,9 +467,13 @@ def test_sc4_1_scaffold_refuses_with_a_value_error_that_holds_message_8_less_its
 # hands to. A plain request first meets message 8; a document written, `new` scaffolds,
 # the contract is filled as intake's I6 fills it, and `g1-record review` records.
 
-@pytest.mark.parametrize("with_design", [False, True], ids=["a-plain-request", "a-pair"])
+
+@pytest.mark.parametrize(
+    "with_design", [False, True], ids=["a-plain-request", "a-pair"]
+)
 def test_sc4_1_each_path_into_intake_reaches_g1_record_review_past_new(
-        bare, capsys, with_design):
+    bare, capsys, with_design
+):
     refused_8(bare, capsys)
     if with_design:
         bare.design(1)  # a design document alone is still no feature document
@@ -410,8 +486,18 @@ def test_sc4_1_each_path_into_intake_reaches_g1_record_review_past_new(
     doc["scope"] = ["api/", "src/"]
     contract.write_text(yaml.safe_dump(doc, sort_keys=False), encoding="utf-8")
     reads(bare, capsys, "to do")
-    assert cli(capsys, "g1-record", "review", ID, "--by", "Ann Lee", "--seat", "po",
-               "--checked", ALL) == (0, f"{PASSED}\n{RECORDED}\n", "")
+    assert cli(
+        capsys,
+        "g1-record",
+        "review",
+        ID,
+        "--by",
+        "Ann Lee",
+        "--seat",
+        "po",
+        "--checked",
+        ALL,
+    ) == (0, f"{PASSED}\n{RECORDED}\n", "")
     record = bare.records()[-1]
     assert record["requirements"] == "r1"
     assert record.get("design") == ("r1" if with_design else None)
@@ -420,8 +506,10 @@ def test_sc4_1_each_path_into_intake_reaches_g1_record_review_past_new(
 
 # --- SC1.2: G1.3 names the missing feature document ----------------------------------------
 
+
 def test_sc1_2_a_feature_with_no_feature_document_makes_g1_3_read_failed_with_message_9(
-        repo, capsys):
+    repo, capsys
+):
     repo.remove(REQUIREMENTS)
     repo.remove(DESIGN)
     before = repo.snapshot()
@@ -435,8 +523,15 @@ def test_sc1_2_the_json_envelope_holds_one_rs302_finding(repo, capsys):
     assert (code, err) == (1, "")
     assert json.loads(out) == {
         "note": "G1.1 done, G1.2 done, G1.3 failed",
-        "findings": [{"feature": ID, "condition": "G1.3", "rule": "RS302",
-                      "message": message_9()}]}
+        "findings": [
+            {
+                "feature": ID,
+                "condition": "G1.3",
+                "rule": "RS302",
+                "message": message_9(),
+            }
+        ],
+    }
 
 
 def test_sc1_2_message_9_names_the_features_own_id(repo, capsys):
@@ -453,20 +548,29 @@ def test_sc1_2_a_design_document_alone_is_no_feature_document_for_g1_3(repo, cap
     reads(repo, capsys, "failed", rs302())
 
 
-def test_sc1_2_a_folder_at_the_documents_path_is_no_feature_document_for_g1_3(repo, capsys):
+def test_sc1_2_a_folder_at_the_documents_path_is_no_feature_document_for_g1_3(
+    repo, capsys
+):
     repo.remove(REQUIREMENTS)
     repo.remove(DESIGN)
     (repo.root / REQUIREMENTS).mkdir()
     reads(repo, capsys, "failed", rs302())
 
 
-@pytest.mark.parametrize("held", [
-    pytest.param([], id="no-record"),
-    pytest.param([written()], id="a-passing-review"),
-    pytest.param([written({6: "Statement"})], id="a-review-with-an-item-unchecked"),
-    pytest.param([written({2: "Statement", 8: "Checks"})], id="a-review-with-two-unchecked"),
-    pytest.param([written({6: "Statement"}), written()], id="a-later-passing-review"),
-])
+@pytest.mark.parametrize(
+    "held",
+    [
+        pytest.param([], id="no-record"),
+        pytest.param([written()], id="a-passing-review"),
+        pytest.param([written({6: "Statement"})], id="a-review-with-an-item-unchecked"),
+        pytest.param(
+            [written({2: "Statement", 8: "Checks"})], id="a-review-with-two-unchecked"
+        ),
+        pytest.param(
+            [written({6: "Statement"}), written()], id="a-later-passing-review"
+        ),
+    ],
+)
 def test_sc1_2_one_finding_whatever_the_records_hold(repo, capsys, held):
     if held:
         repo.put(*held)
@@ -475,23 +579,33 @@ def test_sc1_2_one_finding_whatever_the_records_hold(repo, capsys, held):
 
 
 def test_sc1_2_each_unchecked_item_is_a_diagnostic_naming_the_item_and_the_section(
-        repo, capsys):
+    repo, capsys
+):
     repo.put(written({2: "Statement", 6: "Acceptance criteria, Checks"}))
-    reads(repo, capsys, "failed",
-          f"{ID}: RS301 {rs301(2, 'Statement')}",
-          f"{ID}: RS301 {rs301(6, 'Acceptance criteria, Checks')}")
+    reads(
+        repo,
+        capsys,
+        "failed",
+        f"{ID}: RS301 {rs301(2, 'Statement')}",
+        f"{ID}: RS301 {rs301(6, 'Acceptance criteria, Checks')}",
+    )
     # the document goes: one finding, and the item lines go with it
     repo.remove(REQUIREMENTS)
     reads(repo, capsys, "failed", rs302())
     # the document comes back: the review stands, and the item lines with it
     repo.requirements(5)
-    reads(repo, capsys, "failed",
-          f"{ID}: RS301 {rs301(2, 'Statement')}",
-          f"{ID}: RS301 {rs301(6, 'Acceptance criteria, Checks')}")
+    reads(
+        repo,
+        capsys,
+        "failed",
+        f"{ID}: RS301 {rs301(2, 'Statement')}",
+        f"{ID}: RS301 {rs301(6, 'Acceptance criteria, Checks')}",
+    )
 
 
 def test_sc1_2_g1_3_reads_failed_until_the_review_of_a_later_revision_passes(
-        repo, capsys):
+    repo, capsys
+):
     repo.remove(REQUIREMENTS)
     repo.remove(DESIGN)
     reads(repo, capsys, "failed", rs302())  # no document: failed, never `to do`
@@ -500,9 +614,20 @@ def test_sc1_2_g1_3_reads_failed_until_the_review_of_a_later_revision_passes(
     repo.design(4)
     assert check(repo, capsys) == (1, summary("to do") + "\n", "")
     # a review that leaves an item unchecked
-    assert cli(capsys, "g1-record", "review", ID, "--by", "Ann Lee", "--seat", "po",
-               "--checked", "1,2,3,4,5,7,8,9,10,11", "--unchecked", "6=Statement") == (
-        1, f"{rs301(6, 'Statement')}\n{RECORDED}\n", "")
+    assert cli(
+        capsys,
+        "g1-record",
+        "review",
+        ID,
+        "--by",
+        "Ann Lee",
+        "--seat",
+        "po",
+        "--checked",
+        "1,2,3,4,5,7,8,9,10,11",
+        "--unchecked",
+        "6=Statement",
+    ) == (1, f"{rs301(6, 'Statement')}\n{RECORDED}\n", "")
     reads(repo, capsys, "failed", f"{ID}: RS301 {rs301(6, 'Statement')}")
     # the document is gone again: the missing document is the finding
     repo.remove(REQUIREMENTS)
@@ -511,9 +636,22 @@ def test_sc1_2_g1_3_reads_failed_until_the_review_of_a_later_revision_passes(
     repo.requirements(6)
     repo.design(5)
     reads(repo, capsys, "failed", f"{ID}: RS301 {rs301(6, 'Statement')}")
-    assert cli(capsys, "g1-record", "review", ID, "--by", "Ann Lee", "--seat", "po",
-               "--checked", ALL) == (0, f"{PASSED}\n{RECORDED}\n", "")
-    assert (repo.records()[-1]["requirements"], repo.records()[-1]["design"]) == ("r6", "r5")
+    assert cli(
+        capsys,
+        "g1-record",
+        "review",
+        ID,
+        "--by",
+        "Ann Lee",
+        "--seat",
+        "po",
+        "--checked",
+        ALL,
+    ) == (0, f"{PASSED}\n{RECORDED}\n", "")
+    assert (repo.records()[-1]["requirements"], repo.records()[-1]["design"]) == (
+        "r6",
+        "r5",
+    )
     is_green(repo, capsys)
     # a passing review does not outlive its document
     repo.remove(REQUIREMENTS)
@@ -521,12 +659,23 @@ def test_sc1_2_g1_3_reads_failed_until_the_review_of_a_later_revision_passes(
 
 
 def test_sc1_2_the_review_writer_keeps_its_refusal_and_g1_check_names_the_way_out(
-        repo, capsys):
+    repo, capsys
+):
     repo.remove(REQUIREMENTS)
     repo.remove(DESIGN)
     before = repo.snapshot()
-    code, out, err = cli(capsys, "g1-record", "review", ID, "--by", "Ann Lee", "--seat", "po",
-                         "--checked", ALL)
+    code, out, err = cli(
+        capsys,
+        "g1-record",
+        "review",
+        ID,
+        "--by",
+        "Ann Lee",
+        "--seat",
+        "po",
+        "--checked",
+        ALL,
+    )
     assert (code, out) == (2, "")
     assert len(err.splitlines()) == 1 and REQUIREMENTS in err
     assert repo.snapshot() == before
@@ -543,7 +692,9 @@ def test_sc1_2_g1_check_reads_g1_off_as_it_did_with_no_document(repo, capsys):
 
 
 def test_sc1_2_gates_yaml_lists_both_rules_g1_3_owns():
-    gates = yaml.safe_load((PACKAGE / "data" / "gates.yaml").read_text(encoding="utf-8"))
+    gates = yaml.safe_load(
+        (PACKAGE / "data" / "gates.yaml").read_text(encoding="utf-8")
+    )
     gate = next(g for g in gates["gates"] if g["id"] == "G1")
     rules = {c["id"]: c.get("rules") for c in gate["conditions"]}
     assert rules["G1.3"] == ["RS301", "RS302"]
@@ -567,19 +718,24 @@ def test_sc1_2_the_kits_own_feature_with_no_document_reads_g1_3_failed(capsys):
 
 # --- SC1.2: the tree shows what g1-check shows --------------------------------------------
 
+
 def tree_lines(repo: Repo, capsys) -> list[str]:
     code, out, err = cli(capsys, "tree", "--root", repo.root)
     assert code == 0, err
     return out.splitlines()
 
 
-@pytest.mark.parametrize("held", [
-    pytest.param([], id="no-record"),
-    pytest.param([written()], id="a-passing-review"),
-    pytest.param([written({6: "Statement"})], id="a-review-with-an-item-unchecked"),
-])
+@pytest.mark.parametrize(
+    "held",
+    [
+        pytest.param([], id="no-record"),
+        pytest.param([written()], id="a-passing-review"),
+        pytest.param([written({6: "Statement"})], id="a-review-with-an-item-unchecked"),
+    ],
+)
 def test_sc1_2_the_tree_shows_g1_3_failed_with_message_9_as_its_one_diagnostic(
-        repo, capsys, held):
+    repo, capsys, held
+):
     if held:
         repo.put(*held)
     repo.remove(REQUIREMENTS)
@@ -597,7 +753,8 @@ def test_sc1_2_the_tree_shows_g1_3_failed_with_message_9_as_its_one_diagnostic(
 
 
 def test_sc1_2_the_tree_reads_g1_3_as_g1_check_reads_it_once_the_document_stands(
-        repo, capsys):
+    repo, capsys
+):
     repo.remove(REQUIREMENTS)
     lines = tree_lines(repo, capsys)
     assert f"      - {message_9()}" in lines
@@ -609,21 +766,24 @@ def test_sc1_2_the_tree_reads_g1_3_as_g1_check_reads_it_once_the_document_stands
 
 # --- the two flows: intake's I3 and the venue's R5 ------------------------------------------
 
+
 def step(text: str, label: str) -> str:
     """One step of a flow: from its label at a line's start to the next step's
     label, or to the close of the instructions block."""
     found = re.search(rf"^{label}\. ", text, re.MULTILINE)
     if not found:
         return ""
-    rest = text[found.start():]
+    rest = text[found.start() :]
     end = re.search(r"\n\n[A-Z]+\d+\. |\n</instructions>", rest)
-    return rest[:end.start()] if end else rest
+    return rest[: end.start()] if end else rest
 
 
-I3_TODAY = ("I3. SCAFFOLD - one Bash call: `python -m taskcontract new {id}` (add `--origin "
-            "g8-escape` or `g9-maintenance` for those). If it fails "
-            "because the contract already exists, ASK before touching anything - existing "
-            "contracts are never silently edited.")
+I3_TODAY = (
+    "I3. SCAFFOLD - one Bash call: `python -m taskcontract new {id}` (add `--origin "
+    "g8-escape` or `g9-maintenance` for those). If it fails "
+    "because the contract already exists, ASK before touching anything - existing "
+    "contracts are never silently edited."
+)
 I3_CLAUSE = " On any other failure, REPORT its line verbatim, write nothing, and return to the conversation."
 
 
@@ -632,14 +792,16 @@ def test_sc4_1_intake_i3_reports_any_other_failure_of_new_and_returns_to_the_con
     i3 = step(text, "I3")
     assert i3 == I3_TODAY + I3_CLAUSE
     # the clause names no G1 word, no config file and no command: I9's tests stand
-    clause = i3[len(I3_TODAY):]
+    clause = i3[len(I3_TODAY) :]
     assert "G1" not in clause and ".sdlc" not in clause and "python" not in clause
     assert text.count("python -m taskcontract new") == 1
     assert len(text) < 12_000
 
 
-R5_SENTENCE = ("Where `docs/features/{id}.md` is no file, ASK no item and go on to R7, "
-               "which names the way out.")
+R5_SENTENCE = (
+    "Where `docs/features/{id}.md` is no file, ASK no item and go on to R7, "
+    "which names the way out."
+)
 
 
 def test_sc1_2_g1_flow_r5_asks_no_item_where_the_feature_has_no_feature_document():
@@ -654,6 +816,7 @@ def test_sc1_2_g1_flow_r5_asks_no_item_where_the_feature_has_no_feature_document
 
 
 # --- done_means: kit 0.22.1 ships the fix ---------------------------------------------------
+
 
 def version_of(path: Path, pattern: str) -> tuple[int, ...]:
     found = re.search(pattern, path.read_text(encoding="utf-8"), re.MULTILINE)
@@ -670,10 +833,16 @@ def test_done_means_the_kit_version_reads_0_22_1_or_later_and_both_places_agree(
 
 
 def test_done_means_the_changelog_holds_a_dated_0_22_1_entry_above_0_22_0():
-    headings = [line.rstrip() for line in CHANGELOG.read_text(encoding="utf-8").splitlines()
-                if line.startswith("## ")]
-    fixed = [n for n, h in enumerate(headings)
-             if re.match(r"## 0\.22\.1 - \d{4}-\d{2}-\d{2}\b", h)]
+    headings = [
+        line.rstrip()
+        for line in CHANGELOG.read_text(encoding="utf-8").splitlines()
+        if line.startswith("## ")
+    ]
+    fixed = [
+        n
+        for n, h in enumerate(headings)
+        if re.match(r"## 0\.22\.1 - \d{4}-\d{2}-\d{2}\b", h)
+    ]
     old = [n for n, h in enumerate(headings) if h.startswith("## 0.22.0 - ")]
     assert len(fixed) == 1, "no entry heads 0.22.1"
     assert old and fixed[0] < old[0]

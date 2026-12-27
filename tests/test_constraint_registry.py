@@ -13,7 +13,11 @@ from pathlib import Path
 import yaml
 
 from taskcontract.__main__ import main
-from taskcontract.vocabulary import registry_size, validate_constraints, validate_vocab_root
+from taskcontract.vocabulary import (
+    registry_size,
+    validate_constraints,
+    validate_vocab_root,
+)
 
 REPO = Path(__file__).resolve().parent.parent
 
@@ -50,14 +54,22 @@ def _tree(tmp_path, registry, with_gate=True):
 def test_kit_registry_is_born_non_empty():
     violations, _count = validate_vocab_root(REPO)
     assert violations == []
-    assert registry_size(REPO) == 8  # +g0-3-unit-confirmation (0025), +g4-12-scope-check (0027)
+    assert (
+        registry_size(REPO) == 8
+    )  # +g0-3-unit-confirmation (0025), +g4-12-scope-check (0027)
 
     doc = yaml.safe_load(
-        (REPO / "specs" / "vocabulary" / "constraints.yaml").read_text(encoding="utf-8"))
+        (REPO / "specs" / "vocabulary" / "constraints.yaml").read_text(encoding="utf-8")
+    )
     assert doc["class"] == "E"
     by_id = {c["id"]: c for c in doc["constraints"]}
-    assert {"entities-coverage", "g4-3-criterion-traceability", "g4-6-write-surface",
-            "fixes-resolution", "g10-1-coherence"} <= set(by_id)
+    assert {
+        "entities-coverage",
+        "g4-3-criterion-traceability",
+        "g4-6-write-surface",
+        "fixes-resolution",
+        "g10-1-coherence",
+    } <= set(by_id)
     assert by_id["entities-coverage"]["status"] == "enforced"
 
 
@@ -74,7 +86,7 @@ def test_unknown_subject_vc002(tmp_path):
 
 
 def test_duplicate_id_vc003(tmp_path):
-    doubled = MINIMAL + MINIMAL[MINIMAL.index("  - id:"):]
+    doubled = MINIMAL + MINIMAL[MINIMAL.index("  - id:") :]
     root = _tree(tmp_path, doubled)
     violations = validate_constraints(root)
     assert "VC003" in {v.rule for v in violations}
@@ -85,7 +97,9 @@ def test_schema_violations_vc001(tmp_path):
     rules = {v.rule for v in validate_constraints(root)}
     assert rules == {"VC001"}
 
-    root2 = _tree(tmp_path / "second", MINIMAL.replace("    kind: reference-integrity\n", ""))
+    root2 = _tree(
+        tmp_path / "second", MINIMAL.replace("    kind: reference-integrity\n", "")
+    )
     rules2 = {v.rule for v in validate_constraints(root2)}
     assert "VC001" in rules2
 

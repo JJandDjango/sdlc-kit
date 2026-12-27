@@ -74,21 +74,58 @@ def main(environ, run, sleep, clock):
     waiting_line = f"{WAITING}: {seat}"
     seq = Seq(clock)
 
-    code, _ = run([herdr, "pane", "report-agent", pane, "--source", SOURCE,
-                   "--agent", AGENT, "--state", "blocked", "--message", seat,
-                   "--seq", seq.next()])
+    code, _ = run(
+        [
+            herdr,
+            "pane",
+            "report-agent",
+            pane,
+            "--source",
+            SOURCE,
+            "--agent",
+            AGENT,
+            "--state",
+            "blocked",
+            "--message",
+            seat,
+            "--seq",
+            seq.next(),
+        ]
+    )
     if code != 0:
         return code
 
     def release():
-        code, _ = run([herdr, "pane", "release-agent", pane, "--source", SOURCE,
-                       "--agent", AGENT, "--seq", seq.next()])
+        code, _ = run(
+            [
+                herdr,
+                "pane",
+                "release-agent",
+                pane,
+                "--source",
+                SOURCE,
+                "--agent",
+                AGENT,
+                "--seq",
+                seq.next(),
+            ]
+        )
         return code
 
     try:
         result = 0
-        code, _ = run([herdr, "notification", "show", WAITING, "--body", seat,
-                       "--sound", "request"])
+        code, _ = run(
+            [
+                herdr,
+                "notification",
+                "show",
+                WAITING,
+                "--body",
+                seat,
+                "--sound",
+                "request",
+            ]
+        )
         if code != 0:
             result = 1
 
@@ -118,9 +155,13 @@ def main(environ, run, sleep, clock):
 def run_command(argv):
     """Run one command; return (exit code, stdout), 127 when it cannot start."""
     try:
-        done = subprocess.run(argv, stdin=subprocess.DEVNULL,
-                              stdout=subprocess.PIPE, encoding="utf-8",
-                              errors="replace")
+        done = subprocess.run(
+            argv,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            encoding="utf-8",
+            errors="replace",
+        )
     except OSError:
         return 127, ""
     return done.returncode, done.stdout or ""

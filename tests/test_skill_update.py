@@ -36,7 +36,8 @@ def test_kit_owned_drift_named_and_exit_1(tmp_path, skill_init, skill_update, ca
     _scaffold(tmp_path, skill_init)
     workflow = tmp_path / WORKFLOW
     stale = workflow.read_text(encoding="utf-8").replace(
-        skill_update.INIT.KIT_REF, "git+https://github.com/JJandDjango/sdlc-kit.git")
+        skill_update.INIT.KIT_REF, "git+https://github.com/JJandDjango/sdlc-kit.git"
+    )
     workflow.write_text(stale, encoding="utf-8")
     rc = skill_update.main(["--cwd", str(tmp_path)])
     out = capsys.readouterr().out
@@ -48,10 +49,13 @@ def test_kit_owned_drift_named_and_exit_1(tmp_path, skill_init, skill_update, ca
 def test_consumer_files_never_diffed(tmp_path, skill_init, skill_update, capsys):
     _scaffold(tmp_path, skill_init)
     reds = tmp_path / ".sdlc/reds.yaml"
-    reds.write_text(reds.read_text(encoding="utf-8").replace(
-        "reds: []",
-        "reds:\n  - {id: r1, condition: c, class: E, clock_origin: o, window: w, status: open}"),
-        encoding="utf-8")
+    reds.write_text(
+        reds.read_text(encoding="utf-8").replace(
+            "reds: []",
+            "reds:\n  - {id: r1, condition: c, class: E, clock_origin: o, window: w, status: open}",
+        ),
+        encoding="utf-8",
+    )
     rc = skill_update.main(["--cwd", str(tmp_path)])
     out = capsys.readouterr().out
     assert rc == 0
@@ -59,11 +63,13 @@ def test_consumer_files_never_diffed(tmp_path, skill_init, skill_update, capsys)
 
 
 def test_merge_target_drift_distinguished_and_apply_refused(
-        tmp_path, skill_init, skill_update, capsys):
+    tmp_path, skill_init, skill_update, capsys
+):
     _scaffold(tmp_path, skill_init)
     settings = tmp_path / VSCODE
     mutated = settings.read_text(encoding="utf-8").replace(
-        "raw.githubusercontent", "raw.example")
+        "raw.githubusercontent", "raw.example"
+    )
     settings.write_text(mutated, encoding="utf-8")
 
     rc = skill_update.main(["--cwd", str(tmp_path)])
@@ -107,18 +113,25 @@ def test_review_page_is_consumer_owned(tmp_path, skill_init, skill_update, capsy
 
 
 def test_hook_drift_named_and_settings_never_applied(
-        tmp_path, skill_init, skill_update, capsys):
+    tmp_path, skill_init, skill_update, capsys
+):
     """Unit u2-init-renders-hook (contract: playbook-guardrails)."""
     _scaffold(tmp_path, skill_init)
     hook = tmp_path / ".sdlc/hooks/protect_specs.py"
-    hook.write_text(hook.read_text(encoding="utf-8").replace(
-        "return _warn(", "return 0 and _warn("), encoding="utf-8")
+    hook.write_text(
+        hook.read_text(encoding="utf-8").replace(
+            "return _warn(", "return 0 and _warn("
+        ),
+        encoding="utf-8",
+    )
     rc = skill_update.main(["--cwd", str(tmp_path)])
     out = capsys.readouterr().out
     assert rc == 1
     assert ".sdlc/hooks/protect_specs.py" in out and "kit-owned" in out
 
-    rc = skill_update.main(["--cwd", str(tmp_path), "--apply", ".sdlc/hooks/protect_specs.py"])
+    rc = skill_update.main(
+        ["--cwd", str(tmp_path), "--apply", ".sdlc/hooks/protect_specs.py"]
+    )
     capsys.readouterr()
     assert rc == 0
     assert "return 0 and _warn(" not in hook.read_text(encoding="utf-8")
@@ -171,24 +184,44 @@ def _steel_templates(skill_init, tmp_path):
     profile = templates / "profiles" / "steel"
     profile.mkdir(parents=True)
     (profile / "extra.txt.template").write_text(
-        "steel tool config for {{ stack }}\n", encoding="utf-8")
+        "steel tool config for {{ stack }}\n", encoding="utf-8"
+    )
     (profile / "hooks.yaml.template").write_text(
-        "hooks: steel ({{ date }})\n", encoding="utf-8")
+        "hooks: steel ({{ date }})\n", encoding="utf-8"
+    )
     (profile / "badge.txt.template").write_text(
-        "badge for {{ project_name }}\n", encoding="utf-8")
-    (profile / "profile.json").write_text(json.dumps({"templates": {
-        "extra.txt.template": {"target": "tools/steel.txt", "class": "kit-owned"},
-        "hooks.yaml.template": {"target": ".steel-hooks.yaml", "class": "merge-target"},
-        "badge.txt.template": {"target": "tools/badge.txt", "class": "kit-owned"},
-    }}), encoding="utf-8")
+        "badge for {{ project_name }}\n", encoding="utf-8"
+    )
+    (profile / "profile.json").write_text(
+        json.dumps(
+            {
+                "templates": {
+                    "extra.txt.template": {
+                        "target": "tools/steel.txt",
+                        "class": "kit-owned",
+                    },
+                    "hooks.yaml.template": {
+                        "target": ".steel-hooks.yaml",
+                        "class": "merge-target",
+                    },
+                    "badge.txt.template": {
+                        "target": "tools/badge.txt",
+                        "class": "kit-owned",
+                    },
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
     return templates
 
 
 def test_dotnet_fresh_scaffold_is_clean(tmp_path, skill_init, skill_update, capsys):
     """A dotnet consumer scaffolded from the current templates - G3 payload
     included - reads current."""
-    skill_init.render_all({**ANSWERS, "stack": "dotnet"},
-                          _templates(skill_init), tmp_path, "2020-01-01")
+    skill_init.render_all(
+        {**ANSWERS, "stack": "dotnet"}, _templates(skill_init), tmp_path, "2020-01-01"
+    )
     rc = skill_update.main(["--cwd", str(tmp_path)])
     out = capsys.readouterr().out
     assert rc == 0
@@ -196,7 +229,8 @@ def test_dotnet_fresh_scaffold_is_clean(tmp_path, skill_init, skill_update, caps
 
 
 def test_dotnet_pre_slice_consumer_reports_absent_in_ruled_classes(
-        tmp_path, skill_init, skill_update):
+    tmp_path, skill_init, skill_update
+):
     """A dotnet consumer scaffolded before the G3 payload existed sees the
     new surfaces as honest rows in their manifest-declared classes
     (contract: dotnet-profile-g3, unit manifest-and-drift-classes)."""
@@ -205,8 +239,9 @@ def test_dotnet_pre_slice_consumer_reports_absent_in_ruled_classes(
     manifest = pre_slice / "profiles" / "dotnet" / "profile.json"
     manifest.write_text(json.dumps({"templates": {}}), encoding="utf-8")
     consumer = tmp_path / "consumer"
-    skill_init.render_all({**ANSWERS, "stack": "dotnet"}, pre_slice,
-                          consumer, "2020-01-01")
+    skill_init.render_all(
+        {**ANSWERS, "stack": "dotnet"}, pre_slice, consumer, "2020-01-01"
+    )
 
     rows, is_spine = skill_update.scan(consumer, _templates(skill_init), "dotnet")
     assert is_spine
@@ -230,14 +265,19 @@ def test_dotnet_overlay_templates_render_from_kit_truth(skill_init, skill_update
     templates = _templates(skill_init)
     profile_dir = templates / "profiles" / "dotnet"
     variables = skill_update._compare_vars("dotnet")
-    overlay = [s for s in skill_init.resolve_surfaces(templates, "dotnet")
-               if s.path.parent == profile_dir]
+    overlay = [
+        s
+        for s in skill_init.resolve_surfaces(templates, "dotnet")
+        if s.path.parent == profile_dir
+    ]
     assert overlay  # the payload actually ships
     for surface in overlay:
         assert skill_update._render(surface, variables) is not None, surface.name
 
 
-def test_read_stack_parses_value_comment_and_absence(tmp_path, skill_init, skill_update):
+def test_read_stack_parses_value_comment_and_absence(
+    tmp_path, skill_init, skill_update
+):
     _scaffold(tmp_path, skill_init)
     assert skill_update.read_stack(tmp_path) == "python"
     config = tmp_path / ".sdlc/config.yaml"
@@ -247,7 +287,9 @@ def test_read_stack_parses_value_comment_and_absence(tmp_path, skill_init, skill
     assert skill_update.read_stack(tmp_path) == ""
 
 
-def test_stackless_config_scans_base_surfaces_only(tmp_path, skill_init, skill_update, capsys):
+def test_stackless_config_scans_base_surfaces_only(
+    tmp_path, skill_init, skill_update, capsys
+):
     _scaffold(tmp_path, skill_init)
     config = tmp_path / ".sdlc/config.yaml"
     config.write_text("kit: pinned\n", encoding="utf-8")  # stack line gone
@@ -260,7 +302,9 @@ def test_stackless_config_scans_base_surfaces_only(tmp_path, skill_init, skill_u
 def test_overlay_surface_reports_in_declared_class(tmp_path, skill_init, skill_update):
     templates = _steel_templates(skill_init, tmp_path)
     consumer = tmp_path / "consumer"
-    skill_init.render_all({**ANSWERS, "stack": "steel"}, templates, consumer, "2020-01-01")
+    skill_init.render_all(
+        {**ANSWERS, "stack": "steel"}, templates, consumer, "2020-01-01"
+    )
 
     rows, is_spine = skill_update.scan(consumer, templates, "steel")
     assert is_spine
@@ -286,16 +330,24 @@ def test_overlay_surface_reports_in_declared_class(tmp_path, skill_init, skill_u
 def test_overlay_apply_honors_classes(tmp_path, skill_init, skill_update):
     templates = _steel_templates(skill_init, tmp_path)
     consumer = tmp_path / "consumer"
-    skill_init.render_all({**ANSWERS, "stack": "steel"}, templates, consumer, "2020-01-01")
+    skill_init.render_all(
+        {**ANSWERS, "stack": "steel"}, templates, consumer, "2020-01-01"
+    )
 
     target = consumer / "tools/steel.txt"
     target.write_text("garbage\n", encoding="utf-8")
-    ok, message = skill_update.apply_one(consumer, templates, "steel", "tools/steel.txt")
+    ok, message = skill_update.apply_one(
+        consumer, templates, "steel", "tools/steel.txt"
+    )
     assert ok and "applied" in message
     assert target.read_text(encoding="utf-8") == "steel tool config for steel\n"
 
-    ok, message = skill_update.apply_one(consumer, templates, "steel", ".steel-hooks.yaml")
+    ok, message = skill_update.apply_one(
+        consumer, templates, "steel", ".steel-hooks.yaml"
+    )
     assert not ok and "merge it by hand" in message
 
-    ok, message = skill_update.apply_one(consumer, templates, "steel", "tools/badge.txt")
+    ok, message = skill_update.apply_one(
+        consumer, templates, "steel", "tools/badge.txt"
+    )
     assert not ok and "needs interview answers" in message

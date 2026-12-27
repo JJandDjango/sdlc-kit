@@ -67,10 +67,14 @@ WIDE = (240, 60)
 HAND = 3600  # an interval no test outlives: only check() renders
 
 TITLE = "Apply one discount code per order"
-LONG = ("the work for a4-wide is done when every discount code a customer types at "
-        "checkout is checked against the list, applied once, and shown on the receipt")
-PARTS_IGNORED = ("taskcontract tree: pane parts ignored: shade - give a list from "
-                 "id, status, marks, evidence, links, doc, summary")
+LONG = (
+    "the work for a4-wide is done when every discount code a customer types at "
+    "checkout is checked against the list, applied once, and shown on the receipt"
+)
+PARTS_IGNORED = (
+    "taskcontract tree: pane parts ignored: shade - give a list from "
+    "id, status, marks, evidence, links, doc, summary"
+)
 COMMIT_SKETCH = "verify the commit lands whole (commit)"
 
 UNITS = """\
@@ -101,20 +105,33 @@ A3 = """\
 
 def _alpha(title=TITLE, a1_more="", a2_sketch="verify an edge holds", a3=True, a4=""):
     """The alpha contract's text: three units, and the parts a test changes."""
-    return (f"id: alpha\ntitle: {title}\nintent: A fixture contract for the render suite.\n"
-            "scope: [src/]\nnon_goals: [No other work]\ndependencies: []\nentities: []\n"
-            "provenance: {origin: human-request}\ndecomposition:\n"
-            + UNITS.format(a1_more=a1_more, a2_sketch=a2_sketch, a3=A3 if a3 else "", a4=a4))
+    return (
+        f"id: alpha\ntitle: {title}\nintent: A fixture contract for the render suite.\n"
+        "scope: [src/]\nnon_goals: [No other work]\ndependencies: []\nentities: []\n"
+        "provenance: {origin: human-request}\ndecomposition:\n"
+        + UNITS.format(a1_more=a1_more, a2_sketch=a2_sketch, a3=A3 if a3 else "", a4=a4)
+    )
 
 
 def _beta(title=None):
-    doc = {"id": "beta", "intent": "A second fixture contract.", "scope": ["src/"],
-           "non_goals": ["No other work"],
-           "decomposition": [{"unit": "work for b1-solo", "id": "b1-solo",
-                              "confirmed_by": ["user"],
-                              "done_means": "the work for b1-solo is done",
-                              "acceptance_sketch": ["verify the price rounds"]}],
-           "dependencies": [], "entities": [], "provenance": {"origin": "human-request"}}
+    doc = {
+        "id": "beta",
+        "intent": "A second fixture contract.",
+        "scope": ["src/"],
+        "non_goals": ["No other work"],
+        "decomposition": [
+            {
+                "unit": "work for b1-solo",
+                "id": "b1-solo",
+                "confirmed_by": ["user"],
+                "done_means": "the work for b1-solo is done",
+                "acceptance_sketch": ["verify the price rounds"],
+            }
+        ],
+        "dependencies": [],
+        "entities": [],
+        "provenance": {"origin": "human-request"},
+    }
     if title is not None:
         doc["title"] = title
     return doc
@@ -131,6 +148,7 @@ def _isolated(tmp_path, monkeypatch):
 
 # --- the fixture repository ---------------------------------------------------------
 
+
 def _dump(path, doc):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(yaml.safe_dump(doc, sort_keys=False), encoding="utf-8")
@@ -142,14 +160,29 @@ def _write(path, text):
 
 
 def _config(root, gates=("G0",), **more):
-    _dump(root / ".sdlc" / "config.yaml", {
-        "kit": "fixture", "adoption": "greenfield", "stack": "python",
-        "active_gates": list(gates), **more})
+    _dump(
+        root / ".sdlc" / "config.yaml",
+        {
+            "kit": "fixture",
+            "adoption": "greenfield",
+            "stack": "python",
+            "active_gates": list(gates),
+            **more,
+        },
+    )
 
 
 def _finding(root, slug, gate, statement=None):
-    doc = {"finding": slug, "date": "2026-09-26", "kit_pinned": "v0.15.0",
-           "diagnostic": "none", "gate": gate, "kind": "gap", "count": 1, "proposal": "none"}
+    doc = {
+        "finding": slug,
+        "date": "2026-09-26",
+        "kit_pinned": "v0.15.0",
+        "diagnostic": "none",
+        "gate": gate,
+        "kind": "gap",
+        "count": 1,
+        "proposal": "none",
+    }
     if statement is not None:
         doc["statement"] = statement
     _dump(root / ".sdlc" / "findings" / f"{slug}.yaml", doc)
@@ -169,8 +202,13 @@ def _repo(tmp_path, alpha=None, **config):
 
 
 def _record(item, state="doing", clock="10:00", **more):
-    return {"item": item, "state": state, "at": f"2026-09-26T{clock}:00Z",
-            "head": "1a2b3c4", **more}
+    return {
+        "item": item,
+        "state": state,
+        "at": f"2026-09-26T{clock}:00Z",
+        "head": "1a2b3c4",
+        **more,
+    }
 
 
 def _progress(root, cid, *records):
@@ -183,21 +221,39 @@ def _tall(tmp_path):
     root = tmp_path / "tall"
     _config(root, gates=())
     write_seat_roster(root)
-    units = [{"unit": f"work for u{n}", "id": f"u{n}", "confirmed_by": ["user"],
-              "done_means": f"the work for u{n} is done",
-              "acceptance_sketch": [f"verify part {n} holds (SC1.{n})"]} for n in (1, 2, 3)]
+    units = [
+        {
+            "unit": f"work for u{n}",
+            "id": f"u{n}",
+            "confirmed_by": ["user"],
+            "done_means": f"the work for u{n} is done",
+            "acceptance_sketch": [f"verify part {n} holds (SC1.{n})"],
+        }
+        for n in (1, 2, 3)
+    ]
     for c in range(1, 15):
-        _dump(root / "specs" / f"work-{c:02}" / "contract.yaml", {
-            "id": f"work-{c:02}", "intent": "A tall fixture contract.", "scope": ["src/"],
-            "non_goals": ["No other work"], "decomposition": units, "dependencies": [],
-            "entities": [], "provenance": {"origin": "human-request"}})
+        _dump(
+            root / "specs" / f"work-{c:02}" / "contract.yaml",
+            {
+                "id": f"work-{c:02}",
+                "intent": "A tall fixture contract.",
+                "scope": ["src/"],
+                "non_goals": ["No other work"],
+                "decomposition": units,
+                "dependencies": [],
+                "entities": [],
+                "provenance": {"origin": "human-request"},
+            },
+        )
     _progress(root, "work-14", _record("work-14/u3/write-tests"))
     return root
 
 
 def _snapshot(root):
-    return {str(p.relative_to(root)): (p.is_dir(), p.stat().st_size, p.stat().st_mtime_ns)
-            for p in root.rglob("*")}
+    return {
+        str(p.relative_to(root)): (p.is_dir(), p.stat().st_size, p.stat().st_mtime_ns)
+        for p in root.rglob("*")
+    }
 
 
 # --- the notify command ---------------------------------------------------------------
@@ -229,11 +285,16 @@ def _runs(out):
     """(SDLC_NODE, cwd) per run the file recorded."""
     if not out.is_file():
         return []
-    return [tuple(line.split("|", 1)) for line in out.read_text(encoding="utf-8").splitlines()]
+    return [
+        tuple(line.split("|", 1))
+        for line in out.read_text(encoding="utf-8").splitlines()
+    ]
 
 
 def _same_dir(a, b):
-    return os.path.normcase(os.path.realpath(a)) == os.path.normcase(os.path.realpath(b))
+    return os.path.normcase(os.path.realpath(a)) == os.path.normcase(
+        os.path.realpath(b)
+    )
 
 
 def _count_g0(monkeypatch):
@@ -251,9 +312,11 @@ def _count_g0(monkeypatch):
 
 # --- driving the pane -----------------------------------------------------------------------
 
+
 def _pane_module():
     assert importlib.util.find_spec("taskcontract.pane") is not None, (
-        "taskcontract/pane.py does not exist: there is no interactive pane")
+        "taskcontract/pane.py does not exist: there is no interactive pane"
+    )
     return importlib.import_module("taskcontract.pane")
 
 
@@ -271,8 +334,10 @@ def _drive(root, script, size=SIZE, **options):
     if options:
         taken = inspect.signature(pane.PaneApp).parameters
         missing = [name for name in options if name not in taken]
-        assert not missing, (f"PaneApp takes no {', '.join(missing)}: the pane never "
-                             "lists its sources again")
+        assert not missing, (
+            f"PaneApp takes no {', '.join(missing)}: the pane never "
+            "lists its sources again"
+        )
 
     async def go():
         app = pane.PaneApp(Path(root), **options)
@@ -286,7 +351,9 @@ def _drive(root, script, size=SIZE, **options):
 async def _render(app, pilot):
     """One tick by hand: app.check(), then let the pane settle."""
     check = getattr(app, "check", None)
-    assert callable(check), "PaneApp has no check(): the pane never lists its sources again"
+    assert callable(check), (
+        "PaneApp has no check(): the pane never lists its sources again"
+    )
     check()
     await _settle(pilot)
 
@@ -344,8 +411,11 @@ def _key_of(app, wanted):
 
 def _opened(app):
     """Each item that holds anything, by key: whether it is open."""
-    return {key: node.is_expanded for key, node in _keyed(_outline(app).root)
-            if node.children}
+    return {
+        key: node.is_expanded
+        for key, node in _keyed(_outline(app).root)
+        if node.children
+    }
 
 
 def _find(app, *heads, pick=0):
@@ -355,7 +425,11 @@ def _find(app, *heads, pick=0):
     for n, head in enumerate(heads):
         found = [child for child in node.children if _head(child) == head]
         last = n == len(heads) - 1
-        assert found if last else len(found) == 1, (heads, head, [_head(c) for c in node.children])
+        assert found if last else len(found) == 1, (
+            heads,
+            head,
+            [_head(c) for c in node.children],
+        )
         node = found[pick] if last else found[0]
     return node
 
@@ -415,12 +489,13 @@ def _expected_outline(lines):
         depth = (len(line) - len(body)) // 2
         if depth and not body.startswith("- "):
             rid = body.split(" ", 1)[0]
-            body = rid.rsplit("/", 1)[-1] + body[len(rid):]
+            body = rid.rsplit("/", 1)[-1] + body[len(rid) :]
         wanted.append((depth, body))
     return wanted
 
 
 # --- SC4.3 a render lands within two seconds of a change, never while nothing changes -----
+
 
 def test_sc4_3_a_source_change_renders_within_two_seconds(tmp_path):
     root = _repo(tmp_path)
@@ -430,8 +505,13 @@ def test_sc4_3_a_source_change_renders_within_two_seconds(tmp_path):
         before = task.label.plain
         _progress(root, "alpha", _record("alpha/a2-edges/prove-red"))
         start = time.monotonic()
-        landed = await _until(pilot, lambda: "current" in _find(
-            app, "alpha", "a2-edges", "prove-red").label.plain, 4.0)
+        landed = await _until(
+            pilot,
+            lambda: (
+                "current" in _find(app, "alpha", "a2-edges", "prove-red").label.plain
+            ),
+            4.0,
+        )
         return before, landed, time.monotonic() - start
 
     before, landed, took = _drive(root, script)
@@ -465,7 +545,10 @@ SOURCES = ["specs", "findings", "progress", "features", "config", "gates", "task
 @pytest.mark.parametrize("source", SOURCES)
 def test_sc4_3_a_change_to_each_source_renders_again(tmp_path, monkeypatch, source):
     root = _repo(tmp_path)
-    for name, path in (("GATES_PATH", tree.GATES_PATH), ("TASKS_PATH", tree.TASKS_PATH)):
+    for name, path in (
+        ("GATES_PATH", tree.GATES_PATH),
+        ("TASKS_PATH", tree.TASKS_PATH),
+    ):
         copy = tmp_path / "kit" / path.name
         copy.parent.mkdir(exist_ok=True)
         shutil.copyfile(path, copy)
@@ -489,9 +572,14 @@ def test_sc4_3_a_change_to_each_source_renders_again(tmp_path, monkeypatch, sour
             _config(root, gates=("G0", "G1"))  # G2 becomes each contract's next gate
             return "G2 ", "Design / Architecture"
         path = tmp_path / "kit" / ("gates.yaml" if source == "gates" else "tasks.yaml")
-        old, new = (("Planning / Intake", "Planning and intake, renamed") if source == "gates"
-                    else ("Prove red", "Prove it red, renamed"))
-        path.write_text(path.read_text(encoding="utf-8").replace(old, new), encoding="utf-8")
+        old, new = (
+            ("Planning / Intake", "Planning and intake, renamed")
+            if source == "gates"
+            else ("Prove red", "Prove it red, renamed")
+        )
+        path.write_text(
+            path.read_text(encoding="utf-8").replace(old, new), encoding="utf-8"
+        )
         return "", new
 
     async def script(app, pilot):
@@ -509,7 +597,8 @@ def test_sc4_3_a_change_to_each_source_renders_again(tmp_path, monkeypatch, sour
     assert not any(holds(label, wanted) for label in before)
     assert untouched, "the pane rendered with no tick (interval=3600)"
     assert any(holds(label, wanted) for label in after), (
-        f"a change under the {source} source did not render: no label holds {wanted!r}")
+        f"a change under the {source} source did not render: no label holds {wanted!r}"
+    )
 
 
 def test_sc4_3_a_file_outside_the_sources_renders_nothing(tmp_path, monkeypatch):
@@ -534,7 +623,9 @@ def test_sc4_3_a_file_outside_the_sources_renders_nothing(tmp_path, monkeypatch)
     assert later == read
 
 
-def test_sc4_3_each_contract_keeps_its_g0_reading_until_its_file_changes(tmp_path, monkeypatch):
+def test_sc4_3_each_contract_keeps_its_g0_reading_until_its_file_changes(
+    tmp_path, monkeypatch
+):
     root = _repo(tmp_path)
     readings = _count_g0(monkeypatch)
 
@@ -543,34 +634,42 @@ def test_sc4_3_each_contract_keeps_its_g0_reading_until_its_file_changes(tmp_pat
         _progress(root, "alpha", _record("alpha/a2-edges/prove-red"))
         await _render(app, pilot)
         counts.append(sorted(readings))
-        _write(root / "specs" / "alpha" / "contract.yaml", _alpha(title="A retitled alpha"))
+        _write(
+            root / "specs" / "alpha" / "contract.yaml", _alpha(title="A retitled alpha")
+        )
         await _render(app, pilot)
         counts.append(sorted(readings))
         write_seat_roster(root, values=("user", "product-owner"))
         await _render(app, pilot)
         counts.append(sorted(readings))
-        return counts, "current" in _find(app, "alpha", "a2-edges", "prove-red").label.plain
+        return counts, "current" in _find(
+            app, "alpha", "a2-edges", "prove-red"
+        ).label.plain
 
     counts, rendered = _drive(root, script, interval=HAND)
     assert rendered, "the progress change did not render"
     assert counts[0] == ["alpha", "beta"]
     assert counts[1] == ["alpha", "beta"], "a progress change read a G0 verdict again"
-    assert counts[2] == ["alpha", "alpha", "beta"], "a contract change must re-read that contract alone"
+    assert counts[2] == ["alpha", "alpha", "beta"], (
+        "a contract change must re-read that contract alone"
+    )
     assert counts[3] == ["alpha", "alpha", "alpha", "beta", "beta"], (
-        "a change under specs/vocabulary/ must drop every reading")
+        "a change under specs/vocabulary/ must drop every reading"
+    )
 
 
 # --- SC4.3 a render keeps the cursor and each open or closed item ----------------------------
+
 
 def test_sc4_3_a_render_keeps_the_cursor_and_each_open_or_closed_item(tmp_path):
     root = _repo(tmp_path)
     _progress(root, "alpha", _record("alpha/a2-edges/prove-red"))
 
     async def script(app, pilot):
-        _find(app, "alpha", "a1-core").expand()           # closed at the start
-        _find(app, "gates/G0").expand()                   # closed at the start
-        _find(app, "beta").collapse()                     # open at the start
-        _find(app, "alpha", "a2-edges").collapse()        # opened for the current task
+        _find(app, "alpha", "a1-core").expand()  # closed at the start
+        _find(app, "gates/G0").expand()  # closed at the start
+        _find(app, "beta").collapse()  # open at the start
+        _find(app, "alpha", "a2-edges").collapse()  # opened for the current task
         await _visit(app, pilot, _find(app, "alpha", "a3-long", "sketch-1"))
         before = (_opened(app), _cursor(app), _text(app, "#cursor"))
         _dump(root / "specs" / "beta" / "contract.yaml", _beta("Round prices once"))
@@ -591,28 +690,41 @@ def test_sc4_3_two_items_that_share_an_id_never_trade_places_under_the_cursor(tm
     async def script(app, pilot):
         seen = []
         for pick, title in ((0, "First retitle"), (1, "Second retitle")):
-            await _visit(app, pilot, _find(app, "alpha", "a1-core", "commit", pick=pick))
+            await _visit(
+                app, pilot, _find(app, "alpha", "a1-core", "commit", pick=pick)
+            )
             before = (_cursor(app), _text(app, "#cursor"))
             _dump(root / "specs" / "beta" / "contract.yaml", _beta(title))
             await _render(app, pilot)
-            seen.append((before, (_cursor(app), _text(app, "#cursor")),
-                         title in _find(app, "beta").label.plain))
+            seen.append(
+                (
+                    before,
+                    (_cursor(app), _text(app, "#cursor")),
+                    title in _find(app, "beta").label.plain,
+                )
+            )
         return seen
 
     seen = _drive(root, script, interval=HAND)
-    (task_before, task_after, rendered_1), (check_before, check_after, rendered_2) = seen
+    (task_before, task_after, rendered_1), (check_before, check_after, rendered_2) = (
+        seen
+    )
     assert rendered_1 and rendered_2, "the changes did not render"
     assert task_before[1] == "USAGE.md | Commit"
     assert COMMIT_SKETCH in check_before[1]
     assert task_after == task_before, "the cursor left the task commit for another item"
-    assert check_after == check_before, "the cursor left the check commit for another item"
+    assert check_after == check_before, (
+        "the cursor left the check commit for another item"
+    )
 
 
 def test_sc4_3_two_items_that_share_an_id_keep_their_own_open_or_closed_state(tmp_path):
     """A contract named `gates` holds a verdict `gates/G0`, the top-level gate's id."""
     root = _repo(tmp_path)
-    _dump(root / "specs" / "gates" / "contract.yaml", {
-        **_beta(), "id": "gates", "title": "A contract that shares the gates' ids"})
+    _dump(
+        root / "specs" / "gates" / "contract.yaml",
+        {**_beta(), "id": "gates", "title": "A contract that shares the gates' ids"},
+    )
 
     async def script(app, pilot):
         seen = []
@@ -624,17 +736,25 @@ def test_sc4_3_two_items_that_share_an_id_keep_their_own_open_or_closed_state(tm
             before = _opened(app)
             _dump(root / "specs" / "beta" / "contract.yaml", _beta(title))
             await _render(app, pilot)
-            seen.append((opened, before, _opened(app),
-                         _find(app, "gates/G0").is_expanded,
-                         _find(app, "gates", "G0").is_expanded,
-                         title in _find(app, "beta").label.plain))
+            seen.append(
+                (
+                    opened,
+                    before,
+                    _opened(app),
+                    _find(app, "gates/G0").is_expanded,
+                    _find(app, "gates", "G0").is_expanded,
+                    title in _find(app, "beta").label.plain,
+                )
+            )
         return seen
 
     for opened, before, after, gate_open, verdict_open, rendered in _drive(
-            root, script, interval=HAND):
+        root, script, interval=HAND
+    ):
         assert rendered, "the change did not render"
         assert (gate_open, verdict_open) == (opened == "gate", opened == "verdict"), (
-            f"with the {opened} open, a render traded the gate's and the verdict's state")
+            f"with the {opened} open, a render traded the gate's and the verdict's state"
+        )
         assert after == before
 
 
@@ -644,21 +764,36 @@ def test_sc4_3_an_item_new_to_the_tree_opens_as_at_the_start(tmp_path):
     async def script(app, pilot):
         _find(app, "alpha").collapse()
         await _settle(pilot)
-        _dump(root / "specs" / "gamma" / "contract.yaml", {
-            **_beta(), "id": "gamma", "title": "A contract new to the tree"})
-        _write(root / "specs" / "alpha" / "contract.yaml", _alpha(a4=(
-            "  - unit: work for a4-new\n    id: a4-new\n    confirmed_by: [user]\n"
-            "    done_means: the work for a4-new is done\n"
-            "    acceptance_sketch:\n      - verify it is new\n")))
+        _dump(
+            root / "specs" / "gamma" / "contract.yaml",
+            {**_beta(), "id": "gamma", "title": "A contract new to the tree"},
+        )
+        _write(
+            root / "specs" / "alpha" / "contract.yaml",
+            _alpha(
+                a4=(
+                    "  - unit: work for a4-new\n    id: a4-new\n    confirmed_by: [user]\n"
+                    "    done_means: the work for a4-new is done\n"
+                    "    acceptance_sketch:\n      - verify it is new\n"
+                )
+            ),
+        )
         await _render(app, pilot)
         gamma = _find(app, "gamma")
-        return (gamma.is_expanded, [child.is_expanded for child in gamma.children
-                                    if child.children],
-                _find(app, "alpha").is_expanded, _find(app, "alpha", "a4-new").is_expanded)
+        return (
+            gamma.is_expanded,
+            [child.is_expanded for child in gamma.children if child.children],
+            _find(app, "alpha").is_expanded,
+            _find(app, "alpha", "a4-new").is_expanded,
+        )
 
-    gamma_open, gamma_children, alpha_open, new_unit_open = _drive(root, script, interval=HAND)
+    gamma_open, gamma_children, alpha_open, new_unit_open = _drive(
+        root, script, interval=HAND
+    )
     assert gamma_open, "a new contract did not open as at the start"
-    assert gamma_children and not any(gamma_children), "a new contract's units must start closed"
+    assert gamma_children and not any(gamma_children), (
+        "a new contract's units must start closed"
+    )
     assert not alpha_open, "a render reopened a contract the reader closed"
     assert not new_unit_open, "a new unit must start closed"
 
@@ -668,50 +803,66 @@ def test_sc4_3_the_cursor_moves_to_the_nearest_parent_that_remains(tmp_path):
 
     async def script(app, pilot):
         await _visit(app, pilot, _find(app, "alpha", "a2-edges", "sketch-1"))
-        _write(root / "specs" / "alpha" / "contract.yaml",
-               _alpha(a2_sketch="verify an edge holds (SC9.9)"))
+        _write(
+            root / "specs" / "alpha" / "contract.yaml",
+            _alpha(a2_sketch="verify an edge holds (SC9.9)"),
+        )
         await _render(app, pilot)
         first = (_cursor(app), _text(app, "#cursor"))
         await _visit(app, pilot, _find(app, "alpha", "a3-long", "green"))
-        _write(root / "specs" / "alpha" / "contract.yaml",
-               _alpha(a2_sketch="verify an edge holds (SC9.9)", a3=False))
+        _write(
+            root / "specs" / "alpha" / "contract.yaml",
+            _alpha(a2_sketch="verify an edge holds (SC9.9)", a3=False),
+        )
         await _render(app, pilot)
         second = (_cursor(app), _text(app, "#cursor"))
         return first, second
 
     first, second = _drive(root, script, interval=HAND)
     assert first[0] == (("alpha", 0), ("a2-edges", 0)), (
-        f"with its check gone, the cursor must rest on unit a2-edges, not {first[0]}")
+        f"with its check gone, the cursor must rest on unit a2-edges, not {first[0]}"
+    )
     assert first[1].endswith("| the work for a2-edges is done")
     assert second[0] == (("alpha", 0),), (
-        f"with its unit gone, the cursor must rest on contract alpha, not {second[0]}")
+        f"with its unit gone, the cursor must rest on contract alpha, not {second[0]}"
+    )
 
 
 def test_sc4_3_labels_are_cut_to_the_width_again_after_a_render(tmp_path):
     root = _repo(tmp_path)
 
     async def script(app, pilot):
-        _write(root / "specs" / "alpha" / "contract.yaml", _alpha(a4=(
-            "  - unit: work for a4-wide\n    id: a4-wide\n    confirmed_by: [user]\n"
-            f"    done_means: {LONG}\n"
-            "    acceptance_sketch:\n      - verify it is wide\n")))
+        _write(
+            root / "specs" / "alpha" / "contract.yaml",
+            _alpha(
+                a4=(
+                    "  - unit: work for a4-wide\n    id: a4-wide\n    confirmed_by: [user]\n"
+                    f"    done_means: {LONG}\n"
+                    "    acceptance_sketch:\n      - verify it is wide\n"
+                )
+            ),
+        )
         await _render(app, pilot)
         tree_widget = _outline(app)
         node = _find(app, "alpha", "a4-wide")
-        room = (tree_widget.scrollable_content_region.width - tree_widget.guide_depth - 2)
+        room = tree_widget.scrollable_content_region.width - tree_widget.guide_depth - 2
         return node.label.plain, room
 
     shown, room = _drive(root, script, interval=HAND)
     assert LONG not in shown
     # the new unit starts closed, so its group of eight items stays in view after the status
     assert shown.endswith("... [to do] (8 items: 8 to do)"), (
-        f"the new unit's label was not cut: {shown!r}")
+        f"the new unit's label was not cut: {shown!r}"
+    )
     assert len(shown) <= room
 
 
 # --- SC4.3 a render that moves the current task -----------------------------------------------
 
-def test_sc4_3_a_render_that_moves_the_current_task_opens_it_and_scrolls_it_into_view(tmp_path):
+
+def test_sc4_3_a_render_that_moves_the_current_task_opens_it_and_scrolls_it_into_view(
+    tmp_path,
+):
     root = _tall(tmp_path)
 
     async def script(app, pilot):
@@ -722,21 +873,40 @@ def test_sc4_3_a_render_that_moves_the_current_task_opens_it_and_scrolls_it_into
         _progress(root, "work-13", _record("work-13/u2/prove-red", clock="11:00"))
         await _render(app, pilot)
         new = _find(app, "work-13", "u2", "prove-red")
-        top, height = tree_widget.scroll_offset.y, tree_widget.scrollable_content_region.height
-        return (before, _cursor(app), _opened(app), new.label.plain, new.line, top, height)
+        top, height = (
+            tree_widget.scroll_offset.y,
+            tree_widget.scrollable_content_region.height,
+        )
+        return (
+            before,
+            _cursor(app),
+            _opened(app),
+            new.label.plain,
+            new.line,
+            top,
+            height,
+        )
 
-    before, cursor, opened, label, line, top, height = _drive(root, script, interval=HAND)
+    before, cursor, opened, label, line, top, height = _drive(
+        root, script, interval=HAND
+    )
     assert "current" in label, "the progress change did not render"
     unit = (("work-13", 0), ("u2", 0))
-    assert not before[1][unit] and opened[unit], "the new current task's unit did not open"
-    assert top <= line < top + height, "the window did not scroll to the new current task"
+    assert not before[1][unit] and opened[unit], (
+        "the new current task's unit did not open"
+    )
+    assert top <= line < top + height, (
+        "the window did not scroll to the new current task"
+    )
     assert cursor == before[0], "the cursor left the item it was on"
     rest = {key: state for key, state in opened.items() if key != unit}
     assert rest == {key: state for key, state in before[1].items() if key != unit}, (
-        "the render changed an item other than the ones above the new current task")
+        "the render changed an item other than the ones above the new current task"
+    )
 
 
 # --- SC4.3 the waiting line ------------------------------------------------------------------------
+
 
 def test_sc4_3_the_waiting_line_stays_the_first_line_word_for_word(tmp_path):
     root = _repo(tmp_path)
@@ -744,17 +914,28 @@ def test_sc4_3_the_waiting_line_stays_the_first_line_word_for_word(tmp_path):
 
     async def script(app, pilot):
         def seen():
-            regions = {name: app.query_one(f"#{name}").region for name in ("waiting", "outline")}
+            regions = {
+                name: app.query_one(f"#{name}").region
+                for name in ("waiting", "outline")
+            }
             return _text(app, "#waiting"), regions["waiting"].y, regions["outline"].y
 
         shots = [seen()]
-        _progress(root, "alpha", _record("alpha/a2-edges/prove-red"),
-                  _record("alpha/a2-edges/approve-tests", clock="11:00"))
+        _progress(
+            root,
+            "alpha",
+            _record("alpha/a2-edges/prove-red"),
+            _record("alpha/a2-edges/approve-tests", clock="11:00"),
+        )
         await _render(app, pilot)
         shots.append(seen())
-        _progress(root, "alpha", _record("alpha/a2-edges/prove-red"),
-                  _record("alpha/a2-edges/approve-tests", clock="11:00"),
-                  _record("alpha/a2-edges/green", clock="12:00"))
+        _progress(
+            root,
+            "alpha",
+            _record("alpha/a2-edges/prove-red"),
+            _record("alpha/a2-edges/approve-tests", clock="11:00"),
+            _record("alpha/a2-edges/green", clock="12:00"),
+        )
         await _render(app, pilot)
         shots.append(seen())
         return shots
@@ -762,12 +943,18 @@ def test_sc4_3_the_waiting_line_stays_the_first_line_word_for_word(tmp_path):
     at_start, arrived, left = _drive(root, script, interval=HAND)
     assert at_start[0] is None and at_start[2] == 0
     assert arrived[0] == "waiting on a seat: approve-tests for alpha/a2-edges", (
-        "a render that brings the current task to an approval must show the waiting line")
-    assert arrived[1] == 0 and arrived[2] == 1, "the waiting line must be the pane's first line"
-    assert left[0] is None and left[2] == 0, "the waiting line must go when the task leaves"
+        "a render that brings the current task to an approval must show the waiting line"
+    )
+    assert arrived[1] == 0 and arrived[2] == 1, (
+        "the waiting line must be the pane's first line"
+    )
+    assert left[0] is None and left[2] == 0, (
+        "the waiting line must go when the task leaves"
+    )
 
 
 # --- SC4.3 Ctrl-C --------------------------------------------------------------------------------------
+
 
 def test_sc4_3_ctrl_c_ends_the_pane_with_exit_0(tmp_path):
     root = _repo(tmp_path)
@@ -784,8 +971,10 @@ def test_sc4_3_ctrl_c_ends_the_pane_with_exit_0(tmp_path):
 
 # --- SC3.3 the notify command --------------------------------------------------------------------
 
+
 def test_sc3_3_a_pane_that_starts_on_an_approval_runs_the_command_at_the_repo_root(
-        tmp_path, capfd):
+    tmp_path, capfd
+):
     command, out = _notify(tmp_path)
     root = _repo(tmp_path, tree={"notify": command})
     _progress(root, "alpha", _record("alpha/a2-edges/approve-tests"))
@@ -799,20 +988,26 @@ def test_sc3_3_a_pane_that_starts_on_an_approval_runs_the_command_at_the_repo_ro
     runs = _runs(out)
     assert ran, "a pane that starts on an approval did not run the notify command"
     assert [node for node, _ in runs] == ["alpha/a2-edges/approve-tests"]
-    assert _same_dir(runs[0][1], root), f"the command ran in {runs[0][1]}, not the repo root"
+    assert _same_dir(runs[0][1], root), (
+        f"the command ran in {runs[0][1]}, not the repo root"
+    )
     captured = capfd.readouterr()
-    assert "NOISE" not in captured.out + captured.err, "the command's output was not discarded"
+    assert "NOISE" not in captured.out + captured.err, (
+        "the command's output was not discarded"
+    )
     assert captured.err == ""
     assert not any("NOISE" in line for line in reported)
 
 
-def test_sc3_3_the_command_runs_once_per_arrival_at_an_approval_never_on_a_render(tmp_path):
+def test_sc3_3_the_command_runs_once_per_arrival_at_an_approval_never_on_a_render(
+    tmp_path,
+):
     command, out = _notify(tmp_path)
     root = _repo(tmp_path, tree={"notify": command})
     _progress(root, "alpha", _record("alpha/a2-edges/prove-red"))
     steps = [
         ("approve-tests", "11:00", 1),
-        (None, None, 1),              # a render that leaves the task where it was
+        (None, None, 1),  # a render that leaves the task where it was
         ("green", "12:00", 1),
         ("approve-commit", "13:00", 2),
         ("approve-tests", "14:00", 3),
@@ -838,13 +1033,18 @@ def test_sc3_3_the_command_runs_once_per_arrival_at_an_approval_never_on_a_rende
     counts = _drive(root, script, interval=HAND)
     assert counts[:2] == [0, 0], "the command ran while no approval was current"
     assert counts[2:] == [wanted for _, _, wanted in steps], (
-        f"runs after each render {counts[2:]}, wanted {[w for _, _, w in steps]}")
+        f"runs after each render {counts[2:]}, wanted {[w for _, _, w in steps]}"
+    )
     assert [node for node, _ in _runs(out)] == [
-        "alpha/a2-edges/approve-tests", "alpha/a2-edges/approve-commit",
-        "alpha/a2-edges/approve-tests"]
+        "alpha/a2-edges/approve-tests",
+        "alpha/a2-edges/approve-commit",
+        "alpha/a2-edges/approve-tests",
+    ]
 
 
-def test_sc3_3_the_pane_never_waits_on_the_command_and_ctrl_c_leaves_it_running(tmp_path):
+def test_sc3_3_the_pane_never_waits_on_the_command_and_ctrl_c_leaves_it_running(
+    tmp_path,
+):
     command, out = _notify(tmp_path, delay=3.0)
     root = _repo(tmp_path, tree={"notify": command})
     _progress(root, "alpha", _record("alpha/a2-edges/approve-tests"))
@@ -864,10 +1064,13 @@ def test_sc3_3_the_pane_never_waits_on_the_command_and_ctrl_c_leaves_it_running(
     while not _runs(out) and time.monotonic() < deadline:
         time.sleep(0.1)
     assert [node for node, _ in _runs(out)] == ["alpha/a2-edges/approve-tests"], (
-        "the command started at the approval never ran to its end")
+        "the command started at the approval never ran to its end"
+    )
 
 
-def test_sc3_3_a_failed_command_shows_whole_in_the_pane_until_the_next_render(tmp_path, capfd):
+def test_sc3_3_a_failed_command_shows_whole_in_the_pane_until_the_next_render(
+    tmp_path, capfd
+):
     command, out = _notify(tmp_path, code=3)
     root = _repo(tmp_path, tree={"notify": command})
     _progress(root, "alpha", _record("alpha/a2-edges/approve-tests"))
@@ -935,14 +1138,18 @@ def test_sc3_3_a_shell_that_cannot_start_reads_code_127(tmp_path, monkeypatch, c
     assert capfd.readouterr().err == ""
 
 
-@pytest.mark.parametrize("notify", [
-    pytest.param(None, id="unset"),
-    pytest.param("   ", id="blanks"),
-    pytest.param(5, id="a-number"),
-    pytest.param(["echo", "x"], id="a-list"),
-])
+@pytest.mark.parametrize(
+    "notify",
+    [
+        pytest.param(None, id="unset"),
+        pytest.param("   ", id="blanks"),
+        pytest.param(5, id="a-number"),
+        pytest.param(["echo", "x"], id="a-list"),
+    ],
+)
 def test_sc3_3_a_notify_that_holds_no_command_starts_nothing_and_keeps_the_waiting_line(
-        tmp_path, monkeypatch, capfd, notify):
+    tmp_path, monkeypatch, capfd, notify
+):
     root = _repo(tmp_path, **({} if notify is None else {"tree": {"notify": notify}}))
     _progress(root, "alpha", _record("alpha/a2-edges/approve-tests"))
     real = subprocess.Popen
@@ -973,7 +1180,10 @@ def test_sc3_3_a_notify_that_holds_no_command_starts_nothing_and_keeps_the_waiti
 
 # --- SC4.3 / SC3.3 what a render reports, and what it leaves alone ---------------------------
 
-def test_sc4_3_a_render_replaces_the_lines_the_render_before_it_reported(tmp_path, capfd):
+
+def test_sc4_3_a_render_replaces_the_lines_the_render_before_it_reported(
+    tmp_path, capfd
+):
     root = _repo(tmp_path, tree={"pane": {"parts": ["shade"]}})
 
     async def script(app, pilot):
@@ -987,33 +1197,56 @@ def test_sc4_3_a_render_replaces_the_lines_the_render_before_it_reported(tmp_pat
     assert first == [PARTS_IGNORED]
     wanted = [f"taskcontract tree: {problem}" for problem in tree.build(root)[1]]
     assert wanted and "broken.yaml" in wanted[0]
-    assert second == wanted, "a render must replace the lines the render before it reported"
+    assert second == wanted, (
+        "a render must replace the lines the render before it reported"
+    )
     assert capfd.readouterr().err == "", "the pane wrote on stderr"
 
 
-def test_sc3_3_after_a_render_each_recorded_state_reads_as_the_tree_prints_it(tmp_path, capsys):
+def test_sc3_3_after_a_render_each_recorded_state_reads_as_the_tree_prints_it(
+    tmp_path, capsys
+):
     root = _repo(tmp_path)
     records = [
         _record("alpha/a1-core/approve-tests", "done", "09:00", by="user"),
         _record("alpha/a1-core/write-tests", "done", "09:10"),
-        _record("alpha/a1-core/prove-red", "blocked", "09:20", reason="the fixture is missing"),
+        _record(
+            "alpha/a1-core/prove-red",
+            "blocked",
+            "09:20",
+            reason="the fixture is missing",
+        ),
     ]
     _progress(root, "alpha", *records)
 
     async def script(app, pilot):
-        _progress(root, "alpha", *records, _record("alpha/a2-edges/write-tests", clock="10:00"))
+        _progress(
+            root,
+            "alpha",
+            *records,
+            _record("alpha/a2-edges/write-tests", clock="10:00"),
+        )
         before = _snapshot(root)
         await _render(app, pilot)
         await pilot.pause(0.5)
-        return ([(depth, node.label.plain, node.is_expanded or not node.children)
-                 for depth, node in _walk(_outline(app).root)], before, _snapshot(root))
+        return (
+            [
+                (depth, node.label.plain, node.is_expanded or not node.children)
+                for depth, node in _walk(_outline(app).root)
+            ],
+            before,
+            _snapshot(root),
+        )
 
     shown, before, after = _drive(root, script, size=WIDE, interval=HAND)
-    assert any("write-tests Write the tests [doing] current" in label for _, label, _ in shown), (
-        "the progress change did not render")
+    assert any(
+        "write-tests Write the tests [doing] current" in label for _, label, _ in shown
+    ), "the progress change did not render"
     # a closed item's line adds what it holds in parentheses (the keys' half of the unit);
     # without them, each line reads as the tree prints it
     held = re.compile(r" \(\d+ (?:items: .*?|diagnostics)\)")
-    assert [(depth, label if opened else held.sub("", label, count=1))
-            for depth, label, opened in shown] == _expected_outline(_printed(root, capsys))
+    assert [
+        (depth, label if opened else held.sub("", label, count=1))
+        for depth, label, opened in shown
+    ] == _expected_outline(_printed(root, capsys))
     assert after == before, "the pane wrote a file"

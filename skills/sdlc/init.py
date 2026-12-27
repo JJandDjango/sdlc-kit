@@ -50,8 +50,10 @@ KIT_REPO = "https://github.com/JJandDjango/sdlc-kit"
 # bump. Consumers upgrade by bumping the rendered ref themselves: pull, not push.
 KIT_VERSION = "0.28.0"
 KIT_REF = f"git+{KIT_REPO}.git@v{KIT_VERSION}"
-SCHEMA_URL = ("https://raw.githubusercontent.com/JJandDjango/sdlc-kit/"
-              f"v{KIT_VERSION}/taskcontract/schemas/task-contract.schema.json")
+SCHEMA_URL = (
+    "https://raw.githubusercontent.com/JJandDjango/sdlc-kit/"
+    f"v{KIT_VERSION}/taskcontract/schemas/task-contract.schema.json"
+)
 
 TEMPLATE_TO_TARGET = {
     "SDLC.md.template": "SDLC.md",
@@ -165,10 +167,14 @@ def build_var_dict(answers: dict, today: str) -> dict:
     """Validate interview answers and expand the template namespace."""
     project_name = str(answers["project_name"]).strip()
     if not project_name or "/" in project_name or "\\" in project_name:
-        raise ValueError(f"project_name must be non-empty with no slashes, got {answers['project_name']!r}")
+        raise ValueError(
+            f"project_name must be non-empty with no slashes, got {answers['project_name']!r}"
+        )
     adoption = answers["adoption"]
     if adoption not in {"greenfield", "brownfield"}:
-        raise ValueError(f"adoption must be 'greenfield' or 'brownfield', got {adoption!r}")
+        raise ValueError(
+            f"adoption must be 'greenfield' or 'brownfield', got {adoption!r}"
+        )
     stack = str(answers["stack"]).strip()
     if not stack:
         raise ValueError("stack must be a non-empty string (free text)")
@@ -199,17 +205,24 @@ def load_profile(templates_dir: Path, stack: str) -> dict[str, dict]:
     try:
         data = json.loads(manifest_path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as exc:
-        raise ValueError(f"profile manifest unparseable: {manifest_path}: {exc}") from exc
+        raise ValueError(
+            f"profile manifest unparseable: {manifest_path}: {exc}"
+        ) from exc
     entries = data.get("templates", {})
     if not isinstance(entries, dict):
-        raise ValueError(f"profile manifest 'templates' must be a dict: {manifest_path}")
+        raise ValueError(
+            f"profile manifest 'templates' must be a dict: {manifest_path}"
+        )
     for name, entry in entries.items():
         if not isinstance(entry, dict) or "target" not in entry or "class" not in entry:
-            raise ValueError(f"profile manifest entry needs target + class: {stack}/{name}")
+            raise ValueError(
+                f"profile manifest entry needs target + class: {stack}/{name}"
+            )
         if entry["class"] not in PROFILE_CLASSES:
             raise ValueError(
                 f"profile manifest class must be one of {sorted(PROFILE_CLASSES)}: "
-                f"{stack}/{name} has {entry['class']!r}")
+                f"{stack}/{name} has {entry['class']!r}"
+            )
     return entries
 
 
@@ -222,16 +235,29 @@ def resolve_surfaces(templates_dir: Path, stack: str) -> list[Surface]:
     """
     surfaces: list[Surface] = []
     for name, target in TEMPLATE_TO_TARGET.items():
-        surfaces.append(Surface(templates_dir / name, name,
-                                target, SURFACE_CLASSES.get(name, "unclassified")))
+        surfaces.append(
+            Surface(
+                templates_dir / name,
+                name,
+                target,
+                SURFACE_CLASSES.get(name, "unclassified"),
+            )
+        )
     for name, target in MERGE_TEMPLATE_TO_TARGET.items():
-        surfaces.append(Surface(templates_dir / name, name,
-                                target, SURFACE_CLASSES.get(name, "unclassified")))
+        surfaces.append(
+            Surface(
+                templates_dir / name,
+                name,
+                target,
+                SURFACE_CLASSES.get(name, "unclassified"),
+            )
+        )
     profile_dir = templates_dir / "profiles" / stack
     for name, entry in sorted(load_profile(templates_dir, stack).items()):
         surfaces = [s for s in surfaces if s.target != entry["target"]]
-        surfaces.append(Surface(profile_dir / name, name,
-                                entry["target"], entry["class"]))
+        surfaces.append(
+            Surface(profile_dir / name, name, entry["target"], entry["class"])
+        )
     return surfaces
 
 
@@ -277,8 +303,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--answers",
         required=True,
-        help=("JSON dict of interview answers. Required keys: project_name (str), "
-              "adoption (greenfield|brownfield), stack (str, free text)."),
+        help=(
+            "JSON dict of interview answers. Required keys: project_name (str), "
+            "adoption (greenfield|brownfield), stack (str, free text)."
+        ),
     )
     parser.add_argument(
         "--cwd",
@@ -295,7 +323,9 @@ def main(argv: list[str] | None = None) -> int:
 
     missing = REQUIRED_ANSWER_KEYS - set(answers)
     if missing:
-        print(f"ERROR: missing required answer keys: {sorted(missing)}", file=sys.stderr)
+        print(
+            f"ERROR: missing required answer keys: {sorted(missing)}", file=sys.stderr
+        )
         return 1
 
     cwd = Path(args.cwd).resolve()
@@ -306,7 +336,9 @@ def main(argv: list[str] | None = None) -> int:
 
     today = date.today().isoformat()
     try:
-        created, skipped, merge_printouts = render_all(answers, templates_dir, cwd, today)
+        created, skipped, merge_printouts = render_all(
+            answers, templates_dir, cwd, today
+        )
     except (FileNotFoundError, KeyError, TypeError, ValueError) as exc:
         print(f"ERROR: init failed: {exc}", file=sys.stderr)
         return 1

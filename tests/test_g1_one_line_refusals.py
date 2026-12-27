@@ -64,22 +64,46 @@ NARROW = {"PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"}
 BROAD = {"PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
 
 SPECTRAL = {"paths": ["api/*.yaml"], "linter": "spectral", "pin": ".spectral.yaml"}
-LEDGER = {"id": "ledger", "paths": ["src/ledger/"], "hard_core": True,
-          "oracle": "concurrency", "model": "specs/models/ledger.tla",
-          "model_config": "specs/models/ledger.cfg", "checker": "tlc"}
-API = {"id": "api", "paths": ["src/api/"], "hard_core": False, "oracle": "none",
-       "oracle_reason": "read-only pass-through, covered by its acceptance tests"}
-WALLET = {"id": "wallet", "paths": ["src/wallet/"], "hard_core": True,
-          "oracle": "property-only", "model": "specs/p/wallet.pproj",
-          "model_config": "specs/p/wallet.check", "checker": "p"}
+LEDGER = {
+    "id": "ledger",
+    "paths": ["src/ledger/"],
+    "hard_core": True,
+    "oracle": "concurrency",
+    "model": "specs/models/ledger.tla",
+    "model_config": "specs/models/ledger.cfg",
+    "checker": "tlc",
+}
+API = {
+    "id": "api",
+    "paths": ["src/api/"],
+    "hard_core": False,
+    "oracle": "none",
+    "oracle_reason": "read-only pass-through, covered by its acceptance tests",
+}
+WALLET = {
+    "id": "wallet",
+    "paths": ["src/wallet/"],
+    "hard_core": True,
+    "oracle": "property-only",
+    "model": "specs/p/wallet.pproj",
+    "model_config": "specs/p/wallet.check",
+    "checker": "p",
+}
 
-SEAT_TERM = {"term": "intake-seat", "name": "Intake seat",
-             "definition": "A human position that answers for a unit at intake.",
-             "kind": "value-set", "values": ["po", "engineer"], "status": "ratified",
-             "since": "2026-08-26"}
+SEAT_TERM = {
+    "term": "intake-seat",
+    "name": "Intake seat",
+    "definition": "A human position that answers for a unit at intake.",
+    "kind": "value-set",
+    "values": ["po", "engineer"],
+    "status": "ratified",
+    "since": "2026-08-26",
+}
 
-INTENT = ("A contract with a scope of its own, enough words to pass the door "
-          "as a fixture for the suite of the one-line refusals.")
+INTENT = (
+    "A contract with a scope of its own, enough words to pass the door "
+    "as a fixture for the suite of the one-line refusals."
+)
 TITLE = "# {id} - A fixture feature\n\n"
 HEAD = "| Date | Revised By | Changes |\n| :-- | :-- | :-- |\n"
 
@@ -92,22 +116,36 @@ def document(revision: int, feature: str = ID) -> str:
     """A feature document with text rows r1 to r<revision>, then the `Ready:`
     row that names r<revision> as the one the contract is derived from."""
     rows = "".join(row(f"r{n}: the text at r{n}") for n in range(1, revision + 1))
-    ready = row(f"r{revision + 1}: Ready: contract `{feature}` validates ready-green, "
-                f"derived from r{revision}", by="intake")
+    ready = row(
+        f"r{revision + 1}: Ready: contract `{feature}` validates ready-green, "
+        f"derived from r{revision}",
+        by="intake",
+    )
     return TITLE.format(id=feature) + HEAD + rows + ready + "\n## Statement\n\nWords.\n"
 
 
 def unit(uid: str) -> dict:
-    return {"unit": "work for " + uid, "id": uid, "confirmed_by": ["po"],
-            "done_means": "the work for " + uid + " is done",
-            "acceptance_sketch": ["verify the work holds (SC1.1)"]}
+    return {
+        "unit": "work for " + uid,
+        "id": uid,
+        "confirmed_by": ["po"],
+        "done_means": "the work for " + uid + " is done",
+        "acceptance_sketch": ["verify the work holds (SC1.1)"],
+    }
 
 
 def contract_doc(cid: str, scope=("api/", "src/")) -> dict:
-    return {"id": cid, "title": "A fixture feature", "intent": INTENT,
-            "scope": list(scope), "non_goals": ["nothing beyond the scope"],
-            "decomposition": [unit("u1-rate"), unit("u2-cap")], "dependencies": [],
-            "entities": [], "provenance": {"origin": "human-request"}}
+    return {
+        "id": cid,
+        "title": "A fixture feature",
+        "intent": INTENT,
+        "scope": list(scope),
+        "non_goals": ["nothing beyond the scope"],
+        "decomposition": [unit("u1-rate"), unit("u2-cap")],
+        "dependencies": [],
+        "entities": [],
+        "provenance": {"origin": "human-request"},
+    }
 
 
 # The stand-in tool: `python stand_in.py <tool> <the tool's arguments>` behind a
@@ -118,7 +156,7 @@ def contract_doc(cid: str, scope=("api/", "src/")) -> dict:
 # 2.19 (`-metadir <folder> -config <file> <model>`; the exit code the plan holds
 # for the model). As P it takes `compile --pproj <file>`, then `check` with any
 # words, and ends on the code planned for the compiled project.
-STAND_IN = r'''
+STAND_IN = r"""
 import json
 import os
 import sys
@@ -269,7 +307,7 @@ def main():
 
 
 sys.exit(main())
-'''
+"""
 
 
 class Repo:
@@ -318,23 +356,35 @@ class Repo:
             path.unlink()
 
     def contract(self, cid: str, text=None) -> None:
-        self.write(f"specs/{cid}/contract.yaml", yaml.safe_dump(
-            contract_doc(cid), sort_keys=False) if text is None else text)
+        self.write(
+            f"specs/{cid}/contract.yaml",
+            yaml.safe_dump(contract_doc(cid), sort_keys=False)
+            if text is None
+            else text,
+        )
 
     def config(self, active=("G0", "G1"), exempt=(), schemas=(SPECTRAL,)) -> None:
         g1_ = {"exempt": list(exempt), "schemas": list(schemas)}
-        self.write(CONFIG, yaml.safe_dump({"active_gates": list(active), "g1": g1_},
-                                          sort_keys=False))
+        self.write(
+            CONFIG,
+            yaml.safe_dump({"active_gates": list(active), "g1": g1_}, sort_keys=False),
+        )
 
     def components(self, *entries) -> None:
-        self.write(COMPONENTS, yaml.safe_dump(
-            {"version": 1, "components": list(entries)}, sort_keys=False))
+        self.write(
+            COMPONENTS,
+            yaml.safe_dump(
+                {"version": 1, "components": list(entries)}, sort_keys=False
+            ),
+        )
 
     def core(self, entry: dict, config: str | None = None) -> None:
         """A hard core's model and configuration: a TLA+ module and a TLC
         configuration, or a P project and the words of `p check`."""
         if entry["checker"] == "p":
-            self.write(entry["model"], "<Project><ProjectName>Wallet</ProjectName></Project>\n")
+            self.write(
+                entry["model"], "<Project><ProjectName>Wallet</ProjectName></Project>\n"
+            )
             words = "-tc tcTransfer\n  -s 100\n" if config is None else config
         else:
             name = Path(entry["model"]).stem
@@ -351,25 +401,44 @@ class Repo:
         if os.name == "nt":
             (self.bin / f"{tool}.cmd").write_text(
                 f'@echo off\r\n"{sys.executable}" "{script}" {tool} %*\r\n'
-                "exit /b %ERRORLEVEL%\r\n", encoding="utf-8", newline="")
+                "exit /b %ERRORLEVEL%\r\n",
+                encoding="utf-8",
+                newline="",
+            )
         else:
             shim = self.bin / tool
-            shim.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{script}" {tool} "$@"\n',
-                            encoding="utf-8", newline="")
+            shim.write_text(
+                f'#!/bin/sh\nexec "{sys.executable}" "{script}" {tool} "$@"\n',
+                encoding="utf-8",
+                newline="",
+            )
             shim.chmod(shim.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 
     def plan(self, rows=None, tlc=None, p=None, version="6.17.0") -> None:
         self.bin.mkdir(parents=True, exist_ok=True)
-        (self.bin / "plan.json").write_text(json.dumps({
-            "root": str(self.root), "rows": rows or {}, "version": version,
-            "tlc": tlc or {}, "p": p or {}, "trace": False}), encoding="utf-8")
+        (self.bin / "plan.json").write_text(
+            json.dumps(
+                {
+                    "root": str(self.root),
+                    "rows": rows or {},
+                    "version": version,
+                    "tlc": tlc or {},
+                    "p": p or {},
+                    "trace": False,
+                }
+            ),
+            encoding="utf-8",
+        )
 
     def snapshot(self) -> dict:
         """Every path under the root, a folder as None: a refused call leaves no
         file and no empty folder either."""
-        return {path.relative_to(self.root).as_posix():
-                (path.read_bytes() if path.is_file() else None)
-                for path in sorted(self.root.rglob("*"))}
+        return {
+            path.relative_to(self.root).as_posix(): (
+                path.read_bytes() if path.is_file() else None
+            )
+            for path in sorted(self.root.rglob("*"))
+        }
 
 
 @pytest.fixture(autouse=True)
@@ -399,7 +468,9 @@ def package(tmp_path_factory) -> Path:
     """A copy of the package under test, to damage one of its files: the folder
     that holds `taskcontract/`."""
     base = tmp_path_factory.mktemp("package")
-    shutil.copytree(CODE, base / "taskcontract", ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(
+        CODE, base / "taskcontract", ignore=shutil.ignore_patterns("__pycache__")
+    )
     return base
 
 
@@ -422,7 +493,8 @@ def cli(capsys, *argv):
     out, err = capsys.readouterr()
     assert code is not None, (
         f"taskcontract does not take `{' '.join(words[:4])}`: "
-        f"{(err.strip().splitlines() or ['no line'])[-1]}")
+        f"{(err.strip().splitlines() or ['no line'])[-1]}"
+    )
     return code, out, err
 
 
@@ -435,10 +507,17 @@ def child(repo: Repo, *argv, env=None, package: Path | None = None):
     full["GIT_CEILING_DIRECTORIES"] = str(repo.tmp)
     full["COLUMNS"] = "500"
     full.update(env if env is not None else BROAD)
-    done = subprocess.run([sys.executable, "-m", "taskcontract", *[str(a) for a in argv]],
-                          cwd=repo.root, env=full, capture_output=True)
-    return (done.returncode, done.stdout.replace(b"\r\n", b"\n"),
-            done.stderr.decode("utf-8", "replace").replace("\r\n", "\n"))
+    done = subprocess.run(
+        [sys.executable, "-m", "taskcontract", *[str(a) for a in argv]],
+        cwd=repo.root,
+        env=full,
+        capture_output=True,
+    )
+    return (
+        done.returncode,
+        done.stdout.replace(b"\r\n", b"\n"),
+        done.stderr.decode("utf-8", "replace").replace("\r\n", "\n"),
+    )
 
 
 def check(capsys, feature: str = ID, *options):
@@ -454,7 +533,9 @@ def model(capsys):
 
 
 def review(capsys, *extra):
-    return cli(capsys, "g1-record", "review", ID, "--by", "Ann Lee", "--seat", "po", *extra)
+    return cli(
+        capsys, "g1-record", "review", ID, "--by", "Ann Lee", "--seat", "po", *extra
+    )
 
 
 def passing(capsys):
@@ -469,14 +550,19 @@ WRITERS = {"lint": lint, "model": model, "review": passing}
 
 
 def the_record_cannot_be_written(path: str = RECORD) -> str:
-    return re.escape(f"taskcontract g1-record: the record cannot be written: {path} (") + r"\S[^\n]*\)\n"
+    return (
+        re.escape(f"taskcontract g1-record: the record cannot be written: {path} (")
+        + r"\S[^\n]*\)\n"
+    )
 
 
 # --- SC3.3: a record that cannot be written --------------------------------------------
 
+
 @pytest.mark.parametrize("writer", sorted(WRITERS))
 def test_sc3_3_a_record_that_cannot_be_written_ends_each_writer_in_one_line_and_writes_nothing(
-        repo, capsys, writer):
+    repo, capsys, writer
+):
     repo.install("spectral")
     repo.install("tlc")
     repo.write(".sdlc/g1", "a file where the record folder belongs\n")
@@ -489,7 +575,8 @@ def test_sc3_3_a_record_that_cannot_be_written_ends_each_writer_in_one_line_and_
 
 @pytest.mark.parametrize("writer", sorted(WRITERS))
 def test_sc3_3_a_value_error_while_the_record_is_written_ends_each_writer_as_an_os_error_does(
-        repo, capsys, monkeypatch, writer):
+    repo, capsys, monkeypatch, writer
+):
     repo.install("spectral")
     repo.install("tlc")
     under_record_folder = re.compile(r"(^|/)\.sdlc/g1(/|$)")
@@ -497,8 +584,11 @@ def test_sc3_3_a_value_error_while_the_record_is_written_ends_each_writer_as_an_
     def refusing(original):
         def guarded(self, *args, **kwargs):
             if under_record_folder.search(self.as_posix()):
-                raise UnicodeEncodeError("utf-8", WIDE, 0, 1, "the record cannot be encoded")
+                raise UnicodeEncodeError(
+                    "utf-8", WIDE, 0, 1, "the record cannot be encoded"
+                )
             return original(self, *args, **kwargs)
+
         return guarded
 
     for name in ("write_bytes", "write_text", "mkdir"):
@@ -513,15 +603,22 @@ def test_sc3_3_a_value_error_while_the_record_is_written_ends_each_writer_as_an_
 
 
 def test_sc3_3_a_hard_core_whose_checker_is_not_installed_reads_failed_and_its_record_is_one_line_when_unwritable(
-        repo, capsys):
+    repo, capsys
+):
     # no tool is installed: the run of `model` is recorded as not installed
     code, out, err = model(capsys)
     assert (code, err) == (1, "")
     assert out.splitlines() == [
-        "G1.2: tlc is not installed; install it and pin it in the repository", RECORDED]
+        "G1.2: tlc is not installed; install it and pin it in the repository",
+        RECORDED,
+    ]
     assert check(capsys)[1].splitlines()[0] == (
-        f"{ID}: RS202 G1.2: tlc is not installed; install it and pin it in the repository")
-    assert check(capsys)[1].splitlines()[-1] == f"{ID}: G1.1 to do, G1.2 failed, G1.3 to do"
+        f"{ID}: RS202 G1.2: tlc is not installed; install it and pin it in the repository"
+    )
+    assert (
+        check(capsys)[1].splitlines()[-1]
+        == f"{ID}: G1.1 to do, G1.2 failed, G1.3 to do"
+    )
     # the same run with a record folder that is a file ends in one line, writes nothing
     (repo.root / RECORD).unlink()
     (repo.root / ".sdlc" / "g1").rmdir()
@@ -535,6 +632,7 @@ def test_sc3_3_a_hard_core_whose_checker_is_not_installed_reads_failed_and_its_r
 
 # --- SC3.3: a NUL in a declared path or in a P configuration --------------------------
 
+
 def refused_with(capsys, writer, pattern: str, repo: Repo):
     before = repo.snapshot()
     code, out, err = WRITERS[writer](capsys)
@@ -544,43 +642,74 @@ def refused_with(capsys, writer, pattern: str, repo: Repo):
 
 
 def test_sc3_3_a_nul_in_the_pin_of_g1_schemas_makes_the_declaration_unreadable_for_lint(
-        repo, capsys):
+    repo, capsys
+):
     repo.install("spectral")
-    repo.write(CONFIG, 'active_gates: [G0, G1]\ng1:\n  exempt: []\n  schemas:\n'
-                       '    - paths: ["api/*.yaml"]\n      linter: spectral\n'
-                       '      pin: "a\\0b.yaml"\n')
-    refused_with(capsys, "lint", re.escape(f"{ID}: g1.schemas cannot be read: ") + r"\S[^\n]*\n", repo)
+    repo.write(
+        CONFIG,
+        "active_gates: [G0, G1]\ng1:\n  exempt: []\n  schemas:\n"
+        '    - paths: ["api/*.yaml"]\n      linter: spectral\n'
+        '      pin: "a\\0b.yaml"\n',
+    )
+    refused_with(
+        capsys,
+        "lint",
+        re.escape(f"{ID}: g1.schemas cannot be read: ") + r"\S[^\n]*\n",
+        repo,
+    )
 
 
 def test_sc3_3_a_nul_in_a_model_configuration_path_makes_the_component_declaration_unreadable_for_model(
-        repo, capsys):
+    repo, capsys
+):
     repo.install("tlc")
     repo.components(dict(LEDGER, model_config="specs/models/led\0ger.cfg"), API)
-    refused_with(capsys, "model",
-                 re.escape(f"{ID}: specs/components.yaml cannot be read: ") + r"\S[^\n]*\n", repo)
+    refused_with(
+        capsys,
+        "model",
+        re.escape(f"{ID}: specs/components.yaml cannot be read: ") + r"\S[^\n]*\n",
+        repo,
+    )
 
 
 def test_sc3_3_a_nul_in_a_model_path_makes_the_component_declaration_unreadable_for_model(
-        repo, capsys):
+    repo, capsys
+):
     repo.install("tlc")
     repo.components(dict(LEDGER, model="specs/models/led\0ger.tla"), API)
-    refused_with(capsys, "model",
-                 re.escape(f"{ID}: specs/components.yaml cannot be read: ") + r"\S[^\n]*\n", repo)
+    refused_with(
+        capsys,
+        "model",
+        re.escape(f"{ID}: specs/components.yaml cannot be read: ") + r"\S[^\n]*\n",
+        repo,
+    )
 
 
 def test_sc3_3_a_nul_in_a_p_configuration_makes_that_configuration_unreadable_for_model(
-        repo, capsys):
+    repo, capsys
+):
     repo.install("p")
     repo.config(schemas=[])
     repo.components(WALLET, API)
     repo.core(WALLET, config="-tc tcTransfer\n\x00 -s 1\n")
-    refused_with(capsys, "model", re.escape(
-        f"{ID}: the configuration of wallet cannot be read: specs/p/wallet.check\n"), repo)
+    refused_with(
+        capsys,
+        "model",
+        re.escape(
+            f"{ID}: the configuration of wallet cannot be read: specs/p/wallet.check\n"
+        ),
+        repo,
+    )
 
 
 # --- SC3.3: a file of the kit's own that is damaged ------------------------------------
 
-DAMAGED = [("not-json", b"{"), ("empty", b""), ("not-utf-8", b"\xff\xfe\x00"), ("absent", None)]
+DAMAGED = [
+    ("not-json", b"{"),
+    ("empty", b""),
+    ("not-utf-8", b"\xff\xfe\x00"),
+    ("absent", None),
+]
 
 
 @pytest.fixture
@@ -603,7 +732,8 @@ def damaged(package):
 
 @pytest.mark.parametrize("kind, body", DAMAGED, ids=[case for case, _ in DAMAGED])
 def test_sc3_3_a_damaged_schema_of_the_kit_ends_model_in_one_line_and_writes_nothing(
-        repo, damaged, package, kind, body):
+    repo, damaged, package, kind, body
+):
     damage, schema, _ = damaged
     damage(schema, body)
     repo.install("tlc")
@@ -611,13 +741,18 @@ def test_sc3_3_a_damaged_schema_of_the_kit_ends_model_in_one_line_and_writes_not
     code, out, err = child(repo, "g1-record", "model", ID, package=package)
     assert (code, out) == (2, b""), (code, out, err)
     assert re.fullmatch(
-        re.escape(f"taskcontract g1-record: the kit's schema cannot be read: {SCHEMA_NAME} (")
-        + r"\S[^\n]*\)\n", err), err
+        re.escape(
+            f"taskcontract g1-record: the kit's schema cannot be read: {SCHEMA_NAME} ("
+        )
+        + r"\S[^\n]*\)\n",
+        err,
+    ), err
     assert repo.snapshot() == before
 
 
 def test_sc3_3_a_kit_schema_that_is_no_schema_ends_model_in_one_line_and_writes_nothing(
-        repo, damaged, package):
+    repo, damaged, package
+):
     damage, schema, _ = damaged
     damage(schema, b"[1]")
     repo.install("tlc")
@@ -628,27 +763,53 @@ def test_sc3_3_a_kit_schema_that_is_no_schema_ends_model_in_one_line_and_writes_
     assert repo.snapshot() == before
 
 
-@pytest.mark.parametrize("kind, body", [
-    ("not-yaml", b"[\n"), ("absent", None), ("not-utf-8", b"\xff\xfe"),
-    ("empty-mapping", b"{}\n"), ("list-of-numbers", b"[1, 2]\n")])
+@pytest.mark.parametrize(
+    "kind, body",
+    [
+        ("not-yaml", b"[\n"),
+        ("absent", None),
+        ("not-utf-8", b"\xff\xfe"),
+        ("empty-mapping", b"{}\n"),
+        ("list-of-numbers", b"[1, 2]\n"),
+    ],
+)
 def test_sc3_3_a_damaged_items_file_of_the_kit_ends_review_in_one_line_and_writes_nothing(
-        repo, damaged, package, kind, body):
+    repo, damaged, package, kind, body
+):
     damage, _, items = damaged
     damage(items, body)
     before = repo.snapshot()
-    code, out, err = child(repo, "g1-record", "review", ID, "--by", "Ann Lee", "--seat", "po",
-                           "--checked", ALL, package=package)
+    code, out, err = child(
+        repo,
+        "g1-record",
+        "review",
+        ID,
+        "--by",
+        "Ann Lee",
+        "--seat",
+        "po",
+        "--checked",
+        ALL,
+        package=package,
+    )
     assert (code, out) == (2, b""), (code, out, err)
     assert len(err.splitlines()) == 1 and "Traceback" not in err, err
     assert repo.snapshot() == before
 
 
-@pytest.mark.parametrize("kind, body, cause", [
-    ("not-yaml", b"[\n", "ParserError"), ("absent", None, "FileNotFoundError"),
-    ("not-utf-8", b"\xff\xfe", r"\w+"), ("empty-mapping", b"{}\n", r"\w+"),
-    ("list-of-numbers", b"[1, 2]\n", r"\w+")])
+@pytest.mark.parametrize(
+    "kind, body, cause",
+    [
+        ("not-yaml", b"[\n", "ParserError"),
+        ("absent", None, "FileNotFoundError"),
+        ("not-utf-8", b"\xff\xfe", r"\w+"),
+        ("empty-mapping", b"{}\n", r"\w+"),
+        ("list-of-numbers", b"[1, 2]\n", r"\w+"),
+    ],
+)
 def test_done_means_g1_check_holds_a_damaged_items_file_to_one_line_with_exit_2(
-        repo, damaged, package, kind, body, cause):
+    repo, damaged, package, kind, body, cause
+):
     damage, _, items = damaged
     damage(items, body)
     before = repo.snapshot()
@@ -656,11 +817,16 @@ def test_done_means_g1_check_holds_a_damaged_items_file_to_one_line_with_exit_2(
         code, out, err = child(repo, "g1-check", ID, *options, package=package)
         assert (code, out) == (2, b""), (options, code, out, err)
         assert re.fullmatch(
-            re.escape(f"{ID}: unreadable G1 reading: G1.3 (") + f"{cause}: " + r"[^\n]+\)\n", err), err
+            re.escape(f"{ID}: unreadable G1 reading: G1.3 (")
+            + f"{cause}: "
+            + r"[^\n]+\)\n",
+            err,
+        ), err
     assert repo.snapshot() == before
 
 
 # --- SC3.3: a date with no quotes, and a file that is no text, in each reader ----------
+
 
 def unreadable_text(kind: str) -> bytes:
     """A contract the YAML loader or the decoder cannot read, by kind: one whose
@@ -671,7 +837,9 @@ def unreadable_text(kind: str) -> bytes:
     doc = contract_doc(ID, scope=("api/", "src/", "PLACE"))
     text = yaml.safe_dump(doc, sort_keys=False)
     assert "- PLACE\n" in text
-    return text.replace("PLACE", "2026-02-30" if kind == "no-calendar-date" else "9" * 5000).encode()
+    return text.replace(
+        "PLACE", "2026-02-30" if kind == "no-calendar-date" else "9" * 5000
+    ).encode()
 
 
 KINDS = ["no-calendar-date", "past-4300-digits", "not-utf-8"]
@@ -679,7 +847,8 @@ KINDS = ["no-calendar-date", "past-4300-digits", "not-utf-8"]
 
 @pytest.mark.parametrize("kind", KINDS)
 def test_sc3_3_contract_scope_reads_a_contract_it_cannot_decode_as_a_scope_that_cannot_be_read(
-        repo, int_limit, kind):
+    repo, int_limit, kind
+):
     def scope() -> object:
         try:
             return scope_check.contract_scope(repo.root, ID)
@@ -694,7 +863,8 @@ def test_sc3_3_contract_scope_reads_a_contract_it_cannot_decode_as_a_scope_that_
 
 
 def test_sc3_3_g1_seat_reads_a_roster_with_an_unquoted_impossible_date_as_a_yaml_error(
-        repo, capsys):
+    repo, capsys
+):
     text = yaml.safe_dump(SEAT_TERM, sort_keys=False)
     assert "since: '2026-08-26'" in text
     refusal = f"{ID}: no ratified intake-seat term at {ROSTER}\n"
@@ -708,11 +878,16 @@ def test_sc3_3_g1_seat_reads_a_roster_with_an_unquoted_impossible_date_as_a_yaml
 
 @pytest.mark.parametrize("kind", KINDS)
 def test_sc3_3_a_contract_that_cannot_be_read_stops_no_g1_command_and_reads_as_a_yaml_error_does(
-        repo, capsys, int_limit, kind):
+    repo, capsys, int_limit, kind
+):
     repo.install("spectral")
     repo.install("tlc")
-    commands = {"g1-check": lambda: check(capsys), "lint": lambda: lint(capsys),
-                "model": lambda: model(capsys), "review": lambda: passing(capsys)}
+    commands = {
+        "g1-check": lambda: check(capsys),
+        "lint": lambda: lint(capsys),
+        "model": lambda: model(capsys),
+        "review": lambda: passing(capsys),
+    }
     for active in (["G0"], ["G0", "G1"]):
         repo.config(active=active)
         repo.contract(ID, b"id: [\n")  # today's reading of a YAML error
@@ -746,10 +921,13 @@ def prepared(repo, capsys):
     return repo
 
 
-@pytest.mark.parametrize("reader, condition", READERS, ids=[row_[1] for row_ in READERS])
+@pytest.mark.parametrize(
+    "reader, condition", READERS, ids=[row_[1] for row_ in READERS]
+)
 @pytest.mark.parametrize("options", [(), ("--json",)], ids=["text", "json"])
 def test_done_means_g1_check_holds_a_reader_that_raises_to_one_line_with_exit_2(
-        prepared, capsys, monkeypatch, reader, condition, options):
+    prepared, capsys, monkeypatch, reader, condition, options
+):
     def raises(*args, **kwargs):
         raise RuntimeError("no such\nreading")
 
@@ -757,12 +935,16 @@ def test_done_means_g1_check_holds_a_reader_that_raises_to_one_line_with_exit_2(
     before = prepared.snapshot()
     code, out, err = check(capsys, ID, *options)
     assert (code, out) == (2, ""), (code, out, err)
-    assert err == f"{ID}: unreadable G1 reading: {condition} (RuntimeError: no such reading)\n"
+    assert (
+        err
+        == f"{ID}: unreadable G1 reading: {condition} (RuntimeError: no such reading)\n"
+    )
     assert prepared.snapshot() == before
 
 
 def test_done_means_g1_check_names_the_class_alone_where_an_errors_message_cannot_be_made(
-        prepared, capsys, monkeypatch):
+    prepared, capsys, monkeypatch
+):
     class Mute(Exception):
         def __str__(self):
             raise ValueError("no text")
@@ -775,16 +957,22 @@ def test_done_means_g1_check_names_the_class_alone_where_an_errors_message_canno
 
 
 def test_done_means_g1_check_gives_one_line_for_the_first_of_several_readers_that_raise(
-        prepared, capsys, monkeypatch):
+    prepared, capsys, monkeypatch
+):
     def raises(*args, **kwargs):
         raise RuntimeError("no such reading")
 
     for reader, _ in READERS:
         monkeypatch.setattr(g1, reader, raises)
-    assert check(capsys) == (2, "", f"{ID}: unreadable G1 reading: G1.1 (RuntimeError: no such reading)\n")
+    assert check(capsys) == (
+        2,
+        "",
+        f"{ID}: unreadable G1 reading: G1.1 (RuntimeError: no such reading)\n",
+    )
 
 
 # --- SC3.3: a character outside the code page, through a pipe -------------------------
+
 
 def escaped(text: bytes) -> bytes:
     """What a stream of the narrow code page holds of a text: the character it holds
@@ -799,7 +987,8 @@ def both_ways(repo: Repo, *argv):
 
 
 def test_sc3_3_a_hard_core_with_no_model_reads_failed_with_its_error_through_a_narrow_pipe(
-        repo):
+    repo,
+):
     repo.components(dict(LEDGER, id=f"led{WIDE}ger"), API)
     repo.remove(LEDGER["model"])
     for argv, wanted in [(("g1-check", ID), 1), (("g1-record", "model", ID), 1)]:
@@ -814,54 +1003,89 @@ def test_sc3_3_a_hard_core_with_no_model_reads_failed_with_its_error_through_a_n
 
 
 def test_sc3_3_g1_record_review_writes_a_character_its_output_cannot_hold_as_its_escape(
-        repo):
-    argv = ("g1-record", "review", ID, "--by", "Ann Lee", "--seat", "po",
-            "--checked", "1,2,3,4,5,7,8,9,10,11", "--unchecked", f"6={SECTION}")
+    repo,
+):
+    argv = (
+        "g1-record",
+        "review",
+        ID,
+        "--by",
+        "Ann Lee",
+        "--seat",
+        "po",
+        "--checked",
+        "1,2,3,4,5,7,8,9,10,11",
+        "--unchecked",
+        f"6={SECTION}",
+    )
     broad = child(repo, *argv, env=BROAD)
     assert broad[0] == 1 and broad[2] == ""
     assert broad[1].decode("utf-8").splitlines() == [
-        f"G1.3: item 6 Consistent is unchecked in {SECTION}", RECORDED]
+        f"G1.3: item 6 Consistent is unchecked in {SECTION}",
+        RECORDED,
+    ]
     narrow = child(repo, *argv, env=NARROW)
     assert narrow[0] == 1 and narrow[2] == ""
     assert narrow[1] == escaped(broad[1])
     assert narrow[1].decode("cp1252").splitlines() == [
-        "G1.3: item 6 Consistent is unchecked in Séc\\u65e5tion", RECORDED]
+        "G1.3: item 6 Consistent is unchecked in Séc\\u65e5tion",
+        RECORDED,
+    ]
 
 
 def test_sc5_1_each_condition_takes_its_status_from_its_own_rules_and_each_diagnostic_prints_through_a_narrow_pipe(
-        repo, capsys):
+    repo, capsys
+):
     repo.install("spectral")
     repo.install("tlc")
     repo.components(dict(LEDGER, id=f"led{WIDE}ger"), API)
     repo.remove(LEDGER["model"])
     assert lint(capsys)[0] == 0  # G1.1 reads done from its record
-    assert review(capsys, "--checked", "1,2,4,5,7,8,9,10,11", "--unchecked", "3=Other",
-                  "--unchecked", f"6={SECTION}")[0] == 1
+    assert (
+        review(
+            capsys,
+            "--checked",
+            "1,2,4,5,7,8,9,10,11",
+            "--unchecked",
+            "3=Other",
+            "--unchecked",
+            f"6={SECTION}",
+        )[0]
+        == 1
+    )
     broad_check, narrow_check = both_ways(repo, "g1-check", ID)
     lines = broad_check[1].decode("utf-8").splitlines()
     assert broad_check[0] == 1
     assert lines[-1] == f"{ID}: G1.1 done, G1.2 failed, G1.3 failed"
-    assert sorted(lines[:-1]) == sorted([
-        f"{ID}: RS201 G1.2: hard core led{WIDE}ger has no model",
-        f"{ID}: RS301 G1.3: item 3 Traceable is unchecked in Other",
-        f"{ID}: RS301 G1.3: item 6 Consistent is unchecked in {SECTION}"])
+    assert sorted(lines[:-1]) == sorted(
+        [
+            f"{ID}: RS201 G1.2: hard core led{WIDE}ger has no model",
+            f"{ID}: RS301 G1.3: item 3 Traceable is unchecked in Other",
+            f"{ID}: RS301 G1.3: item 6 Consistent is unchecked in {SECTION}",
+        ]
+    )
     assert narrow_check[0] == 1 and narrow_check[2] == ""
     assert narrow_check[1] == escaped(broad_check[1])
     broad_tree, narrow_tree = both_ways(repo, "tree", "--root", ".")
     text = broad_tree[1].decode("utf-8")
-    for line in (f"  {ID}/G1 Requirements / Spec [failed]",
-                 f"    {ID}/G1/G1.1 Spec/schema linting [done]",
-                 f"    {ID}/G1/G1.2 Model checking [failed]",
-                 f"      - G1.2: hard core led{WIDE}ger has no model",
-                 "      - G1.3: item 3 Traceable is unchecked in Other",
-                 f"      - G1.3: item 6 Consistent is unchecked in {SECTION}"):
+    for line in (
+        f"  {ID}/G1 Requirements / Spec [failed]",
+        f"    {ID}/G1/G1.1 Spec/schema linting [done]",
+        f"    {ID}/G1/G1.2 Model checking [failed]",
+        f"      - G1.2: hard core led{WIDE}ger has no model",
+        "      - G1.3: item 3 Traceable is unchecked in Other",
+        f"      - G1.3: item 6 Consistent is unchecked in {SECTION}",
+    ):
         assert line in text.splitlines(), line
-    assert any(line.startswith(f"    {ID}/G1/G1.3 ") and "[failed]" in line
-               for line in text.splitlines())
+    assert any(
+        line.startswith(f"    {ID}/G1/G1.3 ") and "[failed]" in line
+        for line in text.splitlines()
+    )
     assert narrow_tree[0] == 0 and narrow_tree[1] == escaped(broad_tree[1])
 
 
 # --- SC5.1: with G0 active, the tree goes on past a contract it cannot read -----------
+
 
 def settled(out: str) -> str:
     """The tree's text with the message of an unreadable contract's diagnostic made
@@ -870,15 +1094,24 @@ def settled(out: str) -> str:
 
 
 def reasons(err: str) -> str:
-    return re.sub(r"(?m)^(taskcontract tree: unreadable contract: \S+) \(.*\)$", r"\1 (<reason>)", err)
+    return re.sub(
+        r"(?m)^(taskcontract tree: unreadable contract: \S+) \(.*\)$",
+        r"\1 (<reason>)",
+        err,
+    )
 
 
 @pytest.mark.parametrize("kind", KINDS)
 def test_sc5_1_the_tree_goes_on_past_a_contract_it_cannot_read_and_prints_it_as_an_unreadable_contract(
-        repo, capsys, int_limit, kind):
+    repo, capsys, int_limit, kind
+):
     repo.contract(OTHER)
     repo.write(f"docs/features/{OTHER}.md", document(5, OTHER))
-    for label, active in (("no config", None), ("G0", ["G0"]), ("G0 and G1", ["G0", "G1"])):
+    for label, active in (
+        ("no config", None),
+        ("G0", ["G0"]),
+        ("G0 and G1", ["G0", "G1"]),
+    ):
         if kind == "not-utf-8" and active is None:
             continue  # the print goes on there today
         if active is None:
@@ -895,7 +1128,9 @@ def test_sc5_1_the_tree_goes_on_past_a_contract_it_cannot_read_and_prints_it_as_
         assert settled(out) == settled(wanted_out), (kind, label)
         assert reasons(err) == reasons(wanted_err), (kind, label, err)
         problem = re.search(
-            rf"(?m)^taskcontract tree: unreadable contract: {re.escape(CONTRACT)} \((.*)\)$", err)
+            rf"(?m)^taskcontract tree: unreadable contract: {re.escape(CONTRACT)} \((.*)\)$",
+            err,
+        )
         assert problem, (kind, label, err)
         reason = problem.group(1)
         if kind == "not-utf-8":
@@ -909,8 +1144,10 @@ def test_sc5_1_the_tree_goes_on_past_a_contract_it_cannot_read_and_prints_it_as_
 # --- SC5.1: with RS302 the tree shows no review's evidence beside the line ------------
 
 G1_3 = "Criteria completeness + ambiguity review"
-RS302 = (f"G1.3: no feature document at docs/features/{ID}.md; write it and run intake "
-         f"again, or add {ID} to g1.exempt")
+RS302 = (
+    f"G1.3: no feature document at docs/features/{ID}.md; write it and run intake "
+    f"again, or add {ID} to g1.exempt"
+)
 
 
 def test_sc5_1_the_tree_shows_no_review_evidence_beside_the_line_of_rs302(repo, capsys):
@@ -919,9 +1156,15 @@ def test_sc5_1_the_tree_shows_no_review_evidence_beside_the_line_of_rs302(repo, 
     out = tree_print(capsys)[1].splitlines()
     assert f"    {ID}/G1/G1.3 {G1_3} [done]{evidence}" in out
     assert tree_print(capsys, f"{ID}/G1/G1.3")[1].splitlines()[0] == (
-        f"{ID}/G1/G1.3 {G1_3} [done]{evidence}")
+        f"{ID}/G1/G1.3 {G1_3} [done]{evidence}"
+    )
     # an unchecked item: G1.3 reads failed, and the evidence stays
-    assert review(capsys, "--checked", "1,2,3,4,5,7,8,9,10,11", "--unchecked", "6=Statement")[0] == 1
+    assert (
+        review(
+            capsys, "--checked", "1,2,3,4,5,7,8,9,10,11", "--unchecked", "6=Statement"
+        )[0]
+        == 1
+    )
     out = tree_print(capsys)[1].splitlines()
     assert f"    {ID}/G1/G1.3 {G1_3} [failed]{evidence}" in out
     # no feature document: RS302, and the review's evidence stands nowhere
@@ -933,7 +1176,12 @@ def test_sc5_1_the_tree_shows_no_review_evidence_beside_the_line_of_rs302(repo, 
     assert f"    {ID}/G1/G1.3 {G1_3} [failed]" in out, out
     at = out.index(f"    {ID}/G1/G1.3 {G1_3} [failed]")
     assert out[at + 1] == f"      - {RS302}"
-    assert not any(line.startswith(f"    {ID}/G1/G1.3 ") and "by po" in line for line in out)
-    assert tree_print(capsys, f"{ID}/G1/G1.3")[1].splitlines()[0] == f"{ID}/G1/G1.3 {G1_3} [failed]"
+    assert not any(
+        line.startswith(f"    {ID}/G1/G1.3 ") and "by po" in line for line in out
+    )
+    assert (
+        tree_print(capsys, f"{ID}/G1/G1.3")[1].splitlines()[0]
+        == f"{ID}/G1/G1.3 {G1_3} [failed]"
+    )
     assert "by po" not in tree_print(capsys, f"{ID}/G1/G1.3")[1]
     assert check(capsys)[1].splitlines()[0] == f"{ID}: RS302 {RS302}"

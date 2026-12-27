@@ -75,12 +75,16 @@ def test_vocab_add_round_trip_fill_then_green(tmp_path):
     assert path == tmp_path / "specs" / "vocabulary" / "billing-account.yaml"
 
     rules = {v.rule for v in validate_term_path(path, schema_doc=SCHEMA)}
-    assert rules == {"VT002"}, "fresh skeleton must be red on exactly the definition tripwire"
+    assert rules == {"VT002"}, (
+        "fresh skeleton must be red on exactly the definition tripwire"
+    )
 
     doc = yaml.safe_load(path.read_text(encoding="utf-8"))
     doc["name"] = "Billing account"
-    doc["definition"] = ("The payer-facing account that invoices bill against; "
-                         "one per customer, never shared across tenants.")
+    doc["definition"] = (
+        "The payer-facing account that invoices bill against; "
+        "one per customer, never shared across tenants."
+    )
     path.write_text(yaml.safe_dump(doc, sort_keys=False), encoding="utf-8")
     assert validate_term_path(path, schema_doc=SCHEMA) == []
     doc = yaml.safe_load(path.read_text(encoding="utf-8"))
@@ -159,8 +163,9 @@ def test_audit_reports_vocab_invalid(tmp_path, skill_audit):
     assert vocab_findings
     assert vocab_findings[0].severity == "ERROR"
     assert "VT002" in vocab_findings[0].message
-    assert "CONTRACT-ORPHAN" not in {f.code for f in findings}, \
+    assert "CONTRACT-ORPHAN" not in {f.code for f in findings}, (
         "specs/vocabulary/ is the glossary, never an orphaned task dir"
+    )
 
 
 def test_audit_reports_warned_contract_as_info(tmp_path, skill_audit):

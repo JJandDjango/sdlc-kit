@@ -30,29 +30,49 @@ from pathlib import Path
 _HERE = Path(__file__).resolve().parent.parent
 # Beside a tree that holds the skill, read that tree; a copy run from any
 # other folder reads the tree pytest was started in.
-ROOT = _HERE if (_HERE / "skills" / "product-specification-interview").is_dir() else Path.cwd()
+ROOT = (
+    _HERE
+    if (_HERE / "skills" / "product-specification-interview").is_dir()
+    else Path.cwd()
+)
 SKILL_DIR = ROOT / "skills" / "product-specification-interview"
 FLOWS = SKILL_DIR / "flows"
 TEMPLATE = SKILL_DIR / "templates" / "requirements-document.md.template"
 COMBINED_TEMPLATE = SKILL_DIR / "templates" / "feature-document.md.template"
 
-PROMPTLANG_TAGS = {"purpose", "instructions", "variables", "context",
-                   "constraints", "examples", "output", "criteria",
-                   "routing", "directives"}
+PROMPTLANG_TAGS = {
+    "purpose",
+    "instructions",
+    "variables",
+    "context",
+    "constraints",
+    "examples",
+    "output",
+    "criteria",
+    "routing",
+    "directives",
+}
 CHAIN_CHARS = ";|&>"
 CHAR_CEILING = 12_000  # tests/test_skill_interview.py CHAR_CEILING
 
 FLOW_FILES = {"opening.md", "request.md", "solution.md", "signing.md", "output.md"}
-SKILL_FILES = ({"SKILL.md", "templates/requirements-document.md.template",
-                "templates/design-document.md.template"}
-               | {f"flows/{name}" for name in FLOW_FILES})
+SKILL_FILES = {
+    "SKILL.md",
+    "templates/requirements-document.md.template",
+    "templates/design-document.md.template",
+} | {f"flows/{name}" for name in FLOW_FILES}
 
 DESIGN_COMMAND = "/sdlc:product-specification-interview {id} design"
-INTAKE_COMMAND = re.compile(r"`/sdlc intake [^`]+`")  # an intake command with its argument
+INTAKE_COMMAND = re.compile(
+    r"`/sdlc intake [^`]+`"
+)  # an intake command with its argument
 KEPT_MESSAGE = "A document already exists at {path}. Name another path."
-DRAFT_COMMAND = "python -m taskcontract lang-check --draft docs/features/{id}.state.yaml"
-STATE_KEYS = ("`id`, `phase`, `next`, `origin`, `title`, `seats`, `answers`, `open`,"
-              " `history`")
+DRAFT_COMMAND = (
+    "python -m taskcontract lang-check --draft docs/features/{id}.state.yaml"
+)
+STATE_KEYS = (
+    "`id`, `phase`, `next`, `origin`, `title`, `seats`, `answers`, `open`, `history`"
+)
 BUG_OPEN, BUG_CLOSE = "{bug fix only}", "{end bug fix only}"
 
 # The requirements document's first lines (Interfaces), in the template's
@@ -67,8 +87,10 @@ FIRST_LINES = (
     "",
     "`{repo}` · seat: PO {po} · contract: `{id}`, draft · PR: none · merge SHA: none",
 )
-R1_CHANGES = ("r1: Created through /sdlc:product-specification-interview. The request"
-              " half, in progress. PO seat: {po}")
+R1_CHANGES = (
+    "r1: Created through /sdlc:product-specification-interview. The request"
+    " half, in progress. PO seat: {po}"
+)
 
 # The request half as kit 0.18.0's template wrote it, byte for byte, from its
 # first heading to the close of its last bug-fix-only block.
@@ -154,65 +176,133 @@ Regression: {regression}
 {end bug fix only}
 """
 
-BUG_FIX_ONLY = {"### Findings at a glance", "## Findings", "## Why this happened",
-                "### Regression check"}
+BUG_FIX_ONLY = {
+    "### Findings at a glance",
+    "## Findings",
+    "## Why this happened",
+    "### Regression check",
+}
 # The request half in the ratified order, then the document's own record and
 # the Appendix's two blocks the PO seat owns.
 BUG_FIX_OUTLINE = (
     "## Statement",
-    "## Description", "### Findings at a glance",
-    "## Background", "### Existing behavior touched",
+    "## Description",
+    "### Findings at a glance",
+    "## Background",
+    "### Existing behavior touched",
     "## Findings",
     "## Why this happened",
     "## Success criteria",
     "## Non-goals",
     "## Prerequisites",
-    "## Acceptance criteria", "### Checks", "### Error messages, verbatim",
+    "## Acceptance criteria",
+    "### Checks",
+    "### Error messages, verbatim",
     "### Regression check",
     "## Decisions and open questions",
     "## Notes",
-    "## Appendix", "### Gherkin", "### Terms",
+    "## Appendix",
+    "### Gherkin",
+    "### Terms",
 )
 FEATURE_OUTLINE = tuple(h for h in BUG_FIX_OUTLINE if h not in BUG_FIX_ONLY)
 # What a combined document held and a requirements document does not.
-ABSENT_HEADINGS = ("## Proposed solution", "### Scope", "### Out of scope",
-                   "### Interfaces", "### Sources", "### Constraints", "### Units",
-                   "### Order", "## Risks and cost", "## Traceability", "### Links out",
-                   "### Record", "### Contract")
+ABSENT_HEADINGS = (
+    "## Proposed solution",
+    "### Scope",
+    "### Out of scope",
+    "### Interfaces",
+    "### Sources",
+    "### Constraints",
+    "### Units",
+    "### Order",
+    "## Risks and cost",
+    "## Traceability",
+    "### Links out",
+    "### Record",
+    "### Contract",
+)
 
 PO = "`[PO seat · authored]`"
 GHERKIN_TAG = "`[PO seat · derived from r{n}]`"
 TAGS = {
-    "## Statement": PO, "## Description": PO, "## Background": PO,
-    "## Findings": PO, "## Why this happened": PO, "## Success criteria": PO,
-    "## Non-goals": PO, "## Prerequisites": PO, "## Acceptance criteria": PO,
-    "## Decisions and open questions": PO, "## Notes": PO,
-    "### Gherkin": GHERKIN_TAG, "### Terms": PO,
+    "## Statement": PO,
+    "## Description": PO,
+    "## Background": PO,
+    "## Findings": PO,
+    "## Why this happened": PO,
+    "## Success criteria": PO,
+    "## Non-goals": PO,
+    "## Prerequisites": PO,
+    "## Acceptance criteria": PO,
+    "## Decisions and open questions": PO,
+    "## Notes": PO,
+    "### Gherkin": GHERKIN_TAG,
+    "### Terms": PO,
 }
 # Every `{name}` the template holds: the first lines' five, one per section
 # of the request half, then the record's two and the Appendix's.
 PLACEHOLDERS = {
-    "date", "po", "id", "title", "repo",
-    "statement", "description", "incident_ref", "findings_at_a_glance", "background",
-    "existing_behavior", "findings", "why_this_happened", "success_criteria",
-    "non_goals", "prerequisites", "checks", "error_messages", "regression",
-    "decisions", "notes", "n", "gherkin", "terms",
+    "date",
+    "po",
+    "id",
+    "title",
+    "repo",
+    "statement",
+    "description",
+    "incident_ref",
+    "findings_at_a_glance",
+    "background",
+    "existing_behavior",
+    "findings",
+    "why_this_happened",
+    "success_criteria",
+    "non_goals",
+    "prerequisites",
+    "checks",
+    "error_messages",
+    "regression",
+    "decisions",
+    "notes",
+    "n",
+    "gherkin",
+    "terms",
 }
 
 REQUEST_STEPS = (
-    ("Q1", "STATEMENT"), ("Q2", "DESCRIPTION"), ("Q3", "FINDINGS AT A GLANCE"),
-    ("Q4", "BACKGROUND"), ("Q5", "EXISTING BEHAVIOR TOUCHED"), ("Q6", "FINDINGS"),
-    ("Q7", "WHY THIS HAPPENED"), ("Q8", "SUCCESS CRITERIA"), ("Q9", "NON-GOALS"),
-    ("Q10", "PREREQUISITES"), ("Q11", "CHECKS"), ("Q12", "ERROR MESSAGES"),
-    ("Q13", "REGRESSION CHECK"), ("Q14", "TERMS"), ("Q15", "GHERKIN"),
+    ("Q1", "STATEMENT"),
+    ("Q2", "DESCRIPTION"),
+    ("Q3", "FINDINGS AT A GLANCE"),
+    ("Q4", "BACKGROUND"),
+    ("Q5", "EXISTING BEHAVIOR TOUCHED"),
+    ("Q6", "FINDINGS"),
+    ("Q7", "WHY THIS HAPPENED"),
+    ("Q8", "SUCCESS CRITERIA"),
+    ("Q9", "NON-GOALS"),
+    ("Q10", "PREREQUISITES"),
+    ("Q11", "CHECKS"),
+    ("Q12", "ERROR MESSAGES"),
+    ("Q13", "REGRESSION CHECK"),
+    ("Q14", "TERMS"),
+    ("Q15", "GHERKIN"),
 )
-PO_STEPS = (("P1", "DRAFT CHECK"), ("P2", "EXISTING BEHAVIOR"), ("P3", "READY CHECKS"),
-            ("P4", "STALE BLOCKS"), ("P5", "MEASURED ROW"), ("P6", "SIGN OR GO BACK"),
-            ("P7", "SIGNATURE"))
+PO_STEPS = (
+    ("P1", "DRAFT CHECK"),
+    ("P2", "EXISTING BEHAVIOR"),
+    ("P3", "READY CHECKS"),
+    ("P4", "STALE BLOCKS"),
+    ("P5", "MEASURED ROW"),
+    ("P6", "SIGN OR GO BACK"),
+    ("P7", "SIGNATURE"),
+)
 
-MEASURED_REQUEST = ("r{n}: Measured: the checks before signing, on the request half:"
-                    " {findings}; ready checks 1 to 8: {count} OPEN")
-FINISHED_REQUEST = "r{n}: The request half finished: {sections} sections written, {open} OPEN"
+MEASURED_REQUEST = (
+    "r{n}: Measured: the checks before signing, on the request half:"
+    " {findings}; ready checks 1 to 8: {count} OPEN"
+)
+FINISHED_REQUEST = (
+    "r{n}: The request half finished: {sections} sections written, {open} OPEN"
+)
 SIGNED_REQUEST = "r{n}: Signed: request half. The PO seat signs r{m}"
 
 # Wording the unit retires.
@@ -284,7 +374,9 @@ def _po_steps() -> dict[str, str]:
 
 def _skill_step(number: int) -> str:
     """One numbered step of SKILL.md's instructions, whitespace collapsed."""
-    parts = re.split(r"^(\d)\. ", _instructions(_text(SKILL_DIR / "SKILL.md")), flags=re.M)
+    parts = re.split(
+        r"^(\d)\. ", _instructions(_text(SKILL_DIR / "SKILL.md")), flags=re.M
+    )
     steps = {parts[i]: _flat(parts[i + 1]) for i in range(1, len(parts), 2)}
     assert str(number) in steps, f"SKILL.md has no step {number}"
     return steps[str(number)]
@@ -306,9 +398,12 @@ def _intake_commands_outside_a_design_run(text: str) -> list[str]:
     """Each sentence that names an intake command with its argument and does
     not speak of the design run, or that names it beside the design run's own
     command."""
-    return [sentence for sentence in _sentences(text)
-            if INTAKE_COMMAND.search(sentence)
-            and ("design run" not in sentence or DESIGN_COMMAND in sentence)]
+    return [
+        sentence
+        for sentence in _sentences(text)
+        if INTAKE_COMMAND.search(sentence)
+        and ("design run" not in sentence or DESIGN_COMMAND in sentence)
+    ]
 
 
 def _ready_checks() -> dict[int, str]:
@@ -316,12 +411,16 @@ def _ready_checks() -> dict[int, str]:
     as its number, a full stop, then its question."""
     steps = _raw_steps(_flow("signing.md"), "[A-Z]")
     assert "P3" in steps, "flows/signing.md has no step P3"
-    return {int(n): line.strip()
-            for n, line in re.findall(r"^ +(\d+)\. (.+)$", steps["P3"], flags=re.M)}
+    return {
+        int(n): line.strip()
+        for n, line in re.findall(r"^ +(\d+)\. (.+)$", steps["P3"], flags=re.M)
+    }
 
 
 def _template() -> str:
-    assert TEMPLATE.is_file(), "templates/requirements-document.md.template is not written"
+    assert TEMPLATE.is_file(), (
+        "templates/requirements-document.md.template is not written"
+    )
     return _text(TEMPLATE)
 
 
@@ -346,28 +445,39 @@ def _render(origin: str) -> list[str]:
 
 
 def _outline(lines: list[str]) -> list[str]:
-    return [line.rstrip() for line in lines
-            if line.startswith(("## ", "### ")) or set(line.strip()) == {"-"}]
+    return [
+        line.rstrip()
+        for line in lines
+        if line.startswith(("## ", "### ")) or set(line.strip()) == {"-"}
+    ]
 
 
 # --- SC1.1: the requirements template, and the combined one it replaces ---
 
+
 def test_sc1_1_skill_folder_holds_the_requirements_template_and_no_combined_template():
-    assert TEMPLATE.is_file(), "templates/requirements-document.md.template is not written"
-    assert not COMBINED_TEMPLATE.exists(), "templates/feature-document.md.template still stands"
-    held = {p.relative_to(SKILL_DIR).as_posix() for p in SKILL_DIR.rglob("*") if p.is_file()}
+    assert TEMPLATE.is_file(), (
+        "templates/requirements-document.md.template is not written"
+    )
+    assert not COMBINED_TEMPLATE.exists(), (
+        "templates/feature-document.md.template still stands"
+    )
+    held = {
+        p.relative_to(SKILL_DIR).as_posix() for p in SKILL_DIR.rglob("*") if p.is_file()
+    }
     assert held == SKILL_FILES  # SKILL.md, its five flows, two templates, no code
     for path in _prompt_files():
         assert "feature-document.md.template" not in _text(path), path.name
     assert "{skill-dir}/templates/requirements-document.md.template" in _text(
-        SKILL_DIR / "SKILL.md")
+        SKILL_DIR / "SKILL.md"
+    )
 
 
 def test_sc1_1_requirements_document_opens_on_r1_the_title_line_and_a_status_line_for_the_po_seat():
     text = _template()
     lines = text.splitlines()
-    assert tuple(lines[:len(FIRST_LINES)]) == FIRST_LINES
-    rows = lines[2:lines.index("")]
+    assert tuple(lines[: len(FIRST_LINES)]) == FIRST_LINES
+    rows = lines[2 : lines.index("")]
     assert len(rows) == 1, rows  # r1 alone
     cells = [cell.strip() for cell in rows[0].strip("|").split("|")]
     assert cells == ["{date}", "{po}", R1_CHANGES]
@@ -381,7 +491,7 @@ def test_sc1_1_request_half_stands_byte_for_byte_as_kit_0_18_0_wrote_it():
     opening = "\n".join(FIRST_LINES) + "\n\n"
     assert text.startswith(opening + REQUEST_HALF)  # right under the status line
     assert text.count(REQUEST_HALF) == 1
-    after = text[len(opening + REQUEST_HALF):]
+    after = text[len(opening + REQUEST_HALF) :]
     assert after.startswith("\n## Decisions and open questions\n"), after[:60]
 
 
@@ -395,13 +505,15 @@ def test_sc1_1_requirements_document_holds_the_request_half_then_its_record_then
 def test_sc1_1_a_bug_fixs_requirements_document_holds_its_four_sections_in_place():
     assert _outline(_render("bug-fix")) == list(BUG_FIX_OUTLINE)
     text = _template()
-    blocks = re.findall(re.escape(BUG_OPEN) + r"\n(.*?)" + re.escape(BUG_CLOSE), text,
-                        flags=re.S)
+    blocks = re.findall(
+        re.escape(BUG_OPEN) + r"\n(.*?)" + re.escape(BUG_CLOSE), text, flags=re.S
+    )
     assert len(blocks) == 3, len(blocks)  # 0.18.0's three marked blocks, markers kept
     for heading in BUG_FIX_ONLY:
         assert any(heading in block.splitlines() for block in blocks), heading
-    outside = re.sub(re.escape(BUG_OPEN) + r"\n.*?" + re.escape(BUG_CLOSE), "", text,
-                     flags=re.S)
+    outside = re.sub(
+        re.escape(BUG_OPEN) + r"\n.*?" + re.escape(BUG_CLOSE), "", text, flags=re.S
+    )
     for heading in BUG_FIX_ONLY:
         assert heading not in outside.splitlines(), heading
     assert any("Incident: {incident_ref}" in block for block in blocks)
@@ -413,21 +525,32 @@ def test_sc1_1_every_section_carries_its_tag_and_every_tag_names_the_po_seat():
     for heading, tag in TAGS.items():
         assert heading in lines, heading
         at = lines.index(heading)
-        following = next(line for line in lines[at + 1:] if line.strip())
+        following = next(line for line in lines[at + 1 :] if line.strip())
         assert following == tag, (heading, following)
     tags = [line for line in lines if re.fullmatch(r"`\[[^\]]+\]`", line.strip())]
-    assert tags == [PO] * 11 + [GHERKIN_TAG, PO]  # no tag for another seat, none for intake
+    assert tags == [PO] * 11 + [
+        GHERKIN_TAG,
+        PO,
+    ]  # no tag for another seat, none for intake
 
 
 def test_sc1_1_decisions_and_notes_stand_for_the_po_seat_above_an_appendix_of_gherkin_and_terms():
     lines = _render("feature")
-    tail = lines[lines.index("## Decisions and open questions"):]
+    tail = lines[lines.index("## Decisions and open questions") :]
     assert [line for line in tail if line.strip()] == [
-        "## Decisions and open questions", PO, "{decisions}",
-        "## Notes", PO, "{notes}",
+        "## Decisions and open questions",
+        PO,
+        "{decisions}",
+        "## Notes",
+        PO,
+        "{notes}",
         "## Appendix",
-        "### Gherkin", GHERKIN_TAG, "{gherkin}",
-        "### Terms", PO, "{terms}",
+        "### Gherkin",
+        GHERKIN_TAG,
+        "{gherkin}",
+        "### Terms",
+        PO,
+        "{terms}",
     ]
     assert set(re.findall(r"\{([a-z_]+)\}", _template())) == PLACEHOLDERS
 
@@ -437,7 +560,9 @@ def test_sc1_1_requirements_document_holds_no_solution_no_risks_no_traceability_
     lines = [line.strip() for line in text.splitlines()]
     for heading in ABSENT_HEADINGS:
         assert heading not in lines, heading
-    assert not [line for line in lines if line and set(line) == {"-"}], "a `---` line stands"
+    assert not [line for line in lines if line and set(line) == {"-"}], (
+        "a `---` line stands"
+    )
     assert "contract.yaml" not in text  # the Contract block's one line
     for words in ("Intake", "Engineer seat", "Both seats"):
         assert words not in text, words
@@ -452,6 +577,7 @@ def test_sc1_1_the_count_of_a_combined_documents_sections_is_gone_from_every_pro
 
 # --- SC1.1: the opening writes the document from the template ---
 
+
 def test_sc1_1_opening_refuses_a_standing_document_with_the_kept_message_and_writes_r1_from_the_requirements_template():
     steps = _steps("opening.md", "O")
     assert list(steps) == ["O1", "O2", "O3", "O4", "O5", "O6"]
@@ -462,12 +588,18 @@ def test_sc1_1_opening_refuses_a_standing_document_with_the_kept_message_and_wri
     assert "`phase: request`" in close and "`next: Q1`" in close
     assert f"`{BUG_OPEN}`" in close and f"`{BUG_CLOSE}`" in close
     assert "{skill-dir}/templates/requirements-document.md.template" in close
-    assert '"none" when empty' not in _flat(_flow("opening.md"))  # no empty seat to fill
+    assert '"none" when empty' not in _flat(
+        _flow("opening.md")
+    )  # no empty seat to fill
 
 
 def test_sc1_1_no_step_asks_decisions_or_notes_and_each_holds_the_openings_material_else_none():
-    asked = {**_steps("opening.md", "O"), **_steps("request.md", "Q"),
-             **_po_steps(), **_steps("output.md", "W")}
+    asked = {
+        **_steps("opening.md", "O"),
+        **_steps("request.md", "Q"),
+        **_po_steps(),
+        **_steps("output.md", "W"),
+    }
     for step, body in asked.items():
         name = body.split(" - ", 1)[0]
         assert "DECISIONS" not in name and "NOTES" not in name, step
@@ -480,6 +612,7 @@ def test_sc1_1_no_step_asks_decisions_or_notes_and_each_holds_the_openings_mater
 
 
 # --- SC2.1: one seat ---
+
 
 def test_sc2_1_opening_asks_for_a_po_seat_and_for_no_engineer_seat():
     seats = _step("opening.md", "O", "O4")
@@ -508,6 +641,7 @@ def test_state_file_keeps_schema_2_and_its_nine_keys_and_a_requirements_run_reco
 
 # --- SC2.1: the steps a requirements run asks ---
 
+
 def test_sc2_1_requirements_run_asks_only_the_request_halfs_steps_the_terms_and_the_gherkin():
     steps = _steps("request.md", "Q")
     assert list(steps) == [step for step, _ in REQUEST_STEPS]
@@ -528,12 +662,16 @@ def test_a_place_the_po_seat_refuses_at_non_goals_is_kept_in_the_state_file_for_
     non_goals = _step("request.md", "Q", "Q9")
     assert "a thing we will not build, or a place we will not touch?" in non_goals
     assert "`answers.non_goals`" in non_goals
-    assert re.search(r"a place we will not touch goes to `answers\.out_of_scope`[^.]*"
-                     r"for the design run", non_goals), non_goals
+    assert re.search(
+        r"a place we will not touch goes to `answers\.out_of_scope`[^.]*"
+        r"for the design run",
+        non_goals,
+    ), non_goals
     assert "Record `answers.non_goals` (list" in non_goals
 
 
 # --- SC2.1: the checks before the PO seat signs, and the signature ---
+
 
 def test_sc2_1_checks_run_before_the_po_seat_signs_and_ready_check_8_names_the_po_seat_alone():
     steps = _po_steps()
@@ -541,7 +679,9 @@ def test_sc2_1_checks_run_before_the_po_seat_signs_and_ready_check_8_names_the_p
         assert step in steps, step
         assert steps[step].startswith(f"{step}. {name} - "), (step, steps[step][:40])
     assert f"one Bash call `{DRAFT_COMMAND}`" in steps["P1"]
-    assert "READ the document against ready checks 1 to 8, each a question" in steps["P3"]
+    assert (
+        "READ the document against ready checks 1 to 8, each a question" in steps["P3"]
+    )
     assert f"`{MEASURED_REQUEST}`" in steps["P5"]  # `Measured:`, kept byte for byte
     assert "ASK the PO seat" in steps["P6"]
     checks = _ready_checks()
@@ -587,6 +727,7 @@ def test_sc2_1_the_run_ends_by_naming_the_design_run_as_the_next_command():
 
 # --- SC2.1: a later run ---
 
+
 def test_sc2_1_a_later_run_goes_on_at_the_step_its_state_file_names():
     skill = _flat(_text(SKILL_DIR / "SKILL.md"))
     assert "a later run resumes at the exact step `next` names" in skill
@@ -595,16 +736,20 @@ def test_sc2_1_a_later_run_goes_on_at_the_step_its_state_file_names():
     for name in ("request.md", "signing.md"):
         assert "writes the state file with `next` unchanged" in _flat(_flow(name)), name
     # Each flow of the run leaves `next` at the first step of the flow after it.
-    hand_overs = (("opening.md", "O", "O6", "request", "Q1"),
-                  ("request.md", "Q", "Q15", "request", "P1"),
-                  ("signing.md", "[A-Z]", "P7", "output", "W1"),
-                  ("output.md", "W", "W2", "complete", "null"))
+    hand_overs = (
+        ("opening.md", "O", "O6", "request", "Q1"),
+        ("request.md", "Q", "Q15", "request", "P1"),
+        ("signing.md", "[A-Z]", "P7", "output", "W1"),
+        ("output.md", "W", "W2", "complete", "null"),
+    )
     for name, letter, step, phase, following in hand_overs:
         body = _step(name, letter, step)
         assert f"`phase: {phase}`" in body, (step, phase)
         assert f"`next: {following}`" in body, (step, following)
-    assert ("`request` - LOAD {skill-dir}/flows/request.md, or {skill-dir}/flows/signing.md"
-            " when `next` names a P step") in skill
+    assert (
+        "`request` - LOAD {skill-dir}/flows/request.md, or {skill-dir}/flows/signing.md"
+        " when `next` names a P step"
+    ) in skill
     assert "`output` - LOAD {skill-dir}/flows/output.md" in skill
 
 
@@ -623,6 +768,7 @@ def test_a_run_on_a_finished_state_reports_its_paths_and_the_design_runs_command
 
 # --- the unit's done_means ---
 
+
 def test_done_means_requirements_document_names_the_po_seat_only_and_the_design_run_is_named_after_its_signature():
     seat_lines = [line for line in _template().splitlines() if "seat" in line.lower()]
     assert seat_lines, "the template names no seat"
@@ -638,6 +784,7 @@ def test_done_means_requirements_document_names_the_po_seat_only_and_the_design_
 
 # --- Constraints 1 and 2 of the feature document ---
 
+
 def test_c1_c2_every_prompt_file_the_unit_touches_keeps_the_promptlang_form_the_ceiling_and_one_segment_commands():
     for name, marker in TOUCHED.items():
         path = SKILL_DIR / name
@@ -645,9 +792,12 @@ def test_c1_c2_every_prompt_file_the_unit_touches_keeps_the_promptlang_form_the_
         text = _text(path)
         assert marker in _flat(text), (name, "the unit's text is missing")
         assert text.startswith("---\n") and "name:" in text.split("---", 2)[1], name
-        description = next(line for line in text.split("---", 2)[1].splitlines()
-                           if line.startswith("description:"))
-        value = description[len("description:"):].strip()
+        description = next(
+            line
+            for line in text.split("---", 2)[1].splitlines()
+            if line.startswith("description:")
+        )
+        value = description[len("description:") :].strip()
         assert value and not value.startswith(('"', "'", ">", "|")), name
         assert ": " not in value and " #" not in value, name
         opened = re.findall(r"<([a-z][a-z0-9-]*)>", text)
@@ -663,4 +813,7 @@ def test_c1_c2_every_prompt_file_the_unit_touches_keeps_the_promptlang_form_the_
                 commands = re.findall(r"`([^`]+)`", line)
                 assert commands, (path.name, line)
                 for command in commands:
-                    assert not any(ch in command for ch in CHAIN_CHARS), (path.name, command)
+                    assert not any(ch in command for ch in CHAIN_CHARS), (
+                        path.name,
+                        command,
+                    )

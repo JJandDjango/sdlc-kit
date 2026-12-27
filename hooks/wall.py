@@ -41,8 +41,11 @@ def git(cwd: str, *args: str) -> str | None:
     try:
         result = subprocess.run(
             ["git", "-C", cwd, *args],
-            capture_output=True, encoding="utf-8", errors="replace",
-            creationflags=NO_WINDOW)
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+            creationflags=NO_WINDOW,
+        )
     except OSError:
         return None
     out = (result.stdout or "").strip()
@@ -53,7 +56,9 @@ def named_strings(tool: str, tool_input: dict) -> list[tuple[str, bool]]:
     """The strings the call names, in order, each with whether it is the
     file argument of `-m taskcontract interface`; a value that is no string is left out."""
     fields = {
-        "Read": ["file_path"], "Edit": ["file_path"], "Write": ["file_path"],
+        "Read": ["file_path"],
+        "Edit": ["file_path"],
+        "Write": ["file_path"],
         "NotebookEdit": ["notebook_path"],
         "Grep": ["path", "glob"],  # its `pattern` is a regex, never a path
         "Glob": ["path", "pattern"],
@@ -64,7 +69,9 @@ def named_strings(tool: str, tool_input: dict) -> list[tuple[str, bool]]:
     if tool != "Bash":
         return []
     words = bash_words(tool_input)
-    return [(w, i >= 3 and words[i - 3:i] == INTERFACE_CALL) for i, w in enumerate(words)]
+    return [
+        (w, i >= 3 and words[i - 3 : i] == INTERFACE_CALL) for i, w in enumerate(words)
+    ]
 
 
 def bash_words(tool_input: dict) -> list[str]:
@@ -109,10 +116,14 @@ def holds(entry: str, path: str, glob_word: bool, reverse: bool = True) -> bool:
         if path == folder or path.startswith(folder + "/"):
             return True
         return reverse and fnmatch.fnmatchcase(entry, path)
-    return fnmatch.fnmatchcase(path, entry) or (reverse and fnmatch.fnmatchcase(entry, path))
+    return fnmatch.fnmatchcase(path, entry) or (
+        reverse and fnmatch.fnmatchcase(entry, path)
+    )
 
 
-def crossing(operator: str, wall, path: str, glob_word: bool, exempt: bool) -> str | None:
+def crossing(
+    operator: str, wall, path: str, glob_word: bool, exempt: bool
+) -> str | None:
     """What the path is, as the wall refuses it for the operator; None when it passes."""
     if operator == "developer":
         if any(holds(e, path, glob_word) for e in wall.functional):
@@ -121,7 +132,9 @@ def crossing(operator: str, wall, path: str, glob_word: bool, exempt: bool) -> s
     if any(holds(e, path, glob_word) for e in wall.unit):
         return "unit test"
     if any(holds(e, path, glob_word) for e in wall.code):
-        if exempt or any(holds(e, path, glob_word, reverse=False) for e in wall.interface):
+        if exempt or any(
+            holds(e, path, glob_word, reverse=False) for e in wall.interface
+        ):
             return None
         return "implementation body"
     return None
@@ -130,7 +143,11 @@ def crossing(operator: str, wall, path: str, glob_word: bool, exempt: bool) -> s
 def respond(data: bytes) -> str | None:
     """The refusal line for one event, or None to let the call through."""
     event = json.loads(data)
-    if not isinstance(event, dict) or not isinstance(event.get("cwd"), str) or not event["cwd"]:
+    if (
+        not isinstance(event, dict)
+        or not isinstance(event.get("cwd"), str)
+        or not event["cwd"]
+    ):
         return None
     cwd = event["cwd"]
     folder = git(cwd, "rev-parse", "--absolute-git-dir")
@@ -152,6 +169,7 @@ def respond(data: bytes) -> str | None:
     # the taskcontract beside the hook, ahead of any other package of that name
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     from taskcontract.declaration import read_test, read_wall
+
     wall = read_wall(root)
     if wall is None:
         return None
@@ -164,13 +182,19 @@ def respond(data: bytes) -> str | None:
     if tool == "Bash":
         declared = read_test(root)
         words = bash_words(tool_input)
-        if declared is not None and words and words in (declared.command, declared.build):
+        if (
+            declared is not None
+            and words
+            and words in (declared.command, declared.build)
+        ):
             return None
     for word, exempt in named_strings(tool, tool_input):
         path = relative(word, root)
         if path is None:
             continue
-        what = crossing(operator, wall, path, any(c in word for c in GLOB_CHARS), exempt)
+        what = crossing(
+            operator, wall, path, any(c in word for c in GLOB_CHARS), exempt
+        )
         if what is not None:
             return f"Task {task['task']}: {NAMES[operator]} reads no {what}: {word}"
     return None

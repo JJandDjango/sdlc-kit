@@ -132,8 +132,9 @@ from .scope_check import contract_scope, in_any, matches
 
 G1_DIR = Path(".sdlc") / "g1"
 COMPONENTS = Path("specs") / "components.yaml"
-COMPONENT_SCHEMA = (Path(__file__).resolve().parent / "schemas"
-                    / "component-declaration.schema.json")
+COMPONENT_SCHEMA = (
+    Path(__file__).resolve().parent / "schemas" / "component-declaration.schema.json"
+)
 ITEMS_PATH = Path(__file__).resolve().parent / "data" / "g1-items.yaml"
 FEATURES = Path("docs") / "features"
 SEAT_TERM = Path("specs") / "vocabulary" / "intake-seat.yaml"
@@ -169,8 +170,10 @@ PASSING = "G1.2: the model of {component} passes {tool}"
 
 UNCHECKED = "G1.3: item {n} {item} is unchecked in {section}"
 ALL_CHECKED = "G1.3: the review checks all {count} items"
-NO_DOCUMENT = ("G1.3: no feature document at docs/features/{feature}.md; "
-               "write it and run intake again, or add {feature} to g1.exempt")
+NO_DOCUMENT = (
+    "G1.3: no feature document at docs/features/{feature}.md; "
+    "write it and run intake again, or add {feature} to g1.exempt"
+)
 
 # A feature document's revision table, read as `tree.drift` reads it: a
 # pipe after a backslash never splits a cell; a counted row's last cell
@@ -235,7 +238,9 @@ class KitFault(Exception):
 def _reason(exc: Exception) -> str:
     """Why a file failed, on one line: the system's reason when it gives
     one, else the exception's text."""
-    return _one_text_line(getattr(exc, "strerror", None) or str(exc)) or "no reason given"
+    return (
+        _one_text_line(getattr(exc, "strerror", None) or str(exc)) or "no reason given"
+    )
 
 
 def _ended(exc: Exception) -> str:
@@ -253,8 +258,14 @@ def read_config(root: Path) -> dict:
     """.sdlc/config.yaml as a mapping; a missing or unreadable file is empty.
     `config_fault` says whether a file that stands can be read."""
     try:
-        doc = yaml.safe_load((root / ".sdlc" / "config.yaml").read_text(encoding="utf-8"))
-    except (OSError, ValueError, yaml.YAMLError):  # a date no calendar holds is a ValueError
+        doc = yaml.safe_load(
+            (root / ".sdlc" / "config.yaml").read_text(encoding="utf-8")
+        )
+    except (
+        OSError,
+        ValueError,
+        yaml.YAMLError,
+    ):  # a date no calendar holds is a ValueError
         return {}
     return doc if isinstance(doc, dict) else {}
 
@@ -282,7 +293,10 @@ def config_fault(root: Path) -> str | None:
         doc = yaml.safe_load(raw.decode("utf-8"))
     except UnicodeDecodeError:
         return "it is not UTF-8"
-    except (yaml.YAMLError, ValueError) as exc:  # a date no calendar holds is a ValueError
+    except (
+        yaml.YAMLError,
+        ValueError,
+    ) as exc:  # a date no calendar holds is a ValueError
         problem = getattr(exc, "problem", None) or str(exc)
         mark = getattr(exc, "problem_mark", None)
         where = f" at line {mark.line + 1}" if mark is not None else ""
@@ -294,8 +308,11 @@ def config_fault(root: Path) -> str | None:
     section = doc.get("g1")
     if "g1" in doc and not isinstance(section, dict):
         return "g1 is no mapping"
-    if isinstance(section, dict) and "exempt" in section \
-            and not _text_list(section["exempt"]):
+    if (
+        isinstance(section, dict)
+        and "exempt" in section
+        and not _text_list(section["exempt"])
+    ):
         return "g1.exempt is no list of text"
     return None
 
@@ -341,8 +358,13 @@ def gated(root: Path, config: dict, feature_id: str) -> bool:
         return False
     try:
         contract = yaml.safe_load(
-            (root / "specs" / feature_id / "contract.yaml").read_text(encoding="utf-8"))
-    except (OSError, ValueError, yaml.YAMLError):  # a date no calendar holds is a ValueError
+            (root / "specs" / feature_id / "contract.yaml").read_text(encoding="utf-8")
+        )
+    except (
+        OSError,
+        ValueError,
+        yaml.YAMLError,
+    ):  # a date no calendar holds is a ValueError
         return True
     return not born_ungated(contract)
 
@@ -375,11 +397,14 @@ def schema_entries(config: dict, root: Path | None = None) -> list[dict] | None:
             for pattern in entry["paths"]:
                 shown = _one_text_line(pattern) or repr(pattern)
                 if not _plain_pattern(pattern):
-                    raise Unreadable(f"entry {n} holds the pattern {shown}, which is "
-                                     "absolute or holds ..")
+                    raise Unreadable(
+                        f"entry {n} holds the pattern {shown}, which is "
+                        "absolute or holds .."
+                    )
                 if not _files(root, pattern):
-                    raise Unreadable(f"entry {n} holds the pattern {shown}, which "
-                                     "matches no file")
+                    raise Unreadable(
+                        f"entry {n} holds the pattern {shown}, which matches no file"
+                    )
     return entries
 
 
@@ -392,8 +417,12 @@ def schemas_in_scope(root: Path, scope: list[str], entries: list[dict]) -> list[
         for pattern in entry["paths"]:
             for path in _files(root, str(pattern)):
                 if path not in found and in_any(path, scope):
-                    found[path] = Schema(path, str(entry.get("linter")),
-                                         pin if isinstance(pin, str) else "", n)
+                    found[path] = Schema(
+                        path,
+                        str(entry.get("linter")),
+                        pin if isinstance(pin, str) else "",
+                        n,
+                    )
     return [found[path] for path in sorted(found)]
 
 
@@ -433,8 +462,11 @@ def _files(root: Path, pattern: str) -> list[str]:
     try:
         for folder, names, files in os.walk(root):
             under = Path(folder).relative_to(root).parts
-            names[:] = [name for name in names if name != ".git"
-                        and _leads_to(wanted, [*under, name])]
+            names[:] = [
+                name
+                for name in names
+                if name != ".git" and _leads_to(wanted, [*under, name])
+            ]
             for name in files:
                 path = "/".join([*under, name])
                 if matches(path, entry):
@@ -453,8 +485,11 @@ def _leads_to(wanted: list[str], folder: list[str]) -> bool:
 
 def _inside(path: str) -> bool:
     """Whether a path from the root stays under the root."""
-    return not Path(path).is_absolute() and not path.startswith("/") \
+    return (
+        not Path(path).is_absolute()
+        and not path.startswith("/")
         and ".." not in path.split("/")
+    )
 
 
 def _is_file(path: Path) -> bool:
@@ -474,24 +509,38 @@ def sha256_of(path: Path) -> str | None:
         return None
 
 
-def last_record(root: Path, feature_id: str, condition: str,
-                folder: Path = G1_DIR) -> dict | None:
+def last_record(
+    root: Path, feature_id: str, condition: str, folder: Path = G1_DIR
+) -> dict | None:
     """The last record of the condition in the feature's record file, in the
     gate's folder; a file that is absent or cannot be read counts as no
     record."""
     try:
-        doc = yaml.safe_load((root / folder / f"{feature_id}.yaml").read_text(encoding="utf-8"))
-    except (OSError, ValueError, yaml.YAMLError):  # a date no calendar holds is a ValueError
+        doc = yaml.safe_load(
+            (root / folder / f"{feature_id}.yaml").read_text(encoding="utf-8")
+        )
+    except (
+        OSError,
+        ValueError,
+        yaml.YAMLError,
+    ):  # a date no calendar holds is a ValueError
         return None
     records = doc.get("records") if isinstance(doc, dict) else None
     if not isinstance(records, list):
         return None
-    return next((r for r in reversed(records)
-                 if isinstance(r, dict) and r.get("condition") == condition), None)
+    return next(
+        (
+            r
+            for r in reversed(records)
+            if isinstance(r, dict) and r.get("condition") == condition
+        ),
+        None,
+    )
 
 
-def _matching_run(runs: list, schema: Schema, pin_hash: str | None,
-                  file_hash: str | None) -> tuple[dict, dict] | None:
+def _matching_run(
+    runs: list, schema: Schema, pin_hash: str | None, file_hash: str | None
+) -> tuple[dict, dict] | None:
     """The first run that holds the schema's result, with its file entry:
     the run's tool is the entry's linter, its pin the entry's pin with the
     hash given, and its `files` an entry for the schema's path with the
@@ -505,14 +554,19 @@ def _matching_run(runs: list, schema: Schema, pin_hash: str | None,
         if pin.get("path") != schema.pin or pin.get("sha256") != pin_hash:
             continue
         for held in files:
-            if (isinstance(held, dict) and isinstance(held.get("path"), str)
-                    and held["path"] == schema.path and held.get("sha256") == file_hash):
+            if (
+                isinstance(held, dict)
+                and isinstance(held.get("path"), str)
+                and held["path"] == schema.path
+                and held.get("sha256") == file_hash
+            ):
                 return run, held
     return None
 
 
-def read_lint(root: Path, feature_id: str, scope: list[str],
-              config: dict) -> tuple[str, list[Finding]]:
+def read_lint(
+    root: Path, feature_id: str, scope: list[str], config: dict
+) -> tuple[str, list[Finding]]:
     """G1.1's status and its findings, in path order.
 
     `to do` when `g1.schemas` is absent or cannot be read, or the scope is
@@ -554,13 +608,25 @@ def read_lint(root: Path, feature_id: str, scope: list[str],
         if run.get("installed") is False:
             if schema.linter not in missing:
                 missing.add(schema.linter)
-                findings.append(Finding(feature_id, LINT, "RS101",
-                                        NOT_INSTALLED.format(tool=schema.linter)))
+                findings.append(
+                    Finding(
+                        feature_id,
+                        LINT,
+                        "RS101",
+                        NOT_INSTALLED.format(tool=schema.linter),
+                    )
+                )
         elif pin_hash is None or not isinstance(count, int) or isinstance(count, bool):
             unmatched = True
         elif count > 0:
-            findings.append(Finding(feature_id, LINT, "RS102", NOT_CLEAN.format(
-                file=schema.path, tool=schema.linter, n=count)))
+            findings.append(
+                Finding(
+                    feature_id,
+                    LINT,
+                    "RS102",
+                    NOT_CLEAN.format(file=schema.path, tool=schema.linter, n=count),
+                )
+            )
     if findings:
         return FAILED, findings
     return (TO_DO if unmatched else DONE), []
@@ -579,10 +645,14 @@ def components(root: Path) -> list[dict] | None:
         doc = yaml.safe_load(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError) as exc:
         raise Unreadable(getattr(exc, "strerror", None) or "cannot be read") from None
-    except (yaml.YAMLError, ValueError) as exc:  # a date no calendar holds is a ValueError
+    except (
+        yaml.YAMLError,
+        ValueError,
+    ) as exc:  # a date no calendar holds is a ValueError
         mark = getattr(exc, "problem_mark", None)
-        raise Unreadable(f"YAML error at line {mark.line + 1}" if mark is not None
-                         else "YAML error") from None
+        raise Unreadable(
+            f"YAML error at line {mark.line + 1}" if mark is not None else "YAML error"
+        ) from None
     schema = _kit_schema()
     error = next(iter(Draft202012Validator(schema).iter_errors(doc)), None)
     if error is not None:
@@ -596,8 +666,10 @@ def components(root: Path) -> list[dict] | None:
         seen.add(name)
         for key in ("model", "model_config"):
             if isinstance(entry.get(key), str) and _outside(root, entry[key]):
-                raise Unreadable(f"component {name}: {key} {_one_text_line(entry[key])} "
-                                 "is outside the repository")
+                raise Unreadable(
+                    f"component {name}: {key} {_one_text_line(entry[key])} "
+                    "is outside the repository"
+                )
     return doc["components"]
 
 
@@ -614,7 +686,9 @@ def _kit_schema() -> dict:
         reason = _reason(exc)
     else:
         return schema
-    raise KitFault(f"the kit's schema cannot be read: {COMPONENT_SCHEMA.name} ({reason})")
+    raise KitFault(
+        f"the kit's schema cannot be read: {COMPONENT_SCHEMA.name} ({reason})"
+    )
 
 
 def _outside(root: Path, path: str) -> bool:
@@ -635,8 +709,11 @@ def entries_in_scope(scope: list[str], entries: list[dict]) -> list[dict]:
     Letter case is ignored, and an entry the kit cannot read plainly
     counts as overlapping. A link from one folder to another is not seen,
     since nothing is read from disk."""
-    return [entry for entry in entries
-            if any(_overlap(path, held) for path in entry["paths"] for held in scope)]
+    return [
+        entry
+        for entry in entries
+        if any(_overlap(path, held) for path in entry["paths"] for held in scope)
+    ]
 
 
 def hard_cores_in_scope(scope: list[str], entries: list[dict]) -> list[dict]:
@@ -691,7 +768,8 @@ def _plain(entry: str) -> bool:
     `..`, or has white space at either end. The root is not plain."""
     return ":" not in entry and all(
         segment not in ("", ".", "..") and segment == segment.strip()
-        for segment in entry.split("/"))
+        for segment in entry.split("/")
+    )
 
 
 def _wild(entry: str) -> bool:
@@ -701,7 +779,9 @@ def _wild(entry: str) -> bool:
 def _literal(entry: str) -> str:
     """The entry's text before its first wildcard; the whole text when it
     has none."""
-    return entry[:min((entry.index(c) for c in "*?[" if c in entry), default=len(entry))]
+    return entry[
+        : min((entry.index(c) for c in "*?[" if c in entry), default=len(entry))
+    ]
 
 
 def _has_model(root: Path, core: dict) -> bool:
@@ -720,9 +800,10 @@ def _pins(root: Path, core: dict) -> dict:
     return {
         "component": core["id"],
         "tool": core["checker"],
-        "model_folder": {"path": f"{folder}/" if folder else "./",
-                         "sha256": folder_hash(root / folder if folder else root,
-                                               core["checker"])},
+        "model_folder": {
+            "path": f"{folder}/" if folder else "./",
+            "sha256": folder_hash(root / folder if folder else root, core["checker"]),
+        },
         "config": {"path": config, "sha256": sha256_of(root / config)},
     }
 
@@ -756,8 +837,9 @@ def _raise(exc: OSError) -> None:
     raise exc
 
 
-def read_model(root: Path, feature_id: str,
-               scope: list[str]) -> tuple[str, list[Finding]]:
+def read_model(
+    root: Path, feature_id: str, scope: list[str]
+) -> tuple[str, list[Finding]]:
     """G1.2's status and its findings, in the declaration's order.
 
     `to do` when specs/components.yaml is absent or cannot be read, or the
@@ -792,25 +874,42 @@ def read_model(root: Path, feature_id: str,
     unmatched = False
     for core in cores:
         if not _has_model(root, core):
-            findings.append(Finding(feature_id, MODEL, "RS201",
-                                    NO_MODEL.format(component=core["id"])))
+            findings.append(
+                Finding(
+                    feature_id, MODEL, "RS201", NO_MODEL.format(component=core["id"])
+                )
+            )
             continue
         pins = _pins(root, core)
         tool = pins["tool"]
-        entry = next((e for e in held if isinstance(e, dict)
-                      and all(e.get(key) == value for key, value in pins.items())), None)
+        entry = next(
+            (
+                e
+                for e in held
+                if isinstance(e, dict)
+                and all(e.get(key) == value for key, value in pins.items())
+            ),
+            None,
+        )
         if entry is None or pins["model_folder"]["sha256"] is None:
             unmatched = True
         elif entry.get("installed") is False:
             if tool not in missing:
                 missing.add(tool)
-                findings.append(Finding(feature_id, MODEL, "RS202",
-                                        NO_CHECKER.format(tool=tool)))
+                findings.append(
+                    Finding(feature_id, MODEL, "RS202", NO_CHECKER.format(tool=tool))
+                )
         elif entry.get("installed") is not True or pins["config"]["sha256"] is None:
             unmatched = True
         elif entry.get("result") == FAIL:
-            findings.append(Finding(feature_id, MODEL, "RS203", NOT_PASSING.format(
-                component=core["id"], tool=tool)))
+            findings.append(
+                Finding(
+                    feature_id,
+                    MODEL,
+                    "RS203",
+                    NOT_PASSING.format(component=core["id"], tool=tool),
+                )
+            )
         elif entry.get("result") != PASS:
             unmatched = True
     if findings:
@@ -835,8 +934,11 @@ def _names(value) -> bool:
     """Whether the value is a text on one line that holds a letter or a
     digit: blanks, a dash or a zero-width space name no person and no
     section."""
-    return (isinstance(value, str) and _one_line(value)
-            and any(ch.isalnum() for ch in value))
+    return (
+        isinstance(value, str)
+        and _one_line(value)
+        and any(ch.isalnum() for ch in value)
+    )
 
 
 def ready_revision(lines: list[str]) -> int | None:
@@ -883,8 +985,10 @@ def derived_from(root: Path, feature_id: str) -> dict[str, str]:
     file is there. Unreadable with the reason when the requirements
     document is no file, or a document names no revision."""
     found: dict[str, str] = {}
-    for key, name in (("requirements", f"{feature_id}.md"),
-                      ("design", f"{feature_id}.design.md")):
+    for key, name in (
+        ("requirements", f"{feature_id}.md"),
+        ("design", f"{feature_id}.design.md"),
+    ):
         shown = (FEATURES / name).as_posix()
         if not (root / FEATURES / name).is_file():
             if key == "design":
@@ -954,16 +1058,24 @@ def read_review(root: Path, feature_id: str) -> tuple[str, list[Finding]]:
     is held against the roster at the call alone.
     """
     if not (root / FEATURES / f"{feature_id}.md").is_file():
-        return FAILED, [Finding(feature_id, REVIEW, "RS302",
-                                NO_DOCUMENT.format(feature=feature_id))]
+        return FAILED, [
+            Finding(feature_id, REVIEW, "RS302", NO_DOCUMENT.format(feature=feature_id))
+        ]
     names = items()
     record = last_record(root, feature_id, REVIEW)
     unchecked = _unchecked(record, names) if record is not None else None
     if unchecked is None:
         return TO_DO, []
     if unchecked:
-        return FAILED, [Finding(feature_id, REVIEW, "RS301", UNCHECKED.format(
-            n=n, item=names[n], section=section)) for n, section in unchecked]
+        return FAILED, [
+            Finding(
+                feature_id,
+                REVIEW,
+                "RS301",
+                UNCHECKED.format(n=n, item=names[n], section=section),
+            )
+            for n, section in unchecked
+        ]
     try:
         current = derived_from(root, feature_id)
     except Unreadable:
@@ -987,17 +1099,20 @@ def main_g1_check(args) -> int:
     config = read_config(root)
     if not gated(root, config, feature_id):
         return _refuse(_not_active(feature_id))
-    readers = ((LINT, lambda: read_lint(root, feature_id, scope, config)),
-               (MODEL, lambda: read_model(root, feature_id, scope)),
-               (REVIEW, lambda: read_review(root, feature_id)))
+    readers = (
+        (LINT, lambda: read_lint(root, feature_id, scope, config)),
+        (MODEL, lambda: read_model(root, feature_id, scope)),
+        (REVIEW, lambda: read_review(root, feature_id)),
+    )
     statuses: dict[str, str] = {}
     findings: list[Finding] = []
     for condition, reader in readers:
         try:
             statuses[condition], found = reader()
         except Exception as exc:  # the first reader that fails is the one named
-            return _refuse(f"{feature_id}: unreadable G1 reading: {condition} "
-                           f"({_ended(exc)})")
+            return _refuse(
+                f"{feature_id}: unreadable G1 reading: {condition} ({_ended(exc)})"
+            )
         findings += found
     note = ", ".join(f"{condition} {status}" for condition, status in statuses.items())
     green = all(status == DONE for status in statuses.values())
@@ -1018,8 +1133,9 @@ def main_g1_record(args) -> int:
     if args.kind == "model":
         return record_model(Path("."), args.id)
     if args.kind == "review":
-        return record_review(Path("."), args.id, args.by, args.seat,
-                             args.checked, args.unchecked)
+        return record_review(
+            Path("."), args.id, args.by, args.seat, args.checked, args.unchecked
+        )
     return record_lint(Path("."), args.id)
 
 
@@ -1040,7 +1156,9 @@ def record_lint(root: Path, feature_id: str) -> int:
     """
     try:
         scope = contract_scope(root, feature_id)
-    except ValueError:  # a contract that is not UTF-8, or holds a date no calendar holds
+    except (
+        ValueError
+    ):  # a contract that is not UTF-8, or holds a date no calendar holds
         scope = []
     if scope is None:
         return _refuse(_no_contract(feature_id))
@@ -1060,27 +1178,38 @@ def record_lint(root: Path, feature_id: str) -> int:
         return _refuse(f"{feature_id}: no g1.schemas in .sdlc/config.yaml")
     for n, entry in enumerate(entries, start=1):  # no call can carry a NUL
         if "\0" in entry["pin"]:
-            return _refuse(f"{feature_id}: g1.schemas cannot be read: entry {n} "
-                           "names a pin that holds a NUL character")
+            return _refuse(
+                f"{feature_id}: g1.schemas cannot be read: entry {n} "
+                "names a pin that holds a NUL character"
+            )
     schemas = schemas_in_scope(root, scope, entries)
     if not schemas:
         print(NO_SCHEMA)
         return 0
-    runs = [[schema for schema in schemas if schema.entry == n]
-            for n in sorted({schema.entry for schema in schemas})]
-    unknown = next((run[0].linter for run in runs if run[0].linter not in LINTERS), None)
+    runs = [
+        [schema for schema in schemas if schema.entry == n]
+        for n in sorted({schema.entry for schema in schemas})
+    ]
+    unknown = next(
+        (run[0].linter for run in runs if run[0].linter not in LINTERS), None
+    )
     if unknown is not None:
-        return _refuse(f"{feature_id}: g1.schemas names a linter the kit does not know: {unknown}")
+        return _refuse(
+            f"{feature_id}: g1.schemas names a linter the kit does not know: {unknown}"
+        )
     for run in runs:
         inside = _inside_root(root, run[0].linter)
         if inside is not None:
-            return _refuse(f"{feature_id}: {run[0].linter} resolves inside the repository: {inside}")
+            return _refuse(
+                f"{feature_id}: {run[0].linter} resolves inside the repository: {inside}"
+            )
     path = root / G1_DIR / f"{feature_id}.yaml"
     try:
         doc = _existing(path)
     except Unreadable as exc:
-        return _refuse(f"{PROG}: unreadable record: "
-                       f"{(G1_DIR / path.name).as_posix()} ({exc})")
+        return _refuse(
+            f"{PROG}: unreadable record: {(G1_DIR / path.name).as_posix()} ({exc})"
+        )
     held, results = [], []
     for run in runs:
         tool, pin = run[0].linter, run[0].pin
@@ -1091,21 +1220,30 @@ def record_lint(root: Path, feature_id: str) -> int:
                 print(text, file=sys.stderr)
             return 2
         results.append(result)
-        held.append({
-            "tool": tool,
-            "tool_version": result[0] if result else None,
-            "installed": result is not None,
-            "pin": {"path": pin, "sha256": sha256_of(root / pin) if pin else None},
-            "files": [{"path": schema.path, "sha256": sha256_of(root / schema.path),
-                       "reported": result[1][n] if result else None}
-                      for n, schema in enumerate(run)],
-        })
-    doc["records"].append({
-        "condition": LINT,
-        "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "head": head_id(root),
-        "runs": held,
-    })
+        held.append(
+            {
+                "tool": tool,
+                "tool_version": result[0] if result else None,
+                "installed": result is not None,
+                "pin": {"path": pin, "sha256": sha256_of(root / pin) if pin else None},
+                "files": [
+                    {
+                        "path": schema.path,
+                        "sha256": sha256_of(root / schema.path),
+                        "reported": result[1][n] if result else None,
+                    }
+                    for n, schema in enumerate(run)
+                ],
+            }
+        )
+    doc["records"].append(
+        {
+            "condition": LINT,
+            "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "head": head_id(root),
+            "runs": held,
+        }
+    )
     try:
         _write(path, doc)
     except Unreadable as exc:
@@ -1126,8 +1264,9 @@ def record_lint(root: Path, feature_id: str) -> int:
     return 0 if green else 1
 
 
-def _lint_run(root: Path, tool: str, pin: str,
-              run: list[Schema]) -> tuple[str, list[int]] | None:
+def _lint_run(
+    root: Path, tool: str, pin: str, run: list[Schema]
+) -> tuple[str, list[int]] | None:
     """One run: the tool's version and the count for each file of the run,
     in path order. None when the tool is not found or did not start, with
     no more file linted. NoResult with the tool's text when the tool
@@ -1153,17 +1292,42 @@ def _argv(program: str, tool: str, file: str, pin: str) -> list[str]:
     returned. Spectral is quiet, so a clean run prints a JSON array alone,
     and fails from a warning up."""
     if tool == "buf":
-        return [program, "lint", "--config", pin, "--path", file, "--error-format", "json"]
-    return [program, "lint", file, "--ruleset", pin, "--format", "json", "--quiet",
-            "--fail-severity", "warn"]
+        return [
+            program,
+            "lint",
+            "--config",
+            pin,
+            "--path",
+            file,
+            "--error-format",
+            "json",
+        ]
+    return [
+        program,
+        "lint",
+        file,
+        "--ruleset",
+        pin,
+        "--format",
+        "json",
+        "--quiet",
+        "--fail-severity",
+        "warn",
+    ]
 
 
 def _start(argv: list[str], folder: Path) -> subprocess.CompletedProcess | None:
     """One tool call inside the folder, its output captured, with no window
     and no time limit; None when the tool cannot start."""
     try:
-        return subprocess.run(argv, cwd=folder, capture_output=True, encoding="utf-8",
-                              errors="replace", creationflags=NO_WINDOW)
+        return subprocess.run(
+            argv,
+            cwd=folder,
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+            creationflags=NO_WINDOW,
+        )
     except OSError:
         return None
 
@@ -1180,7 +1344,9 @@ def _spectral_count(result: subprocess.CompletedProcess) -> int | None:
         return None
     if not isinstance(rows, list):
         return None
-    count = sum(1 for row in rows if isinstance(row, dict) and row.get("severity") in COUNTED)
+    count = sum(
+        1 for row in rows if isinstance(row, dict) and row.get("severity") in COUNTED
+    )
     return None if result.returncode == 1 and count == 0 else count
 
 
@@ -1240,13 +1406,17 @@ def record_model(root: Path, feature_id: str) -> int:
     except KitFault as exc:
         return _refuse(f"{PROG}: {exc}")
     if entries is None:
-        return _refuse(f"{feature_id}: no component declaration at {COMPONENTS.as_posix()}")
+        return _refuse(
+            f"{feature_id}: no component declaration at {COMPONENTS.as_posix()}"
+        )
     for entry in entries:  # no call can carry a NUL
         for key in ("model", "model_config"):
             if isinstance(entry.get(key), str) and "\0" in entry[key]:
-                return _refuse(f"{feature_id}: {COMPONENTS.as_posix()} cannot be read: "
-                               f"component {_one_text_line(str(entry['id']))}: {key} "
-                               "holds a NUL character")
+                return _refuse(
+                    f"{feature_id}: {COMPONENTS.as_posix()} cannot be read: "
+                    f"component {_one_text_line(str(entry['id']))}: {key} "
+                    "holds a NUL character"
+                )
     cores = hard_cores_in_scope(scope, entries)
     if not cores:
         print(NO_HARD_CORE)
@@ -1258,8 +1428,9 @@ def record_model(root: Path, feature_id: str) -> int:
     try:
         doc = _existing(path)
     except Unreadable as exc:
-        return _refuse(f"{PROG}: unreadable record: "
-                       f"{(G1_DIR / path.name).as_posix()} ({exc})")
+        return _refuse(
+            f"{PROG}: unreadable record: {(G1_DIR / path.name).as_posix()} ({exc})"
+        )
     programs: dict[str, str | None] = {}  # each tool's path; None when not installed
     named: set[str] = set()  # the tools the not-installed line has named
     lines, held, green = [], [], True
@@ -1291,14 +1462,27 @@ def record_model(root: Path, feature_id: str) -> int:
             lines.append(line.format(component=component, tool=tool))
         green = green and result == PASS
     if held:
-        doc["records"].append({
-            "condition": MODEL,
-            "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "head": head_id(root),
-            "cores": [{key: entry[key] for key in ("component", "tool", "installed",
-                                                   "model_folder", "config", "result")}
-                      for entry in held],
-        })
+        doc["records"].append(
+            {
+                "condition": MODEL,
+                "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "head": head_id(root),
+                "cores": [
+                    {
+                        key: entry[key]
+                        for key in (
+                            "component",
+                            "tool",
+                            "installed",
+                            "model_folder",
+                            "config",
+                            "result",
+                        )
+                    }
+                    for entry in held
+                ],
+            }
+        )
         try:
             _write(path, doc)
         except Unreadable as exc:
@@ -1341,14 +1525,18 @@ def _refused_core(root: Path, feature_id: str, cores: list[dict]) -> str | None:
                 return f"{feature_id}: {tool} resolves inside the repository: {inside}"
         if tool == "p":
             try:
-                words = (root / core["model_config"]).read_text(encoding="utf-8").split()
+                words = (
+                    (root / core["model_config"]).read_text(encoding="utf-8").split()
+                )
             except (OSError, UnicodeDecodeError):
                 continue
             if any("\0" in word for word in words):
                 continue  # P cannot read it either: left to its run
             if "-tc" not in words[:-1]:
-                return (f"{feature_id}: the configuration of {core['id']} names no "
-                        f"test case: {core['model_config']}")
+                return (
+                    f"{feature_id}: the configuration of {core['id']} names no "
+                    f"test case: {core['model_config']}"
+                )
     return None
 
 
@@ -1362,12 +1550,22 @@ def _tlc(program: str, root: Path, core: dict, feature_id: str) -> str | None:
     try:
         metadir = tempfile.mkdtemp(prefix="taskcontract-g1-")
     except OSError as exc:
-        raise NoResult(f"{feature_id}: no working folder for the model of {core['id']}: "
-                       f"{exc.strerror or 'it cannot be made'}") from None
+        raise NoResult(
+            f"{feature_id}: no working folder for the model of {core['id']}: "
+            f"{exc.strerror or 'it cannot be made'}"
+        ) from None
     try:
-        result = _start([program, "-metadir", metadir, "-config",
-                         os.path.abspath(root / core["model_config"]), model.name],
-                        model.parent)
+        result = _start(
+            [
+                program,
+                "-metadir",
+                metadir,
+                "-config",
+                os.path.abspath(root / core["model_config"]),
+                model.name,
+            ],
+            model.parent,
+        )
     finally:
         shutil.rmtree(metadir, ignore_errors=True)
     return None if result is None else _verdict("tlc", result)
@@ -1380,8 +1578,10 @@ def _p(program: str, root: Path, core: dict, feature_id: str) -> str | None:
     with no call made; a compile that does not exit 0 gives no result,
     and no check follows. None when P cannot start."""
     model = root / _entry(core["model"])
-    unread = NoResult(f"{feature_id}: the configuration of {core['id']} cannot be "
-                      f"read: {core['model_config']}")
+    unread = NoResult(
+        f"{feature_id}: the configuration of {core['id']} cannot be "
+        f"read: {core['model_config']}"
+    )
     try:
         words = (root / core["model_config"]).read_text(encoding="utf-8").split()
     except (OSError, UnicodeDecodeError):
@@ -1410,8 +1610,11 @@ def _verdict(tool: str, result: subprocess.CompletedProcess) -> str:
 
 def _tool_lines(result: subprocess.CompletedProcess) -> list[str]:
     """What the tool printed, its stderr first, each stream that is not blank."""
-    return [text.rstrip("\n") for text in (result.stderr, result.stdout)
-            if text and text.strip()]
+    return [
+        text.rstrip("\n")
+        for text in (result.stderr, result.stdout)
+        if text and text.strip()
+    ]
 
 
 CHECKS = {"tlc": _tlc, "p": _p}
@@ -1422,8 +1625,14 @@ class Refused(Exception):
     prints after the feature's id."""
 
 
-def record_review(root: Path, feature_id: str, by: list[str], seat: list[str],
-                  checked: list[str], unchecked: list[str]) -> int:
+def record_review(
+    root: Path,
+    feature_id: str,
+    by: list[str],
+    seat: list[str],
+    checked: list[str],
+    unchecked: list[str],
+) -> int:
     """Append one G1.3 record of a named person's answers: exit 0 when the
     review checks every item, 1 when it leaves one unchecked, 2 when the
     call is refused.
@@ -1445,13 +1654,26 @@ def record_review(root: Path, feature_id: str, by: list[str], seat: list[str],
         return _refuse(_not_active(feature_id))
     if not scope:
         return _refuse(_no_scope(feature_id))
-    return write_review(root, feature_id,
-                        Review(REVIEW, ITEMS_PATH, G1_DIR, PROG, UNCHECKED, ALL_CHECKED),
-                        by, seat, checked, unchecked)
+    return write_review(
+        root,
+        feature_id,
+        Review(REVIEW, ITEMS_PATH, G1_DIR, PROG, UNCHECKED, ALL_CHECKED),
+        by,
+        seat,
+        checked,
+        unchecked,
+    )
 
 
-def write_review(root: Path, feature_id: str, review: Review, by: list[str],
-                 seat: list[str], checked: list[str], unchecked: list[str]) -> int:
+def write_review(
+    root: Path,
+    feature_id: str,
+    review: Review,
+    by: list[str],
+    seat: list[str],
+    checked: list[str],
+    unchecked: list[str],
+) -> int:
     """The writer that G1.3 and G2.3 share, for a call whose contract, gate
     and scope are checked: exit 0, 1 or 2 as `record_review` says.
 
@@ -1464,8 +1686,10 @@ def write_review(root: Path, feature_id: str, review: Review, by: list[str],
     try:
         names = items(review.items)
     except (OSError, ValueError, yaml.YAMLError, KeyError, TypeError) as exc:
-        return _refuse(f"{review.prog}: the kit's items cannot be read: "
-                       f"{review.items.name} ({_reason(exc)})")
+        return _refuse(
+            f"{review.prog}: the kit's items cannot be read: "
+            f"{review.items.name} ({_reason(exc)})"
+        )
     try:
         signer = _signer(by)
         sat = _seat(root, seat)
@@ -1479,17 +1703,25 @@ def write_review(root: Path, feature_id: str, review: Review, by: list[str],
         doc = _existing(path)
     except Unreadable as exc:
         return _refuse(f"{review.prog}: unreadable record: {shown} ({exc})")
-    doc["records"].append({
-        "condition": review.condition,
-        "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "head": head_id(root),
-        "by": signer,
-        "seat": sat,
-        **revisions,
-        "items": [{"n": n, "name": name, "checked": n not in sections,
-                   **({"section": sections[n]} if n in sections else {})}
-                  for n, name in names.items()],
-    })
+    doc["records"].append(
+        {
+            "condition": review.condition,
+            "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "head": head_id(root),
+            "by": signer,
+            "seat": sat,
+            **revisions,
+            "items": [
+                {
+                    "n": n,
+                    "name": name,
+                    "checked": n not in sections,
+                    **({"section": sections[n]} if n in sections else {}),
+                }
+                for n, name in names.items()
+            ],
+        }
+    )
     try:
         _write(path, doc, review.folder)
     except Unreadable as exc:
@@ -1528,20 +1760,28 @@ def _seat(root: Path, seat: list[str]) -> str:
     given = _once("--seat", seat)
     try:
         term = yaml.safe_load((root / SEAT_TERM).read_text(encoding="utf-8"))
-    except (OSError, ValueError, yaml.YAMLError):  # a date no calendar holds is a ValueError
+    except (
+        OSError,
+        ValueError,
+        yaml.YAMLError,
+    ):  # a date no calendar holds is a ValueError
         term = None
     if not isinstance(term, dict) or term.get("status") != "ratified":
         raise Refused(f"no ratified intake-seat term at {SEAT_TERM.as_posix()}")
     values = term.get("values")
-    seats = [v for v in values if isinstance(v, str)] if isinstance(values, list) else []
+    seats = (
+        [v for v in values if isinstance(v, str)] if isinstance(values, list) else []
+    )
     if not given or not _one_line(given) or given not in seats:
-        raise Refused(f"--seat {ascii(given)} is no value of the ratified "
-                      "intake-seat term")
+        raise Refused(
+            f"--seat {ascii(given)} is no value of the ratified intake-seat term"
+        )
     return given
 
 
-def _answers(checked: list[str], unchecked: list[str],
-             names: dict[int, str]) -> dict[int, str]:
+def _answers(
+    checked: list[str], unchecked: list[str], names: dict[int, str]
+) -> dict[int, str]:
     """Each unchecked item's section by its number, ends stripped; an item
     the mapping does not hold is checked. Refused unless the two options
     name every item once between them. `--checked` is one list, cut at
@@ -1553,7 +1793,9 @@ def _answers(checked: list[str], unchecked: list[str],
     numbers = {str(n): n for n in names}
     last = max(names)
     if len(checked) > 1:
-        raise Refused(f"--checked is given {len(checked)} times; a review takes one list")
+        raise Refused(
+            f"--checked is given {len(checked)} times; a review takes one list"
+        )
     named: list[int] = []
     sections: dict[int, str] = {}
     for value in checked:
@@ -1561,14 +1803,18 @@ def _answers(checked: list[str], unchecked: list[str],
             raise Refused(f"--checked {ascii(value)} holds a line break")
         for element in value.split(","):
             if element.strip() not in numbers:
-                raise Refused(f"--checked holds {ascii(element)}, which is no item "
-                              f"number from 1 to {last}")
+                raise Refused(
+                    f"--checked holds {ascii(element)}, which is no item "
+                    f"number from 1 to {last}"
+                )
             named.append(numbers[element.strip()])
     for pair in unchecked:
         left, cut, right = pair.partition("=")
         if not _one_line(pair) or not cut or left.strip() not in numbers:
-            raise Refused(f"--unchecked {ascii(pair)} is no <n>=<section> pair on one "
-                          f"line with an item number from 1 to {last}")
+            raise Refused(
+                f"--unchecked {ascii(pair)} is no <n>=<section> pair on one "
+                f"line with an item number from 1 to {last}"
+            )
         if not _names(right):
             raise Refused(f"--unchecked {ascii(pair)} names no section")
         named.append(numbers[left.strip()])
@@ -1576,8 +1822,11 @@ def _answers(checked: list[str], unchecked: list[str],
     twice = [n for n in names if named.count(n) > 1]
     absent = [n for n in names if n not in named]
     if twice or absent:
-        problem = (f"item {twice[0]} is named more than once" if twice
-                   else f"item {absent[0]} is not named")
+        problem = (
+            f"item {twice[0]} is named more than once"
+            if twice
+            else f"item {absent[0]} is not named"
+        )
         raise Refused(f"{problem}; a review names each of the {len(names)} items once")
     return sections
 
@@ -1591,10 +1840,14 @@ def _existing(path: Path) -> dict:
         doc = yaml.safe_load(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError) as exc:
         raise Unreadable(getattr(exc, "strerror", None) or "cannot be read") from None
-    except (yaml.YAMLError, ValueError) as exc:  # a date no calendar holds is a ValueError
+    except (
+        yaml.YAMLError,
+        ValueError,
+    ) as exc:  # a date no calendar holds is a ValueError
         mark = getattr(exc, "problem_mark", None)
-        raise Unreadable(f"YAML error at line {mark.line + 1}" if mark is not None
-                         else "YAML error") from None
+        raise Unreadable(
+            f"YAML error at line {mark.line + 1}" if mark is not None else "YAML error"
+        ) from None
     except Exception as exc:  # `!!bool maybe` is a KeyError; deep nesting recurses
         raise Unreadable(_ended(exc)) from None
     if not isinstance(doc, dict):
@@ -1615,8 +1868,10 @@ def _write(path: Path, doc: dict, folder: Path = G1_DIR) -> None:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
     except (OSError, ValueError) as exc:
-        raise Unreadable(f"the record cannot be written: "
-                         f"{(folder / path.name).as_posix()} ({_reason(exc)})") from None
+        raise Unreadable(
+            f"the record cannot be written: "
+            f"{(folder / path.name).as_posix()} ({_reason(exc)})"
+        ) from None
 
 
 def _no_contract(feature_id: str) -> str:
@@ -1624,8 +1879,10 @@ def _no_contract(feature_id: str) -> str:
 
 
 def _no_scope(feature_id: str) -> str:
-    return (f"{feature_id}: the contract's scope cannot be read at "
-            f"specs/{feature_id}/contract.yaml")
+    return (
+        f"{feature_id}: the contract's scope cannot be read at "
+        f"specs/{feature_id}/contract.yaml"
+    )
 
 
 def _not_active(feature_id: str) -> str:

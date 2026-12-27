@@ -35,8 +35,16 @@ FENCE = "```"
 _NODE = re.compile(r"\s*((?:[A-Za-z0-9_]|-(?!->))+)(\[[^\]]*\])?")
 _ARROW = re.compile(r"\s*-->\s*(?:\|([^|]*)\|)?")
 # Mermaid statements the reader does not read; `end` would parse as a node.
-_KEYWORDS = {"subgraph", "end", "style", "classDef", "class", "linkStyle",
-             "click", "direction"}
+_KEYWORDS = {
+    "subgraph",
+    "end",
+    "style",
+    "classDef",
+    "class",
+    "linkStyle",
+    "click",
+    "direction",
+}
 
 
 class WorkflowError(Exception):
@@ -86,8 +94,14 @@ def _flowchart(lines: list[str]) -> list[str]:
             body.append(lines[i])
             i += 1
         i += 1
-        head = next((line.strip() for line in body
-                     if line.strip() and not line.strip().startswith("%%")), "")
+        head = next(
+            (
+                line.strip()
+                for line in body
+                if line.strip() and not line.strip().startswith("%%")
+            ),
+            "",
+        )
         if head.startswith("flowchart"):
             return body
     return []
@@ -112,8 +126,14 @@ def _statement(line: str) -> list[tuple] | None:
         if not target:
             return None
         label = (arrow.group(1) or "").strip()
-        steps.append(("edge", steps[-1][1] if steps[-1][0] == "node"
-                      else steps[-1][2], target.group(1), label))
+        steps.append(
+            (
+                "edge",
+                steps[-1][1] if steps[-1][0] == "node" else steps[-1][2],
+                target.group(1),
+                label,
+            )
+        )
         steps.append(("node", target.group(1)))
         pos = target.end()
     if line[pos:].strip():
@@ -168,7 +188,7 @@ def _table(lines: list[str]) -> dict[str, Row]:
             break
     else:
         return rows
-    for line in lines[_i + 2:]:
+    for line in lines[_i + 2 :]:
         if not line.strip().startswith("|"):
             break
         cells = _cells(line) + ["", "", ""]
@@ -186,16 +206,20 @@ def _missing(node_id: str, row: Row) -> list[str]:
     """The SC2.3 lines for one node's row: agent model first, then effort."""
     out: list[str] = []
     if not row.agent_model:
-        out.append(f"Node {node_id} did not start: its row in the workflow "
-                   "file has no agent model.")
+        out.append(
+            f"Node {node_id} did not start: its row in the workflow "
+            "file has no agent model."
+        )
     if not row.effort:
-        out.append(f"Node {node_id} did not start: its row in the workflow "
-                   "file has no effort.")
+        out.append(
+            f"Node {node_id} did not start: its row in the workflow file has no effort."
+        )
     return out
 
 
-def _faults(workflow: Workflow, walk: list[tuple],
-            asked: str | None = None) -> list[str]:
+def _faults(
+    workflow: Workflow, walk: list[tuple], asked: str | None = None
+) -> list[str]:
     """Every refusal line, in order.
 
     Diagram faults come first, in the order the diagram is read; then table
@@ -204,15 +228,20 @@ def _faults(workflow: Workflow, walk: list[tuple],
     lines: list[str] = []
     for step in walk:
         if step[0] == "node" and step[1] not in workflow.rows:
-            lines.append(f"Node {step[1]} has no row in the settings table "
-                         f"of {WORKFLOW_FILE}.")
+            lines.append(
+                f"Node {step[1]} has no row in the settings table of {WORKFLOW_FILE}."
+            )
         elif step[0] == "edge" and not step[3]:
-            lines.append(f"The edge from {step[1]} to {step[2]} in "
-                         f"{WORKFLOW_FILE} names no file.")
+            lines.append(
+                f"The edge from {step[1]} to {step[2]} in "
+                f"{WORKFLOW_FILE} names no file."
+            )
     for row_id, row in workflow.rows.items():
         if row_id not in workflow.nodes:
-            lines.append(f"Row {row_id} in the settings table of "
-                         f"{WORKFLOW_FILE} has no node in the diagram.")
+            lines.append(
+                f"Row {row_id} in the settings table of "
+                f"{WORKFLOW_FILE} has no node in the diagram."
+            )
         elif row_id == asked:
             lines.extend(_missing(row_id, row))
     return lines
@@ -238,8 +267,12 @@ def settings(root: Path, node_id: str) -> Settings:
     if lines:
         raise WorkflowError(lines)
     if node_id not in workflow.nodes:
-        raise WorkflowError([f"No node {node_id} in {WORKFLOW_FILE}. "
-                             f"Nodes: {', '.join(workflow.nodes)}."])
+        raise WorkflowError(
+            [
+                f"No node {node_id} in {WORKFLOW_FILE}. "
+                f"Nodes: {', '.join(workflow.nodes)}."
+            ]
+        )
     row = workflow.rows[node_id]
     return Settings(row.agent_model, row.effort)
 
@@ -256,12 +289,16 @@ def main_node(args) -> int:
     if not args.print:
         claude = shutil.which("claude")
         if claude is None:
-            print(f"Node {node_id} did not start: no claude command on the path.",
-                  file=sys.stderr)
+            print(
+                f"Node {node_id} did not start: no claude command on the path.",
+                file=sys.stderr,
+            )
             return 1
     if not (Path(args.root) / WORKFLOW_FILE).is_file():
-        print(f"Node {node_id} did not start: no workflow file at {WORKFLOW_FILE}.",
-              file=sys.stderr)
+        print(
+            f"Node {node_id} did not start: no workflow file at {WORKFLOW_FILE}.",
+            file=sys.stderr,
+        )
         return 1
     try:
         found = settings(args.root, node_id)
@@ -269,13 +306,13 @@ def main_node(args) -> int:
         for line in err.lines:
             print(line, file=sys.stderr)
         return 1
-    print(f"Node {node_id}: claude --model {found.agent_model} "
-          f"--effort {found.effort}")
+    print(f"Node {node_id}: claude --model {found.agent_model} --effort {found.effort}")
     sys.stdout.flush()
     if args.print:
         return 0
-    process = subprocess.Popen([claude, "--model", found.agent_model,
-                                "--effort", found.effort])
+    process = subprocess.Popen(
+        [claude, "--model", found.agent_model, "--effort", found.effort]
+    )
     # A Ctrl+C reaches claude too; wait on, so it neither kills claude nor
     # leaves a traceback here.
     while True:

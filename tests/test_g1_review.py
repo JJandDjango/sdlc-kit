@@ -63,10 +63,19 @@ GREEN = f"g1-green: {ID}"
 PASSED = "G1.3: the review checks all 11 items"
 
 # G1.3's 11 items as its page ratified them (docs/gates/G1-requirements-spec.md).
-NAMES = ["Testable", "Unambiguous", "Traceable", "Complete over units",
-         "Covers the sketch", "Consistent", "Respects non-goals",
-         "Boundary + error paths", "Property-spec applicability",
-         "Schema presence", "Oracle designation answered"]
+NAMES = [
+    "Testable",
+    "Unambiguous",
+    "Traceable",
+    "Complete over units",
+    "Covers the sketch",
+    "Consistent",
+    "Respects non-goals",
+    "Boundary + error paths",
+    "Property-spec applicability",
+    "Schema presence",
+    "Oracle designation answered",
+]
 ALL = "1,2,3,4,5,6,7,8,9,10,11"
 BUT_6 = "1,2,3,4,5,7,8,9,10,11"
 ABSENT = object()  # a key a hand-written record leaves out
@@ -95,8 +104,13 @@ provenance:
 """
 
 SPECTRAL = {"paths": ["schemas/*.yaml"], "linter": "spectral", "pin": ".spectral.yaml"}
-API = {"id": "api", "paths": ["src/api/"], "hard_core": False, "oracle": "none",
-       "oracle_reason": "read-only pass-through, covered by its acceptance tests"}
+API = {
+    "id": "api",
+    "paths": ["src/api/"],
+    "hard_core": False,
+    "oracle": "none",
+    "oracle_reason": "read-only pass-through, covered by its acceptance tests",
+}
 
 TITLE = "# {id} - A fixture feature\n\n"
 HEAD = "| Date | Revised By | Changes |\n| :-- | :-- | :-- |\n"
@@ -112,8 +126,11 @@ def document(revision: int, feature: str = ID) -> str:
     `Ready:` row that names r<revision> as the one the contract is derived
     from."""
     rows = "".join(row(f"r{n}: the text at r{n}") for n in range(1, revision + 1))
-    ready = row(f"r{revision + 1}: Ready: contract `{feature}` validates ready-green, "
-                f"derived from r{revision}", by="intake")
+    ready = row(
+        f"r{revision + 1}: Ready: contract `{feature}` validates ready-green, "
+        f"derived from r{revision}",
+        by="intake",
+    )
     return TITLE.format(id=feature) + HEAD + rows + ready + "\n## Statement\n\nWords.\n"
 
 
@@ -133,9 +150,16 @@ def items(unchecked: dict | None = None) -> list[dict]:
 def written(unchecked: dict | None = None, **keys) -> dict:
     """A G1.3 record as `g1-record review` writes it for the fixture's
     pair, with each given key changed, or left out when it is ABSENT."""
-    record = {"condition": "G1.3", "at": "2026-10-07T14:20:40Z", "head": "8635064",
-              "by": "Ann Lee", "seat": "po", "requirements": "r5", "design": "r4",
-              "items": items(unchecked)}
+    record = {
+        "condition": "G1.3",
+        "at": "2026-10-07T14:20:40Z",
+        "head": "8635064",
+        "by": "Ann Lee",
+        "seat": "po",
+        "requirements": "r5",
+        "design": "r4",
+        "items": items(unchecked),
+    }
     for key, value in keys.items():
         if value is ABSENT:
             record.pop(key, None)
@@ -152,14 +176,22 @@ class Repo:
         self.root.mkdir()
         write_seat_roster(self.root, values=("po", "engineer"))
         self.contract(ID)
-        self.write(".sdlc/config.yaml", yaml.safe_dump({
-            "active_gates": ["G0", "G1"],
-            "g1": {"exempt": ["controlled-language"], "schemas": [SPECTRAL]}},
-            sort_keys=False))
+        self.write(
+            ".sdlc/config.yaml",
+            yaml.safe_dump(
+                {
+                    "active_gates": ["G0", "G1"],
+                    "g1": {"exempt": ["controlled-language"], "schemas": [SPECTRAL]},
+                },
+                sort_keys=False,
+            ),
+        )
         # the pattern's one match, outside the contract's scope
         self.write("schemas/openapi.yaml", "openapi: 3.0.0\n")
-        self.write("specs/components.yaml", yaml.safe_dump(
-            {"version": 1, "components": [API]}, sort_keys=False))
+        self.write(
+            "specs/components.yaml",
+            yaml.safe_dump({"version": 1, "components": [API]}, sort_keys=False),
+        )
         self.requirements(5)
         self.design(4)
         monkeypatch.chdir(self.root)
@@ -174,7 +206,9 @@ class Repo:
         (self.root / rel).unlink()
 
     def contract(self, contract_id: str) -> None:
-        self.write(f"specs/{contract_id}/contract.yaml", CONTRACT.format(id=contract_id))
+        self.write(
+            f"specs/{contract_id}/contract.yaml", CONTRACT.format(id=contract_id)
+        )
 
     def requirements(self, revision: int, feature: str = ID) -> None:
         self.write(f"docs/features/{feature}.md", document(revision, feature))
@@ -184,11 +218,17 @@ class Repo:
 
     def put(self, *records, feature: str = ID) -> None:
         """Write the record file by hand: these records and no other."""
-        self.write(f".sdlc/g1/{feature}.yaml", yaml.safe_dump(
-            {"records": list(records)}, sort_keys=False, allow_unicode=True))
+        self.write(
+            f".sdlc/g1/{feature}.yaml",
+            yaml.safe_dump(
+                {"records": list(records)}, sort_keys=False, allow_unicode=True
+            ),
+        )
 
     def records(self) -> list[dict]:
-        return yaml.safe_load((self.root / RECORD).read_text(encoding="utf-8"))["records"]
+        return yaml.safe_load((self.root / RECORD).read_text(encoding="utf-8"))[
+            "records"
+        ]
 
     def last(self) -> dict:
         return self.records()[-1]
@@ -196,8 +236,11 @@ class Repo:
     def files(self) -> dict[str, bytes]:
         """Every file under the root with its bytes: what a call wrote shows
         as a difference."""
-        return {path.relative_to(self.root).as_posix(): path.read_bytes()
-                for path in sorted(self.root.rglob("*")) if path.is_file()}
+        return {
+            path.relative_to(self.root).as_posix(): path.read_bytes()
+            for path in sorted(self.root.rglob("*"))
+            if path.is_file()
+        }
 
 
 @pytest.fixture
@@ -217,7 +260,8 @@ def cli(capsys, *argv):
     out, err = capsys.readouterr()
     assert code is not None, (
         f"taskcontract does not take `{' '.join(words[:3])}`: "
-        f"{(err.strip().splitlines() or ['no line'])[-1]}")
+        f"{(err.strip().splitlines() or ['no line'])[-1]}"
+    )
     return code, out, err
 
 
@@ -238,8 +282,17 @@ def passing(capsys, feature: str = ID):
 
 def drawn(capsys):
     """The design's drawn call, word for word."""
-    return review(capsys, "--by", "Ann Lee", "--seat", "po",
-                  "--checked", BUT_6, "--unchecked", "6=Statement")
+    return review(
+        capsys,
+        "--by",
+        "Ann Lee",
+        "--seat",
+        "po",
+        "--checked",
+        BUT_6,
+        "--unchecked",
+        "6=Statement",
+    )
 
 
 def check(repo: Repo, capsys, *extra: str, feature: str = ID):
@@ -263,8 +316,10 @@ def reads(repo: Repo, capsys, g1_3: str, *findings: str) -> None:
     """G1.3 reads the status, under these RS301 messages and no other line;
     `g1-check` exits 1."""
     code, out, err = check(repo, capsys)
-    assert out.splitlines() == [*(f"{ID}: RS301 {message}" for message in findings),
-                                summary(g1_3)]
+    assert out.splitlines() == [
+        *(f"{ID}: RS301 {message}" for message in findings),
+        summary(g1_3),
+    ]
     assert (code, err) == (1, "")
 
 
@@ -287,7 +342,9 @@ def refused(repo: Repo, capsys, *args, names: tuple[str, ...] = ()) -> str:
 
 def g1_rules() -> dict[str, list[str]]:
     """G1's conditions with the codes each owns, from the packaged list."""
-    gates = yaml.safe_load((PACKAGE / "data" / "gates.yaml").read_text(encoding="utf-8"))
+    gates = yaml.safe_load(
+        (PACKAGE / "data" / "gates.yaml").read_text(encoding="utf-8")
+    )
     gate = next(g for g in gates["gates"] if g["id"] == "G1")
     return {c["id"]: c.get("rules") for c in gate["conditions"]}
 
@@ -295,7 +352,9 @@ def g1_rules() -> dict[str, list[str]]:
 # --- SC1.1: the 11 items, a named person's signature, each revision ---
 
 
-def test_sc1_1_a_review_that_checks_all_11_items_prints_its_line_and_exits_0(repo, capsys):
+def test_sc1_1_a_review_that_checks_all_11_items_prints_its_line_and_exits_0(
+    repo, capsys
+):
     assert passing(capsys) == (0, f"{PASSED}\n{RECORDED}\n", "")
     assert [r["condition"] for r in repo.records()] == ["G1.3"]
 
@@ -303,8 +362,16 @@ def test_sc1_1_a_review_that_checks_all_11_items_prints_its_line_and_exits_0(rep
 def test_sc1_1_the_record_holds_the_drawings_keys_in_the_drawings_order(repo, capsys):
     assert passing(capsys)[0] == 0
     record = repo.last()
-    assert list(record) == ["condition", "at", "head", "by", "seat", "requirements",
-                            "design", "items"]
+    assert list(record) == [
+        "condition",
+        "at",
+        "head",
+        "by",
+        "seat",
+        "requirements",
+        "design",
+        "items",
+    ]
     assert record["condition"] == "G1.3"
     assert re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ", record["at"])
     assert record["head"] == head_id(repo.root)
@@ -313,11 +380,13 @@ def test_sc1_1_the_record_holds_the_drawings_keys_in_the_drawings_order(repo, ca
 
 
 def test_sc1_1_the_record_holds_each_of_the_11_items_once_with_its_ratified_name(
-        repo, capsys):
+    repo, capsys
+):
     assert passing(capsys)[0] == 0
     held = repo.last()["items"]
-    assert held == [{"n": n, "name": name, "checked": True}
-                    for n, name in enumerate(NAMES, start=1)]
+    assert held == [
+        {"n": n, "name": name, "checked": True} for n, name in enumerate(NAMES, start=1)
+    ]
     assert all(list(entry) == ["n", "name", "checked"] for entry in held)
 
 
@@ -328,27 +397,39 @@ def test_sc1_1_the_items_file_holds_the_11_items_equal_to_the_gates_page():
     assert ITEMS_FILE.is_file(), "the package holds no data/g1-items.yaml"
     page = PAGE.read_text(encoding="utf-8")
     section = page.split("### G1.3 review checklist", 1)[1].split("\n## ", 1)[0]
-    ratified = [(int(n), name) for n, name in
-                re.findall(r"^\s*(\d+)\. \*\*(.+?)\*\*", section, flags=re.MULTILINE)]
+    ratified = [
+        (int(n), name)
+        for n, name in re.findall(
+            r"^\s*(\d+)\. \*\*(.+?)\*\*", section, flags=re.MULTILINE
+        )
+    ]
     assert [n for n, _ in ratified] == list(range(1, 12))
     assert [name for _, name in ratified] == NAMES
     assert yaml.safe_load(ITEMS_FILE.read_text(encoding="utf-8")) == {
-        "items": [{"n": n, "name": name} for n, name in ratified]}
+        "items": [{"n": n, "name": name} for n, name in ratified]
+    }
 
 
 def test_sc1_1_the_items_file_is_found_beside_gates_yaml_and_ships_with_the_package(
-        tmp_path):
+    tmp_path,
+):
     """`g1.ITEMS_PATH` names the file beside gates.yaml, pyproject's package
     data holds it, and reading g1 does not load the tree: `tree` will read
     g1 from s4-tree on, so g1 reads a `Ready:` row by itself."""
-    probe = ("import sys\nfrom taskcontract import g1\n"
-             "print(getattr(g1, 'ITEMS_PATH', None))\n"
-             "print('taskcontract.tree' in sys.modules)\n")
+    probe = (
+        "import sys\nfrom taskcontract import g1\n"
+        "print(getattr(g1, 'ITEMS_PATH', None))\n"
+        "print('taskcontract.tree' in sys.modules)\n"
+    )
     result = subprocess.run(
-        [sys.executable, "-c", probe], cwd=tmp_path, capture_output=True,
-        encoding="utf-8", errors="replace",
+        [sys.executable, "-c", probe],
+        cwd=tmp_path,
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
         env={**os.environ, "PYTHONPATH": str(PACKAGE.parent)},
-        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
     assert result.returncode == 0, result.stderr
     named, tree_loaded = result.stdout.splitlines()
     assert named != "None", "taskcontract.g1 holds no ITEMS_PATH"
@@ -372,7 +453,8 @@ CHECKED_TAKEN = [
 
 @pytest.mark.parametrize("value", CHECKED_TAKEN)
 def test_sc1_1_checked_is_one_list_of_item_numbers_with_outer_spaces_cut(
-        repo, capsys, value):
+    repo, capsys, value
+):
     assert signed(capsys, "--checked", value) == (0, f"{PASSED}\n{RECORDED}\n", "")
     assert repo.last()["items"] == items()
     is_green(repo, capsys)
@@ -382,25 +464,44 @@ def but(*left_out: int) -> str:
     return ",".join(str(n) for n in range(1, 12) if n not in left_out)
 
 
-EVERY_UNCHECKED = [word for n in range(1, 12) for word in ("--unchecked", f"{n}=Statement")]
+EVERY_UNCHECKED = [
+    word for n in range(1, 12) for word in ("--unchecked", f"{n}=Statement")
+]
 
 # Each call fails to name each of the 11 items once: (the words after the
 # signature, the texts the refusal names).
 ITEMS_REFUSED = [
     pytest.param([], (), id="no-item-named"),
     pytest.param(["--checked", BUT_6], ("6",), id="item-6-in-neither-flag"),
-    pytest.param(["--checked", ALL, "--unchecked", "6=Statement"], ("6",),
-                 id="item-6-in-both-flags"),
+    pytest.param(
+        ["--checked", ALL, "--unchecked", "6=Statement"],
+        ("6",),
+        id="item-6-in-both-flags",
+    ),
     pytest.param(["--checked", "1," + ALL], ("1",), id="a-repeat-in-checked"),
-    pytest.param(["--checked", BUT_6, "--unchecked", "6=Statement",
-                  "--unchecked", "6=Statement"], ("6",), id="a-repeat-in-unchecked"),
-    pytest.param(["--checked", BUT_6, "--unchecked", "6=Statement",
-                  "--unchecked", "6=Checks"], ("6",),
-                 id="a-repeat-in-unchecked-with-two-sections"),
+    pytest.param(
+        [
+            "--checked",
+            BUT_6,
+            "--unchecked",
+            "6=Statement",
+            "--unchecked",
+            "6=Statement",
+        ],
+        ("6",),
+        id="a-repeat-in-unchecked",
+    ),
+    pytest.param(
+        ["--checked", BUT_6, "--unchecked", "6=Statement", "--unchecked", "6=Checks"],
+        ("6",),
+        id="a-repeat-in-unchecked-with-two-sections",
+    ),
     pytest.param(["--checked", "", *EVERY_UNCHECKED], (), id="empty-list"),
     pytest.param(["--checked", "   ", *EVERY_UNCHECKED], (), id="blank-list"),
     pytest.param(["--checked", ALL + ","], (), id="empty-element-at-the-end"),
-    pytest.param(["--checked", "1,,2,3,4,5,6,7,8,9,10,11"], (), id="empty-element-inside"),
+    pytest.param(
+        ["--checked", "1,,2,3,4,5,6,7,8,9,10,11"], (), id="empty-element-inside"
+    ),
     pytest.param(["--checked", "1-11"], ("1-11",), id="a-range"),
     pytest.param(["--checked", "1-5,6,7,8,9,10,11"], ("1-5",), id="a-range-element"),
     pytest.param(["--checked", "01," + but(1)], ("01",), id="leading-zero"),
@@ -409,27 +510,35 @@ ITEMS_REFUSED = [
     pytest.param(["--checked", "0," + ALL], ("0",), id="item-0"),
     pytest.param(["--checked", ALL + ",12"], ("12",), id="item-12"),
     pytest.param(["--checked", "\uff11," + but(1)], (), id="fullwidth-digit"),
-    pytest.param(["--checked", "1,\u00b2,3,4,5,6,7,8,9,10,11"], (), id="superscript-digit"),
+    pytest.param(
+        ["--checked", "1,\u00b2,3,4,5,6,7,8,9,10,11"], (), id="superscript-digit"
+    ),
     pytest.param(["--checked", "one," + but(1)], ("one",), id="a-word"),
     pytest.param(["--checked", "ALL"], ("ALL",), id="the-word-all-in-capitals"),
     pytest.param(["--checked", "all"], ("all",), id="the-word-all"),
     pytest.param(["--checked", "*"], ("*",), id="a-star"),
     pytest.param(["--checked", "1.0," + but(1)], ("1.0",), id="a-decimal"),
     pytest.param(["--checked", "0x1," + but(1)], ("0x1",), id="a-hex-number"),
-    pytest.param(["--checked", "1 0," + but(10)], ("1 0",), id="a-space-inside-a-number"),
+    pytest.param(
+        ["--checked", "1 0," + but(10)], ("1 0",), id="a-space-inside-a-number"
+    ),
     pytest.param(["--checked", ALL.replace(",", " ")], (), id="spaces-for-commas"),
     pytest.param(["--checked", ALL.replace(",", ";")], (), id="semicolons-for-commas"),
-    pytest.param(["--checked", "6=Statement," + but(6)], (), id="an-equals-sign-inside"),
+    pytest.param(
+        ["--checked", "6=Statement," + but(6)], (), id="an-equals-sign-inside"
+    ),
     pytest.param(["--checked", "1\n," + but(1)], (), id="a-line-break-inside"),
     pytest.param(["--checked", ALL + "\n"], (), id="a-line-break-at-the-end"),
-    pytest.param(["--checked", "1,2,3,4,5\n6,7,8,9,10,11"], (),
-                 id="a-line-break-for-a-comma"),
+    pytest.param(
+        ["--checked", "1,2,3,4,5\n6,7,8,9,10,11"], (), id="a-line-break-for-a-comma"
+    ),
 ]
 
 
 @pytest.mark.parametrize("words, names", ITEMS_REFUSED)
 def test_sc1_1_a_review_that_does_not_name_each_of_the_11_items_once_is_refused(
-        repo, capsys, words, names):
+    repo, capsys, words, names
+):
     assert drawn(capsys)[0] == 1
     refused(repo, capsys, "--by", "Ann Lee", "--seat", "po", *words, names=names)
     reads(repo, capsys, "failed", rs301(6, "Statement"))
@@ -441,7 +550,8 @@ def test_sc1_1_a_refused_first_review_leaves_no_record_file(repo, capsys):
     assert passing(capsys, feature=OTHER)[0] == 0
     refused(repo, capsys, "--by", "Ann Lee", "--seat", "po", "--checked", BUT_6)
     assert [path.name for path in (repo.root / ".sdlc" / "g1").iterdir()] == [
-        f"{OTHER}.yaml"]
+        f"{OTHER}.yaml"
+    ]
 
 
 # The signer's name: kept as the person wrote it, with its outer whitespace cut.
@@ -454,7 +564,9 @@ BY_KEPT = [
     pytest.param("Lee, Ann", "Lee, Ann", id="a-comma-inside"),
     pytest.param("Ann=Lee", "Ann=Lee", id="an-equals-sign-inside"),
     pytest.param("Ann  Lee", "Ann  Lee", id="inner-spaces-kept"),
-    pytest.param("Zo\u00eb \u00d3 N\u00e9ill", "Zo\u00eb \u00d3 N\u00e9ill", id="not-ascii"),
+    pytest.param(
+        "Zo\u00eb \u00d3 N\u00e9ill", "Zo\u00eb \u00d3 N\u00e9ill", id="not-ascii"
+    ),
     pytest.param("123", "123", id="digits-stay-text"),
     pytest.param("null", "null", id="yamls-null-stays-text"),
     pytest.param("true", "true", id="yamls-true-stays-text"),
@@ -466,8 +578,13 @@ BY_KEPT = [
 
 @pytest.mark.parametrize("given, kept", BY_KEPT)
 def test_sc1_1_a_named_person_signs_and_the_name_is_kept_as_written(
-        repo, capsys, given, kept):
-    assert signed(capsys, "--checked", ALL, by=given) == (0, f"{PASSED}\n{RECORDED}\n", "")
+    repo, capsys, given, kept
+):
+    assert signed(capsys, "--checked", ALL, by=given) == (
+        0,
+        f"{PASSED}\n{RECORDED}\n",
+        "",
+    )
     assert repo.last()["by"] == kept
     assert isinstance(repo.last()["by"], str)
     is_green(repo, capsys)
@@ -491,7 +608,7 @@ BY_REFUSED = [
     pytest.param("Ann\x0bLee", id="a-vertical-tab-inside"),
     pytest.param("Ann\x0cLee", id="a-form-feed-inside"),
     # a text with no letter and no digit names no person
-    pytest.param("\u200B", id="a-zero-width-space-alone"),
+    pytest.param("\u200b", id="a-zero-width-space-alone"),
     pytest.param("-", id="a-dash-alone"),
     pytest.param("...", id="dots-alone"),
 ]
@@ -499,7 +616,8 @@ BY_REFUSED = [
 
 @pytest.mark.parametrize("given", BY_REFUSED)
 def test_sc1_1_a_by_that_names_no_person_or_holds_a_line_break_is_refused(
-        repo, capsys, given):
+    repo, capsys, given
+):
     assert drawn(capsys)[0] == 1
     refused(repo, capsys, "--by", given, "--seat", "po", "--checked", ALL)
     reads(repo, capsys, "failed", rs301(6, "Statement"))
@@ -514,7 +632,8 @@ OPTION_LEFT_OUT = [
 
 @pytest.mark.parametrize("words", OPTION_LEFT_OUT)
 def test_sc1_1_a_review_with_no_signer_or_no_seat_exits_2_and_writes_nothing(
-        repo, capsys, words):
+    repo, capsys, words
+):
     """The parser's own refusal counts here, so only the exit code, the
     empty stdout and the files are held."""
     assert drawn(capsys)[0] == 1
@@ -534,18 +653,39 @@ def test_sc1_1_a_review_with_no_signer_or_no_seat_exits_2_and_writes_nothing(
 
 # An option given twice names two signers, two seats or two lists: refused.
 REPEATED = [
-    pytest.param(["--by", "Ann Lee", "--by", "Ann Lee", "--seat", "po", "--checked", ALL],
-                 id="by-twice-the-same"),
-    pytest.param(["--by", "Ann Lee", "--by", "Bo Chen", "--seat", "po", "--checked", ALL],
-                 id="by-twice-two-names"),
-    pytest.param(["--by", "Ann Lee", "--seat", "po", "--seat", "po", "--checked", ALL],
-                 id="seat-twice-the-same"),
-    pytest.param(["--by", "Ann Lee", "--seat", "po", "--seat", "engineer", "--checked", ALL],
-                 id="seat-twice-two-seats"),
-    pytest.param(["--by", "Ann Lee", "--seat", "po", "--checked", ALL, "--checked", ALL],
-                 id="checked-twice-the-same"),
-    pytest.param(["--by", "Ann Lee", "--seat", "po", "--checked", "1,2,3,4,5",
-                  "--checked", "6,7,8,9,10,11"], id="checked-in-two-lists"),
+    pytest.param(
+        ["--by", "Ann Lee", "--by", "Ann Lee", "--seat", "po", "--checked", ALL],
+        id="by-twice-the-same",
+    ),
+    pytest.param(
+        ["--by", "Ann Lee", "--by", "Bo Chen", "--seat", "po", "--checked", ALL],
+        id="by-twice-two-names",
+    ),
+    pytest.param(
+        ["--by", "Ann Lee", "--seat", "po", "--seat", "po", "--checked", ALL],
+        id="seat-twice-the-same",
+    ),
+    pytest.param(
+        ["--by", "Ann Lee", "--seat", "po", "--seat", "engineer", "--checked", ALL],
+        id="seat-twice-two-seats",
+    ),
+    pytest.param(
+        ["--by", "Ann Lee", "--seat", "po", "--checked", ALL, "--checked", ALL],
+        id="checked-twice-the-same",
+    ),
+    pytest.param(
+        [
+            "--by",
+            "Ann Lee",
+            "--seat",
+            "po",
+            "--checked",
+            "1,2,3,4,5",
+            "--checked",
+            "6,7,8,9,10,11",
+        ],
+        id="checked-in-two-lists",
+    ),
 ]
 
 
@@ -559,7 +699,10 @@ def test_sc1_1_an_option_given_twice_is_refused(repo, capsys, words):
 @pytest.mark.parametrize("seat", ["po", "engineer"])
 def test_sc1_1_the_seat_is_a_value_of_the_ratified_intake_seat_term(repo, capsys, seat):
     assert signed(capsys, "--checked", ALL, seat=seat) == (
-        0, f"{PASSED}\n{RECORDED}\n", "")
+        0,
+        f"{PASSED}\n{RECORDED}\n",
+        "",
+    )
     assert repo.last()["seat"] == seat
     is_green(repo, capsys)
 
@@ -590,17 +733,26 @@ SEAT_REFUSED = [
 
 
 @pytest.mark.parametrize("seat, names", SEAT_REFUSED)
-def test_sc1_1_a_seat_that_is_no_value_of_the_term_is_refused(repo, capsys, seat, names):
+def test_sc1_1_a_seat_that_is_no_value_of_the_term_is_refused(
+    repo, capsys, seat, names
+):
     assert drawn(capsys)[0] == 1
-    refused(repo, capsys, "--by", "Ann Lee", "--seat", seat, "--checked", ALL, names=names)
+    refused(
+        repo, capsys, "--by", "Ann Lee", "--seat", seat, "--checked", ALL, names=names
+    )
     reads(repo, capsys, "failed", rs301(6, "Statement"))
 
 
 def term(**keys) -> str:
-    doc = {"term": "intake-seat", "name": "Intake seat",
-           "definition": "A human position that answers for a unit at intake.",
-           "kind": "value-set", "values": ["po", "engineer"], "status": "ratified",
-           "since": "2026-08-26"}
+    doc = {
+        "term": "intake-seat",
+        "name": "Intake seat",
+        "definition": "A human position that answers for a unit at intake.",
+        "kind": "value-set",
+        "values": ["po", "engineer"],
+        "status": "ratified",
+        "since": "2026-08-26",
+    }
     for key, value in keys.items():
         if value is ABSENT:
             doc.pop(key)
@@ -618,7 +770,9 @@ ROSTER_REFUSED = [
     pytest.param(term(status=ABSENT), "po", id="no-status"),
     pytest.param(term(values=ABSENT), "po", id="no-values"),
     pytest.param(term(values="po"), "po", id="values-is-the-seats-text"),
-    pytest.param(term(values="engineer po"), "po", id="values-is-a-text-that-holds-the-seat"),
+    pytest.param(
+        term(values="engineer po"), "po", id="values-is-a-text-that-holds-the-seat"
+    ),
     pytest.param(term(values={"po": "the PO seat"}), "po", id="values-is-a-mapping"),
     pytest.param(term(values=[["po"]]), "po", id="values-holds-a-list"),
     pytest.param(term(values=[1]), "1", id="values-holds-a-number"),
@@ -633,7 +787,8 @@ ROSTER_REFUSED = [
 
 @pytest.mark.parametrize("text, seat", ROSTER_REFUSED)
 def test_sc1_1_a_roster_that_is_absent_or_not_ratified_gives_no_seat(
-        repo, capsys, text, seat):
+    repo, capsys, text, seat
+):
     assert drawn(capsys)[0] == 1
     if text is None:
         repo.remove(ROSTER)
@@ -645,7 +800,8 @@ def test_sc1_1_a_roster_that_is_absent_or_not_ratified_gives_no_seat(
 
 @pytest.mark.parametrize("requirements, design", [(5, 4), (7, 2), (12, 12)])
 def test_sc1_1_the_signature_names_the_revision_of_each_document_of_a_pair(
-        repo, capsys, requirements, design):
+    repo, capsys, requirements, design
+):
     repo.requirements(requirements)
     repo.design(design)
     assert passing(capsys)[0] == 0
@@ -659,8 +815,15 @@ def test_sc1_1_a_feature_with_one_document_records_requirements_alone(repo, caps
     repo.remove(DESIGN)
     assert passing(capsys) == (0, f"{PASSED}\n{RECORDED}\n", "")
     record = repo.last()
-    assert list(record) == ["condition", "at", "head", "by", "seat", "requirements",
-                            "items"]
+    assert list(record) == [
+        "condition",
+        "at",
+        "head",
+        "by",
+        "seat",
+        "requirements",
+        "items",
+    ]
     assert record["requirements"] == "r5"
     is_green(repo, capsys)
 
@@ -675,46 +838,109 @@ LATER = row("r99: a later text")  # the document moved on; the contract did not
 # readings equal.
 TABLES = [
     pytest.param(TITLE + HEAD + TEXT_5 + READY_5, "r5", id="one-ready-row"),
-    pytest.param(TITLE + HEAD + TEXT_5 + READY_5 + row("r7: more text")
-                 + row("r8: Ready: validates again, derived from r7"), "r7",
-                 id="the-newest-ready-row-wins"),
-    pytest.param(TITLE + HEAD + row("r8: Ready: validates again, derived from r7")
-                 + TEXT_5 + READY_5, "r7", id="the-newest-by-its-number-not-its-place"),
-    pytest.param(TITLE + HEAD + row("r6: Ready: derived from r3") + READY_5, "r5",
-                 id="the-lower-row-wins-a-tie"),
-    pytest.param(TITLE + HEAD + TEXT_5 + READY_5 + row("r8: Ready: validates again"), "r5",
-                 id="the-newest-ready-row-that-names-one"),
-    pytest.param(TITLE + HEAD + row("r6: Ready: derived from r5, its design derived from r4"),
-                 "r5", id="the-first-revision-a-row-names"),
-    pytest.param(TITLE + HEAD + row("r6: Ready: derived from r05"), "r5",
-                 id="a-leading-zero-in-the-table"),
-    pytest.param(TITLE + HEAD + row("r6:    Ready: derived from r5"), "r5",
-                 id="blanks-after-the-rows-number"),
-    pytest.param(TITLE + HEAD + row("r6: Ready: a \\| b, derived from r5"), "r5",
-                 id="a-pipe-after-a-backslash"),
-    pytest.param(TITLE + HEAD + "| 2026-10-07 | intake | r6: Ready: derived from r5\n", "r5",
-                 id="a-row-with-no-closing-pipe"),
-    pytest.param("\ufeff" + TITLE + HEAD + TEXT_5 + READY_5, "r5", id="a-byte-order-mark"),
-    pytest.param((TITLE + HEAD + TEXT_5 + READY_5).replace("\n", "\r\n"), "r5", id="crlf"),
+    pytest.param(
+        TITLE
+        + HEAD
+        + TEXT_5
+        + READY_5
+        + row("r7: more text")
+        + row("r8: Ready: validates again, derived from r7"),
+        "r7",
+        id="the-newest-ready-row-wins",
+    ),
+    pytest.param(
+        TITLE
+        + HEAD
+        + row("r8: Ready: validates again, derived from r7")
+        + TEXT_5
+        + READY_5,
+        "r7",
+        id="the-newest-by-its-number-not-its-place",
+    ),
+    pytest.param(
+        TITLE + HEAD + row("r6: Ready: derived from r3") + READY_5,
+        "r5",
+        id="the-lower-row-wins-a-tie",
+    ),
+    pytest.param(
+        TITLE + HEAD + TEXT_5 + READY_5 + row("r8: Ready: validates again"),
+        "r5",
+        id="the-newest-ready-row-that-names-one",
+    ),
+    pytest.param(
+        TITLE + HEAD + row("r6: Ready: derived from r5, its design derived from r4"),
+        "r5",
+        id="the-first-revision-a-row-names",
+    ),
+    pytest.param(
+        TITLE + HEAD + row("r6: Ready: derived from r05"),
+        "r5",
+        id="a-leading-zero-in-the-table",
+    ),
+    pytest.param(
+        TITLE + HEAD + row("r6:    Ready: derived from r5"),
+        "r5",
+        id="blanks-after-the-rows-number",
+    ),
+    pytest.param(
+        TITLE + HEAD + row("r6: Ready: a \\| b, derived from r5"),
+        "r5",
+        id="a-pipe-after-a-backslash",
+    ),
+    pytest.param(
+        TITLE + HEAD + "| 2026-10-07 | intake | r6: Ready: derived from r5\n",
+        "r5",
+        id="a-row-with-no-closing-pipe",
+    ),
+    pytest.param(
+        "\ufeff" + TITLE + HEAD + TEXT_5 + READY_5, "r5", id="a-byte-order-mark"
+    ),
+    pytest.param(
+        (TITLE + HEAD + TEXT_5 + READY_5).replace("\n", "\r\n"), "r5", id="crlf"
+    ),
     pytest.param(TITLE + HEAD + TEXT_5, None, id="no-ready-row"),
-    pytest.param(TITLE + HEAD + TEXT_5 + row("r6: Ready: validates ready-green"), None,
-                 id="a-ready-row-that-names-no-revision"),
-    pytest.param(TITLE + HEAD + row("r6: Ready: derived from r5x"), None,
-                 id="a-word-after-the-digits"),
-    pytest.param(TITLE + HEAD + row("r6: Ready: Derived From r5"), None,
-                 id="derived-from-in-another-case"),
-    pytest.param(TITLE + HEAD + row("r6: ready: derived from r5"), None,
-                 id="ready-in-another-case"),
-    pytest.param(TITLE + HEAD + row("r6: now Ready: derived from r5"), None,
-                 id="ready-not-at-the-rows-start"),
-    pytest.param(TITLE + HEAD + row("Ready: derived from r5"), None,
-                 id="a-ready-row-with-no-number"),
-    pytest.param(TITLE + HEAD + TEXT_5 + "\nWords.\n\n" + HEAD + READY_5, None,
-                 id="a-ready-row-in-a-second-table"),
+    pytest.param(
+        TITLE + HEAD + TEXT_5 + row("r6: Ready: validates ready-green"),
+        None,
+        id="a-ready-row-that-names-no-revision",
+    ),
+    pytest.param(
+        TITLE + HEAD + row("r6: Ready: derived from r5x"),
+        None,
+        id="a-word-after-the-digits",
+    ),
+    pytest.param(
+        TITLE + HEAD + row("r6: Ready: Derived From r5"),
+        None,
+        id="derived-from-in-another-case",
+    ),
+    pytest.param(
+        TITLE + HEAD + row("r6: ready: derived from r5"),
+        None,
+        id="ready-in-another-case",
+    ),
+    pytest.param(
+        TITLE + HEAD + row("r6: now Ready: derived from r5"),
+        None,
+        id="ready-not-at-the-rows-start",
+    ),
+    pytest.param(
+        TITLE + HEAD + row("Ready: derived from r5"),
+        None,
+        id="a-ready-row-with-no-number",
+    ),
+    pytest.param(
+        TITLE + HEAD + TEXT_5 + "\nWords.\n\n" + HEAD + READY_5,
+        None,
+        id="a-ready-row-in-a-second-table",
+    ),
     pytest.param(TITLE + "Words: Ready: derived from r5\n", None, id="no-table"),
     pytest.param("", None, id="an-empty-file"),
-    pytest.param((TITLE + HEAD + TEXT_5 + READY_5).encode("utf-8") + b"\xff\xfe\n", None,
-                 id="not-utf8"),
+    pytest.param(
+        (TITLE + HEAD + TEXT_5 + READY_5).encode("utf-8") + b"\xff\xfe\n",
+        None,
+        id="not-utf8",
+    ),
 ]
 
 
@@ -729,15 +955,29 @@ def moved_on(text):
 @pytest.mark.parametrize("text, revision", TABLES)
 @pytest.mark.parametrize("doc", [REQUIREMENTS, DESIGN])
 def test_sc1_1_the_revision_is_the_one_the_newest_ready_row_names(
-        repo, capsys, doc, text, revision):
+    repo, capsys, doc, text, revision
+):
     assert drawn(capsys)[0] == 1
     path = repo.write(doc, moved_on(text))
-    key, other = ("requirements", "design") if doc == REQUIREMENTS else ("design", "requirements")
+    key, other = (
+        ("requirements", "design")
+        if doc == REQUIREMENTS
+        else ("design", "requirements")
+    )
     mark = tree.drift(path)
     if revision is None:
         assert mark == tree.NO_READY
-        refused(repo, capsys, "--by", "Ann Lee", "--seat", "po", "--checked", ALL,
-                names=(doc,))
+        refused(
+            repo,
+            capsys,
+            "--by",
+            "Ann Lee",
+            "--seat",
+            "po",
+            "--checked",
+            ALL,
+            names=(doc,),
+        )
         reads(repo, capsys, "failed", rs301(6, "Statement"))
     else:
         assert mark == f"stale: document r99, contract from {revision}"
@@ -752,17 +992,37 @@ def test_sc1_1_a_feature_with_no_feature_document_cannot_be_reviewed(repo, capsy
     """The design document alone is no feature document."""
     assert passing(capsys)[0] == 0
     is_green(repo, capsys)
-    no_document = (f"{ID}: RS302 G1.3: no feature document at {REQUIREMENTS}; "
-                   f"write it and run intake again, or add {ID} to g1.exempt")
+    no_document = (
+        f"{ID}: RS302 G1.3: no feature document at {REQUIREMENTS}; "
+        f"write it and run intake again, or add {ID} to g1.exempt"
+    )
     repo.remove(REQUIREMENTS)
-    refused(repo, capsys, "--by", "Ann Lee", "--seat", "po", "--checked", ALL,
-            names=(REQUIREMENTS,))
+    refused(
+        repo,
+        capsys,
+        "--by",
+        "Ann Lee",
+        "--seat",
+        "po",
+        "--checked",
+        ALL,
+        names=(REQUIREMENTS,),
+    )
     code, out, err = check(repo, capsys)
     assert out.splitlines() == [no_document, summary("failed")]
     assert (code, err) == (1, "")
     repo.remove(DESIGN)
-    refused(repo, capsys, "--by", "Ann Lee", "--seat", "po", "--checked", ALL,
-            names=(REQUIREMENTS,))
+    refused(
+        repo,
+        capsys,
+        "--by",
+        "Ann Lee",
+        "--seat",
+        "po",
+        "--checked",
+        ALL,
+        names=(REQUIREMENTS,),
+    )
     code, out, err = check(repo, capsys)
     assert out.splitlines() == [no_document, summary("failed")]
     assert (code, err) == (1, "")
@@ -770,12 +1030,15 @@ def test_sc1_1_a_feature_with_no_feature_document_cannot_be_reviewed(repo, capsy
 
 @pytest.mark.parametrize("doc", [REQUIREMENTS, DESIGN])
 def test_sc1_1_a_passing_review_reads_to_do_once_a_document_names_no_revision(
-        repo, capsys, doc):
+    repo, capsys, doc
+):
     assert passing(capsys)[0] == 0
     is_green(repo, capsys)
     repo.write(doc, TITLE + HEAD + TEXT_5)
     reads(repo, capsys, "to do")
-    refused(repo, capsys, "--by", "Ann Lee", "--seat", "po", "--checked", ALL, names=(doc,))
+    refused(
+        repo, capsys, "--by", "Ann Lee", "--seat", "po", "--checked", ALL, names=(doc,)
+    )
     reads(repo, capsys, "to do")
 
 
@@ -787,16 +1050,24 @@ def test_sc1_1_an_id_with_no_contract_is_refused_in_todays_words(repo, capsys):
     repo.requirements(3, OTHER)
     before = repo.files()
     assert passing(capsys, feature=OTHER) == (
-        2, "", f"{OTHER}: no contract at specs/{OTHER}/contract.yaml\n")
+        2,
+        "",
+        f"{OTHER}: no contract at specs/{OTHER}/contract.yaml\n",
+    )
     assert repo.files() == before
 
 
-@pytest.mark.parametrize("config", [
-    {"active_gates": ["G0"]},
-    {"active_gates": ["G0", "G1"], "g1": {"exempt": [ID]}},
-], ids=["g1-is-no-active-gate", "the-feature-is-exempt"])
+@pytest.mark.parametrize(
+    "config",
+    [
+        {"active_gates": ["G0"]},
+        {"active_gates": ["G0", "G1"], "g1": {"exempt": [ID]}},
+    ],
+    ids=["g1-is-no-active-gate", "the-feature-is-exempt"],
+)
 def test_sc1_1_a_feature_g1_is_not_active_for_is_refused_in_todays_words(
-        repo, capsys, config):
+    repo, capsys, config
+):
     assert passing(capsys)[0] == 0
     repo.write(".sdlc/config.yaml", yaml.safe_dump(config))
     before = repo.files()
@@ -808,22 +1079,38 @@ def test_sc1_1_a_feature_g1_is_not_active_for_is_refused_in_todays_words(
 CONTRACT_REFUSED = [
     pytest.param("id: [apply-discount\n", id="no-yaml"),
     pytest.param("- api/\n- src/\n", id="a-yaml-list"),
-    pytest.param(CONTRACT.format(id=ID).replace("scope:\n  - api/\n  - src/\n", ""),
-                 id="no-scope"),
-    pytest.param(CONTRACT.format(id=ID).replace("scope:\n  - api/\n  - src/\n",
-                                                "scope: api/\n"), id="scope-is-a-text"),
-    pytest.param(CONTRACT.format(id=ID).replace("scope:\n  - api/\n  - src/\n",
-                                                "scope: []\n"), id="scope-holds-no-entry"),
+    pytest.param(
+        CONTRACT.format(id=ID).replace("scope:\n  - api/\n  - src/\n", ""),
+        id="no-scope",
+    ),
+    pytest.param(
+        CONTRACT.format(id=ID).replace("scope:\n  - api/\n  - src/\n", "scope: api/\n"),
+        id="scope-is-a-text",
+    ),
+    pytest.param(
+        CONTRACT.format(id=ID).replace("scope:\n  - api/\n  - src/\n", "scope: []\n"),
+        id="scope-holds-no-entry",
+    ),
 ]
 
 
 @pytest.mark.parametrize("text", CONTRACT_REFUSED)
 def test_sc1_1_a_contract_that_cannot_be_read_is_refused_as_model_refuses_it(
-        repo, capsys, text):
+    repo, capsys, text
+):
     assert passing(capsys)[0] == 0
     repo.write(f"specs/{ID}/contract.yaml", text)
-    line = refused(repo, capsys, "--by", "Ann Lee", "--seat", "po", "--checked", ALL,
-                   names=(f"specs/{ID}/contract.yaml",))
+    line = refused(
+        repo,
+        capsys,
+        "--by",
+        "Ann Lee",
+        "--seat",
+        "po",
+        "--checked",
+        ALL,
+        names=(f"specs/{ID}/contract.yaml",),
+    )
     assert line.startswith(f"{ID}: ")
     code, _, err = cli(capsys, "g1-record", "model", ID)
     assert (code, err.splitlines()) == (2, [line])
@@ -838,7 +1125,8 @@ RECORD_REFUSED = [
 
 @pytest.mark.parametrize("text, reason", RECORD_REFUSED)
 def test_sc1_1_a_record_file_that_cannot_be_read_is_refused_in_todays_words(
-        repo, capsys, text, reason):
+    repo, capsys, text, reason
+):
     assert passing(capsys)[0] == 0
     repo.write(RECORD, text)
     if reason is None:  # the line YAML's own error names, from 1
@@ -847,22 +1135,34 @@ def test_sc1_1_a_record_file_that_cannot_be_read_is_refused_in_todays_words(
         reason = f"YAML error at line {caught.value.problem_mark.line + 1}"
     before = repo.files()
     assert passing(capsys) == (
-        2, "", f"taskcontract g1-record: unreadable record: {RECORD} ({reason})\n")
+        2,
+        "",
+        f"taskcontract g1-record: unreadable record: {RECORD} ({reason})\n",
+    )
     assert repo.files() == before
 
 
 def test_sc1_1_each_review_appends_one_record_and_keeps_the_ones_before(repo, capsys):
-    lint = {"condition": "G1.1", "at": "2026-10-07T14:02:11Z", "head": "8635064",
-            "tool": "spectral", "tool_version": "6.11.0", "installed": True,
-            "pin": {"path": ".spectral.yaml", "sha256": "9f2c"},
-            "files": [{"path": "api/openapi.yaml", "sha256": "41d0", "reported": 0}]}
+    lint = {
+        "condition": "G1.1",
+        "at": "2026-10-07T14:02:11Z",
+        "head": "8635064",
+        "tool": "spectral",
+        "tool_version": "6.11.0",
+        "installed": True,
+        "pin": {"path": ".spectral.yaml", "sha256": "9f2c"},
+        "files": [{"path": "api/openapi.yaml", "sha256": "41d0", "reported": 0}],
+    }
     repo.put(lint)
     assert drawn(capsys)[0] == 1
     assert passing(capsys)[0] == 0
     records = repo.records()
     assert records[0] == lint
     assert [r["condition"] for r in records] == ["G1.1", "G1.3", "G1.3"]
-    assert [[e["checked"] for e in r["items"]].count(False) for r in records[1:]] == [1, 0]
+    assert [[e["checked"] for e in r["items"]].count(False) for r in records[1:]] == [
+        1,
+        0,
+    ]
     text = (repo.root / RECORD).read_bytes()
     assert b"\r" not in text and text.endswith(b"\n")
 
@@ -872,7 +1172,10 @@ def test_sc1_1_each_review_appends_one_record_and_keeps_the_ones_before(repo, ca
 
 def test_sc1_2_the_designs_drawn_call_prints_its_two_lines_and_exits_1(repo, capsys):
     assert drawn(capsys) == (
-        1, f"G1.3: item 6 Consistent is unchecked in Statement\n{RECORDED}\n", "")
+        1,
+        f"G1.3: item 6 Consistent is unchecked in Statement\n{RECORDED}\n",
+        "",
+    )
     held = repo.last()["items"]
     assert held == items({6: "Statement"})
     assert list(held[5]) == ["n", "name", "checked", "section"]
@@ -880,32 +1183,68 @@ def test_sc1_2_the_designs_drawn_call_prints_its_two_lines_and_exits_1(repo, cap
 
 
 def test_sc1_2_each_unchecked_item_is_an_rs301_line_under_g1_3_by_item_number(
-        repo, capsys):
-    code, out, err = signed(capsys, "--unchecked", "9=Checks", "--checked",
-                            but(2, 8, 9), "--unchecked", "2=Statement",
-                            "--unchecked", "8=Error messages")
+    repo, capsys
+):
+    code, out, err = signed(
+        capsys,
+        "--unchecked",
+        "9=Checks",
+        "--checked",
+        but(2, 8, 9),
+        "--unchecked",
+        "2=Statement",
+        "--unchecked",
+        "8=Error messages",
+    )
     messages = [rs301(2, "Statement"), rs301(8, "Error messages"), rs301(9, "Checks")]
-    assert messages[1] == "G1.3: item 8 Boundary + error paths is unchecked in Error messages"
+    assert (
+        messages[1]
+        == "G1.3: item 8 Boundary + error paths is unchecked in Error messages"
+    )
     assert (code, out.splitlines(), err) == (1, [*messages, RECORDED], "")
-    assert repo.last()["items"] == items({2: "Statement", 8: "Error messages", 9: "Checks"})
+    assert repo.last()["items"] == items(
+        {2: "Statement", 8: "Error messages", 9: "Checks"}
+    )
     before = repo.files()
     reads(repo, capsys, "failed", *messages)
     assert "RS301" in g1_rules()["G1.3"]
     assert repo.files() == before, "g1-check wrote under the root"
 
 
-def test_sc1_2_the_json_envelope_holds_one_finding_for_each_unchecked_item(repo, capsys):
-    assert signed(capsys, "--checked", but(2, 9), "--unchecked", "9=Checks",
-                  "--unchecked", "2=Statement")[0] == 1
+def test_sc1_2_the_json_envelope_holds_one_finding_for_each_unchecked_item(
+    repo, capsys
+):
+    assert (
+        signed(
+            capsys,
+            "--checked",
+            but(2, 9),
+            "--unchecked",
+            "9=Checks",
+            "--unchecked",
+            "2=Statement",
+        )[0]
+        == 1
+    )
     code, out, err = check(repo, capsys, "--json")
     assert (code, err) == (1, "")
     assert json.loads(out) == {
         "note": "G1.1 done, G1.2 done, G1.3 failed",
         "findings": [
-            {"feature": ID, "condition": "G1.3", "rule": "RS301",
-             "message": rs301(2, "Statement")},
-            {"feature": ID, "condition": "G1.3", "rule": "RS301",
-             "message": rs301(9, "Checks")}]}
+            {
+                "feature": ID,
+                "condition": "G1.3",
+                "rule": "RS301",
+                "message": rs301(2, "Statement"),
+            },
+            {
+                "feature": ID,
+                "condition": "G1.3",
+                "rule": "RS301",
+                "message": rs301(9, "Checks"),
+            },
+        ],
+    }
 
 
 def test_sc1_2_a_review_with_every_item_unchecked_takes_no_checked_flag(repo, capsys):
@@ -923,15 +1262,21 @@ PAIR_KEPT = [
     pytest.param("6= Statement ", "Statement", id="outer-spaces-cut"),
     pytest.param("6=\tStatement\t", "Statement", id="outer-tabs-cut"),
     pytest.param(" 6 =Statement", "Statement", id="spaces-around-the-number"),
-    pytest.param("6=Acceptance criteria, Checks", "Acceptance criteria, Checks",
-                 id="a-comma-inside"),
+    pytest.param(
+        "6=Acceptance criteria, Checks",
+        "Acceptance criteria, Checks",
+        id="a-comma-inside",
+    ),
     pytest.param("6=a=b", "a=b", id="an-equals-sign-inside"),
     pytest.param("6=7=Statement", "7=Statement", id="a-second-pair-inside"),
     pytest.param("6=statement", "statement", id="lower-case-kept"),
     pytest.param("6=STATEMENT", "STATEMENT", id="capitals-kept"),
     pytest.param("6=Risks  and   cost", "Risks  and   cost", id="inner-spaces-kept"),
-    pytest.param("6=No such heading anywhere", "No such heading anywhere",
-                 id="no-heading-of-that-name"),
+    pytest.param(
+        "6=No such heading anywhere",
+        "No such heading anywhere",
+        id="no-heading-of-that-name",
+    ),
     pytest.param("6=6", "6", id="digits-stay-text"),
     pytest.param("6=null", "null", id="yamls-null-stays-text"),
     pytest.param("6=true", "true", id="yamls-true-stays-text"),
@@ -940,17 +1285,24 @@ PAIR_KEPT = [
     pytest.param("6='quoted'", "'quoted'", id="quotes"),
     pytest.param("6=- a dash", "- a dash", id="a-dash"),
     pytest.param("6=[x] {y} |z >w", "[x] {y} |z >w", id="yamls-marks"),
-    pytest.param("6=Crit\u00e8res \u00ab \u00e9 \u00bb", "Crit\u00e8res \u00ab \u00e9 \u00bb",
-                 id="not-ascii"),
+    pytest.param(
+        "6=Crit\u00e8res \u00ab \u00e9 \u00bb",
+        "Crit\u00e8res \u00ab \u00e9 \u00bb",
+        id="not-ascii",
+    ),
 ]
 
 
 @pytest.mark.parametrize("pair, section", PAIR_KEPT)
 def test_sc1_2_the_diagnostic_names_the_item_and_the_section_as_the_person_named_it(
-        repo, capsys, pair, section):
+    repo, capsys, pair, section
+):
     message = f"G1.3: item 6 Consistent is unchecked in {section}"
     assert signed(capsys, "--checked", BUT_6, "--unchecked", pair) == (
-        1, f"{message}\n{RECORDED}\n", "")
+        1,
+        f"{message}\n{RECORDED}\n",
+        "",
+    )
     entry = repo.last()["items"][5]
     assert entry == {"n": 6, "name": "Consistent", "checked": False, "section": section}
     assert isinstance(entry["section"], str)
@@ -998,15 +1350,27 @@ PAIR_REFUSED = [
 
 @pytest.mark.parametrize("pair, checked", PAIR_REFUSED)
 def test_sc1_2_a_pair_that_names_no_item_or_no_section_is_refused(
-        repo, capsys, pair, checked):
+    repo, capsys, pair, checked
+):
     assert passing(capsys)[0] == 0
-    refused(repo, capsys, "--by", "Ann Lee", "--seat", "po", "--checked", checked,
-            "--unchecked", pair)
+    refused(
+        repo,
+        capsys,
+        "--by",
+        "Ann Lee",
+        "--seat",
+        "po",
+        "--checked",
+        checked,
+        "--unchecked",
+        pair,
+    )
     is_green(repo, capsys)
 
 
 def test_sc1_2_g1_3_reads_failed_until_a_later_review_passes_whatever_revision_follows(
-        repo, capsys):
+    repo, capsys
+):
     assert drawn(capsys)[0] == 1
     reads(repo, capsys, "failed", rs301(6, "Statement"))
     repo.requirements(6)
@@ -1018,7 +1382,8 @@ def test_sc1_2_g1_3_reads_failed_until_a_later_review_passes_whatever_revision_f
 
 
 def test_sc1_2_a_later_review_that_leaves_an_item_unchecked_reads_failed_again(
-        repo, capsys):
+    repo, capsys
+):
     assert passing(capsys)[0] == 0
     is_green(repo, capsys)
     assert signed(capsys, "--checked", but(3), "--unchecked", "3=Units")[0] == 1
@@ -1034,13 +1399,34 @@ def test_sc1_3_the_review_holds_g1_3s_11_items_and_takes_no_ready_check(repo, ca
     assert passing(capsys)[0] == 0
     listed = yaml.safe_load(ITEMS_FILE.read_text(encoding="utf-8"))["items"]
     assert [(e["n"], e["name"]) for e in repo.last()["items"]] == [
-        (e["n"], e["name"]) for e in listed]
+        (e["n"], e["name"]) for e in listed
+    ]
     assert len(listed) == 11
     for n in (12, 13, 14, 15):
-        refused(repo, capsys, "--by", "Ann Lee", "--seat", "po",
-                "--checked", f"{ALL},{n}", names=(str(n),))
-        refused(repo, capsys, "--by", "Ann Lee", "--seat", "po", "--checked", ALL,
-                "--unchecked", f"{n}=Statement", names=(str(n),))
+        refused(
+            repo,
+            capsys,
+            "--by",
+            "Ann Lee",
+            "--seat",
+            "po",
+            "--checked",
+            f"{ALL},{n}",
+            names=(str(n),),
+        )
+        refused(
+            repo,
+            capsys,
+            "--by",
+            "Ann Lee",
+            "--seat",
+            "po",
+            "--checked",
+            ALL,
+            "--unchecked",
+            f"{n}=Statement",
+            names=(str(n),),
+        )
     assert len(repo.records()) == 1
 
 
@@ -1048,21 +1434,29 @@ def test_sc1_3_the_review_holds_g1_3s_11_items_and_takes_no_ready_check(repo, ca
 
 
 def test_done_means_g1_check_prints_the_summary_line_with_no_review_and_g1_green_after_one(
-        repo, capsys):
+    repo, capsys
+):
     """The advisory carried from s1-lint: both lines of `g1-check`."""
     assert check(repo, capsys) == (1, summary("to do") + "\n", "")
     code, out, err = check(repo, capsys, "--json")
     assert (code, json.loads(out), err) == (
-        1, {"note": "G1.1 done, G1.2 done, G1.3 to do", "findings": []}, "")
+        1,
+        {"note": "G1.1 done, G1.2 done, G1.3 to do", "findings": []},
+        "",
+    )
     assert passing(capsys)[0] == 0
     assert check(repo, capsys) == (0, f"g1-green: {ID}\n", "")
     code, out, err = check(repo, capsys, "--json")
     assert (code, json.loads(out), err) == (
-        0, {"note": "G1.1 done, G1.2 done, G1.3 done", "findings": []}, "")
+        0,
+        {"note": "G1.1 done, G1.2 done, G1.3 done", "findings": []},
+        "",
+    )
 
 
 def test_done_means_a_record_as_the_writer_writes_it_reads_done_from_any_folder(
-        repo, capsys, tmp_path, monkeypatch):
+    repo, capsys, tmp_path, monkeypatch
+):
     """`g1-check --root` reads the record and both documents under the root."""
     repo.put(written())
     elsewhere = tmp_path / "elsewhere"
@@ -1107,6 +1501,7 @@ def drop(key):
 
 def item(place: int, /, **keys):
     """Change the entry of the item at that place; ABSENT leaves a key out."""
+
     def apply(record):
         entry = record["items"][place - 1]
         for key, value in keys.items():
@@ -1114,6 +1509,7 @@ def item(place: int, /, **keys):
                 entry.pop(key)
             else:
                 entry[key] = value
+
     return apply
 
 
@@ -1133,7 +1529,7 @@ RECORD_AS_ABSENT = [
     pytest.param(change(by=True), id="by-a-boolean"),
     pytest.param(change(by=["Ann Lee"]), id="by-a-list"),
     pytest.param(change(by={"name": "Ann Lee"}), id="by-a-mapping"),
-    pytest.param(change(by="\u200B"), id="by-of-a-zero-width-space"),
+    pytest.param(change(by="\u200b"), id="by-of-a-zero-width-space"),
     pytest.param(change(by="-"), id="by-of-a-dash"),
     pytest.param(drop("seat"), id="no-seat"),
     pytest.param(change(seat=""), id="seat-empty"),
@@ -1153,8 +1549,10 @@ RECORD_AS_ABSENT = [
     pytest.param(entries(lambda held: held.pop()), id="ten-items"),
     pytest.param(entries(lambda held: held.pop(0)), id="no-item-1"),
     pytest.param(entries(lambda held: held.append(dict(held[2]))), id="item-3-twice"),
-    pytest.param(entries(lambda held: held.append(
-        {"n": 12, "name": "Signed", "checked": True})), id="an-item-12"),
+    pytest.param(
+        entries(lambda held: held.append({"n": 12, "name": "Signed", "checked": True})),
+        id="an-item-12",
+    ),
     pytest.param(item(4, n=3, name="Traceable"), id="item-3-in-the-place-of-item-4"),
     pytest.param(item(11, n=0), id="an-item-0-for-item-11"),
     pytest.param(item(1, n="1"), id="a-number-as-a-text"),
@@ -1162,8 +1560,12 @@ RECORD_AS_ABSENT = [
     pytest.param(item(1, n=1.0), id="a-decimal-for-item-1"),
     pytest.param(item(1, n=None), id="a-null-number"),
     pytest.param(item(1, n=ABSENT), id="no-number"),
-    pytest.param(entries(lambda held: held.__setitem__(0, "1")), id="an-entry-that-is-a-text"),
-    pytest.param(entries(lambda held: held.__setitem__(0, None)), id="an-entry-that-is-null"),
+    pytest.param(
+        entries(lambda held: held.__setitem__(0, "1")), id="an-entry-that-is-a-text"
+    ),
+    pytest.param(
+        entries(lambda held: held.__setitem__(0, None)), id="an-entry-that-is-null"
+    ),
     pytest.param(item(6, checked=ABSENT), id="no-checked"),
     pytest.param(item(6, checked=None), id="checked-null"),
     pytest.param(item(6, checked="true"), id="checked-a-text"),
@@ -1175,21 +1577,32 @@ RECORD_AS_ABSENT = [
     pytest.param(item(6, name="consistent"), id="the-name-in-another-case"),
     pytest.param(item(6, name="Consistent "), id="the-name-with-a-space-after"),
     pytest.param(item(6, checked=False), id="unchecked-with-no-section"),
-    pytest.param(item(6, checked=False, section=""), id="unchecked-in-an-empty-section"),
-    pytest.param(item(6, checked=False, section="  "), id="unchecked-in-a-section-of-spaces"),
-    pytest.param(item(6, checked=False, section="a\nb"),
-                 id="unchecked-in-a-section-with-a-line-break"),
-    pytest.param(item(6, checked=False, section="\u200B"),
-                 id="unchecked-in-a-section-of-a-zero-width-space"),
+    pytest.param(
+        item(6, checked=False, section=""), id="unchecked-in-an-empty-section"
+    ),
+    pytest.param(
+        item(6, checked=False, section="  "), id="unchecked-in-a-section-of-spaces"
+    ),
+    pytest.param(
+        item(6, checked=False, section="a\nb"),
+        id="unchecked-in-a-section-with-a-line-break",
+    ),
+    pytest.param(
+        item(6, checked=False, section="\u200b"),
+        id="unchecked-in-a-section-of-a-zero-width-space",
+    ),
     pytest.param(item(6, checked=False, section=7), id="unchecked-in-a-number"),
     pytest.param(item(6, checked=False, section=None), id="unchecked-in-null"),
-    pytest.param(item(6, checked=False, section=["Statement"]), id="unchecked-in-a-list"),
+    pytest.param(
+        item(6, checked=False, section=["Statement"]), id="unchecked-in-a-list"
+    ),
 ]
 
 
 @pytest.mark.parametrize("edit", RECORD_AS_ABSENT)
 def test_done_means_a_record_with_no_signature_over_each_item_once_counts_as_absent(
-        repo, capsys, edit):
+    repo, capsys, edit
+):
     record = written()
     repo.put(record)
     is_green(repo, capsys)
@@ -1199,7 +1612,9 @@ def test_done_means_a_record_with_no_signature_over_each_item_once_counts_as_abs
     reads(repo, capsys, "to do")
     code, out, _ = check(repo, capsys, "--json")
     assert (code, json.loads(out)) == (
-        1, {"note": "G1.1 done, G1.2 done, G1.3 to do", "findings": []})
+        1,
+        {"note": "G1.1 done, G1.2 done, G1.3 to do", "findings": []},
+    )
 
 
 def test_done_means_the_items_of_a_record_count_in_any_order(repo, capsys):
@@ -1241,7 +1656,8 @@ REVISION_NOT_R5 = [
 @pytest.mark.parametrize("named", REVISION_NOT_R5)
 @pytest.mark.parametrize("key", ["requirements", "design"])
 def test_done_means_a_passing_review_on_other_revisions_reads_to_do(
-        repo, capsys, key, named):
+    repo, capsys, key, named
+):
     repo.requirements(5)
     repo.design(5)
     repo.put(written(design="r5"))
@@ -1252,7 +1668,8 @@ def test_done_means_a_passing_review_on_other_revisions_reads_to_do(
 
 @pytest.mark.parametrize("doc", ["requirements", "design"])
 def test_done_means_a_passing_review_reads_to_do_once_the_contract_is_derived_again(
-        repo, capsys, doc):
+    repo, capsys, doc
+):
     assert passing(capsys)[0] == 0
     is_green(repo, capsys)
     getattr(repo, doc)(8)
@@ -1263,7 +1680,8 @@ def test_done_means_a_passing_review_reads_to_do_once_the_contract_is_derived_ag
 
 
 def test_done_means_a_review_that_names_a_design_revision_does_not_count_for_one_document(
-        repo, capsys):
+    repo, capsys
+):
     assert passing(capsys)[0] == 0
     is_green(repo, capsys)
     repo.remove(DESIGN)
@@ -1285,10 +1703,19 @@ def test_done_means_a_review_of_one_document_does_not_count_for_a_pair(repo, cap
     is_green(repo, capsys)
 
 
-@pytest.mark.parametrize("text", [
-    "- condition: G1.3\n", "records: none\n", "records:\n  - condition: [G1.3\n", "",
-], ids=["a-yaml-list", "records-is-no-list", "no-yaml", "an-empty-file"])
-def test_done_means_a_record_file_that_cannot_be_read_counts_as_absent(repo, capsys, text):
+@pytest.mark.parametrize(
+    "text",
+    [
+        "- condition: G1.3\n",
+        "records: none\n",
+        "records:\n  - condition: [G1.3\n",
+        "",
+    ],
+    ids=["a-yaml-list", "records-is-no-list", "no-yaml", "an-empty-file"],
+)
+def test_done_means_a_record_file_that_cannot_be_read_counts_as_absent(
+    repo, capsys, text
+):
     assert passing(capsys)[0] == 0
     is_green(repo, capsys)
     repo.write(RECORD, text)

@@ -100,6 +100,7 @@ class Usage(Exception):
 class Plan(NamedTuple):
     """What every run needs: where it runs, what it runs, how long it may take,
     and what the export is made of."""
+
     export: Path
     logs: Path
     build: list[str]
@@ -114,6 +115,7 @@ class Plan(NamedTuple):
 class Listed(NamedTuple):
     """The test list: the checks and the behavior pin under each test's name,
     and the manual receipts as given."""
+
     checks: dict[str, list[str]]
     pins: dict[str, dict]
     receipts: list[dict]
@@ -121,13 +123,14 @@ class Listed(NamedTuple):
 
 class Unit(NamedTuple):
     """The unit a test list is of, and the checks its contract gives it."""
+
     contract: str
     name: str  # the unit's `id`
     checks: list[str]
 
 
 def clip(line: str) -> str:
-    return line if len(line) <= LINE_CAP else line[:LINE_CAP - 3] + "..."
+    return line if len(line) <= LINE_CAP else line[: LINE_CAP - 3] + "..."
 
 
 def last_line(text: str) -> str:
@@ -142,7 +145,11 @@ def is_pytest(argv: list[str]) -> bool:
 
 def inside_repository(test: str) -> bool:
     """True when `test` is a relative path with no `..` part."""
-    if not test or PurePosixPath(test).is_absolute() or PureWindowsPath(test).is_absolute():
+    if (
+        not test
+        or PurePosixPath(test).is_absolute()
+        or PureWindowsPath(test).is_absolute()
+    ):
         return False
     if test.startswith(("/", "\\")):
         return False
@@ -151,8 +158,9 @@ def inside_repository(test: str) -> bool:
 
 def git(root: Path, *args: str) -> subprocess.CompletedProcess:
     try:
-        return subprocess.run(["git", *args], cwd=root, capture_output=True,
-                              creationflags=NO_WINDOW)
+        return subprocess.run(
+            ["git", *args], cwd=root, capture_output=True, creationflags=NO_WINDOW
+        )
     except OSError as err:
         raise SpawnFailed(f"git did not start: {err}") from err
 
@@ -169,14 +177,24 @@ def kind_of(tag: str, first: str) -> str:
 def read_cases(xml: Path) -> list[dict]:
     cases = []
     for case in ET.parse(xml).getroot().iter("testcase"):
-        name, cls = case.get("name", "?"), (case.get("classname") or "").rsplit(".", 1)[-1]
-        item = {"id": f"{cls}::{name}" if cls.startswith("Test") else name,
-                "home": case.get("classname") or "", "outcome": "passed", "kind": "", "line": ""}
+        name, cls = (
+            case.get("name", "?"),
+            (case.get("classname") or "").rsplit(".", 1)[-1],
+        )
+        item = {
+            "id": f"{cls}::{name}" if cls.startswith("Test") else name,
+            "home": case.get("classname") or "",
+            "outcome": "passed",
+            "kind": "",
+            "line": "",
+        }
         for child in case:
             if child.tag in ("failure", "error"):
                 message = (child.get("message") or child.text or "").strip()
                 first = message.splitlines()[0] if message else child.tag
-                item.update(outcome="failed", kind=kind_of(child.tag, first), line=clip(first))
+                item.update(
+                    outcome="failed", kind=kind_of(child.tag, first), line=clip(first)
+                )
             elif child.tag == "skipped":
                 item["outcome"] = "skipped"
         cases.append(item)
@@ -199,21 +217,37 @@ def launch(argv: list[str], export: Path, timeout: int) -> dict:
     """Run argv from the export root; return its exit code, merged output and timeout."""
     exe = program(argv[0], export)
     if exe is None:
-        raise SpawnFailed(f"the test command did not start: {argv[0]} names no program "
-                          f"and no file in the repository")
+        raise SpawnFailed(
+            f"the test command did not start: {argv[0]} names no program "
+            f"and no file in the repository"
+        )
     env = dict(os.environ, PYTHONUTF8="1", PYTHONDONTWRITEBYTECODE="1")
     try:
-        done = subprocess.run([exe, *argv[1:]], cwd=export, env=env,
-                              stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                              stderr=subprocess.STDOUT, timeout=timeout,
-                              creationflags=NO_WINDOW)
+        done = subprocess.run(
+            [exe, *argv[1:]],
+            cwd=export,
+            env=env,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            timeout=timeout,
+            creationflags=NO_WINDOW,
+        )
     except subprocess.TimeoutExpired as expired:
-        return {"code": None, "timeout": True,
-                "text": (expired.stdout or b"").decode("utf-8", "replace")}
+        return {
+            "code": None,
+            "timeout": True,
+            "text": (expired.stdout or b"").decode("utf-8", "replace"),
+        }
     except OSError as err:
-        raise SpawnFailed(f"the test command did not start: {argv[0]}: {clip(str(err))}") from err
-    return {"code": done.returncode, "timeout": False,
-            "text": done.stdout.decode("utf-8", "replace")}
+        raise SpawnFailed(
+            f"the test command did not start: {argv[0]}: {clip(str(err))}"
+        ) from err
+    return {
+        "code": done.returncode,
+        "timeout": False,
+        "text": done.stdout.decode("utf-8", "replace"),
+    }
 
 
 def run_stage(plan: Plan, label: str) -> dict:
@@ -223,26 +257,45 @@ def run_stage(plan: Plan, label: str) -> dict:
     cases and crashed.
     """
     log, pytest = plan.logs / f"{label}.log", is_pytest(plan.selected)
-    facts = {"built": True, "log": log, "summary": "", "code": None, "timeout": False,
-             "pytest": pytest, "cases": [], "crashed": False}
+    facts = {
+        "built": True,
+        "log": log,
+        "summary": "",
+        "code": None,
+        "timeout": False,
+        "pytest": pytest,
+        "cases": [],
+        "crashed": False,
+    }
     if plan.build:
         built = launch(plan.build, plan.export, plan.timeout)
         build_log = plan.logs / "build.log"
         build_log.write_text(built["text"], encoding="utf-8")
         if built["timeout"] or built["code"] != 0:
-            reason = (f"timeout after {plan.timeout}s" if built["timeout"]
-                      else f"exit {built['code']}")
+            reason = (
+                f"timeout after {plan.timeout}s"
+                if built["timeout"]
+                else f"exit {built['code']}"
+            )
             tail = last_line(built["text"])
             summary = f"build: {reason}: {tail}" if tail else f"build: {reason}"
-            return {**facts, "built": False, "log": build_log, "summary": summary,
-                    "code": built["code"], "timeout": built["timeout"]}
+            return {
+                **facts,
+                "built": False,
+                "log": build_log,
+                "summary": summary,
+                "code": built["code"],
+                "timeout": built["timeout"],
+            }
     argv, xml = list(plan.selected), plan.logs / f"{label}.xml"
     if pytest:
         xml.unlink(missing_ok=True)
         argv += ["--tb=short", f"--junitxml={xml}", "-p", "no:cacheprovider"]
     run = launch(argv, plan.export, plan.timeout)
     if run["timeout"]:
-        log.write_text(run["text"] + f"\nTIMEOUT after {plan.timeout}s\n", encoding="utf-8")
+        log.write_text(
+            run["text"] + f"\nTIMEOUT after {plan.timeout}s\n", encoding="utf-8"
+        )
         return {**facts, "timeout": True, "summary": f"timeout after {plan.timeout}s"}
     log.write_text(run["text"], encoding="utf-8")
     facts["code"] = run["code"]
@@ -264,7 +317,9 @@ def passes(run: dict) -> bool:
     if not run["built"] or run["timeout"]:
         return False
     if run["pytest"]:
-        return bool(run["cases"]) and all(c["outcome"] == "passed" for c in run["cases"])
+        return bool(run["cases"]) and all(
+            c["outcome"] == "passed" for c in run["cases"]
+        )
     return run["code"] == 0
 
 
@@ -280,10 +335,19 @@ def red_facts(run: dict, scratch: Path) -> dict:
             cases = run["cases"]
             passed = [c["id"] for c in cases if c["outcome"] == "passed"]
             skipped = [c["id"] for c in cases if c["outcome"] == "skipped"]
-            bad = [{"id": c["id"], "kind": c["kind"], "line": c["line"]}
-                   for c in cases if c["outcome"] == "failed" and c["kind"] != "assertion"]
-            out["red_ok"] = bool(cases) and not (passed or skipped or bad or run["crashed"])
-            for key, value in (("passed", passed), ("skipped", skipped), ("not_assertion", bad)):
+            bad = [
+                {"id": c["id"], "kind": c["kind"], "line": c["line"]}
+                for c in cases
+                if c["outcome"] == "failed" and c["kind"] != "assertion"
+            ]
+            out["red_ok"] = bool(cases) and not (
+                passed or skipped or bad or run["crashed"]
+            )
+            for key, value in (
+                ("passed", passed),
+                ("skipped", skipped),
+                ("not_assertion", bad),
+            ):
                 if value:
                     out[key] = value
         else:
@@ -293,8 +357,9 @@ def red_facts(run: dict, scratch: Path) -> dict:
     return out
 
 
-def run_mutated(spec: dict, label: str, plan: Plan,
-                kept: Path | None = None) -> tuple[dict | None, str]:
+def run_mutated(
+    spec: dict, label: str, plan: Plan, kept: Path | None = None
+) -> tuple[dict | None, str]:
     """Apply one mutation to the export, run it as `label`, restore. `kept` is a
     file that no mutation may change, however its path is spelled.
 
@@ -331,9 +396,12 @@ def mutate(spec: dict, n: int, plan: Plan, scratch: Path) -> dict:
             caught = ["(build)"]
     else:
         caught = [] if passes(run) else [plan.test]
-    out = {**result, "applied": True,
-           "caught_by": caught[:IDS_CAP] if caught else "not caught",
-           "log": rel(run["log"], scratch)}
+    out = {
+        **result,
+        "applied": True,
+        "caught_by": caught[:IDS_CAP] if caught else "not caught",
+        "log": rel(run["log"], scratch),
+    }
     if caught:
         out["caught_count"] = len(caught)
     return out
@@ -347,10 +415,15 @@ def load_mutations(path: str | None) -> list[dict] | None:
     except (OSError, ValueError) as err:
         raise Usage(f"cannot read the mutations file {path}: {err}") from err
     ok = isinstance(items, list) and all(
-        isinstance(i, dict) and all(isinstance(i.get(k), str) for k in ("name", "file", "old", "new"))
-        and i["old"] for i in items)
+        isinstance(i, dict)
+        and all(isinstance(i.get(k), str) for k in ("name", "file", "old", "new"))
+        and i["old"]
+        for i in items
+    )
     if not ok:
-        raise Usage(f"{path} must be a JSON list of {{name, file, old, new}} with a non-empty old")
+        raise Usage(
+            f"{path} must be a JSON list of {{name, file, old, new}} with a non-empty old"
+        )
     return items
 
 
@@ -365,7 +438,10 @@ def shared(held: list[dict]) -> bool:
     ran = [c for c in held if c["outcome"] != "skipped"]
     for case_id in {c["id"] for c in ran}:
         same = [c for c in ran if c["id"] == case_id]
-        if len({c["home"] for c in same}) > 1 or sum(c["kind"] != "error" for c in same) > 1:
+        if (
+            len({c["home"] for c in same}) > 1
+            or sum(c["kind"] != "error" for c in same) > 1
+        ):
             return True
     return False
 
@@ -384,9 +460,16 @@ def prove_pin(name: str, pin: dict, n: int, plan: Plan, scratch: Path) -> dict:
     run, error = run_mutated(pin, f"pin-{n}", plan, plan.export / plan.test)
     if run is None:
         return {**refused, "error": error}
-    caught = any(bare(c["id"]) == name and c["outcome"] == "failed" and c["kind"] != "error"
-                 for c in run["cases"])
-    return {"name": name, "applied": True, "caught": caught, "log": rel(run["log"], scratch)}
+    caught = any(
+        bare(c["id"]) == name and c["outcome"] == "failed" and c["kind"] != "error"
+        for c in run["cases"]
+    )
+    return {
+        "name": name,
+        "applied": True,
+        "caught": caught,
+        "log": rel(run["log"], scratch),
+    }
 
 
 def parse_list(doc: object) -> Listed:
@@ -395,7 +478,8 @@ def parse_list(doc: object) -> Listed:
         raise ValueError("it is no object with a `tests` list")
     receipts = doc.get("receipts", [])
     if not isinstance(receipts, list) or not all(
-            isinstance(r, dict) and isinstance(r.get("check"), str) for r in receipts):
+        isinstance(r, dict) and isinstance(r.get("check"), str) for r in receipts
+    ):
         raise ValueError("`receipts` is no list of entries that each name a `check`")
     checks: dict[str, list[str]] = {}
     pins: dict[str, dict] = {}
@@ -411,7 +495,8 @@ def parse_list(doc: object) -> Listed:
         if "pin" in test:
             pin = test["pin"]
             if not isinstance(pin, dict) or not all(
-                    isinstance(pin.get(k), str) for k in ("file", "old", "new")):
+                isinstance(pin.get(k), str) for k in ("file", "old", "new")
+            ):
                 raise ValueError(f"`pin` of test {n} needs `file`, `old` and `new`")
             pins[name] = pin
     return Listed(checks, pins, receipts)
@@ -447,16 +532,20 @@ def record_tests(run: dict, listed: Listed, test: str) -> list[dict]:
     entries = []
     for case in run["cases"]:
         name = bare(case["id"])
-        entry = {"name": case["id"], "checks": list(listed.checks.get(name, [])),
-                 "result": "red"}
+        entry = {
+            "name": case["id"],
+            "checks": list(listed.checks.get(name, [])),
+            "result": "red",
+        }
         if case["outcome"] == "passed":  # in a run that holds, only a proven pin passes
             entry.update(result="behavior pin", mutation=dict(listed.pins[name]))
         entries.append(entry)
     return entries
 
 
-def prove_unit(plan: Plan, scratch: Path, listed: Listed,
-               unit: Unit) -> tuple[dict, dict]:
+def prove_unit(
+    plan: Plan, scratch: Path, listed: Listed, unit: Unit
+) -> tuple[dict, dict]:
     """The red run of a unit, each passing behavior pin proven, and coverage.
 
     Returns the result, its `record` still None, and the red stage's facts.
@@ -468,13 +557,21 @@ def prove_unit(plan: Plan, scratch: Path, listed: Listed,
         cases: dict[str, list[dict]] = {}
         for case in run["cases"]:
             cases.setdefault(bare(case["id"]), []).append(case)
-        ran = [name for name, held in cases.items()
-               if any(c["outcome"] != "skipped" for c in held)]
+        ran = [
+            name
+            for name, held in cases.items()
+            if any(c["outcome"] != "skipped" for c in held)
+        ]
         holds = bool(cases)
-        owed, proving = set(), []  # the behavior pins to prove, and those a mutation can
+        owed, proving = (
+            set(),
+            [],
+        )  # the behavior pins to prove, and those a mutation can
         for name, held in cases.items():
             passed = [c["outcome"] == "passed" for c in held]
-            asserted = all(c["outcome"] == "failed" and c["kind"] == "assertion" for c in held)
+            asserted = all(
+                c["outcome"] == "failed" and c["kind"] == "assertion" for c in held
+            )
             if name not in listed.pins:
                 holds = holds and asserted
                 if any(passed):
@@ -491,37 +588,74 @@ def prove_unit(plan: Plan, scratch: Path, listed: Listed,
             else:
                 holds = False
         for name in (n for n in listed.pins if n in proving):
-            pins.append(prove_pin(name, listed.pins[name], len(pins) + 1, plan, scratch))
+            pins.append(
+                prove_pin(name, listed.pins[name], len(pins) + 1, plan, scratch)
+            )
         caught = {p["name"] for p in pins if p["caught"]}
         unproven = [n for n in listed.pins if n in owed and n not in caught]
     else:  # one result for the file: no pin can be shown alone
         ran, unproven = list(listed.checks), list(listed.pins)
         holds = red["red_ok"] and bool(ran)  # a list with no test names none
     covered = {check for name in ran for check in listed.checks.get(name, [])}
-    covered.update(r["check"] for r in listed.receipts
-                   if isinstance(r.get("receipt"), str) and r["receipt"].strip())
-    messages = [g2.UNCOVERED.format(check=check, unit=unit.name)
-                for check in unit.checks if check not in covered]
+    covered.update(
+        r["check"]
+        for r in listed.receipts
+        if isinstance(r.get("receipt"), str) and r["receipt"].strip()
+    )
+    messages = [
+        g2.UNCOVERED.format(check=check, unit=unit.name)
+        for check in unit.checks
+        if check not in covered
+    ]
     messages += [g2.UNDECLARED.format(test=name) for name in undeclared]
     messages += [g2.UNPROVEN.format(test=name) for name in unproven]
     red["red_ok"] = holds and not messages
-    return {"ok": red["red_ok"], "scratch": str(scratch), "red": red, "pins": pins,
-            "messages": messages, "record": None}, run
+    return {
+        "ok": red["red_ok"],
+        "scratch": str(scratch),
+        "red": red,
+        "pins": pins,
+        "messages": messages,
+        "record": None,
+    }, run
 
 
 def no_check(scratch: Path, unit: Unit) -> dict:
     """The result for a unit that names no check, for which nothing runs."""
     red = {"summary": "not run: the unit names no check", "red_ok": False}
-    return {"ok": False, "scratch": str(scratch), "red": red, "pins": [],
-            "messages": [g2.NO_CHECK_NAMED.format(unit=unit.name)], "record": None}
+    return {
+        "ok": False,
+        "scratch": str(scratch),
+        "red": red,
+        "pins": [],
+        "messages": [g2.NO_CHECK_NAMED.format(unit=unit.name)],
+        "record": None,
+    }
 
 
-def write_record(root: Path, unit: Unit, base: str, test: str, digest: str | None,
-                 tests: list[dict], receipts: list[dict]) -> str:
+def write_record(
+    root: Path,
+    unit: Unit,
+    base: str,
+    test: str,
+    digest: str | None,
+    tests: list[dict],
+    receipts: list[dict],
+) -> str:
     """Append the unit's red record; return the record file's path."""
-    short = git(root, "rev-parse", "--short", base).stdout.decode("utf-8", "replace").strip()
-    proof = {"unit": unit.name, "base": short, "file": test, "sha256": digest,
-             "tests": tests, "receipts": receipts}
+    short = (
+        git(root, "rev-parse", "--short", base)
+        .stdout.decode("utf-8", "replace")
+        .strip()
+    )
+    proof = {
+        "unit": unit.name,
+        "base": short,
+        "file": test,
+        "sha256": digest,
+        "tests": tests,
+        "receipts": receipts,
+    }
     try:
         return g2.record_red(root, unit.contract, proof)
     except Unreadable as exc:
@@ -552,7 +686,9 @@ def export_commit(root: Path, sha: str, export: Path) -> bool:
     export.mkdir(parents=True, exist_ok=True)
     done = git(root, "archive", "--format=tar", sha)
     if done.returncode != 0:
-        raise Usage(f"git archive failed: {done.stderr.decode('utf-8', 'replace').strip()}")
+        raise Usage(
+            f"git archive failed: {done.stderr.decode('utf-8', 'replace').strip()}"
+        )
     with tarfile.open(fileobj=io.BytesIO(done.stdout)) as tar:
         tar.extractall(export, filter="data")
     return fresh
@@ -587,7 +723,11 @@ def run_all(args: argparse.Namespace) -> tuple[dict, bool]:
     sha = None
     if not args.at.startswith("-"):
         found = git(root, "rev-parse", "--verify", "--quiet", f"{args.at}^{{commit}}")
-        sha = found.stdout.decode("utf-8", "replace").strip() if found.returncode == 0 else None
+        sha = (
+            found.stdout.decode("utf-8", "replace").strip()
+            if found.returncode == 0
+            else None
+        )
     if not sha:
         raise Usage(f"{args.at} is not a commit in {root}")
     draft = scratch / "draft" / args.test
@@ -603,20 +743,40 @@ def run_all(args: argparse.Namespace) -> tuple[dict, bool]:
         if not unit.checks:
             return no_check(scratch, unit), False
     export, logs = scratch / "export", scratch / "logs"
-    selected = ([word.replace("{file}", args.test) for word in declared.file]
-                if declared.file else list(declared.command))
+    selected = (
+        [word.replace("{file}", args.test) for word in declared.file]
+        if declared.file
+        else list(declared.command)
+    )
     # The draft is read once, so every export of this call holds the same bytes.
-    plan = Plan(export, logs, declared.build, selected, args.test, args.timeout,
-                root, sha, draft.read_bytes() if draft.is_file() else None)
+    plan = Plan(
+        export,
+        logs,
+        declared.build,
+        selected,
+        args.test,
+        args.timeout,
+        root,
+        sha,
+        draft.read_bytes() if draft.is_file() else None,
+    )
     place(plan)
     logs.mkdir(parents=True, exist_ok=True)
     if unit is not None:
-        digest = g2.file_hash(export / args.test)  # of the file as placed, before it runs
+        digest = g2.file_hash(
+            export / args.test
+        )  # of the file as placed, before it runs
         result, run = prove_unit(plan, scratch, listed, unit)
         if args.record and result["ok"]:
-            result["record"] = write_record(root, unit, sha, args.test, digest,
-                                            record_tests(run, listed, args.test),
-                                            listed.receipts)
+            result["record"] = write_record(
+                root,
+                unit,
+                sha,
+                args.test,
+                digest,
+                record_tests(run, listed, args.test),
+                listed.receipts,
+            )
         return result, result["ok"]
     if specs is None:
         red = prove_red(plan, scratch)
@@ -630,16 +790,29 @@ def run_all(args: argparse.Namespace) -> tuple[dict, bool]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="prove.py", description="Prove a test file red or its mutations caught.")
+    parser = argparse.ArgumentParser(
+        prog="prove.py", description="Prove a test file red or its mutations caught."
+    )
     parser.add_argument("--scratch", required=True, help="the scratch folder")
-    parser.add_argument("--test", required=True, help="the test file's path from the repository root")
-    parser.add_argument("--at", default="HEAD", help="the git revision to export (default HEAD)")
+    parser.add_argument(
+        "--test", required=True, help="the test file's path from the repository root"
+    )
+    parser.add_argument(
+        "--at", default="HEAD", help="the git revision to export (default HEAD)"
+    )
     parser.add_argument("--mutations", help="JSON list of {name, file, old, new}")
     parser.add_argument("--list", help="the test list of a unit, JSON")
-    parser.add_argument("--unit", help="{contract}/{unit}, the id of the unit the test list is of")
-    parser.add_argument("--record", action="store_true",
-                        help="write the red record when the red run holds")
-    parser.add_argument("--timeout", type=int, default=600, help="seconds one command may take")
+    parser.add_argument(
+        "--unit", help="{contract}/{unit}, the id of the unit the test list is of"
+    )
+    parser.add_argument(
+        "--record",
+        action="store_true",
+        help="write the red record when the red run holds",
+    )
+    parser.add_argument(
+        "--timeout", type=int, default=600, help="seconds one command may take"
+    )
     args = parser.parse_args(argv)
     try:
         result, holds = run_all(args)

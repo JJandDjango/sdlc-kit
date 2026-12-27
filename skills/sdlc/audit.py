@@ -77,6 +77,7 @@ Finding = namedtuple("Finding", ["severity", "code", "message", "path"])
 def _yaml_module():
     try:
         import yaml
+
         return yaml
     except ImportError:
         return None
@@ -85,6 +86,7 @@ def _yaml_module():
 def _taskcontract():
     try:
         from taskcontract.checker import load_schema, validate_path
+
         return load_schema, validate_path
     except ImportError:
         return None
@@ -110,16 +112,28 @@ def _load_yaml(cwd: Path, rel: str, code: str, yaml, findings: list[Finding]):
 def _check_yaml_surfaces(cwd: Path, findings: list[Finding]) -> None:
     yaml = _yaml_module()
     if yaml is None:
-        findings.append(Finding("WARN", "KIT-MISSING",
-                                f"PyYAML unavailable - parse checks skipped ({PIP_HINT})", ""))
+        findings.append(
+            Finding(
+                "WARN",
+                "KIT-MISSING",
+                f"PyYAML unavailable - parse checks skipped ({PIP_HINT})",
+                "",
+            )
+        )
         return
 
     config = _load_yaml(cwd, ".sdlc/config.yaml", "CONFIG-PARSE", yaml, findings)
     if isinstance(config, dict):
         missing = [k for k in CONFIG_KEYS if k not in config]
         if missing:
-            findings.append(Finding("WARN", "CONFIG-KEYS",
-                                    f"config lacks {missing}", ".sdlc/config.yaml"))
+            findings.append(
+                Finding(
+                    "WARN",
+                    "CONFIG-KEYS",
+                    f"config lacks {missing}",
+                    ".sdlc/config.yaml",
+                )
+            )
 
     _load_yaml(cwd, ".sdlc/clocks.yaml", "CLOCKS-PARSE", yaml, findings)
 
@@ -127,16 +141,30 @@ def _check_yaml_surfaces(cwd: Path, findings: list[Finding]) -> None:
     if reds is not None:
         entries = reds.get("reds") if isinstance(reds, dict) else None
         if not isinstance(entries, list):
-            findings.append(Finding("WARN", "REDS-SCHEMA",
-                                    "reds.yaml must carry a top-level `reds:` list",
-                                    ".sdlc/reds.yaml"))
+            findings.append(
+                Finding(
+                    "WARN",
+                    "REDS-SCHEMA",
+                    "reds.yaml must carry a top-level `reds:` list",
+                    ".sdlc/reds.yaml",
+                )
+            )
         else:
             for i, entry in enumerate(entries):
-                missing = ([k for k in REDS_ENTRY_KEYS if k not in entry]
-                           if isinstance(entry, dict) else list(REDS_ENTRY_KEYS))
+                missing = (
+                    [k for k in REDS_ENTRY_KEYS if k not in entry]
+                    if isinstance(entry, dict)
+                    else list(REDS_ENTRY_KEYS)
+                )
                 if missing:
-                    findings.append(Finding("WARN", "REDS-SCHEMA",
-                                            f"reds[{i}] lacks {missing}", ".sdlc/reds.yaml"))
+                    findings.append(
+                        Finding(
+                            "WARN",
+                            "REDS-SCHEMA",
+                            f"reds[{i}] lacks {missing}",
+                            ".sdlc/reds.yaml",
+                        )
+                    )
 
 
 def _check_contracts(cwd: Path, findings: list[Finding]) -> None:
@@ -145,14 +173,20 @@ def _check_contracts(cwd: Path, findings: list[Finding]) -> None:
         return
 
     # specs/vocabulary/ is the glossary, not a task dir (ADR 0017 V1).
-    task_dirs = sorted(d for d in specs.iterdir()
-                       if d.is_dir() and d.name != "vocabulary")
+    task_dirs = sorted(
+        d for d in specs.iterdir() if d.is_dir() and d.name != "vocabulary"
+    )
     contracts = [d / "contract.yaml" for d in task_dirs]
     for d, contract in zip(task_dirs, contracts, strict=True):
         if not contract.is_file():
-            findings.append(Finding("WARN", "CONTRACT-ORPHAN",
-                                    f"specs/{d.name}/ carries no contract.yaml",
-                                    f"specs/{d.name}"))
+            findings.append(
+                Finding(
+                    "WARN",
+                    "CONTRACT-ORPHAN",
+                    f"specs/{d.name}/ carries no contract.yaml",
+                    f"specs/{d.name}",
+                )
+            )
 
     present = [c for c in contracts if c.is_file()]
     if not present:
@@ -160,8 +194,14 @@ def _check_contracts(cwd: Path, findings: list[Finding]) -> None:
 
     tc = _taskcontract()
     if tc is None:
-        findings.append(Finding("WARN", "KIT-MISSING",
-                                f"taskcontract unavailable - contract checks skipped ({PIP_HINT})", ""))
+        findings.append(
+            Finding(
+                "WARN",
+                "KIT-MISSING",
+                f"taskcontract unavailable - contract checks skipped ({PIP_HINT})",
+                "",
+            )
+        )
         return
     load_schema, validate_path = tc
     schema_doc = load_schema()
@@ -171,10 +211,8 @@ def _check_contracts(cwd: Path, findings: list[Finding]) -> None:
         rel = contract.relative_to(cwd).as_posix()
         violations = validate_path(contract, profile="ready", schema_doc=schema_doc)
         # Older pip kits predate Violation.severity - treat all as errors there.
-        errors = [v for v in violations
-                  if getattr(v, "severity", "error") == "error"]
-        warnings = [v for v in violations
-                    if getattr(v, "severity", "error") != "error"]
+        errors = [v for v in violations if getattr(v, "severity", "error") == "error"]
+        warnings = [v for v in violations if getattr(v, "severity", "error") != "error"]
         rules = {v.rule for v in errors}
         # A parked contract is one whose only ready failure is a blocked
         # dependency. Since ADR 0030 the ready profile also requires two
@@ -185,8 +223,14 @@ def _check_contracts(cwd: Path, findings: list[Finding]) -> None:
             blockers = "; ".join(v.message for v in errors if v.rule == "TC003")
             owed = sorted(rules & DECLARATION_RULES)
             still = f"; still to declare: {', '.join(owed)}" if owed else ""
-            findings.append(Finding("INFO", "CONTRACT-PARKED",
-                                    f"legal draft parked on {blockers}{still}", rel))
+            findings.append(
+                Finding(
+                    "INFO",
+                    "CONTRACT-PARKED",
+                    f"legal draft parked on {blockers}{still}",
+                    rel,
+                )
+            )
         elif errors:
             head = "; ".join(f"{v.rule} {v.message}" for v in errors[:3])
             more = f" (+{len(errors) - 3} more)" if len(errors) > 3 else ""
@@ -200,10 +244,19 @@ def _check_contracts(cwd: Path, findings: list[Finding]) -> None:
                 doc = yaml.safe_load(contract.read_text(encoding="utf-8"))
             except Exception:
                 doc = None  # TC000 already reported by validate_path
-            if isinstance(doc, dict) and doc.get("id") not in (None, contract.parent.name):
-                findings.append(Finding("WARN", "ID-MISMATCH",
-                                        f"contract id {doc.get('id')!r} != directory "
-                                        f"{contract.parent.name!r}", rel))
+            if isinstance(doc, dict) and doc.get("id") not in (
+                None,
+                contract.parent.name,
+            ):
+                findings.append(
+                    Finding(
+                        "WARN",
+                        "ID-MISMATCH",
+                        f"contract id {doc.get('id')!r} != directory "
+                        f"{contract.parent.name!r}",
+                        rel,
+                    )
+                )
 
 
 def _check_vocabulary(cwd: Path, findings: list[Finding]) -> None:
@@ -213,9 +266,15 @@ def _check_vocabulary(cwd: Path, findings: list[Finding]) -> None:
     try:
         from taskcontract.vocabulary import validate_vocab_root
     except ImportError:
-        findings.append(Finding("WARN", "KIT-MISSING",
-                                f"vocabulary door unavailable - term checks "
-                                f"skipped (update the kit: {PIP_HINT})", ""))
+        findings.append(
+            Finding(
+                "WARN",
+                "KIT-MISSING",
+                f"vocabulary door unavailable - term checks "
+                f"skipped (update the kit: {PIP_HINT})",
+                "",
+            )
+        )
         return
     violations, _count = validate_vocab_root(cwd)
     errors = [v for v in violations if getattr(v, "severity", "error") == "error"]
@@ -223,7 +282,9 @@ def _check_vocabulary(cwd: Path, findings: list[Finding]) -> None:
     for v in errors:
         by_file.setdefault(v.file, []).append(v)
     for file, batch in sorted(by_file.items()):
-        rel = Path(file).relative_to(cwd).as_posix() if Path(file).is_absolute() else file
+        rel = (
+            Path(file).relative_to(cwd).as_posix() if Path(file).is_absolute() else file
+        )
         head = "; ".join(f"{v.rule} {v.message}" for v in batch[:3])
         more = f" (+{len(batch) - 3} more)" if len(batch) > 3 else ""
         findings.append(Finding("ERROR", "VOCAB-INVALID", head + more, rel))
@@ -235,9 +296,15 @@ def _check_language(cwd: Path, findings: list[Finding]) -> None:
     try:
         from taskcontract.lang import lang_check
     except ImportError:
-        findings.append(Finding("WARN", "KIT-MISSING",
-                                f"controlled-language door unavailable - lang "
-                                f"checks skipped (update the kit: {PIP_HINT})", ""))
+        findings.append(
+            Finding(
+                "WARN",
+                "KIT-MISSING",
+                f"controlled-language door unavailable - lang "
+                f"checks skipped (update the kit: {PIP_HINT})",
+                "",
+            )
+        )
         return
     violations, _armed = lang_check(cwd)
     by_file: dict[str, list] = {}
@@ -249,15 +316,25 @@ def _check_language(cwd: Path, findings: list[Finding]) -> None:
         elif severity == "warning":
             warned[v.file] = warned.get(v.file, 0) + 1
     for file, batch in sorted(by_file.items()):
-        rel = Path(file).relative_to(cwd).as_posix() if Path(file).is_absolute() else file
+        rel = (
+            Path(file).relative_to(cwd).as_posix() if Path(file).is_absolute() else file
+        )
         head = "; ".join(f"{v.rule} {v.message}" for v in batch[:3])
         more = f" (+{len(batch) - 3} more)" if len(batch) > 3 else ""
         findings.append(Finding("ERROR", "LANG-INVALID", head + more, rel))
     for file, count in sorted(warned.items()):
-        rel = Path(file).relative_to(cwd).as_posix() if Path(file).is_absolute() else file
-        findings.append(Finding("INFO", "LANG-EXEMPT",
-                                f"{count} prose findings at warning severity "
-                                f"(standing red - ratchet on next edit)", rel))
+        rel = (
+            Path(file).relative_to(cwd).as_posix() if Path(file).is_absolute() else file
+        )
+        findings.append(
+            Finding(
+                "INFO",
+                "LANG-EXEMPT",
+                f"{count} prose findings at warning severity "
+                f"(standing red - ratchet on next edit)",
+                rel,
+            )
+        )
 
 
 def audit(cwd: Path) -> tuple[list[Finding], bool]:
@@ -280,7 +357,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Audit an SDLC gate spine (report-only)."
     )
-    parser.add_argument("--cwd", default=".", help="Repository root (default: current directory).")
+    parser.add_argument(
+        "--cwd", default=".", help="Repository root (default: current directory)."
+    )
     parser.add_argument("--format", choices=("text", "json"), default="text")
     args = parser.parse_args(argv)
 
@@ -288,8 +367,10 @@ def main(argv: list[str] | None = None) -> int:
     findings, is_spine = audit(cwd)
 
     if not is_spine:
-        print("No SDLC gate spine here (no .sdlc/ and no SDLC.md) - run /sdlc to initialize.",
-              file=sys.stderr)
+        print(
+            "No SDLC gate spine here (no .sdlc/ and no SDLC.md) - run /sdlc to initialize.",
+            file=sys.stderr,
+        )
         return 2
 
     if args.format == "json":

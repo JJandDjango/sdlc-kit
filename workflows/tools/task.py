@@ -114,8 +114,15 @@ WRAPPED_FILE = "wrapped.json"
 MAX_ROUNDS = 3
 STOP_KINDS = ["question", "error", "refusal"]
 # The tasks in the order a unit runs them; the tree lists them in another.
-RESTART_ORDER = ["write-tests", "approve-tests", "prove-red", "green",
-                 "approve-commit", "commit", "two-key"]
+RESTART_ORDER = [
+    "write-tests",
+    "approve-tests",
+    "prove-red",
+    "green",
+    "approve-commit",
+    "commit",
+    "two-key",
+]
 KEEP_KEYS = ["draft", "draft-file", "receipts", "commit"]
 ROOT_HELP = "repo root that holds specs/ and .sdlc/ (default: cwd)"
 # Each operator id, and the name the start line prints for it.
@@ -149,85 +156,159 @@ def unit_arg(text: str) -> str:
     name, so neither is empty, `.` or `..`, and neither holds a separator or a
     colon."""
     halves = text.split("/")
-    if len(halves) != 2 or any(not half or half in (".", "..") or "\\" in half
-                               or ":" in half for half in halves):
+    if len(halves) != 2 or any(
+        not half or half in (".", "..") or "\\" in half or ":" in half
+        for half in halves
+    ):
         raise argparse.ArgumentTypeError(
-            f"invalid unit {text!r}: expected {{contract}}/{{unit}}")
+            f"invalid unit {text!r}: expected {{contract}}/{{unit}}"
+        )
     return text
 
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="task.py", description="open one task step of the execution team")
+        prog="task.py", description="open one task step of the execution team"
+    )
     sub = parser.add_subparsers(dest="command", required=True)
     start = sub.add_parser(
-        "start", help="record a task step doing and write the running task's file")
-    start.add_argument("--unit", required=True, type=unit_arg, metavar="CONTRACT/UNIT",
-                       help="the unit, as {contract}/{unit}")
-    start.add_argument("--task", required=True, choices=task_ids(),
-                       help="the task step to open")
-    start.add_argument("--operator", required=True, choices=list(OPERATORS),
-                       help="the operator that does the task")
+        "start", help="record a task step doing and write the running task's file"
+    )
+    start.add_argument(
+        "--unit",
+        required=True,
+        type=unit_arg,
+        metavar="CONTRACT/UNIT",
+        help="the unit, as {contract}/{unit}",
+    )
+    start.add_argument(
+        "--task", required=True, choices=task_ids(), help="the task step to open"
+    )
+    start.add_argument(
+        "--operator",
+        required=True,
+        choices=list(OPERATORS),
+        help="the operator that does the task",
+    )
     start.add_argument("--root", default=".", help=ROOT_HELP)
-    end = sub.add_parser(
-        "end", help="record a task step done and remove the task file")
-    end.add_argument("--unit", type=unit_arg, metavar="CONTRACT/UNIT",
-                     help="the unit, as {contract}/{unit}; required")
-    end.add_argument("--task", choices=task_ids(),
-                     help="the task step to close; required without --run")
-    end.add_argument("--by", metavar="SEAT",
-                     help="the seat that holds an approval")
-    end.add_argument("--run", action="store_true",
-                     help="end the run: remove the task file and the unit's run folder")
+    end = sub.add_parser("end", help="record a task step done and remove the task file")
+    end.add_argument(
+        "--unit",
+        type=unit_arg,
+        metavar="CONTRACT/UNIT",
+        help="the unit, as {contract}/{unit}; required",
+    )
+    end.add_argument(
+        "--task",
+        choices=task_ids(),
+        help="the task step to close; required without --run",
+    )
+    end.add_argument("--by", metavar="SEAT", help="the seat that holds an approval")
+    end.add_argument(
+        "--run",
+        action="store_true",
+        help="end the run: remove the task file and the unit's run folder",
+    )
     end.add_argument("--root", default=".", help=ROOT_HELP)
     fail = sub.add_parser(
-        "fail", help="count one failed round of a task and remove the task file")
-    fail.add_argument("--unit", required=True, type=unit_arg, metavar="CONTRACT/UNIT",
-                      help="the unit, as {contract}/{unit}")
-    fail.add_argument("--task", required=True, choices=task_ids(),
-                      help="the task whose round failed")
+        "fail", help="count one failed round of a task and remove the task file"
+    )
+    fail.add_argument(
+        "--unit",
+        required=True,
+        type=unit_arg,
+        metavar="CONTRACT/UNIT",
+        help="the unit, as {contract}/{unit}",
+    )
+    fail.add_argument(
+        "--task", required=True, choices=task_ids(), help="the task whose round failed"
+    )
     fail.add_argument("--reason", help="why the round failed")
-    fail.add_argument("--operator", choices=list(OPERATORS),
-                      help="the operator whose round failed")
+    fail.add_argument(
+        "--operator", choices=list(OPERATORS), help="the operator whose round failed"
+    )
     fail.add_argument("--root", default=".", help=ROOT_HELP)
     stop = sub.add_parser(
-        "stop", help="end the run on an operator's question, error or refusal")
-    stop.add_argument("--unit", required=True, type=unit_arg, metavar="CONTRACT/UNIT",
-                      help="the unit, as {contract}/{unit}")
-    stop.add_argument("--task", required=True, choices=task_ids(),
-                      help="the task that stopped")
-    stop.add_argument("--operator", required=True, choices=list(OPERATORS),
-                      help="the operator that stopped")
-    stop.add_argument("--kind", required=True, choices=STOP_KINDS,
-                      help="why the run stops")
+        "stop", help="end the run on an operator's question, error or refusal"
+    )
+    stop.add_argument(
+        "--unit",
+        required=True,
+        type=unit_arg,
+        metavar="CONTRACT/UNIT",
+        help="the unit, as {contract}/{unit}",
+    )
+    stop.add_argument(
+        "--task", required=True, choices=task_ids(), help="the task that stopped"
+    )
+    stop.add_argument(
+        "--operator",
+        required=True,
+        choices=list(OPERATORS),
+        help="the operator that stopped",
+    )
+    stop.add_argument(
+        "--kind", required=True, choices=STOP_KINDS, help="why the run stops"
+    )
     stop.add_argument("--question", required=True, help="the operator's words")
     stop.add_argument("--root", default=".", help=ROOT_HELP)
     keep = sub.add_parser(
-        "keep", help="keep one value of the run for the tasks that follow")
-    keep.add_argument("--unit", required=True, type=unit_arg, metavar="CONTRACT/UNIT",
-                      help="the unit, as {contract}/{unit}")
-    keep.add_argument("--key", required=True, choices=KEEP_KEYS,
-                      help="the value to keep")
+        "keep", help="keep one value of the run for the tasks that follow"
+    )
+    keep.add_argument(
+        "--unit",
+        required=True,
+        type=unit_arg,
+        metavar="CONTRACT/UNIT",
+        help="the unit, as {contract}/{unit}",
+    )
+    keep.add_argument(
+        "--key", required=True, choices=KEEP_KEYS, help="the value to keep"
+    )
     source = keep.add_mutually_exclusive_group(required=True)
-    source.add_argument("--file", metavar="PATH",
-                        help="the file that holds the value (a JSON file; any file for draft-file)")
-    source.add_argument("--value", metavar="TEXT", help="the value (JSON for draft and receipts)")
+    source.add_argument(
+        "--file",
+        metavar="PATH",
+        help="the file that holds the value (a JSON file; any file for draft-file)",
+    )
+    source.add_argument(
+        "--value", metavar="TEXT", help="the value (JSON for draft and receipts)"
+    )
     keep.add_argument("--root", default=".", help=ROOT_HELP)
     restart = sub.add_parser(
-        "restart", help="print the state of the unit's run; with --go, restart it")
-    restart.add_argument("--unit", required=True, type=unit_arg, metavar="CONTRACT/UNIT",
-                         help="the unit, as {contract}/{unit}")
-    restart.add_argument("--go", action="store_true",
-                         help="remove the stop record and the task file (only when it names this unit), write the kept draft")
-    restart.add_argument("--fresh", action="store_true",
-                         help="with --go, also clear the failed rounds of the stopped task's channel")
-    restart.add_argument("--scratch", metavar="DIR",
-                         help="the session's scratch folder; required with --go")
+        "restart", help="print the state of the unit's run; with --go, restart it"
+    )
+    restart.add_argument(
+        "--unit",
+        required=True,
+        type=unit_arg,
+        metavar="CONTRACT/UNIT",
+        help="the unit, as {contract}/{unit}",
+    )
+    restart.add_argument(
+        "--go",
+        action="store_true",
+        help="remove the stop record and the task file (only when it names this unit), write the kept draft",
+    )
+    restart.add_argument(
+        "--fresh",
+        action="store_true",
+        help="with --go, also clear the failed rounds of the stopped task's channel",
+    )
+    restart.add_argument(
+        "--scratch",
+        metavar="DIR",
+        help="the session's scratch folder; required with --go",
+    )
     restart.add_argument("--root", default=".", help=ROOT_HELP)
-    wrap = sub.add_parser(
-        "wrap", help="mark the unit's run for a planned wrap")
-    wrap.add_argument("--unit", required=True, type=unit_arg, metavar="CONTRACT/UNIT",
-                      help="the unit, as {contract}/{unit}")
+    wrap = sub.add_parser("wrap", help="mark the unit's run for a planned wrap")
+    wrap.add_argument(
+        "--unit",
+        required=True,
+        type=unit_arg,
+        metavar="CONTRACT/UNIT",
+        help="the unit, as {contract}/{unit}",
+    )
     wrap.add_argument("--root", default=".", help=ROOT_HELP)
     return parser
 
@@ -238,8 +319,11 @@ def git_folder(root: str) -> Path | None:
     try:
         result = subprocess.run(
             ["git", "-C", root, "rev-parse", "--absolute-git-dir"],
-            capture_output=True, encoding="utf-8", errors="replace",
-            creationflags=NO_WINDOW)
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+            creationflags=NO_WINDOW,
+        )
     except OSError:
         return None
     folder = (result.stdout or "").strip()
@@ -251,8 +335,12 @@ def git_line(root: str, *argv: str) -> str | None:
     start, or prints nothing."""
     try:
         result = subprocess.run(
-            ["git", "-C", root, *argv], capture_output=True, encoding="utf-8",
-            errors="replace", creationflags=NO_WINDOW)
+            ["git", "-C", root, *argv],
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+            creationflags=NO_WINDOW,
+        )
     except OSError:
         return None
     line = (result.stdout or "").strip()
@@ -286,9 +374,12 @@ def read_rounds(path: Path) -> tuple[str | None, dict[str, list]]:
     rounds = doc.get("rounds") if isinstance(doc, dict) else None
     if not isinstance(unit, str) or not isinstance(rounds, dict):
         return None, {}
-    return unit, {task: reasons for task, reasons in rounds.items()
-                  if isinstance(reasons, list)
-                  and all(r is None or isinstance(r, str) for r in reasons)}
+    return unit, {
+        task: reasons
+        for task, reasons in rounds.items()
+        if isinstance(reasons, list)
+        and all(r is None or isinstance(r, str) for r in reasons)
+    }
 
 
 def failed_reasons(path: Path, unit: str, task: str) -> list:
@@ -328,26 +419,36 @@ def write_whole(path: Path, doc: dict) -> None:
 
 def failed_counts(path: Path, unit: str) -> dict[str, int]:
     """The failed rounds the rounds file holds for write-tests and green."""
-    return {name: len(failed_reasons(path, unit, name))
-            for name in ("write-tests", "green")}
+    return {
+        name: len(failed_reasons(path, unit, name)) for name in ("write-tests", "green")
+    }
 
 
 def round_number(path: Path, unit: str, task: str) -> int:
     """One more than the most failed rounds of the task or its channel."""
-    return 1 + max(len(failed_reasons(path, unit, name))
-                   for name in (task, CHANNELS.get(task, task)))
+    return 1 + max(
+        len(failed_reasons(path, unit, name))
+        for name in (task, CHANNELS.get(task, task))
+    )
 
 
 def write_stop(folder: Path, args: argparse.Namespace, kind: str, extra: dict) -> None:
     """Write the unit's stop record whole, replacing the one before."""
     run = run_folder(folder, args.unit)
     rounds_path = run / ROUNDS_FILE
-    write_whole(run / STOP_FILE, {
-        "unit": args.unit, "task": args.task,
-        "operator": getattr(args, "operator", None), "kind": kind,
-        "round": round_number(rounds_path, args.unit, args.task),
-        "failed": failed_counts(rounds_path, args.unit), **extra,
-        "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")})
+    write_whole(
+        run / STOP_FILE,
+        {
+            "unit": args.unit,
+            "task": args.task,
+            "operator": getattr(args, "operator", None),
+            "kind": kind,
+            "round": round_number(rounds_path, args.unit, args.task),
+            "failed": failed_counts(rounds_path, args.unit),
+            **extra,
+            "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        },
+    )
 
 
 def read_object(path: Path) -> dict | None:
@@ -363,15 +464,22 @@ def read_object(path: Path) -> dict | None:
 def new_run(root: str, unit: str, task: str) -> dict:
     """A unit's first run record: the branch and HEAD at the root, JSON null for
     HEAD in a repository with no commit."""
-    return {"unit": unit, "branch": git_line(root, "branch", "--show-current") or "",
-            "base": git_line(root, "rev-parse", "HEAD"), "task": task, "kept": {}}
+    return {
+        "unit": unit,
+        "branch": git_line(root, "branch", "--show-current") or "",
+        "base": git_line(root, "rev-parse", "HEAD"),
+        "task": task,
+        "kept": {},
+    }
 
 
 def start(args: argparse.Namespace) -> int:
     """Open the task: 0 when started, 1 when refused."""
     task = args.task
     if read_test(Path(args.root)) is None:
-        return refuse(f"Task {task} did not start: the repository declares no test command.")
+        return refuse(
+            f"Task {task} did not start: the repository declares no test command."
+        )
     folder = git_folder(args.root)
     if folder is None:
         return refuse(f"Task {task} did not start: no git repository at {args.root}.")
@@ -387,10 +495,23 @@ def start(args: argparse.Namespace) -> int:
     run = run_folder(folder, args.unit)
     number = round_number(run / ROUNDS_FILE, args.unit, task)
     held = read_object(run / RUN_FILE)
-    write_whole(run / RUN_FILE, {**held, "task": task} if held is not None
-                else new_run(args.root, args.unit, task))
-    path.write_text(json.dumps({"task": task, "operator": args.operator, "round": number,
-                                "unit": args.unit}), encoding="utf-8")
+    write_whole(
+        run / RUN_FILE,
+        {**held, "task": task}
+        if held is not None
+        else new_run(args.root, args.unit, task),
+    )
+    path.write_text(
+        json.dumps(
+            {
+                "task": task,
+                "operator": args.operator,
+                "round": number,
+                "unit": args.unit,
+            }
+        ),
+        encoding="utf-8",
+    )
     print(f"Task {task}: {OPERATORS[args.operator]}, round {number}")
     return 0
 
@@ -409,10 +530,18 @@ def fail(args: argparse.Namespace) -> int:
     remove(folder / TASK_FILE)
     if len(rounds[args.task]) < MAX_ROUNDS:
         return 0
-    write_stop(folder, args, "fail",
-               {"round": MAX_ROUNDS,
-                "reasons": [reason or "" for reason in rounds[args.task]]})
-    print(f"Task {args.task} failed {MAX_ROUNDS} rounds. The run stops here; the failures follow.")
+    write_stop(
+        folder,
+        args,
+        "fail",
+        {
+            "round": MAX_ROUNDS,
+            "reasons": [reason or "" for reason in rounds[args.task]],
+        },
+    )
+    print(
+        f"Task {args.task} failed {MAX_ROUNDS} rounds. The run stops here; the failures follow."
+    )
     for number, reason in enumerate(rounds[args.task], 1):
         print(f"  Round {number}: {one_line(reason or '') or 'no reason given'}")
     return 1
@@ -428,8 +557,10 @@ def stop(args: argparse.Namespace) -> int:
             write_whole(run_path, new_run(args.root, args.unit, args.task))
         write_stop(folder, args, args.kind, {"text": args.question})
     if args.kind != "refusal":
-        print(f"Task {args.task} stopped on a question from {OPERATORS[args.operator]}: "
-              f"{one_line(args.question)}")
+        print(
+            f"Task {args.task} stopped on a question from {OPERATORS[args.operator]}: "
+            f"{one_line(args.question)}"
+        )
     return 1
 
 
@@ -442,8 +573,9 @@ def end(args: argparse.Namespace) -> int:
             shutil.rmtree(run_folder(folder, args.unit), ignore_errors=True)
         return 0
     with contextlib.redirect_stdout(io.StringIO()):
-        code = record_state(Path(args.root), "done", f"{args.unit}/{args.task}",
-                            by=args.by)
+        code = record_state(
+            Path(args.root), "done", f"{args.unit}/{args.task}", by=args.by
+        )
     if code != 0:
         return 1
     if folder is not None:
@@ -470,7 +602,9 @@ def keep_value(args: argparse.Namespace) -> object:
             text = Path(args.file).read_text(encoding="utf-8")
         return json.loads(text)
     except (OSError, ValueError) as error:
-        raise ValueError(f"{source} for --key {args.key} is not JSON: {error}") from None
+        raise ValueError(
+            f"{source} for --key {args.key} is not JSON: {error}"
+        ) from None
 
 
 def keep(args: argparse.Namespace) -> int:
@@ -503,11 +637,15 @@ def wrap(args: argparse.Namespace) -> int:
         return refuse(f"Nothing marked: unit {args.unit} has no run.json.")
     # The task file wins, as for restart.
     running = read_object(folder / TASK_FILE)
-    held = running is not None and running.get("unit") == args.unit \
+    held = (
+        running is not None
+        and running.get("unit") == args.unit
         and isinstance(running.get("task"), str)
+    )
     task = running["task"] if held else run.get("task")
-    write_whole(run_path / WRAPPED_FILE,
-                {"at": datetime.now().isoformat(timespec="seconds")})
+    write_whole(
+        run_path / WRAPPED_FILE, {"at": datetime.now().isoformat(timespec="seconds")}
+    )
     contract, unit = args.unit.split("/")
     print(f"Run marked for a planned wrap: {contract} unit {unit}, task {task}.")
     return 0
@@ -530,33 +668,58 @@ def run_state(args: argparse.Namespace, folder: Path) -> tuple[dict | None, str 
         return None, refusal(STOP_FILE)
     if has_stop and not has_run:
         return None, refusal(STOP_FILE, "has no run.json")
-    state = {"state": "none", "task": None, "operator": None, "round": None,
-             "kind": None, "text": None, "kept": {}, "progress": []}
+    state = {
+        "state": "none",
+        "task": None,
+        "operator": None,
+        "round": None,
+        "kind": None,
+        "text": None,
+        "kept": {},
+        "progress": [],
+    }
     if run is None:
         return state, None
     branch = git_line(args.root, "branch", "--show-current") or ""
     if run.get("branch") != branch:
-        return None, (f"Execution did not restart: the run stopped on branch "
-                      f"{run.get('branch')}; this session is on {branch}.")
+        return None, (
+            f"Execution did not restart: the run stopped on branch "
+            f"{run.get('branch')}; this session is on {branch}."
+        )
     state["kept"] = run["kept"] if isinstance(run.get("kept"), dict) else {}
     if stop is not None:
         reasons = stop.get("reasons")
-        text = ("; ".join(r if isinstance(r, str) else "" for r in reasons)
-                if stop.get("kind") == "fail" and isinstance(reasons, list)
-                else stop.get("text"))
-        return {**state, "state": "stopped", "task": stop.get("task"),
-                "operator": stop.get("operator"), "round": stop.get("round"),
-                "kind": stop.get("kind"), "text": text,
-                "progress": disagreements(args, stop.get("task"))}, None
+        text = (
+            "; ".join(r if isinstance(r, str) else "" for r in reasons)
+            if stop.get("kind") == "fail" and isinstance(reasons, list)
+            else stop.get("text")
+        )
+        return {
+            **state,
+            "state": "stopped",
+            "task": stop.get("task"),
+            "operator": stop.get("operator"),
+            "round": stop.get("round"),
+            "kind": stop.get("kind"),
+            "text": text,
+            "progress": disagreements(args, stop.get("task")),
+        }, None
     running = read_object(folder / TASK_FILE)
-    held = running is not None and running.get("unit") == args.unit \
+    held = (
+        running is not None
+        and running.get("unit") == args.unit
         and isinstance(running.get("task"), str)
+    )
     task = running["task"] if held else run.get("task")
     marked = read_object(run_path / WRAPPED_FILE) is not None
-    return {**state, "state": "wrapped" if marked else "abandoned", "task": task,
-            "operator": running.get("operator") if held else None,
-            "round": round_number(run_path / ROUNDS_FILE, args.unit, task),
-            "progress": disagreements(args, task)}, None
+    return {
+        **state,
+        "state": "wrapped" if marked else "abandoned",
+        "task": task,
+        "operator": running.get("operator") if held else None,
+        "round": round_number(run_path / ROUNDS_FILE, args.unit, task),
+        "progress": disagreements(args, task),
+    }, None
 
 
 def disagreements(args: argparse.Namespace, in_hand: object) -> list[str]:
@@ -569,13 +732,18 @@ def disagreements(args: argparse.Namespace, in_hand: object) -> list[str]:
     problems: list[str] = []
     records = read_progress(Path(args.root), problems).get(contract, [])
     lines = []
-    for task in RESTART_ORDER[:RESTART_ORDER.index(in_hand)]:
-        states = [r.state for r in records
-                  if r.item == f"{args.unit}/{task}" and r.state is not None]
+    for task in RESTART_ORDER[: RESTART_ORDER.index(in_hand)]:
+        states = [
+            r.state
+            for r in records
+            if r.item == f"{args.unit}/{task}" and r.state is not None
+        ]
         if states[-1:] != ["done"]:
-            lines.append(f"Progress record disagrees: {task} reads "
-                         f"{states[-1] if states else 'no record'}, "
-                         f"but the run is at {in_hand}.")
+            lines.append(
+                f"Progress record disagrees: {task} reads "
+                f"{states[-1] if states else 'no record'}, "
+                f"but the run is at {in_hand}."
+            )
     return lines
 
 
@@ -634,8 +802,15 @@ def restart(args: argparse.Namespace) -> int:
     return 0
 
 
-COMMANDS = {"start": start, "end": end, "fail": fail, "stop": stop,
-            "keep": keep, "restart": restart, "wrap": wrap}
+COMMANDS = {
+    "start": start,
+    "end": end,
+    "fail": fail,
+    "stop": stop,
+    "keep": keep,
+    "restart": restart,
+    "wrap": wrap,
+}
 
 
 def main(argv: list[str] | None = None) -> int:
