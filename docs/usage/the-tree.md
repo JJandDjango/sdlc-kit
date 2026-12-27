@@ -161,10 +161,11 @@ file: specs/tree-view/contract.yaml:186
 ```
 
 🟢 The pane lists its sources once a second: every file under `specs/`,
-`.sdlc/findings/`, `.sdlc/progress/` and `docs/features/`, plus
-`.sdlc/config.yaml` and the kit's two lists. It renders again only when a
-file was added, removed or changed; a terminal resize cuts each line
-again to the new width without a render. It keeps each contract's `G0` reading in memory until that contract's file
+`.sdlc/findings/`, `.sdlc/progress/`, `.sdlc/g1/`, `.sdlc/g2/` and
+`docs/features/`, plus `.sdlc/config.yaml` and the kit's two lists. It
+renders again only when a file was added, removed or changed; a terminal
+resize cuts each line again to the new width without a render. It keeps
+each contract's `G0` reading in memory until that contract's file
 changes. A change under `specs/vocabulary/` drops every reading, so that
 render runs the validator on every contract and can take longer than two
 seconds on a repo with many contracts.
@@ -176,11 +177,13 @@ cursor starts on its first line. Marking the current task done moves it on.
 
 ### The seven tasks 🟢
 
-🟢 Every unit follows one task list, shown and not enforced, but for one
-refusal: while G1 is an active gate for the feature and has not passed,
-`progress` refuses a task's start and a done ("G1 as an active gate",
-at this section's end). Nothing else stops a unit that skips a task.
-Writing the tests and proving red belong
+🟢 Every unit follows one task list, shown and not enforced, but for the
+gates' refusals. While G1 is an active gate for the feature and has not
+passed, `progress` refuses a task's start and a done ("G1 as an active
+gate", at this section's end). While G2 is active, it refuses them too
+until the design has passed, and it refuses a `green` task with no current
+red record ([the G2 venue](g2.md)). Nothing else stops a unit that skips a
+task. Writing the tests and proving red belong
 to the spec channel (G2.5), green to the developer (G3), and each
 approval is a seat's answer. With `U` for the unit's id
 (`<contract>/<unit>`), one command records each task:
@@ -210,9 +213,10 @@ green.
 
 🟢 `taskcontract progress` writes `.sdlc/progress/<contract>.yaml`, one
 local file per contract. The folder holds a `.gitignore` of `*`, so none
-of it is committed; the file is disposable, and no gate, check, audit or
-hook reads it. Every record carries its time and the `HEAD` commit, and
-inside a git repository a `dirty` mark.
+of it is committed, and the file is disposable. G2.5 reads from it whether
+a unit is done, in the tree and in `g2-check` ([the G2 venue](g2.md)). No
+audit or hook reads it. Every record carries its time and the `HEAD`
+commit, and inside a git repository a `dirty` mark.
 
 | Command | What it records |
 |---|---|

@@ -36,7 +36,8 @@ def _escape_stdout() -> None:
 
 def _review_arguments(review: argparse.ArgumentParser) -> None:
     """The arguments of a gate's `review`. No option is required, and each
-    appends, so the writer sees a repeat and refuses it."""
+    appends, so the writer sees a repeat: it refuses a second `--by`, `--seat`
+    or `--checked`, while `--unchecked` is given once for each unchecked item."""
     review.add_argument("id", help="the feature's id: its contract's id")
     review.add_argument("--by", action="append", default=[], metavar="NAME",
                         help="the signer's name; given once")

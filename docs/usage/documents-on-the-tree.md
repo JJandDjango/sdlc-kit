@@ -195,7 +195,8 @@ report it.
 
 🟢 G1 is active for a feature when `active_gates` lists `G1` and the
 `g1.exempt` list does not name the feature. Such a feature shows G1
-active, with G2 as the inactive next gate. Each of G1's conditions takes
+active, with G2 as the next gate: `inactive` where G2 is not active for
+the feature. Each of G1's conditions takes
 its status from its own rules (§4, "`/sdlc g1`: the G1 venue"), and the
 G1 verdict is their roll-up:
 
@@ -270,9 +271,13 @@ section `価格` reads `\u4fa1\u683c`, and the print goes on.
 🟢 With `G1` absent from `active_gates` the tree reads no G1 source and
 prints none of these lines. The pane watches a schema, a pin, a model or
 a model's configuration file only where it stands under a folder it
-watches: `specs`, `docs/features`, `.sdlc/findings`, `.sdlc/progress` or
-`.sdlc/g1`. After a change to one that stands elsewhere it shows G1.1 or
-G1.2 as last read, until a file it watches changes.
+watches: `specs`, `docs/features`, `.sdlc/findings`, `.sdlc/progress`,
+`.sdlc/g1` or `.sdlc/g2`. After a change to one that stands elsewhere it
+shows G1.1 or G1.2 as last read, until a file it watches changes. G2 reads
+two things that the pane does not watch. After a commit of a baseline it
+can show G2.2 as last read. After a change of a red record's test file it
+can show G2.5 as last read. A change of a watched file redraws both
+([the G2 venue](g2.md)).
 
 🟢 **The refusal.** `progress start` on a task, and `progress done` on a
 task, a unit or a contract, refuse while the feature's G1 is active and

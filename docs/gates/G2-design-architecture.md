@@ -107,19 +107,25 @@ peripheral at G1.2.
 - **Parameters:** designation procedure = 0007 (procedure-bound);
   properties carried from the G1.2 model = all applicable; pinned checker
   config = enforcement-pass material.
-- **Lifecycle:** `specified` (ratified 2026-07-24).
+- **Lifecycle:** `specified` (ratified 2026-07-24); `enforced` here since kit 0.28.0
+  ([0045](../../decisions/0045-g2-proves-a-unit-red-and-holds-its-design.md)),
+  as the refusal alone: a hard core in scope reads `to do` and stops the
+  feature. The model check itself waits (backlog Next actions 47).
 
 ### G2.2 Breaking-change baseline lock
 
 - **What (pass condition):** before implementation start, every public
-  surface in the task's scope has its baseline committed under the
+  contract in the task's scope has its baseline committed under the
   G4.6-protected spec paths: code - `PublicAPI.Shipped.txt` /
   `.Unshipped.txt` per scaffold assembly (PublicApiAnalyzers); HTTP - the
   OpenAPI document registered as oasdiff's reference; proto - the buf
-  breaking baseline. The surface enumeration is mechanically derived, not
-  hand-declared: every assembly in the locked scaffold needs its PublicAPI
-  pair; every G1-authored boundary schema needs its baseline registration.
-  Check = each derived surface's baseline exists at its expected path.
+  breaking baseline. A person declares each public contract, or declares
+  none, in `specs/boundaries.yaml`
+  ([0045](../../decisions/0045-g2-proves-a-unit-red-and-holds-its-design.md)); an absent
+  declaration fails the condition. Every assembly in the locked scaffold
+  needs its PublicAPI pair; every G1-authored boundary schema needs its
+  baseline registration. G2.3's item 5 is where a person catches one left
+  out. Check = each declared contract's baseline is committed.
   **"Locked" means committed into the protected paths** - the lock is
   G4.6's path immutability, not a property of the file.
 - **Why:** a breaking change is only detectable relative to a baseline
@@ -131,12 +137,13 @@ peripheral at G1.2.
 - **Tooling:** PublicApiAnalyzers, oasdiff, buf. Shipped/Unshipped
   population mechanics (new surface enters Unshipped until release
   promotes it) are tooling discipline, enforcement-pass material.
-- **Parameters:** surface enumeration = derived from scaffold + spec set
-  (procedure-bound). Baseline path layout fixed by
+- **Parameters:** surface enumeration = declared by a person in
+  `specs/boundaries.yaml`. Baseline path layout fixed by
   [0010](../../decisions/0010-write-surface-immutability.md):
   `specs/baselines/` via AdditionalFiles wiring. Ratchet baselines are
   *not* this condition (see completeness check).
-- **Lifecycle:** `specified` (ratified 2026-07-24).
+- **Lifecycle:** `specified` (ratified 2026-07-24); `enforced` here since kit 0.28.0
+  ([0045](../../decisions/0045-g2-proves-a-unit-red-and-holds-its-design.md)).
 
 ### G2.3 ADR review
 
@@ -159,7 +166,9 @@ peripheral at G1.2.
 - **Tooling:** the repo's `decisions/` convention; the checklist below.
   Sign-off mechanics = enforcement-pass material (G1.3 precedent).
 - **Parameters:** the triggers + checklist content - ratified 2026-07-24.
-- **Lifecycle:** `specified` (ratified 2026-07-24).
+- **Lifecycle:** `specified` (ratified 2026-07-24); `enforced` here since kit 0.28.0
+  ([0045](../../decisions/0045-g2-proves-a-unit-red-and-holds-its-design.md)),
+  at the venue `/sdlc g2`.
 
 ### G2.3 significance triggers (spec) - ratified 2026-07-24
 
@@ -206,7 +215,7 @@ Per design set:
   check = existence + linkage: (a) each declared boundary crossing -> a
   threat-model artifact; (b) each abuse case -> >=1 criterion test. The
   tests are spec artifacts like any other - G4.3 runs them, G4.6 protects
-  them, and at G2 exit they are red with the rest of the suite (G2.5).
+  them, and each is red at its unit's red run (G2.5).
 - **Why:** the taxonomy puts access control / authz at (c)/(e),
   design-level - after code exists, the best available is CodeQL patterns.
   The threat model moves identification to design time, and the
@@ -228,50 +237,60 @@ Per design set:
   set, so criterion -> test mapping rides the existing traceability
   mechanism rather than growing a parallel one.
 - **Parameters:** boundary enumeration = design artifact, completeness
-  judged at G2.3; abuse-case criterion ID mechanics ride
-  [0011](../../decisions/0011-criterion-traceability-format.md) (kind
-  metadata, one grammar); model recording venue = enforcement-pass
-  material (0007 precedent).
-- **Lifecycle:** `specified` (ratified 2026-07-24).
+  judged at G2.3; an abuse case names its criterion as
+  `{contract}/{check}`, a check by its id `SC{n}.{m}`
+  ([0045](../../decisions/0045-g2-proves-a-unit-red-and-holds-its-design.md) amends
+  [0011](../../decisions/0011-criterion-traceability-format.md)); the model
+  of a boundary is recorded in `specs/threats/`.
+- **Lifecycle:** `specified` (ratified 2026-07-24); `enforced` here since kit 0.28.0
+  ([0045](../../decisions/0045-g2-proves-a-unit-red-and-holds-its-design.md)).
 
 ### G2.5 Spec-suite red run
 
-- **What (pass condition):** three clauses.
-  1. **Compile** - the G1-authored acceptance + property suites compile
-     against the locked scaffold; compile failure = FAIL. This is where
-     the spec suite and the design shape provably meet.
-  2. **Coverage** - every criterion in the spec set (functional + G2.4
-     security criteria) has >=1 discovered test: G4.3's traceability
-     check run in *existence* mode, pass-status ignored.
-  3. **Red** - executing the suites, every criterion-annotated test is
-     red (fail or error - both count; `NotImplementedException` from a
-     scaffold stub is the normal red here) and **zero criterion tests
-     pass**. Architecture rule tests run *green* by design - they check
-     the scaffold's structure, which exists. Runner crash or zero tests
+- **What (pass condition):** three clauses, met unit by unit, before the
+  unit's code.
+  1. **Compile** - the unit's tests compile against the locked scaffold;
+     compile failure = FAIL. This is where the spec suite and the design
+     shape provably meet.
+  2. **Coverage** - every check of the unit, by its id `SC{n}.{m}`
+     (functional + G2.4 security criteria), has >=1 discovered test or a
+     manual receipt, which names the live run that proves a check no test
+     can prove. Pass-status is ignored here.
+  3. **Red** - executing the unit's tests, every test is red on a failed
+     assertion, but for a declared behavior pin. A skipped test or any
+     other error is not red. A behavior pin asserts what the code does
+     today: it passes before the code, and one mutation must make it fail.
+     For a test command that cannot be read test by test, exit 1 is red.
+     Architecture rule tests run *green* by design - they check the
+     scaffold's structure, which exists. Runner crash or zero tests
      discovered = FAIL.
 - **Why:** the condition's design source is G1's completeness finding
   (ratified 2026-07-23, exported here): "mechanically checkable"
   (principle 5, property 2) is unproven until the suite *runs*, and a
   suite green before any implementation is vacuous or mis-targeted. The
-  deeper why: after G2, every criterion test transitions red -> green
-  exactly once, and that transition *is* the implementation's progress
-  signal - the Developer loops against red tests until green. A test that
-  starts green never signals anything; G2.5 is the last moment "green" is
-  still unambiguous evidence of a spec defect. TDD's red-green
-  discipline, promoted from practice to gate.
+  deeper why: after its unit's red run, every criterion test but a behavior
+  pin transitions red -> green exactly once, and that transition *is* the
+  implementation's progress signal - the Developer loops against red tests
+  until green. A test that starts green never signals anything; G2.5 is the
+  last moment "green" is still unambiguous evidence of a spec defect. TDD's
+  red-green discipline, promoted from practice to gate.
 - **Clause 2 goes beyond the registry row** (ratified addition): a
   criterion with no test at all sails through a red run invisibly, and
   G4.3 catching it at merge is too late by the pipeline's own logic -
   tests must exist *before* implementation (principle 4, pattern 1). Cost
-  is nil: the G4.3 script with pass-checking off.
+  is nil: the red run reads it from the unit's test list.
 - **Kind & loopability:** mechanical; diagnostics per test (compile
-  errors with file/line; uncovered criteria named; unexpectedly-green
+  errors with file/line; uncovered checks named; unexpectedly-green
   tests named), loopable by the Spec agent.
-- **Tooling:** test runner + the traceability script in existence mode.
-- **Parameters:** criterion-annotation format fixed by
-  [0011](../../decisions/0011-criterion-traceability-format.md) (shared
-  with G2.4); red = fail-or-error, fixed here.
-- **Lifecycle:** `specified` (ratified 2026-07-24).
+- **Tooling:** test runner + `prove.py`, which reads coverage from the test
+  list and writes the red record to `.sdlc/g2/`.
+- **Parameters:** a criterion is a check of the contract, by its id
+  `SC{n}.{m}`
+  ([0045](../../decisions/0045-g2-proves-a-unit-red-and-holds-its-design.md) amends
+  [0011](../../decisions/0011-criterion-traceability-format.md)); red = a
+  failed assertion, fixed here.
+- **Lifecycle:** `specified` (ratified 2026-07-24); `enforced` here since kit 0.28.0
+  ([0045](../../decisions/0045-g2-proves-a-unit-red-and-holds-its-design.md)).
 
 ## Completeness check
 
@@ -339,3 +358,11 @@ diffs. G2.3's reviewer is human - the rationed, non-oracle human venue
   linkage and G2.5 coverage ride it.
 - Recording venues (threat models, hard-core designations) deferred to
   the enforcement pass throughout (0007 precedent).
+- Enforcement shipped in kit 0.28.0
+  ([0045](../../decisions/0045-g2-proves-a-unit-red-and-holds-its-design.md)).
+  It changes six
+  points of the ratified text: the red run goes by unit; a behavior pin
+  passes before the code; a check keeps its `SC` id; a person declares each
+  public contract; a manual receipt covers a check; and only a failed
+  assertion is red. It closes the deferral on where a threat model is
+  recorded.

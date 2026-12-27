@@ -691,6 +691,21 @@ def test_sc5_2_a_feature_named_gates_is_held_by_its_own_g1_verdict(repo, capsys)
     refused(repo, capsys, "G1")
 
 
+def test_sc5_2_a_feature_named_gates_is_held_by_g1_alone_while_g2_is_inactive_for_it(
+        repo, capsys):
+    """G2 is listed and `gates` is exempt from it, while the other feature's G2
+    has not passed: only the feature's own G1 verdict holds it."""
+    repo.config(("G0", "G1", "G2"), g1={"schemas": []}, g2={"exempt": [GATES]})
+    repo.feature(GATES)
+    repo.pass_g1()
+    repo.records(red(U), red(OTHER_U))  # the other feature has no design review
+    repo.records(red(U), red(OTHER_U), cid=GATES)
+    refused(repo, capsys, "G1", GATES)  # no G1 record yet
+    repo.pass_g1(GATES)
+    through(repo, capsys, GATES)
+    held_at(repo, capsys, "G2.3")
+
+
 @pytest.mark.parametrize("passing, failing", [(ID, OTHER), (OTHER, ID), (GATES, ID)],
                          ids=["the-first-has-passed", "the-second-has-passed",
                               "gates-has-passed"])
@@ -1203,6 +1218,25 @@ def test_done_means_a_threat_model_line_stands_once_in_the_declarations_order(re
         f"{PROBLEM}unreadable record: {RECORD} (not a mapping)"]
 
 
+def test_done_means_the_threat_models_lines_keep_the_declarations_order_across_two_scopes(
+        repo, capsys):
+    """Each feature holds one boundary, and the first feature the tree reads
+    holds the boundary declared last."""
+    repo.feature(OTHER, scope=("other/",))
+    first, last = "specs/threats/first-hook.yaml", "specs/threats/last-hook.yaml"
+    for path in (first, last):
+        repo.write(path, "threats: [unclosed\n")
+    repo.declare([boundary("first-hook", paths=("other/",), model=first),
+                  boundary("last-hook", model=last)])
+    of_first, of_last = check_lines(repo, capsys, OTHER), check_lines(repo, capsys, ID)
+    assert [line.split(" (")[0] for line in of_first + of_last] == [
+        f"unreadable threat model: {path}" for path in (first, last)]
+    printed = show(repo, capsys)
+    assert printed.lines.index(printed.block(ID)[0]) < printed.lines.index(
+        printed.block(OTHER)[0])
+    assert printed.problems == [PROBLEM + line for line in of_first + of_last]
+
+
 def test_done_means_a_threat_model_is_named_only_for_an_active_feature_that_holds_it(
         repo, capsys):
     repo.feature(OTHER, scope=("other/",))
@@ -1322,6 +1356,41 @@ def test_done_means_whatever_g2s_part_ends_on_outside_a_reader_g1_keeps_its_read
         g1_line, f"{PROBLEM}unreadable G2 reading: G2 (RuntimeError: no such reading)"]
 
 
+def test_done_means_an_error_inside_g2s_readings_but_outside_a_reader_leaves_g2_to_do(
+        repo, capsys, monkeypatch):
+    """The feature's scope is read before any reader is called."""
+    repo.config(("G0", "G1", "G2"), g1={"exempt": [ID]})  # G1 reads no scope then
+    repo.reds()
+    before = show(repo, capsys)
+    assert before.conditions() == [DONE] * 5
+    accepted(repo, capsys)
+    before = show(repo, capsys)
+    monkeypatch.setattr(tree, "contract_scope", raises)
+    printed = show(repo, capsys)
+    assert printed.gate(ID, "G2") == g2_lines(ID, TO_DO)
+    assert printed.gate(ID, "G1") == before.gate(ID, "G1")
+    assert printed.problems == [
+        f"{PROBLEM}unreadable G2 reading: G2 (RuntimeError: no such reading)"]
+    refused(repo, capsys, "G2.1")
+
+
+def test_done_means_the_build_after_g1s_whole_reading_ended_reads_g2_and_ends_on_its_lines(
+        repo, capsys, monkeypatch):
+    repo.config(("G0", "G1", "G2"), g1={"schemas": []}, g2={"exempt": ["ghost"]})
+    repo.pass_g1()
+    repo.reds()
+    before = show(repo, capsys)
+    assert before.conditions() == [DONE] * 5
+    ghost = f"{PROBLEM}g2.exempt names no feature: ghost"
+    assert before.problems == [ghost]
+    monkeypatch.setattr(tree, "g1_problems", raises)
+    printed = show(repo, capsys)
+    assert printed.tag(f"{ID}/G1") == TO_DO  # the second build reads no G1 reading
+    assert printed.gate(ID, "G2") == before.gate(ID, "G2")
+    assert printed.problems == [
+        f"{PROBLEM}unreadable G1 reading: G1 (RuntimeError: no such reading)", ghost]
+
+
 def test_done_means_each_g1_reading_line_stands_before_each_g2_reading_line(
         repo, capsys, monkeypatch):
     repo.config(("G0", "G1", "G2"), g1={"schemas": []})
@@ -1358,6 +1427,15 @@ def test_done_means_an_exempt_entry_python_cannot_turn_into_text_never_stops_the
     assert printed.gate(ID, "G1") == before.gate(ID, "G1")
     assert len(printed.problems) <= 1, printed.problems
     assert all("G2" in text or "g2.exempt" in text for text in printed.problems)
+
+
+def test_done_means_an_exempt_entry_with_no_text_gets_no_line_and_the_next_one_gets_its_own(
+        repo, capsys, int_limit):
+    before = passes(repo, capsys)
+    repo.write(CONFIG, f"active_gates: [G0, G2]\ng2: {{exempt: [0x{'F' * 4000}, ghost]}}\n")
+    printed = show(repo, capsys)
+    assert printed.gate(ID, "G2") == before.gate(ID, "G2")
+    assert printed.problems == [f"{PROBLEM}g2.exempt names no feature: ghost"]
 
 
 # === G2.5 from the same build, the pane, the codes ==============================================

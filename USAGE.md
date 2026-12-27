@@ -30,6 +30,7 @@ that order.
 | 4 | [The feature document](docs/usage/feature-document.md) | `/sdlc:product-specification-interview` and its consult cases |
 | 4 | [Intake](docs/usage/intake.md) | `/sdlc intake`, the G0 venue, and what `ready` requires |
 | 4 | [G1](docs/usage/g1.md) | `/sdlc g1`, the G1 venue |
+| 4 | [G2](docs/usage/g2.md) | `/sdlc g2`, the G2 venue, the red record and `g2-check` |
 | 4 | [Contract tools](docs/usage/contract-tools.md) | `taskcontract new`, `/sdlc audit`, the session hook, `scope-check`, `.sdlc/REVIEW.md` |
 | 4 | [Nodes](docs/usage/node.md) | `taskcontract node <id>`: a node's session at its row's settings |
 | 4 | [The execution team](docs/usage/the-team.md) | `/sdlc execute`, the declaration, the wall, rounds and the draft PR |
