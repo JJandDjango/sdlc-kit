@@ -1,0 +1,30 @@
+records:
+- condition: G2.3
+  at: '2026-12-27T19:43:02Z'
+  head: b71c47c
+  by: Johnathan Hyden
+  seat: user
+  requirements: r3
+  design: r3
+  items:
+  - n: 1
+    name: Why articulated
+    checked: true
+  - n: 2
+    name: Alternatives recorded
+    checked: true
+  - n: 3
+    name: Consequences name the enforcing artifact
+    checked: true
+  - n: 4
+    name: No conflict
+    checked: true
+  - n: 5
+    name: Trigger coverage
+    checked: true
+  - n: 6
+    name: Structural rules have teeth
+    checked: true
+  - n: 7
+    name: Typestate applicability
+    checked: true

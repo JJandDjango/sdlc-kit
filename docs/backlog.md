@@ -876,8 +876,10 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     merges green PRs, takes its own recommended answers and signs in the
     user's name, and stops only for a real concern. Next step: G3, the inner
     loop (G3.1 formatter, G3.2 analyzer battery, G3.3 strict compile), its
-    G1 by `/sdlc g1 g3-implementation`, on `session-288-g3-g1`, and then
-    `/sdlc g2 g3-implementation`. Its requirements (session 285) and its
+    first unit by `/sdlc execute g3-implementation gi1-declaration`, after a
+    read of Next actions 50. It has passed G1 and G2: the user signed both
+    reviews in session 289, on r3 and r3 (issue #380). Its requirements
+    (session 285) and its
     design (`docs/features/g3-implementation.design.md`, session 286) are
     signed, and its contract is ready-green (session 287): five criteria, 15
     checks, seven units, `gi1-declaration` to `gi7-tree-release`, and kit
@@ -889,9 +891,11 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     is built and live here:
     six units, the last `gd6-venue-release` (PR #370), released as kit
     0.28.0; its rulings are on issues #357, #360, #362, #364 and #368. G3 is
-    the first feature that passes G2, so it owes G2 two manual receipts: a
-    live `/sdlc g2` review with a person (SC3.1), and a unit's commit that
-    holds its red record (SC1.1). The threat model of `declared-commands`
+    the first feature that passes G2, so it owes G2 two manual receipts. The
+    live `/sdlc g2` review with a person (SC3.1) is half met: the user
+    answered the 7 items in session 289, but as one list with drafted
+    answers, and SC3.1 asks for one item at a time. A unit's commit that
+    holds its red record (SC1.1) comes from `gi1`. The threat model of `declared-commands`
     stands since session 287 (`specs/threats/declared-commands.yaml`), so
     G2.4 reads done for it. Twelve of the 57 conditions are enforced in this
     repo: G0.1 to G0.3, G1.1 to G1.3, G2.1 to G2.5 and G4.12; G2.1 by
@@ -1642,6 +1646,27 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     overlay in `/sdlc init`, as .NET has one (F13): build it when a new
     Python repository adopts the kit. The same commands on the merged result
     (F12) are G4.1, the first item of G4's feature list.
+50. G3's review gaps (session 288), each with the place that closes it.
+    G1.3 item 8: the design says what a tool that is not there does, and no
+    check covers it. At `gi1`'s approve-tests pin both cases: a command that
+    cannot start gives message 1 with the system's reason, and `python -m`
+    with no such module gives message 2 with `unknown`, so the version is
+    read from stdout alone (the error on stderr can hold Python's own number
+    in a path). A failed `git` call is stated nowhere: rule it at `gi3`.
+    G1.3 item 9: no property spec. At `gi5`'s approve-tests: for any text, a
+    construct inside a string is no suppression, and a line moved between two
+    files of the change is no new one. At `gi4`'s: `g3-check --fix` changes
+    no file that `wall.functional` matches. G1.3 item 10: the `g3` block has
+    no JSON schema, and Python checks it, as it checks `g1` and `g2`. A
+    schema of `.sdlc/config.yaml` would cover all three: no unit's yet. G1.3
+    item 11: no component is declared here, so the item was read as not
+    applying, though it makes fuzzing mandatory for a parser at a trust
+    boundary, and `gi1` adds one. At `gi1`'s approve-tests: any YAML value
+    under `g3` gives a message, never a traceback. G2.4: the abuse case
+    `shell-text` names SC1.1, whose words hold no shell text: at `gi1`'s
+    approve-tests add a file name and an argument that hold some. Before
+    `gi2` starts, rule who changes the test files: its layout commit changes
+    every file of `tests/`, and the wall closes those to the Developer.
 
 ## Open questions
 
