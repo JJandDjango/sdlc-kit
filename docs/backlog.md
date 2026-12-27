@@ -1642,6 +1642,21 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     overlay in `/sdlc init`, as .NET has one (F13): build it when a new
     Python repository adopts the kit. The same commands on the merged result
     (F12) are G4.1, the first item of G4's feature list.
+50. G3's review gaps (session 288), each with the place that closes it.
+    G1.3 item 8: the design says what a tool that is not there does, and no
+    check covers it. At `gi1`'s approve-tests pin both cases: a command that
+    cannot start gives message 1 with the system's reason, and `python -m`
+    with no such module gives message 2 with `unknown`, so the version is
+    read from stdout alone (the error on stderr can hold Python's own number
+    in a path). A failed `git` call is stated nowhere: rule it at `gi3`.
+    G1.3 item 9: no property spec. At `gi5`'s approve-tests: for any text, a
+    construct inside a string is no suppression, and a line moved between two
+    files of the change is no new one. At `gi4`'s: `g3-check --fix` changes
+    no file that `wall.functional` matches. G2.4: the abuse case `shell-text`
+    names SC1.1, whose words hold no shell text: at `gi1`'s approve-tests add
+    a file name and an argument that hold some. Before `gi2` starts, rule who
+    changes the test files: its layout commit changes every file of `tests/`,
+    and the wall closes those to the Developer.
 
 ## Open questions
 
