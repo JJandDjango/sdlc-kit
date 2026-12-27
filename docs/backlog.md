@@ -876,10 +876,12 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     recommended answers and signs in the user's name, and stops only for a
     real concern. Next step: `/sdlc execute g2-design-architecture
     gd6-venue-release`, the last of G2's six units and the release of kit
-    0.28.0, from `approve-tests`, on the branch
+    0.28.0, from `write-tests`, round 2, on the branch
     `session-281-gd6-venue-release`, cut from `main`. Its 20 rulings stand on
     issue #368, and rule each reading below that names `gd6`; issue #369 is a
-    closed duplicate. QA's test list, 34 tests, all red, is kept in the run.
+    closed duplicate. QA's test list of round 1, 34 tests, all red, is kept in
+    the run; its verifier failed it, since no test ties an exit code of
+    `g2-check` to the line that a flow ends on.
     The five units before it are built and merged: `gd1-red-record`
     (PR #356), `gd2-green-holds` (PR #359), `gd3-design-review` (PR #361),
     `gd4-declarations` (PR #363) and `gd5-tree-refusal` (PR #367); their
