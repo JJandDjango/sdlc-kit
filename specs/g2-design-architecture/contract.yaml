@@ -47,6 +47,7 @@ scope:
   - docs/conventions/prove-py.md
   - SDLC.md
   - README.md
+  - USAGE.md
   - decisions/0045-g2-proves-a-unit-red-and-holds-its-design.md
   - tests/test_g2_red_record.py
   - tests/test_g2_green.py
