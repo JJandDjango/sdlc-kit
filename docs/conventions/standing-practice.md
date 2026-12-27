@@ -627,7 +627,7 @@ session are the house rules in [CONTRIBUTING.md](../../CONTRIBUTING.md).
   -n auto` runs under it. A scratch venv
   is needed only for the form validator (session 76): `py -3.14 -m venv <scratch>/venv`, then that venv's
   `python -m pip install "textual>=8.2,<9" "pytest>=8" "pytest-xdist>=3"
-  "jsonschema>=4.18" "PyYAML>=6"`, then its `python -P -m pytest tests
+  "ruff==0.15.17" "jsonschema>=4.18" "PyYAML>=6"`, then its `python -P -m pytest tests
   -q -n auto` in the background. `lang-check` prints about 130 exempt lines
   before its last one: run it in the background and grep the output for
   `lang-green`.

@@ -48,3 +48,9 @@ The clean record (`gi3`), the team's use of the commands (`gi4`), mypy and this 
 ## 10. What stands open
 - `README.md` is 193 bytes over its budget of 2,048 (`/cairn audit`). `gi7-tree-release` trims it.
 - SC3.1 of G2 is half met: the design review was one list, not one item at a time.
+
+## 11. Where session 292 stopped
+Steps 1 to 5 are done, in six commits, `5aceb71` to `9207d64`. The user turned the loop off and asked for the wrap while the Dev verifier graded. Left of step 6:
+1. Read the verdict: the last line of `~/.claude/projects/E--sdlc-development-kit/09af2ee8-6aaa-49af-984e-616d587a3752/subagents/workflows/wf_c614ad90-518/journal.jsonl`. With no result there, run it again: `~/AppData/Local/Temp/claude/s/277797971994/scratchpad/grade.js` by `scriptPath`.
+2. On PASS: close the `two-key` task, `progress done`, the PR (its body stands in the same scratch folder, `pr-body.md`, with two `@@` marks to fill), and the merge by a merge commit.
+3. The metrics row (`metrics-row.txt` there, four `@@` marks), backlog Next 51 to `gi3-green-holds`, and this plan off the branch.
