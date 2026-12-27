@@ -873,31 +873,37 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
 51. The remaining gates, in order (the user, session 263). The run is
     delegated since session 270, and the user renewed it on 2026-12-26 with
     the merges: Claude merges green PRs, takes its own recommended answers
-    and signs in the user's name, and stops only for a real concern. Next
-    step: G3, the inner loop (G3.1 formatter, G3.2 analyzer battery, G3.3
-    strict compile; `docs/gates.md`, G3): its feature list first, as G2's
-    stood in `NOTES_g2-feature-list_2026-12-24.md`, then its interview by
-    `/sdlc:product-specification-interview`, on a branch cut from `main`.
-    Each gate is one feature. G2 is built and live here: six units, the last
-    `gd6-venue-release` (PR #370), released as kit 0.28.0; its rulings are
-    on issues #357, #360, #362, #364 and #368. G3 is the first feature that
-    passes G2, so it owes G2 two manual receipts: a live `/sdlc g2` review
-    with a person (SC3.1), and a unit's commit that holds its red record
-    (SC1.1). It also writes the threat model of `declared-commands` when its
-    scope holds one of that boundary's files (`specs/boundaries.yaml`).
-    Twelve of the 57 conditions are enforced in this repo: G0.1 to G0.3,
-    G1.1 to G1.3, G2.1 to G2.5 and G4.12; G2.1 by its refusal alone (Next
-    actions 47). Forty-five are only specified: G3 has 3, G4 11, G5 7, G6 3,
-    G7 5, G8 3, G9 4, G10 3, PL-DOC 3 and PL-PIPE 3. Learned in G2: after
-    each change to a schema under `taskcontract/schemas/`, run `python -m
-    taskcontract g1-record lint {feature}`, or G1 refuses the next task. The
-    whole suite runs as four parts at once, `-n 4 --dist worksteal` each,
-    the files dealt by their measured seconds and the last part `tests` with
-    the others' files ignored: 6 minutes, near the limit of 16 processors.
-    The Developer cannot run it inside one call, and the wall hook refuses
-    it any narrower one: the Orchestrator runs it and sends back the failing
-    assertions. A run of `prove.py --record` on this repository's own files
-    needs `-n auto` or a split, since one file can pass the 10-minute cap.
+    and signs in the user's name, and stops only for a real concern. The
+    tripwire of `docs/session-metrics.md` fired in session 283: ruling 15 on
+    issue #368, Claude's own, made the release commit move one of the two
+    self-pins, so the App opened no PR for `v0.28.0`. The fix is on the
+    branch `session-283-self-pin-ref`; after its merge, `gh run rerun
+    52091436831` lets the App move both pins. The word on the merges is the
+    user's again. Next step: G3, the inner loop (G3.1 formatter, G3.2
+    analyzer battery, G3.3 strict compile; `docs/gates.md`, G3): its feature
+    list first, as G2's stood in `NOTES_g2-feature-list_2026-12-24.md`, then
+    its interview by `/sdlc:product-specification-interview`, on a branch
+    cut from `main`. Each gate is one feature. G2 is built and live here:
+    six units, the last `gd6-venue-release` (PR #370), released as kit
+    0.28.0; its rulings are on issues #357, #360, #362, #364 and #368. G3 is
+    the first feature that passes G2, so it owes G2 two manual receipts: a
+    live `/sdlc g2` review with a person (SC3.1), and a unit's commit that
+    holds its red record (SC1.1). It also writes the threat model of
+    `declared-commands` when its scope holds one of that boundary's files
+    (`specs/boundaries.yaml`). Twelve of the 57 conditions are enforced in
+    this repo: G0.1 to G0.3, G1.1 to G1.3, G2.1 to G2.5 and G4.12; G2.1 by
+    its refusal alone (Next actions 47). Forty-five are only specified: G3
+    has 3, G4 11, G5 7, G6 3, G7 5, G8 3, G9 4, G10 3, PL-DOC 3 and PL-PIPE
+    3. Learned in G2: after each change to a schema under
+    `taskcontract/schemas/`, run `python -m taskcontract g1-record lint
+    {feature}`, or G1 refuses the next task. The whole suite runs as four
+    parts at once, `-n 4 --dist worksteal` each, the files dealt by their
+    measured seconds and the last part `tests` with the others' files
+    ignored: 6 minutes, near the limit of 16 processors. The Developer
+    cannot run it inside one call, and the wall hook refuses it any narrower
+    one: the Orchestrator runs it and sends back the failing assertions. A
+    run of `prove.py --record` on this repository's own files needs `-n
+    auto` or a split, since one file can pass the 10-minute cap.
     `PYTEST_ADDOPTS='-k ...'` runs a unit's own tests alone in a file of
     many, and `prove.py` hands it on: 28 mutations then took 96 seconds. A
     Developer's work splits in two runs at once when the two share no file.

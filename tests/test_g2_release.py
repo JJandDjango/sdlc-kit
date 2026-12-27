@@ -599,8 +599,16 @@ def test_done_means_the_kit_version_reads_0_28_0_or_later_in_each_place():
     kit = version(ROOT / "skills" / "sdlc" / "init.py", r'^KIT_VERSION\s*=\s*"(\d+\.\d+\.\d+)"')
     assert tuple(map(int, project.split("."))) >= (0, 28, 0), project
     assert kit == project
-    page = read(ROOT / "docs" / "usage" / "restricted-environments.md")
-    assert f"sdlc-kit.git@v{project}" in page
+
+
+def test_done_means_the_two_pins_that_the_app_moves_name_one_version():
+    """After a tag the self-pin App moves both, and it moves neither once one of them
+    names the tag. So a release commit that moves one leaves the other behind."""
+    pins = {path: set(re.findall(r"sdlc-kit\.git@v(\d+\.\d+\.\d+)", read(ROOT / path)))
+            for path in (".github/workflows/sdlc.yml",
+                         "docs/usage/restricted-environments.md")}
+    assert all(len(found) == 1 for found in pins.values()), pins
+    assert len(set.union(*pins.values())) == 1, pins
 
 
 def test_done_means_the_changelog_holds_one_dated_0_28_0_entry_above_0_27_1():
