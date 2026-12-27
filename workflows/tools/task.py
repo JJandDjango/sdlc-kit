@@ -98,11 +98,11 @@ from pathlib import Path, PurePosixPath
 # The plugin root goes first, so the taskcontract beside this script wins.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-import yaml  # noqa: E402
+import yaml
 
-from taskcontract.declaration import read_test  # noqa: E402
-from taskcontract.progress import read_progress, record_state  # noqa: E402
-from taskcontract.tree import TASKS_PATH  # noqa: E402
+from taskcontract.declaration import read_test
+from taskcontract.progress import read_progress, record_state
+from taskcontract.tree import TASKS_PATH
 
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)  # absent off Windows
 TASK_FILE = "sdlc-task.json"

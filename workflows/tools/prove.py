@@ -79,9 +79,9 @@ from typing import NamedTuple
 # The plugin root goes first, so the taskcontract beside this script wins.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from taskcontract import g2  # noqa: E402
-from taskcontract.declaration import read_test  # noqa: E402
-from taskcontract.g1 import Unreadable, read_config  # noqa: E402
+from taskcontract import g2
+from taskcontract.declaration import read_test
+from taskcontract.g1 import Unreadable, read_config
 
 SPAWN_FAILED = 254
 LINE_CAP = 200

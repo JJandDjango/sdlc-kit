@@ -104,7 +104,7 @@ def _matches(rendered: str, target_text: str) -> bool:
     target_lines = target_text.splitlines()
     if len(rendered_lines) != len(target_lines):
         return False
-    for expected, actual in zip(rendered_lines, target_lines):
+    for expected, actual in zip(rendered_lines, target_lines, strict=True):
         if DATE_SENTINEL in expected:
             parts = [re.escape(p) for p in expected.split(DATE_SENTINEL)]
             if not re.fullmatch(".+".join(parts), actual):

@@ -199,7 +199,7 @@ def load_profile(templates_dir: Path, stack: str) -> dict[str, dict]:
     try:
         data = json.loads(manifest_path.read_text(encoding="utf-8"))
     except json.JSONDecodeError as exc:
-        raise ValueError(f"profile manifest unparseable: {manifest_path}: {exc}")
+        raise ValueError(f"profile manifest unparseable: {manifest_path}: {exc}") from exc
     entries = data.get("templates", {})
     if not isinstance(entries, dict):
         raise ValueError(f"profile manifest 'templates' must be a dict: {manifest_path}")

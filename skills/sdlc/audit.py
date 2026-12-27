@@ -148,7 +148,7 @@ def _check_contracts(cwd: Path, findings: list[Finding]) -> None:
     task_dirs = sorted(d for d in specs.iterdir()
                        if d.is_dir() and d.name != "vocabulary")
     contracts = [d / "contract.yaml" for d in task_dirs]
-    for d, contract in zip(task_dirs, contracts):
+    for d, contract in zip(task_dirs, contracts, strict=True):
         if not contract.is_file():
             findings.append(Finding("WARN", "CONTRACT-ORPHAN",
                                     f"specs/{d.name}/ carries no contract.yaml",

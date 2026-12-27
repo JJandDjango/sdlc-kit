@@ -1,0 +1,16 @@
+# The pin of G3's formatter and analyzer: one version and one set of rules for
+# the kit machine and for CI. It names no line length, so the formatter's holds.
+required-version = "==0.15.17"
+target-version = "py310"
+include = [
+    ".github/scripts/*.py",
+    "herdr/*.py",
+    "hooks/*.py",
+    "skills/sdlc/*.py",
+    "taskcontract/*.py",
+    "tests/*.py",
+    "workflows/tools/*.py",
+]
+
+[lint]
+select = ["E4", "E7", "E9", "F", "B", "PLE", "RUF100"]

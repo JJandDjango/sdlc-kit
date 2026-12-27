@@ -22,7 +22,6 @@ Exit 0 clean, 1 findings, 2 when no base can be resolved or git fails.
 from __future__ import annotations
 
 import json
-import os
 import subprocess
 from dataclasses import asdict, dataclass
 import sys

@@ -1111,14 +1111,14 @@ def record_lint(root: Path, feature_id: str) -> int:
     except Unreadable as exc:
         return _refuse(f"{PROG}: {exc}")
     named: set[str] = set()  # the tools the not-installed line has named
-    for run, result in zip(runs, results):
+    for run, result in zip(runs, results, strict=True):
         tool = run[0].linter
         if result is None:
             if tool not in named:
                 named.add(tool)
                 print(NOT_INSTALLED.format(tool=tool))
             continue
-        for schema, count in zip(run, result[1]):
+        for schema, count in zip(run, result[1], strict=True):
             line = CLEAN if count == 0 else NOT_CLEAN
             print(line.format(file=schema.path, tool=tool, n=count))
     print(f"recorded: {(G1_DIR / path.name).as_posix()}")

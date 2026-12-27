@@ -163,12 +163,12 @@ def _cells(line: str) -> list[str]:
 def _table(lines: list[str]) -> dict[str, Row]:
     """Node id -> row, in table order; a later row for the same id is ignored."""
     rows: dict[str, Row] = {}
-    for i, line in enumerate(lines):
+    for _i, line in enumerate(lines):
         if line.strip().startswith("|") and _cells(line) == HEADER:
             break
     else:
         return rows
-    for line in lines[i + 2:]:
+    for line in lines[_i + 2:]:
         if not line.strip().startswith("|"):
             break
         cells = _cells(line) + ["", "", ""]

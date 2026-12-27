@@ -535,6 +535,16 @@ def _g2_readings(root: Path, contracts: list[Item], instances: dict[str, dict | 
                 path=g2.BOUNDARIES.as_posix(), reason=exc))
             return None
 
+    def readers_of(contract: Item, cid: str, scope: list[str]) -> dict:
+        return {
+            g2.CORES: lambda: g2.read_hard_cores(root, scope),
+            g2.BASELINES: lambda: g2.read_baselines(root, cid, declaration(), scope),
+            g2.REVIEW: lambda: g2.read_review(root, cid),
+            g2.THREATS: lambda: g2.read_threats(root, cid, declaration(), scope, models),
+            g2.RED: lambda: g2.read_red(root, cid, instances.get(cid) or {},
+                                        done=g2.units_done(contract)),
+        }
+
     for contract in contracts:
         cid = contract.id
         verdict = next((item for item in contract.children
@@ -543,14 +553,7 @@ def _g2_readings(root: Path, contracts: list[Item], instances: dict[str, dict | 
         if verdict is None:
             continue
         scope = contract_scope(root, cid) or []
-        readers = {
-            g2.CORES: lambda: g2.read_hard_cores(root, scope),
-            g2.BASELINES: lambda: g2.read_baselines(root, cid, declaration(), scope),
-            g2.REVIEW: lambda: g2.read_review(root, cid),
-            g2.THREATS: lambda: g2.read_threats(root, cid, declaration(), scope, models),
-            g2.RED: lambda: g2.read_red(root, cid, instances.get(cid) or {},
-                                        done=g2.units_done(contract)),
-        }
+        readers = readers_of(contract, cid, scope)
         conditions = []
         for condition in verdict.children:
             key = condition.id.rsplit("/", 1)[-1]
@@ -922,6 +925,12 @@ def _g1_verdicts(root: Path, contracts: list[Item], config: dict) -> list[str]:
     order and then by condition. Any other call that raises here ends the
     build, which `build` then makes again with no G1 reading."""
     unread: list[tuple[str, str, str]] = []
+
+    def readers_of(cid: str, scope: list[str]) -> dict:
+        return {g1.LINT: lambda: g1.read_lint(root, cid, scope, config),
+                g1.MODEL: lambda: g1.read_model(root, cid, scope),
+                g1.REVIEW: lambda: g1.read_review(root, cid)}
+
     for contract in contracts:
         cid = contract.id
         verdict = next((item for item in contract.children
@@ -933,9 +942,7 @@ def _g1_verdicts(root: Path, contracts: list[Item], config: dict) -> list[str]:
             scope = contract_scope(root, cid) or []
         except UnicodeDecodeError:
             scope = []
-        readers = {g1.LINT: lambda: g1.read_lint(root, cid, scope, config),
-                   g1.MODEL: lambda: g1.read_model(root, cid, scope),
-                   g1.REVIEW: lambda: g1.read_review(root, cid)}
+        readers = readers_of(cid, scope)
         readings = {}
         for key, reader in readers.items():
             try:
@@ -1458,7 +1465,7 @@ def _contract_item(root: Path, cid: str, instance: dict | None, active: list[str
         unit_item.children += [
             Item(f"{base}/{check}", "check", name=text(sketch),
                  source=source, place=place + ("acceptance_sketch", n))
-            for n, (check, sketch) in enumerate(zip(check_ids(sketches), sketches))]
+            for n, (check, sketch) in enumerate(zip(check_ids(sketches), sketches, strict=True))]
         item.children.append(unit_item)
     return item
 

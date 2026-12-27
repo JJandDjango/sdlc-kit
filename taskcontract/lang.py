@@ -362,7 +362,7 @@ def _check_text(name: str, jsonpath: str, text: str, row: dict,
         has_number = any(
             (word in NUMBER_WORDS) or any(c.isdigit() for c in raw)
             for raw, word in tokens)
-        for raw, word in tokens:
+        for _raw, word in tokens:
             if word is None:
                 continue
             if word in lexicon.banned:
