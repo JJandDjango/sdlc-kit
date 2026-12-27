@@ -85,7 +85,8 @@ so a refused call writes nothing. Exit 0 when the review checks all 11
 items, 1 when it leaves one unchecked, 2 on a call it cannot use: a
 contract whose scope cannot be read, a name that names no person, a seat
 the term does not hold, an item named twice or not at all, or a document
-that names no revision.
+that names no revision. G2.3's review is written by the same code
+(`write_review`), after `g2` checks its own gate.
 
 `g1-check <id>` reads the declarations, the last G1.1 record, the last
 G1.2 record, the last G1.3 record and the files on disk; it runs no tool
@@ -205,6 +206,20 @@ class Finding:
     @property
     def line(self) -> str:
         return f"{self.feature}: {self.rule} {self.message}"
+
+
+@dataclass(frozen=True)
+class Review:
+    """What the review writer takes from its gate: the condition, the items
+    file, the folder of the record file, the command's name in a refusal,
+    and the two lines it prints."""
+
+    condition: str
+    items: Path
+    folder: Path
+    prog: str
+    unchecked: str
+    all_checked: str
 
 
 class Unreadable(ValueError):
@@ -798,10 +813,10 @@ def read_model(root: Path, feature_id: str,
     return (TO_DO if unmatched else DONE), []
 
 
-def items() -> dict[int, str]:
-    """G1.3's items from data/g1-items.yaml: each number with its name, in
-    the file's order."""
-    doc = yaml.safe_load(ITEMS_PATH.read_text(encoding="utf-8"))
+def items(path: Path | None = None) -> dict[int, str]:
+    """A review's items, each number with its name, in the file's order: from
+    the file given, else G1.3's data/g1-items.yaml."""
+    doc = yaml.safe_load((path or ITEMS_PATH).read_text(encoding="utf-8"))
     return {entry["n"]: entry["name"] for entry in doc["items"]}
 
 
@@ -911,6 +926,12 @@ def _unchecked(record: dict, names: dict[int, str]) -> list[tuple[int, str]] | N
     return sorted(unchecked.items())
 
 
+def _held_revisions(record: dict) -> dict:
+    """The revisions a review record names, keyed as `derived_from` keys
+    them."""
+    return {key: record[key] for key in ("requirements", "design") if key in record}
+
+
 def read_review(root: Path, feature_id: str) -> tuple[str, list[Finding]]:
     """G1.3's status and its findings, by item number.
 
@@ -942,8 +963,7 @@ def read_review(root: Path, feature_id: str) -> tuple[str, list[Finding]]:
         current = derived_from(root, feature_id)
     except Unreadable:
         return TO_DO, []
-    held = {key: record[key] for key in ("requirements", "design") if key in record}
-    return (DONE if held == current else TO_DO), []
+    return (DONE if _held_revisions(record) == current else TO_DO), []
 
 
 def main_g1_check(args) -> int:
@@ -1026,8 +1046,7 @@ def record_lint(root: Path, feature_id: str) -> int:
     if not gated(root, config, feature_id):
         return _refuse(_not_active(feature_id))
     if not scope:
-        return _refuse(f"{feature_id}: the contract's scope cannot be read at "
-                       f"specs/{feature_id}/contract.yaml")
+        return _refuse(_no_scope(feature_id))
     try:
         entries = schema_entries(config, root)
     except Unreadable as exc:
@@ -1208,8 +1227,7 @@ def record_model(root: Path, feature_id: str) -> int:
     if not gated(root, read_config(root), feature_id):
         return _refuse(_not_active(feature_id))
     if not scope:
-        return _refuse(f"{feature_id}: the contract's scope cannot be read at "
-                       f"specs/{feature_id}/contract.yaml")
+        return _refuse(_no_scope(feature_id))
     try:
         entries = components(root)
     except Unreadable as exc:
@@ -1406,12 +1424,8 @@ def record_review(root: Path, feature_id: str, by: list[str], seat: list[str],
     call is refused.
 
     Each option comes as the list of its values, so a repeat is seen. The
-    contract, the gate, the contract's scope, the signer, the seat, the
-    items, the documents' revisions and the record file are checked in
-    that order, and nothing is written before every check has passed, so
-    a call that exits 2 writes nothing. The record holds the revision
-    each document's `Ready:` row names at the call, and no `design` when
-    the feature holds no design document.
+    contract, the gate and the contract's scope are checked here, and the
+    rest by `write_review`.
     """
     try:
         scope = contract_scope(root, feature_id)
@@ -1425,13 +1439,28 @@ def record_review(root: Path, feature_id: str, by: list[str], seat: list[str],
     if not gated(root, read_config(root), feature_id):
         return _refuse(_not_active(feature_id))
     if not scope:
-        return _refuse(f"{feature_id}: the contract's scope cannot be read at "
-                       f"specs/{feature_id}/contract.yaml")
+        return _refuse(_no_scope(feature_id))
+    return write_review(root, feature_id,
+                        Review(REVIEW, ITEMS_PATH, G1_DIR, PROG, UNCHECKED, ALL_CHECKED),
+                        by, seat, checked, unchecked)
+
+
+def write_review(root: Path, feature_id: str, review: Review, by: list[str],
+                 seat: list[str], checked: list[str], unchecked: list[str]) -> int:
+    """The writer that G1.3 and G2.3 share, for a call whose contract, gate
+    and scope are checked: exit 0, 1 or 2 as `record_review` says.
+
+    The signer, the seat, the items, the documents' revisions and the
+    record file are checked in that order, and nothing is written before
+    every check has passed, so a call that exits 2 writes nothing. The
+    record holds the revision each document's `Ready:` row names at the
+    call, and no `design` when the feature holds no design document.
+    """
     try:
-        names = items()
+        names = items(review.items)
     except (OSError, ValueError, yaml.YAMLError, KeyError, TypeError) as exc:
-        return _refuse(f"{PROG}: the kit's items cannot be read: "
-                       f"{ITEMS_PATH.name} ({_reason(exc)})")
+        return _refuse(f"{review.prog}: the kit's items cannot be read: "
+                       f"{review.items.name} ({_reason(exc)})")
     try:
         signer = _signer(by)
         sat = _seat(root, seat)
@@ -1439,14 +1468,14 @@ def record_review(root: Path, feature_id: str, by: list[str], seat: list[str],
         revisions = derived_from(root, feature_id)
     except (Refused, Unreadable) as exc:
         return _refuse(f"{feature_id}: {exc}")
-    path = root / G1_DIR / f"{feature_id}.yaml"
+    path = root / review.folder / f"{feature_id}.yaml"
+    shown = (review.folder / path.name).as_posix()
     try:
         doc = _existing(path)
     except Unreadable as exc:
-        return _refuse(f"{PROG}: unreadable record: "
-                       f"{(G1_DIR / path.name).as_posix()} ({exc})")
+        return _refuse(f"{review.prog}: unreadable record: {shown} ({exc})")
     doc["records"].append({
-        "condition": REVIEW,
+        "condition": review.condition,
         "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "head": head_id(root),
         "by": signer,
@@ -1457,14 +1486,14 @@ def record_review(root: Path, feature_id: str, by: list[str], seat: list[str],
                   for n, name in names.items()],
     })
     try:
-        _write(path, doc)
+        _write(path, doc, review.folder)
     except Unreadable as exc:
-        return _refuse(f"{PROG}: {exc}")
+        return _refuse(f"{review.prog}: {exc}")
     for n in sorted(sections):
-        print(UNCHECKED.format(n=n, item=names[n], section=sections[n]))
+        print(review.unchecked.format(n=n, item=names[n], section=sections[n]))
     if not sections:
-        print(ALL_CHECKED.format(count=len(names)))
-    print(f"recorded: {(G1_DIR / path.name).as_posix()}")
+        print(review.all_checked.format(count=len(names)))
+    print(f"recorded: {shown}")
     return 1 if sections else 0
 
 
@@ -1585,6 +1614,11 @@ def _write(path: Path, doc: dict, folder: Path = G1_DIR) -> None:
 
 def _no_contract(feature_id: str) -> str:
     return f"{feature_id}: no contract at specs/{feature_id}/contract.yaml"
+
+
+def _no_scope(feature_id: str) -> str:
+    return (f"{feature_id}: the contract's scope cannot be read at "
+            f"specs/{feature_id}/contract.yaml")
 
 
 def _not_active(feature_id: str) -> str:

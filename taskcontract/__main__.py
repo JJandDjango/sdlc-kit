@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .checker import PROFILES, load_schema, validate_path
 from .g1 import main_g1_check, main_g1_record
-from .g2 import main_g2_check
+from .g2 import main_g2_check, main_g2_record
 from .graph import main_graph
 from .interface import main_interface
 from .lang import main_lang_check, main_lang_draft, main_lang_extract
@@ -32,6 +32,23 @@ def _escape_stdout() -> None:
             reconfigure(errors="backslashreplace")
         except (ValueError, OSError):
             pass  # a stream that cannot change: the write is its own
+
+
+def _review_arguments(review: argparse.ArgumentParser) -> None:
+    """The arguments of a gate's `review`. No option is required, and each
+    appends, so the writer sees a repeat and refuses it."""
+    review.add_argument("id", help="the feature's id: its contract's id")
+    review.add_argument("--by", action="append", default=[], metavar="NAME",
+                        help="the signer's name; given once")
+    review.add_argument("--seat", action="append", default=[], metavar="SEAT",
+                        help="the signer's seat, a value of the ratified "
+                             "intake-seat term; given once")
+    review.add_argument("--checked", action="append", default=[], metavar="N,N,...",
+                        help="the numbers of the checked items, one list")
+    review.add_argument("--unchecked", action="append", default=[],
+                        metavar="N=SECTION",
+                        help="one unchecked item and the section it concerns "
+                             "(repeatable)")
 
 
 def main(argv=None) -> int:
@@ -193,19 +210,7 @@ def main(argv=None) -> int:
         "review",
         help="G1.3: record a named person's answer to each of the 11 review "
              "items, on the revisions the contract was derived from")
-    review.add_argument("id", help="the feature's id: its contract's id")
-    # each option appends, so the writer sees a repeat and refuses it
-    review.add_argument("--by", action="append", default=[], metavar="NAME",
-                        help="the signer's name; given once")
-    review.add_argument("--seat", action="append", default=[], metavar="SEAT",
-                        help="the signer's seat, a value of the ratified "
-                             "intake-seat term; given once")
-    review.add_argument("--checked", action="append", default=[], metavar="N,N,...",
-                        help="the numbers of the checked items, one list")
-    review.add_argument("--unchecked", action="append", default=[],
-                        metavar="N=SECTION",
-                        help="one unchecked item and the section it concerns "
-                             "(repeatable)")
+    _review_arguments(review)
     g1_check = sub.add_parser(
         "g1-check",
         help="G1's verdict for one feature, read from its records and "
@@ -215,10 +220,18 @@ def main(argv=None) -> int:
                           help="repo root that holds specs/ and .sdlc/ (default: cwd)")
     g1_check.add_argument("--json", action="store_true", dest="as_json",
                           help="emit findings in the note+findings envelope")
+    g2_record = sub.add_parser(
+        "g2-record",
+        help="append one G2 record to .sdlc/g2/<id>.yaml, a committed file")
+    g2_kinds = g2_record.add_subparsers(dest="kind", required=True)
+    _review_arguments(g2_kinds.add_parser(
+        "review",
+        help="G2.3: record a named person's answer to each of the 7 review "
+             "items, on the revisions the contract was derived from"))
     g2_check = sub.add_parser(
         "g2-check",
-        help="G2's verdict for one feature, read from its records and "
-             "contract; runs no test and writes nothing")
+        help="G2's verdict for one feature, read from its records, contract "
+             "and documents; runs no test and writes nothing")
     g2_check.add_argument("id", help="the feature's id: its contract's id")
     g2_check.add_argument("--root", type=Path, default=Path("."),
                           help="repo root that holds specs/ and .sdlc/ (default: cwd)")
@@ -252,6 +265,9 @@ def main(argv=None) -> int:
 
     if args.command == "g1-check":
         return main_g1_check(args)
+
+    if args.command == "g2-record":
+        return main_g2_record(args)
 
     if args.command == "g2-check":
         return main_g2_check(args)

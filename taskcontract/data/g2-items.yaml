@@ -1,0 +1,13 @@
+# G2.3's review checklist: each item's number and its name. G2's page,
+# docs/gates/G2-design-architecture.md, wins: the names are the bold names
+# under "G2.3 review checklist" there, in order, item 4's being the words
+# that open it. A review record holds each item by both, and message DA301
+# prints the name.
+items:
+  - {n: 1, name: Why articulated}
+  - {n: 2, name: Alternatives recorded}
+  - {n: 3, name: Consequences name the enforcing artifact}
+  - {n: 4, name: No conflict}
+  - {n: 5, name: Trigger coverage}
+  - {n: 6, name: Structural rules have teeth}
+  - {n: 7, name: Typestate applicability}
