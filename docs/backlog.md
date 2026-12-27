@@ -870,89 +870,52 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     cleanup. The contract takes Next actions
     29, 30 and 39, and pins 24 and 32 as the code behaves today (issue
     #321).
-51. The remaining gates, in order, starting with G2 (the user, session 263).
-    The run is delegated since session 270, and the user renewed it on
-    2026-12-26 with the merges: Claude merges green PRs, takes its own
-    recommended answers and signs in the user's name, and stops only for a
-    real concern. Next step: `/sdlc execute g2-design-architecture
-    gd6-venue-release`, the last of G2's six units and the release of kit
-    0.28.0, from `write-tests`, round 2, on the branch
-    `session-281-gd6-venue-release`, cut from `main`. Its 20 rulings stand on
-    issue #368, and rule each reading below that names `gd6`; issue #369 is a
-    closed duplicate. QA's test list of round 1, 34 tests, all red, is kept in
-    the run; its verifier failed it, since no test ties an exit code of
-    `g2-check` to the line that a flow ends on.
-    The five units before it are built and merged: `gd1-red-record`
-    (PR #356), `gd2-green-holds` (PR #359), `gd3-design-review` (PR #361),
-    `gd4-declarations` (PR #363) and `gd5-tree-refusal` (PR #367); their
-    rulings are on issues #357, #360, #362 and #364. After each change to a schema under
-    `taskcontract/schemas/`, run `python -m taskcontract g1-record lint
-    g2-design-architecture`, or G1 refuses the next task. The whole suite
-    runs as four parts at once, `-n 4 --dist worksteal` each, the files
-    dealt by their measured seconds and the last part `tests` with the
-    others' files ignored: 7 minutes, near the limit of 16 processors. A run
-    of `prove.py --record` on this repository's own files needs `-n auto` or
-    a split, since one file can pass the 10-minute cap. The Developer cannot
-    run the whole suite inside one call here, and the wall hook refuses it
-    any narrower one: the Orchestrator runs it and sends back the failing
-    assertions. The readings for G1.3 found these, none with an SC check. No
-    unit's yet, since `taskcontract/scope_check.py` is outside the
-    contract's scope: its `contract_scope` raises `KeyError` on a contract
-    that holds `!!bool maybe`, so `g2-record review` on such a feature shows
-    a traceback. Outside it too: a test that compares a toy repository's
-    `.git` can fail when git's background maintenance writes there, as CI on
-    `main` did once in `tests/test_g2_green.py` (fixed there in session
-    280); `tests/conftest.py` can turn the maintenance off for every file.
-    `gd6`: it writes ADR 0045, which `specs/boundaries.yaml` already cites;
-    `skills/sdlc/flows/g2.md` says in its frontmatter and its purpose that
-    `SKILL.md` does not dispatch `/sdlc g2` yet, and both sentences change
-    with the dispatch; `SKILL.md` also gets the file in its list of flows,
-    and "no agent signs" for G2.3; the usage page says which baseline a new
-    public contract gets, and, before G2 goes active here, who writes a
-    behavior pin's mutation when the interface does not show its line, since
-    the wall lets QA read no implementation body (recommended: the QA
-    verifier, at approve-tests; issue #357). `gd6` also takes what `gd5`
-    left: `g2-check` prints an unreadable threat model's line once for each
-    boundary that names the file, where the tree prints it once; and the
-    `--follow` pane redraws on a watched file alone, so its G2.2 and G2.5
-    can be stale after a baseline is committed or a red record's test file
-    changes. From `gd5`'s Dev verifier:
-    `docs/usage/documents-on-the-tree.md` leaves `.sdlc/g2` out of the
-    folders that the pane watches; and two docstring sentences of
-    `taskcontract/tree.py` are false in a corner: the order of the threat
-    models' lines when two boundaries share one model file, and a failed
-    G1.3 with no feature document, which names no seat. From its QA
-    verifier, by reading alone, four gaps in `tests/test_g2_tree.py`: an
-    exception inside G2's readings but outside a reader; the second build,
-    after the whole reading of G1 ended, with G2 listed; the order of the
-    threat models' lines when two features differ in scope; and an exempt
-    entry that Python cannot turn into text. One pin is weak: only the G1
-    test of a feature named `gates` fails when an inactive G2 refuses. `gd6`
-    also takes the Dev verifier's readings of `gd2`. In the workflows:
-    `qa-verifier.js` fails a check that a manual receipt alone proves,
-    `qa.js` has no `--at` for a round after the unit's commit, and its `bare
-    name` does not say `Class::name` for a method. In `execute.md`: E2 reads
-    an installed kit with no `g2-check` as an active G2, and no line says
-    that {scratch} is the scratch folder. For a consumer with no
-    `scope_check.free_paths`, the committed red record reads as out of
-    scope. Stale texts: the docstring of `_review_arguments`
-    (`taskcontract/__main__.py`) says that every repeated option is refused,
-    where `--unchecked` may repeat, `docs/operators.md` says that the QA
-    verifier writes nothing, and `docs/usage/the-tree.md`,
-    `docs/components.md` and ADRs 0031 and 0038 say that no check reads the
-    progress files. The user signed the design in session 267
-    (`docs/features/g2-design-architecture.design.md`, r4 signs r3): six
-    units, `gd1-red-record` to `gd6-venue-release`, and a 15th message, for
-    kit 0.28.0. The user signed the requirements in session 265
-    (`docs/features/g2-design-architecture.md`, r4 signs r3): five criteria,
-    15 checks, the red run (G2.5) first, and six changes to ratified text,
-    listed under its Decisions. Seven of the 57 conditions are enforced in
-    this repo: G0.1 to G0.3, G1.1 to G1.3 and G4.12. Fifty are only
-    specified: G2 has 5, G3 3, G4 11, G5 7, G6 3, G7 5, G8 3, G9 4, G10 3,
-    PL-DOC 3 and PL-PIPE 3. Each gate is one feature, through its own
-    interview. The user ruled G2's feature list in session 264
-    (`NOTES_g2-feature-list_2026-12-24.md`): nine features kept, F8 struck
-    for now (Next actions 47).
+51. The remaining gates, in order (the user, session 263). The run is
+    delegated since session 270, and the user renewed it on 2026-12-26 with
+    the merges: Claude merges green PRs, takes its own recommended answers
+    and signs in the user's name, and stops only for a real concern. Next
+    step: G3, the inner loop (G3.1 formatter, G3.2 analyzer battery, G3.3
+    strict compile; `docs/gates.md`, G3): its feature list first, as G2's
+    stood in `NOTES_g2-feature-list_2026-12-24.md`, then its interview by
+    `/sdlc:product-specification-interview`, on a branch cut from `main`.
+    Each gate is one feature. G2 is built and live here: six units, the last
+    `gd6-venue-release` (PR #370), released as kit 0.28.0; its rulings are
+    on issues #357, #360, #362, #364 and #368. G3 is the first feature that
+    passes G2, so it owes G2 two manual receipts: a live `/sdlc g2` review
+    with a person (SC3.1), and a unit's commit that holds its red record
+    (SC1.1). It also writes the threat model of `declared-commands` when its
+    scope holds one of that boundary's files (`specs/boundaries.yaml`).
+    Twelve of the 57 conditions are enforced in this repo: G0.1 to G0.3,
+    G1.1 to G1.3, G2.1 to G2.5 and G4.12; G2.1 by its refusal alone (Next
+    actions 47). Forty-five are only specified: G3 has 3, G4 11, G5 7, G6 3,
+    G7 5, G8 3, G9 4, G10 3, PL-DOC 3 and PL-PIPE 3. Learned in G2: after
+    each change to a schema under `taskcontract/schemas/`, run `python -m
+    taskcontract g1-record lint {feature}`, or G1 refuses the next task. The
+    whole suite runs as four parts at once, `-n 4 --dist worksteal` each,
+    the files dealt by their measured seconds and the last part `tests` with
+    the others' files ignored: 6 minutes, near the limit of 16 processors.
+    The Developer cannot run it inside one call, and the wall hook refuses
+    it any narrower one: the Orchestrator runs it and sends back the failing
+    assertions. A run of `prove.py --record` on this repository's own files
+    needs `-n auto` or a split, since one file can pass the 10-minute cap.
+    `PYTEST_ADDOPTS='-k ...'` runs a unit's own tests alone in a file of
+    many, and `prove.py` hands it on: 28 mutations then took 96 seconds. A
+    Developer's work splits in two runs at once when the two share no file.
+    No unit's yet: `contract_scope` (`taskcontract/scope_check.py`) raises
+    `KeyError` on a contract that holds `!!bool maybe`, so `g2-record
+    review` on such a feature shows a traceback; `tests/conftest.py` can
+    turn git's background maintenance off for every toy repository (fixed in
+    `tests/test_g2_green.py` alone); the `--follow` pane redraws on a
+    watched file alone, so G2.2, G2.4 and G2.5 can be stale (the page says
+    so); `skills/sdlc/flows/restart.md` R5 says that the run's base is for
+    E5, and E3 reads it too; no test holds seven facts of `gd6`'s pages that
+    its QA verifier named at approve-tests; and five wording points of its
+    Dev verifier. ADR 0045's Decision leaves out that a done unit keeps its
+    record. On G2's gate page, an abuse case's check of a contract built
+    before G2 had no red run, and a runner that is not pytest and crashes
+    with exit 1 reads red. `docs/usage/g2.md` does not say that `done`
+    stands in `.sdlc/progress`, which a fresh clone lacks, nor that a test
+    declared with a pin may be an ordinary red one.
 50. [x] The release of loop-edges as kit 0.27.1 (session 270, 2026-12-25,
     under the user's delegation). An independent verifier reviewed `le3-pins`
     and found one false changelog sentence, fixed at `359a61d`. PR #331
