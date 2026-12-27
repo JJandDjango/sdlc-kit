@@ -635,7 +635,11 @@ session are the house rules in [CONTRIBUTING.md](../../CONTRIBUTING.md).
 - Attribution is off: a commit's final paragraph is `Contract:` alone, and
   a PR body ends at its last sentence.
 - Release shape: PR, merge commit, annotated tag at the merge, then the
-  self-pin through its own PR, which the wrap rides. Run USAGE's `uv` line
+  self-pin through its own PR, which the wrap rides. The release commit
+  moves neither pin (`.github/workflows/sdlc.yml`,
+  `docs/usage/restricted-environments.md`): the App moves both after the
+  tag, and opens no PR when one of them already names it (session 283).
+  Run USAGE's `uv` line
   (`docs/usage/restricted-environments.md`) against the new tag with
   `python -P`. main's ruleset requires a PR for
   every change.
