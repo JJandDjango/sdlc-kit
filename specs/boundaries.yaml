@@ -8,12 +8,14 @@ public_contracts:
     paths: [taskcontract/schemas/]
     baseline: specs/baselines/schemas/
 
-# No threat model yet: a feature that touches the boundary writes it.
+# The feature that first touches a boundary writes its threat model: G3 wrote this one.
 trust_boundaries:
   - id: declared-commands
+    threat_model: specs/threats/declared-commands.yaml
     paths:
       - taskcontract/declaration.py
       - taskcontract/g1.py
+      - taskcontract/g3.py
       - taskcontract/pane.py
       - workflows/tools/prove.py
       - workflows/tools/receipts.py

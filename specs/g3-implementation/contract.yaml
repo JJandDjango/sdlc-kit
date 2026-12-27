@@ -1,0 +1,259 @@
+# Task contract - G0 definition-of-ready (ADR 0005 fields, ADR 0006 encoding).
+# Contracts are immutable to implementers once ready (write-surface rule, ADR 0010).
+# The seat's answers at intake (session 287) are Claude's, in the user's name, under
+# the delegation of the gates run (the user, 2026-12-25, renewed 2026-12-27, issue #372).
+
+id: g3-implementation
+
+title: Each unit's code formatted, analyzed and strictly compiled before it is done
+
+intent: >-
+  Today no gate reads the code of a unit before its `green` task is done.
+  After this task a repository declares its commands for the three conditions
+  of G3: a formatter, an analyzer and a strict compile. A condition with no
+  tool is declared none, with a `reason`. The command `g3-check` runs each
+  verify command on the repository and shows each error under its condition.
+  The `green` task of a unit is done only with a current clean record. The
+  Developer runs each fix command only on its own files. QA runs the
+  formatter on its test file before the red run. A unit that adds a
+  suppression does not pass G3. The same holds for a unit that changes a pin
+  or the `G3 declaration`. The kit repository passes its own G3, and the tree
+  shows each of the three conditions as the gate reads it.
+
+scope:
+  - taskcontract/g3.py
+  - taskcontract/data/g3-profiles.yaml
+  - taskcontract/__main__.py
+  - taskcontract/progress.py
+  - taskcontract/suppression_audit.py
+  - taskcontract/tree.py
+  - taskcontract/data/gates.yaml
+  - workflows/tools/prove.py
+  - workflows/developer.js
+  - workflows/qa.js
+  - skills/sdlc/flows/execute.md
+  - agents/sdlc-developer.md
+  - ruff.toml
+  - mypy.ini
+  - .git-blame-ignore-revs
+  - .gitignore
+  - .sdlc/config.yaml
+  - specs/boundaries.yaml
+  - specs/threats/declared-commands.yaml
+  - .github/scripts/*.py
+  - herdr/*.py
+  - hooks/*.py
+  - skills/sdlc/*.py
+  - taskcontract/*.py
+  - tests/*.py
+  - workflows/tools/*.py
+  - tests/test_g3_check.py
+  - tests/test_g3_format.py
+  - tests/test_g3_green.py
+  - tests/test_g3_team.py
+  - tests/test_g3_suppressions.py
+  - tests/test_g3_own_code.py
+  - tests/test_g3_release.py
+  - tests/test_tree_conditions.py
+  - tests/test_g2_release.py
+  - docs/usage/g3.md
+  - docs/gates.md
+  - docs/gates/G3-implementation.md
+  - SDLC.md
+  - README.md
+  - decisions/0046-g3-runs-what-the-repository-declares.md
+  - CHANGELOG.md
+  - pyproject.toml
+  - skills/sdlc/init.py
+
+non_goals:
+  - No unit of the task adds a new `authorization`.
+  - >-
+    No house rule becomes an analyzer rule from a registry (F9, `Next actions
+    49`). A house rule is another declared command.
+  - >-
+    No baseline for the errors of today (F10, `Next actions 49`). A
+    repository turns G3 on when its code passes.
+  - No `/sdlc g3` flow and no human at G3 (F11).
+  - >-
+    No run of the same commands on the code after its merge (F12). G4.1 holds
+    that work.
+  - No Python profile in `/sdlc init` (F13, `Next actions 49`).
+  - >-
+    The kit does not read the output of a tool. The command `g3-check` prints
+    that output unchanged.
+  - No install of a tool. Each repository installs what it declares.
+  - >-
+    No lock on a pin or a clean record against the agent that writes the
+    code. G4.6 holds that lock.
+  - >-
+    No G3 for a feature whose first task starts before the gate is in the
+    repository. The exempt list names each one.
+
+decomposition:
+  - unit: gi1-declaration
+    id: gi1-declaration
+    confirmed_by: [user]
+    done_means: >-
+      A repository declares its commands for G3.1, G3.2 and G3.3. One command
+      shows which of the three conditions the code passes.
+    acceptance_sketch:
+      - >-
+        verify that `g3-check` runs the verify command of each condition on
+        the full repository. Verify that it runs a verify command once when it
+        is the same for two or three conditions. Verify that a condition with
+        no entry in the `G3 declaration` gets the commands of the tooling
+        profile, as .NET does today (SC1.1)
+      - >-
+        verify that a condition reads `failed` when its verify command rejects
+        the code. Verify that the error is `{condition}: {command} failed`,
+        with the output of the command. Verify that a condition also reads
+        `failed` when its tool is at another version than that of the pin.
+        Verify that the error is then `{condition}: {tool} is at version
+        {found}, and its pin says {version}` (SC1.2)
+      - >-
+        verify that a condition with no command reads `to do` with
+        `{condition}: no command is declared; declare one, or declare none
+        with a reason`. Verify that a condition declared none reads `done` and
+        shows its `reason`. Verify that with no `reason` it reads `failed` with
+        `{condition}: none is declared with no reason`. Verify that for a
+        `left_out` path with no `reason` it reads `failed` with `{condition}:
+        {path} is left out with no reason` (SC1.3)
+  - unit: gi2-format
+    id: gi2-format
+    depends_on: [gi1-declaration]
+    confirmed_by: [user]
+    done_means: >-
+      Each Python file of the repository has the layout of the formatter and
+      passes the analyzer. The history of a line shows the change before the
+      new layout.
+    acceptance_sketch:
+      - >-
+        verify that `.git-blame-ignore-revs` names the `commit` of the new
+        layout. Verify a line whose only change in that `commit` is its
+        layout. Verify that `git blame` shows the earlier `commit` of the line
+        (SC5.2)
+  - unit: gi3-green-holds
+    id: gi3-green-holds
+    depends_on: [gi2-format]
+    confirmed_by: [user]
+    done_means: >-
+      The `green` task of a unit is done only with a current clean record. A
+      later change to the code of a done unit does not open it again.
+    acceptance_sketch:
+      - >-
+        verify that the gate rejects a done of the `green` task while the unit
+        has no clean run. Verify that the error is `{unit} cannot finish
+        green: it has no clean run; run g3-check and fix what it shows`.
+        Verify that the gate records the done after a clean run (SC2.1)
+      - >-
+        verify that the gate rejects the done when the code changes after the
+        clean run of the unit. Verify that the error is `{unit} cannot finish
+        green: {file} changed after its clean run; run g3-check again`. Verify
+        that a change from a later unit leaves a done unit `done` (SC2.2)
+      - >-
+        verify that each error that rejects a task today stands first, in the
+        same words. Verify that `green` ends as today for a feature on the
+        exempt list. Verify the same for a repository where G3 is not an
+        active gate (SC2.3)
+  - unit: gi4-team
+    id: gi4-team
+    depends_on: [gi3-green-holds]
+    confirmed_by: [user]
+    done_means: >-
+      The Developer and QA each read the commands of G3. Each one makes its
+      own files pass, and no fix command changes a file of the other.
+    acceptance_sketch:
+      - >-
+        verify that the prompt of the Developer names each verify command and
+        each fix command. Verify that a done of `green` that the gate rejects
+        starts a new round with the output of the `failed` command. Verify that
+        in a repository that declares none the prompt is as today (SC3.1)
+      - >-
+        verify that a test file that the formatter changes leaves no red
+        record. Verify that the run prints `G3.1: {file} is not formatted; run
+        the fix command on it before its red run`. Verify that a repository
+        with no declared formatter records its red run as today (SC3.2)
+      - >-
+        verify that each fix command of the Developer changes only the files of
+        the unit. Verify that each functional test stays unchanged. Verify the
+        same for the red record of the unit (SC3.3)
+  - unit: gi5-suppressions
+    id: gi5-suppressions
+    depends_on: [gi4-team]
+    confirmed_by: [user]
+    done_means: >-
+      A unit that adds a suppression does not pass G3.2. A unit that changes a
+      pin or the `g3` block does not pass G3.2. The suppression audit reads
+      Python, C++ and .NET.
+    acceptance_sketch:
+      - >-
+        verify that G3.2 reads `failed` for a unit that adds a suppression in
+        Python, C++ or .NET. Verify that the error is `G3.2: {file}:{line} adds
+        the suppression {construct}; fix the code instead`. Verify that a
+        suppression that stands before the unit passes (SC4.1)
+      - >-
+        verify that G3.2 reads `failed` for a unit that changes a pin or the
+        `G3 declaration`. Verify that the error is `G3.2: {unit} changes
+        {file}, which holds a pin or the G3 declaration; change it in a commit
+        outside a unit`. Verify that the same change in a `commit` outside a
+        unit passes (SC4.2)
+      - >-
+        verify that the suppression audit of a `pull request` names each
+        suppression of Python and of C++. Verify that it names each one of
+        .NET as today (SC4.3)
+  - unit: gi6-own-code
+    id: gi6-own-code
+    depends_on: [gi5-suppressions]
+    confirmed_by: [user]
+    done_means: >-
+      The repository declares its three conditions and passes them. The strict
+      compile reads the code outside `tests/` with no error.
+    acceptance_sketch:
+      - >-
+        verify that `g3-check` passes on this repository. Verify that the
+        formatter and the analyzer read each Python file. Verify that the
+        strict compile reads the code outside `tests/`. Verify that the `G3
+        declaration` leaves out `tests/` with its `reason` (SC5.1)
+  - unit: gi7-tree-release
+    id: gi7-tree-release
+    depends_on: [gi6-own-code]
+    confirmed_by: [user]
+    done_means: >-
+      The tree shows the three conditions of G3. The kit 0.29.0 release ships
+      the gate, and the repository runs it.
+    acceptance_sketch:
+      - >-
+        verify that the tree shows an active gate G3 with its three conditions
+        and the errors of each one that reads `failed`. Verify that a feature
+        on the exempt list prints as today. Verify the same for a repository
+        where G3 is not an active gate (SC5.3)
+
+dependencies: []
+
+entities:
+  - g3-declaration
+  - verify-command
+  - fix-command
+  - formatter
+  - analyzer
+  - strict-compile
+  - suppression
+  - clean-run
+  - clean-record
+  - red-run
+  - red-record
+  - functional-test
+  - tooling-profile
+  - trust-boundary
+  - threat-model
+  - check
+  - condition
+  - active-gate
+  - decomposition-unit
+  - task
+  - tree
+
+provenance:
+  origin: human-request
+  ref: docs/features/g3-implementation.md

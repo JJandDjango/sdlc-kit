@@ -1,0 +1,21 @@
+# Glossary term - vocabulary layer (ADR 0017 V1).
+# Born draft at g3-implementation's intake (session 287) from the Terms
+# of docs/features/g3-implementation.md at r3; ratified 2026-12-27 by
+# Claude in the user's name, under the delegation of the gates run (issue
+# #372; class-S flip; the PR merge is the outer record, ADR 0025).
+
+term: suppression
+
+name: Suppression
+
+definition: >-
+  A comment or an attribute in the code that turns a tool's rule off at
+  that place, such as `# noqa`.
+
+kind: entity
+
+status: ratified
+since: 2026-12-27
+
+sources:
+  - docs/features/g3-implementation.md

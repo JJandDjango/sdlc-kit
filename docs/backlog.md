@@ -876,11 +876,12 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     merges green PRs, takes its own recommended answers and signs in the
     user's name, and stops only for a real concern. Next step: G3, the inner
     loop (G3.1 formatter, G3.2 analyzer battery, G3.3 strict compile), its
-    intake by `/sdlc intake docs/features/g3-implementation.md`, on
-    `session-287-g3-intake`. Its requirements (session 285) and its design
-    (`docs/features/g3-implementation.design.md`, session 286) are signed:
-    five criteria, 15 checks, seven units, `gi1-declaration` to
-    `gi7-tree-release`, and kit 0.29.0. Its feature list is
+    G1 by `/sdlc g1 g3-implementation`, on `session-288-g3-g1`, and then
+    `/sdlc g2 g3-implementation`. Its requirements (session 285) and its
+    design (`docs/features/g3-implementation.design.md`, session 286) are
+    signed, and its contract is ready-green (session 287): five criteria, 15
+    checks, seven units, `gi1-declaration` to `gi7-tree-release`, and kit
+    0.29.0. Its feature list is
     `NOTES_g3-feature-list_2026-12-27.md` (session 284): F1 to F8 kept, F9
     to F13 struck (Next actions 49). `gi2-format` changes 134 of 137 Python
     files, so it goes in after `gi1` is merged, while no other branch is in
@@ -890,10 +891,10 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     0.28.0; its rulings are on issues #357, #360, #362, #364 and #368. G3 is
     the first feature that passes G2, so it owes G2 two manual receipts: a
     live `/sdlc g2` review with a person (SC3.1), and a unit's commit that
-    holds its red record (SC1.1). After intake and before `/sdlc g2`, write
-    the threat model of `declared-commands` from the design's Decisions 14:
-    G2.4 refuses every G3 task until it stands. Twelve of the 57 conditions are enforced in
-    this repo: G0.1 to G0.3, G1.1 to G1.3, G2.1 to G2.5 and G4.12; G2.1 by
+    holds its red record (SC1.1). The threat model of `declared-commands`
+    stands since session 287 (`specs/threats/declared-commands.yaml`), so
+    G2.4 reads done for it. Twelve of the 57 conditions are enforced in this
+    repo: G0.1 to G0.3, G1.1 to G1.3, G2.1 to G2.5 and G4.12; G2.1 by
     its refusal alone (Next actions 47). Forty-five are only specified: G3
     has 3, G4 11, G5 7, G6 3, G7 5, G8 3, G9 4, G10 3, PL-DOC 3 and PL-PIPE
     3. Learned in G2: after each change to a schema under

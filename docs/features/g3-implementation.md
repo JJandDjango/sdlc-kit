@@ -4,6 +4,7 @@
 | 2026-12-27 | Johnathan Hyden | r2: Measured: the checks before signing, on the request half: 74 findings (CL003 3, CL006 58, CL008 13); ready checks 1 to 8: 0 OPEN |
 | 2026-12-27 | Johnathan Hyden | r3: The request half finished: 11 sections written, 0 OPEN |
 | 2026-12-27 | Johnathan Hyden | r4: Signed: request half. The PO seat signs r3 |
+| 2026-12-27 | intake | r5: Ready: contract `g3-implementation` validates ready-green, derived from r3; the PO seat (Johnathan Hyden) signed the request half at r3 (r4) |
 
 # g3-implementation - Each unit's code formatted, analyzed and strictly compiled before it is done
 
