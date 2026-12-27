@@ -10,6 +10,7 @@ from pathlib import Path
 from .checker import PROFILES, load_schema, validate_path
 from .g1 import main_g1_check, main_g1_record
 from .g2 import main_g2_check, main_g2_record
+from .g3 import main_g3_check
 from .graph import main_graph
 from .interface import main_interface
 from .lang import main_lang_check, main_lang_draft, main_lang_extract
@@ -238,6 +239,10 @@ def main(argv=None) -> int:
                           help="repo root that holds specs/ and .sdlc/ (default: cwd)")
     g2_check.add_argument("--json", action="store_true", dest="as_json",
                           help="emit findings in the note+findings envelope")
+    sub.add_parser(
+        "g3-check",
+        help="G3's verdict on the whole tree: runs the conditions' verify "
+             "commands in the working directory and writes nothing")
     args = parser.parse_args(argv)
 
     if args.command == "graph":
@@ -272,6 +277,9 @@ def main(argv=None) -> int:
 
     if args.command == "g2-check":
         return main_g2_check(args)
+
+    if args.command == "g3-check":
+        return main_g3_check(args)
 
     if args.command == "lang-check":
         if args.draft is not None:

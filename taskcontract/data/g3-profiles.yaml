@@ -1,0 +1,14 @@
+# What a condition of G3 runs in a repository whose `g3` block has no entry
+# for it: the entries of each `stack` of .sdlc/config.yaml, each in the
+# declaration's shape. A stack's distinct commands, in order, are the
+# `commands.g3` of its tooling profile, skills/sdlc/templates/profiles/.
+dotnet:
+  G3.1:
+    verify: [dotnet, format, whitespace, --verify-no-changes]
+    pin: {tool: dotnet, files: [.editorconfig]}
+  G3.2:
+    verify: [dotnet, build]
+    pin: {tool: dotnet, files: [Directory.Build.props, .editorconfig]}
+  G3.3:
+    verify: [dotnet, build]
+    pin: {tool: dotnet, files: [Directory.Build.props, .editorconfig]}
