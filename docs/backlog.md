@@ -877,7 +877,9 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     user's name, and stops only for a real concern. Next step: G3, the inner
     loop (G3.1 formatter, G3.2 analyzer battery, G3.3 strict compile), its
     G1 by `/sdlc g1 g3-implementation`, on `session-288-g3-g1`, and then
-    `/sdlc g2 g3-implementation`. Its requirements (session 285) and its
+    `/sdlc g2 g3-implementation`. Session 288 drafted both reviews, and they
+    wait for the user's own answer (issue #379; the drafts stand in that
+    branch's `plan.md`). Its requirements (session 285) and its
     design (`docs/features/g3-implementation.design.md`, session 286) are
     signed, and its contract is ready-green (session 287): five criteria, 15
     checks, seven units, `gi1-declaration` to `gi7-tree-release`, and kit

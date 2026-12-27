@@ -21,6 +21,17 @@ The contract is ready-green (PR #378). G1.1, G1.2, G2.1, G2.2 and G2.4 read done
 5. On the yes, record both: `g1-record review`, then `g2-record review`. Run both checks.
 6. Commit, open the PR, merge it on green checks, move backlog Next 51 to `/sdlc execute g3-implementation gi1-declaration`, and wrap.
 
+**State (session 288, self-wrapped with no reply):** steps 1 to 3 are done, and step 4 waits on issue #379. Neither review is recorded. Steps 5 and 6 follow the user's yes.
+
+**The drafts, all 18 checked, on requirements r3 and design r3, for Johnathan Hyden, seat `user`.** Five are judgment calls:
+- G1.3 item 8: the design says what a missing tool does, and no check covers it (backlog, Next actions 50).
+- G1.3 item 9: no property spec; `gi4` and `gi5` get them at their test lists (Next actions 50).
+- G1.3 item 10: the `g3` block has no JSON schema; the design checks it in Python (Out of scope).
+- G1.3 item 11: no component is declared, so the item reads as not applying; its text makes fuzzing mandatory for parsers at a trust boundary, and G3 adds one.
+- G2.3 items 4 and 5: ADR 0046, written in this session as `proposed` (`c2d827d`), amends ADR 0008 and ADR 0021.
+
+The rest, G1.3: 1, the 15 checks name visible behavior; 2, ten verbatim messages, and Consult case 1 settles "outside a unit"; 3 to 5, each check in one unit, seven units, 15 sketch entries; 6, no conflict found; 7, nothing excluded is specified. G2.3: 1 to 3, ADR 0046's Context, Alternatives and Consequences; 6, three structural rules, each with a planned test; 7, no typestate, with the reason in ADR 0046.
+
 ## 4. Where Claude stops for the user
 Step 4, once. `docs/operators.md` says that human seats never delegate and names G1.3; both flows say that an agent never answers an item and never signs. G2 is also owed a live review with a person (its SC3.1), and this is that review. At the stop: `loop.py stop`, its timer, then the question. On the reply: `loop.py reply`.
 
