@@ -841,7 +841,12 @@ def test_sc4_1_pyproject_gains_the_pane_extra_and_the_test_extra_pins_textual():
     ]
     extras = project.get("optional-dependencies", {})
     assert extras.get("pane") == [TEXTUAL_PIN]
-    assert extras.get("test") == ["pytest>=8", "pytest-xdist>=3", TEXTUAL_PIN]
+    assert extras.get("test") == [
+        "pytest>=8",
+        "pytest-xdist>=3",
+        TEXTUAL_PIN,
+        "ruff==0.15.17",
+    ]
     assert not any(
         "textual" in dependency.lower() for dependency in project["dependencies"]
     )
