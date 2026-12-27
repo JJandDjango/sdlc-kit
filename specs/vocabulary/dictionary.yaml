@@ -43,7 +43,6 @@ words:
   - {word: already-ratified, pos: noun}
   - {word: amendment, pos: noun}
   - {word: analysis, pos: noun}
-  - {word: analyzer, pos: noun}
   - {word: analyzers, pos: noun}
   - {word: answer, pos: noun}
   - {word: anti-gaming, pos: noun}
@@ -374,7 +373,6 @@ words:
   - {word: form-checked, pos: noun}
   - {word: format, pos: noun}
   - {word: format-verify, pos: noun}
-  - {word: formatter, pos: noun}
   - {word: forms, pos: noun}
   - {word: forward, pos: noun}
   - {word: foundations-repo, pos: noun}
@@ -399,6 +397,8 @@ words:
   - {word: generalized, pos: noun}
   - {word: gets, pos: noun}
   - {word: git, pos: noun}
+  - {word: git-blame-ignore-revs, pos: noun}
+  - {word: gitignore, pos: noun}
   - {word: gitleaks, pos: noun}
   - {word: gitleaks-action, pos: noun}
   - {word: gloss, pos: noun}
@@ -916,7 +916,6 @@ words:
   - {word: suite, pos: noun}
   - {word: sunset, pos: noun}
   - {word: sunset-escalation, pos: noun}
-  - {word: suppression, pos: noun}
   - {word: suppression-audit, pos: noun}
   - {word: suppression-audit-subcommand, pos: noun}
   - {word: surface, pos: noun}

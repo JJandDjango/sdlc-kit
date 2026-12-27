@@ -1,0 +1,45 @@
+# The threat model of the trust boundary `declared-commands` (G2.4, ADR 0045):
+# the kit starts commands that a repository's files name. Its text is the signed
+# design's, docs/features/g3-implementation.design.md, Decisions 14 and 15 (r3);
+# written at g3-implementation's intake (session 287) by Claude in the user's
+# name, under the delegation of the gates run (issue #372).
+#
+# It covers the commands of G3 and the argv lists of G1 and `test:`. Not
+# `tree.notify` and `loop.start`, which start through a shell: only a commit to
+# .sdlc/config.yaml can change them, and their lock is G4.6's.
+
+version: 1
+
+boundary: declared-commands
+
+threats:
+  - kind: spoofing
+    abuse_cases:
+      - id: planted-tool
+        case: a file at the root of the repository runs in a tool's place
+        check: g3-implementation/SC5.1
+  - kind: tampering
+    abuse_cases:
+      - id: edited-pin
+        case: a unit loosens its own rules by an edit to a pin or to the G3 declaration
+        check: g3-implementation/SC4.2
+      - id: new-suppression
+        case: a unit turns a rule off in the code
+        check: g3-implementation/SC4.1
+  - kind: repudiation
+    abuse_cases:
+      - id: unproven-run
+        case: a unit claims a clean run that never ran
+        check: g3-implementation/SC2.1
+  - kind: information disclosure
+    abuse_cases:
+      - id: tests-in-output
+        case: a tool prints lines of the functional tests to the Developer
+        check: g3-implementation/SC3.2
+  - kind: denial of service
+    none: a command that hangs holds one local session, which ends it after ten minutes
+  - kind: elevation of privilege
+    abuse_cases:
+      - id: shell-text
+        case: a file name or an argument that holds shell text runs as a command
+        check: g3-implementation/SC1.1

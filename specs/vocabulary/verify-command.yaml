@@ -1,0 +1,21 @@
+# Glossary term - vocabulary layer (ADR 0017 V1).
+# Born draft at g3-implementation's intake (session 287) from the Terms
+# of docs/features/g3-implementation.md at r3; ratified 2026-12-27 by
+# Claude in the user's name, under the delegation of the gates run (issue
+# #372; class-S flip; the PR merge is the outer record, ADR 0025).
+
+term: verify-command
+
+name: Verify command
+
+definition: >-
+  A declared command that reads the code, changes no file and exits 0
+  when the code passes.
+
+kind: entity
+
+status: ratified
+since: 2026-12-27
+
+sources:
+  - docs/features/g3-implementation.md

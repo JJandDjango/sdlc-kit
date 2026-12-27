@@ -4,6 +4,7 @@
 | 2026-12-27 | Johnathan Hyden | r2: Measured: the checks before signing, on the solution half: 3 findings (CL003 3); Scope against the release unit's paths: covered; ready checks 11 to 15: 0 OPEN |
 | 2026-12-27 | Johnathan Hyden | r3: The solution half finished: 12 sections written, 0 OPEN |
 | 2026-12-27 | Johnathan Hyden | r4: Signed: solution half. The engineer seat signs r3 |
+| 2026-12-27 | intake | r5: Ready: contract `g3-implementation` validates ready-green, derived from r3, against requirements r3; the engineer seat (Johnathan Hyden) signed the solution half at r3 (r4) |
 
 # g3-implementation - Each unit's code formatted, analyzed and strictly compiled before it is done
 
