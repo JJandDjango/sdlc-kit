@@ -21,7 +21,7 @@ The contract is ready-green (PR #378). G1.1, G1.2, G2.1, G2.2 and G2.4 read done
 5. On the yes, record both: `g1-record review`, then `g2-record review`. Run both checks.
 6. Commit, open the PR, merge it on green checks, move backlog Next 51 to `/sdlc execute g3-implementation gi1-declaration`, and wrap.
 
-**State (session 288, self-wrapped with no reply):** steps 1 to 3 are done, and step 4 waits on issue #379. Neither review is recorded. Steps 5 and 6 follow the user's yes.
+**State (session 289):** steps 1 to 5 are done. The user took the 18 answers as drafted (issue #380, which replaced #379), both reviews are recorded, and both checks are green. Step 6 is in progress. The gaps of G1.3 items 10 and 11 joined Next actions 50 on the same yes.
 
 **The drafts, all 18 checked, on requirements r3 and design r3, for Johnathan Hyden, seat `user`.** Five are judgment calls:
 - G1.3 item 8: the design says what a missing tool does, and no check covers it (backlog, Next actions 50).
