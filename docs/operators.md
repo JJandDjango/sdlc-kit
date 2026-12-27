@@ -31,17 +31,21 @@ agents: the persona is the shape, the gate binding is the profile.
 |---|---|---|---|
 | `sdlc-developer` | G3 inner loop; G4 local preflight | implementation + unit tests only ([0010](../decisions/0010-write-surface-immutability.md)) | 🟢 0.8.0 |
 | `sdlc-verifier` | cross-cutting - subject checks + zero-trust re-runs | none - writes nothing | 🟢 0.8.0 |
-| `sdlc-spec` | G0-G2 authoring venues | spec artifacts | ⚪ registered - ships at the first bound G2 authoring surface; /sdlc intake and /sdlc g1 are the live flows today |
+| `sdlc-spec` | G0-G2 authoring venues | spec artifacts | ⚪ registered - ships at the first bound G2 authoring surface; /sdlc intake, /sdlc g1 and /sdlc g2 are the live flows today |
 | `sdlc-qa` | G4-G7 execution; G8-G10 config ownership | committed configs (class E) | ⚪ registered - ships at the first consumer G5-G7 pipeline |
 | `sdlc-team` | the execution node - each workflow starts its agent as this type | the unit's own files, set by the brief | 🟢 ships (e7-agent-type) - `agents/sdlc-team.md`: Read, Grep, Glob, Edit, Write, Bash; `model: inherit`, and `agent()`'s model and effort, from the execution row, win ([0042](../decisions/0042-each-team-member-starts-as-the-plugins-agent-type.md)) |
 | Orchestrator | the execution node - runs each task of a unit | places QA's draft after prove-red; makes the commit task's one commit | 🟢 built (e4-team) - the session itself, running `/sdlc execute` (`skills/sdlc/flows/execute.md`) |
-| QA verifier | the execution node - approve-tests, prove-red, two-key's mutations | none - writes nothing | 🟢 built (e4-team) - the workflow `workflows/qa-verifier.js` |
+| QA verifier | the execution node - approve-tests, prove-red, two-key's mutations | the red record alone, which prove.py writes under an active G2 | 🟢 built (e4-team) - the workflow `workflows/qa-verifier.js` |
 | Dev verifier | the execution node - two-key's grade | none - writes nothing | 🟢 built (e4-team) - the workflow `workflows/dev-verifier.js` |
 
 The execution team's QA and Developer run through the workflows
 `workflows/qa.js` and `workflows/developer.js`, not the `sdlc-qa` or
 `sdlc-developer` definitions; each member starts at the execution row's
 model and effort ([0040](../decisions/0040-the-team-ships-in-the-plugins-workflows-folder-and-runs-at-its-rows-settings.md)).
+
+Under an active G2 the QA verifier's run at prove-red writes the unit's red
+record. G2.5 reads that record, and reads from the progress files whether a
+unit is done ([0045](../decisions/0045-g2-proves-a-unit-red-and-holds-its-design.md)).
 
 Human seats never delegate: G1.3 criteria review, G6.1/G6.2 (the
 human principal), G8.3 (the operations principal), PL-PIPE.1 (the
@@ -131,7 +135,7 @@ artifacts - PL-PIPE scopes agent prompts - and each header names it.
 |---|---|---|---|
 | G0 intake | `sdlc-spec` (⚪) | conversation flow (`/sdlc intake`) | 🟢 venue live ([0016](../decisions/0016-distribution-before-activation.md)); def registered |
 | G1 requirements | `sdlc-spec` authors; G1.3 human | conversation flow + human sign-off | 🟢 venue live (/sdlc g1, kit 0.20.0, [0038](../decisions/0038-a-gate-refuses-a-task-and-g1-records-and-declarations-have-homes.md)); def registered |
-| G2 design | `sdlc-spec` authors; G2.3 human | conversation flow + human sign-off | ⚪ unbound |
+| G2 design | `sdlc-spec` authors; G2.3 human | conversation flow + human sign-off | 🟢 venue live (/sdlc g2, kit 0.28.0, [0045](../decisions/0045-g2-proves-a-unit-red-and-holds-its-design.md)); def registered |
 | G3 implementation | `sdlc-developer` | local inner loop (profile commands) | 🟢 0.8.0 - dotnet bindings; python has no G3 battery |
 | G4 pre-merge CI | QA result-scoped; Verifier subject checks | **local preflight**; CI authoritative, agentless | 🟢 0.8.0 - preflight bindings + verifier re-runs |
 | G5 integration | `sdlc-qa` (⚪) | scheduled pipeline - agentless execution | ⚪ unbound |
@@ -184,8 +188,8 @@ targets.
 ## ⚪ Deferred, triggers on record
 
 - **`sdlc-spec` def** - trigger: first bound G2 authoring surface
-  (/sdlc intake carries G0 live and /sdlc g1 carries G1: a person signs each,
-  so neither is an agent's authoring surface).
+  (/sdlc intake carries G0 live, /sdlc g1 carries G1 and /sdlc g2 carries G2:
+  a person signs each, so none is an agent's authoring surface).
 - **`sdlc-qa` def** - trigger: first consumer G5-G7 pipeline.
 - **PL-PIPE.3 eval harness** - its own arc; the defs name the
   obligation (five invariant families per persona) so the debt

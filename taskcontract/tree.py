@@ -62,9 +62,10 @@ it, its `G2` verdict stands inactive at `G2`'s place in the kit's order.
 G2's problem lines follow all of G1's, the `unreadable G1 reading` lines
 too: the `g2.exempt` list when it is no list, else each of its entries that
 can be made a text and names no feature; then, each when it cannot be used,
-the boundary declaration, the threat models, each such line once, in the
-declaration's order, and each record file in id order; then one `unreadable
-G2 reading: <id>/G2/<condition> (<reason>)` for each reader that raised,
+the boundary declaration, the threat models, each such line once, a file's
+lines at the place of the first trust boundary in the declaration that names
+it, and each record file in id order; then one `unreadable G2 reading:
+<id>/G2/<condition> (<reason>)` for each reader that raised,
 whose condition reads `to do`. When G2's part ends on any other exception,
 each G2 condition of each feature G2 is active for, or cannot be read for,
 reads `to do`, G1's readings stand, and the one G2 problem line, the last,
@@ -115,10 +116,10 @@ A contract's active `G1` verdict reads each of its conditions from
 `g1.py`'s reader of it, over the scope `scope_check.contract_scope` gives:
 the status, and under one that failed each finding's message whole as a
 diagnostic, in the reader's order. Its `G1.3` condition that reads done or
-failed names its last review as its evidence: `by <seat>`, then ` at
-<requirements>` and `, design <design>`, each only when the record holds
-it as `r` and digits. The verdict itself rolls up its three conditions,
-with no evidence and no diagnostic of its own.
+failed names its last review as its evidence, save when no feature document
+stands: `by <seat>`, then ` at <requirements>` and `, design <design>`, each
+only when the record holds it as `r` and digits. The verdict itself rolls up
+its three conditions, with no evidence and no diagnostic of its own.
 A contract's active `G2` verdict reads each of its five conditions as
 `g2-check` does: the status, and under one that failed each finding's
 message as a diagnostic, in the reader's order. `G2.5` takes each unit's
@@ -149,8 +150,9 @@ with the latest record. An approval that holds it reads `waiting on a seat`
 and names its unit's `confirmed_by` seats as its evidence, `seat: <seats>`:
 in order, each once, by the text rule, joined by `, `; none when the field
 is not a list or gives no seat. An active `G1.3` or `G2.3` condition that
-reads done or failed names its review's seat, and an approval done by its
-own record the seat that record gives.
+reads done or failed names its review's seat, save a `G1.3` that failed for
+want of a feature document, and an approval done by its own record the seat
+that record gives.
 
 Each item carries its plain name from one source field, unchanged but for
 its whitespace: a contract's `title`, a unit's `done_means`, a check's
@@ -909,9 +911,10 @@ def _g1_verdicts(root: Path, contracts: list[Item], config: dict) -> list[str]:
     over the scope it reads, so the two cannot differ: each condition its
     reader's status, one that failed its findings' messages as its
     diagnostics, each on one line in the reader's order, and `G1.3` its
-    review's evidence when it reads done or failed. The verdict rolls up
-    its conditions. A contract that is not UTF-8 has no scope to read.
-    Nothing is kept between prints, and no tool starts.
+    review's evidence when it reads done or failed, save when no feature
+    document stands. The verdict rolls up its conditions. A contract that
+    is not UTF-8 has no scope to read. Nothing is kept between prints, and
+    no tool starts.
 
     Each reader is called on its own. One that raises proves nothing, so
     its condition reads `to do` with no diagnostic and no evidence, the

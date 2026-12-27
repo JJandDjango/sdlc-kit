@@ -35,6 +35,12 @@ if (absent.length) {
   return stop('INCOMPLETE', [`missing required argument(s): ${absent.join(', ')}`])
 }
 
+// g2 says G2 is active for the feature: a declared behavior pin is then no
+// defect, and prove-red writes the unit's red record. Without it, each prompt
+// stays as before.
+const g2 = a.g2 === true
+const record = g2 && a.task === 'prove-red'
+
 const APPROVE_SCHEMA = {
   type: 'object',
   properties: {
@@ -44,7 +50,7 @@ const APPROVE_SCHEMA = {
         type: 'object',
         properties: {
           sketch: { type: 'string', description: 'the acceptance_sketch line, verbatim' },
-          pinned: { type: 'boolean', description: 'true only if at least one test fails when this line stops being true' },
+          pinned: { type: 'boolean', description: 'true only if at least one test fails when this line stops being true' + (g2 ? '; a manual receipt of the sketch\'s check in the draft\'s receipts also pins it' : '') },
           tests: { type: 'array', items: { type: 'string' }, description: 'the names of the tests that pin it' },
           note: { type: 'string' },
         },
@@ -104,12 +110,6 @@ const MUTATE_SCHEMA = {
   required: ['command', 'exit_code', 'output', 'mutations', 'questions'],
 }
 
-// g2 says G2 is active for the feature: a declared behavior pin is then no
-// defect, and prove-red writes the unit's red record. Without it, each prompt
-// stays as before.
-const g2 = a.g2 === true
-const record = g2 && a.task === 'prove-red'
-
 const RULES = [
   `You are the QA verifier for unit "${a.unit}" of contract "${a.contract}", in the repository at ${a.repo}. You never write the tests or the code.`,
   `The repository is read-only for you: create, edit or delete nothing under ${a.repo}, and change no git state. Write only under ${a.scratch}.` +
@@ -143,7 +143,8 @@ Decide:
 - For each acceptance_sketch line, pinned is true only if at least one test fails when that line stops being true. Name the tests.
 - done_means_held is true only if every sentence of done_means is pinned.
 - defects: a test that cannot fail, a test that asserts only what the code today already does, a pinned behavior the sources do not state. Use blocking for a sketch or sentence left unpinned or a test that pins a wrong behavior; advisory for wording.${g2 ? `
-- A behavior pin is a test that the draft declares with a pin, {file, old, new}. It asserts what the code does today and passes before the code: that is no defect. An UNDECLARED test of today's code, one with no pin, stays a blocking defect. Read each pin's mutation in the code: one that would fail the test without breaking the behavior the test names is a blocking defect.` : ''}
+- A behavior pin is a test that the draft declares with a pin, {file, old, new}. It asserts what the code does today and passes before the code: that is no defect. An UNDECLARED test of today's code, one with no pin, stays a blocking defect. Read each pin's mutation in the code: one that would fail the test without breaking the behavior the test names is a blocking defect.
+- A sketch whose check has an entry in the draft's receipts is pinned by that manual receipt, with no test that fails: mark it pinned, and name the receipt in its note.` : ''}
 Do not run the tests: prove-red is the next task. Be strict: if you are unsure a sketch is pinned, it is not.`,
 
   'prove-red': () => `${RULES}

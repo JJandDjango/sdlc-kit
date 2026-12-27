@@ -176,6 +176,7 @@ human's articulation; agents draft, the why-holder reviews (S12 audit,
 **Closes:** API misuse, concurrency design flaws, architectural erosion,
 design-level security flaws.
 **Deep page:** [gates/G2-design-architecture.md](gates/G2-design-architecture.md) - G2.1-G2.5 all `specified`; G2.1 consumes [0007](../decisions/0007-hard-core-designation-criteria.md); ratchet-baseline enforcement exported to the G4 session.
+Enforcement shipped in kit 0.28.0 ([0045](../decisions/0045-g2-proves-a-unit-red-and-holds-its-design.md)): the venue is `/sdlc g2`, and `enforced` flips per target at first live use, here with the 0.28.0 release.
 
 | ID | Condition | Kind | Check | Tooling | Open |
 |---|---|---|---|---|---|

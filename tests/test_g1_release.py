@@ -179,8 +179,9 @@ SDLC_G1 = ("| G1 requirements/spec | boundary schemas lint clean, hard cores mod
 SDLC_G1_OFF = ("| G1 requirements/spec | boundary schemas lint clean, hard cores model-check, a "
                f"named person signs the review | {RED} not live here - kit 0.20.0 ships it; "
                "list `G1` under `active_gates` in `.sdlc/config.yaml` to turn it on |")
-SDLC_REST = (f"| G2-G10 + PL-DOC + PL-PIPE | see the kit registry | {RED} aspirational - "
-             "enforcement lands via the kit's activation program |")
+SDLC_REST_NEW = (f"| G2-G10 + PL-DOC + PL-PIPE | see the kit registry | {RED} aspirational - "
+                 "enforcement lands via the kit's activation program |")  # a new repository's
+SDLC_REST = SDLC_REST_NEW.replace("| G2-G10 ", "| G3-G10 ")  # the kit's own: G2 is live
 
 GATES_OLD = ("G1.2's designation criteria ratified in "
              "[0007](../decisions/0007-hard-core-designation-criteria.md).")
@@ -210,13 +211,13 @@ G13_TOOLING = (
     f"([0038](../../{ADR_0038})).")
 
 SPEC_AGENT_STATUS = (f"| {WHITE} registered - ships at the first bound G2 authoring surface; "
-                     "/sdlc intake and /sdlc g1 are the live flows today |")
+                     "/sdlc intake, /sdlc g1 and /sdlc g2 are the live flows today |")
 VENUE_MAP_G1 = ("| G1 requirements | sdlc-spec authors; G1.3 human | conversation flow + human "
                 f"sign-off | {GREEN} venue live (/sdlc g1, kit 0.20.0, [0038](../{ADR_0038})); "
                 "def registered |")
 DEFERRED = ("**sdlc-spec def** - trigger: first bound G2 authoring surface (/sdlc intake "
-            "carries G0 live and /sdlc g1 carries G1: a person signs each, so neither is an "
-            "agent's authoring surface).")
+            "carries G0 live, /sdlc g1 carries G1 and /sdlc g2 carries G2: a person signs each, "
+            "so none is an agent's authoring surface).")
 COMPONENT_ROW = (
     "| G1 gate | The requirements and spec gate, active by feature: three conditions, each "
     "read from a committed record (`g1-record lint`, `model` and `review` write them; "
@@ -617,11 +618,11 @@ def test_done_means_usage_line_that_says_intake_writes_the_record_reads_kit_0_20
     assert "kit 0.19.0 has no step that writes the Record" not in _flat(usage_text(USAGE))
 
 
-def test_done_means_usage_says_the_kit_computes_no_condition_from_g2_on_and_reads_g1s_from_its_records():
+def test_done_means_usage_says_the_kit_computes_no_condition_from_g3_on_and_reads_g1s_from_its_records():
     sentence = _paragraph(_subsection(_section(9), "Gates and their conditions"),
                           "the kit computes none of them yet")
     assert "conditions at every other gate" not in sentence
-    assert ("A feature's conditions at G2 to G10 read `to do`: the kit computes none of them "
+    assert ("A feature's conditions at G3 to G10 read `to do`: the kit computes none of them "
             "yet.") in sentence
     assert ("G1's conditions read from its records where G1 is active for the feature (\"G1 as "
             "an active gate\", below) and `to do` where it is inactive.") in sentence
@@ -631,7 +632,7 @@ def test_done_means_usage_says_the_kit_computes_no_condition_from_g2_on_and_read
 
 def test_done_means_the_kits_config_lists_g1_under_active_gates_beside_g0():
     gates = _yaml(CONFIG).get("active_gates")
-    assert gates == ["G0", "G1"], gates
+    assert gates == ["G0", "G1", "G2"], gates
 
 
 def test_done_means_the_kits_g1_exempt_list_holds_the_19_features_and_not_the_glossary_one():
@@ -704,8 +705,8 @@ def test_done_means_the_kits_tree_shows_g1_active_for_the_feature_the_exempt_lis
     assert _tag(lines, f"{NOT_EXEMPT}/G1/G1.2", "Model checking") == "done"
     assert _tag(lines, f"{NOT_EXEMPT}/G1/G1.3", "Criteria completeness + ambiguity review") in (
         "to do", "failed", "done")
-    # The next gate after the active one is marked inactive, as today.
-    assert any(line.startswith(f"  {NOT_EXEMPT}/G2 ") and line.endswith("[to do] inactive")
+    # The next gate after the last active one is marked inactive.
+    assert any(line.startswith(f"  {NOT_EXEMPT}/G3 ") and line.endswith("[to do] inactive")
                for line in lines)
 
 
@@ -807,14 +808,16 @@ def test_unchanged_no_scaffolded_or_own_workflow_runs_a_linter_or_a_checker():
 def test_done_means_sdlc_page_reads_g1_live_here_between_g0_and_the_rest_of_the_table():
     rows = _read(SDLC).splitlines()
     at = rows.index(SDLC_G0)
-    assert rows[at + 1:at + 3] == [SDLC_G1, SDLC_REST]
+    assert rows[at + 1] == SDLC_G1
+    assert rows[at + 2].startswith("| G2 design/architecture |")
+    assert rows[at + 3] == SDLC_REST
     assert "G1-G10" not in _read(SDLC)
 
 
 def test_done_means_the_sdlc_template_names_g1_shipped_and_not_live_in_a_new_repository():
     rows = _read(SDLC_TEMPLATE).splitlines()
     at = rows.index(SDLC_G0)
-    assert rows[at + 1:at + 3] == [SDLC_G1_OFF, SDLC_REST]
+    assert rows[at + 1:at + 3] == [SDLC_G1_OFF, SDLC_REST_NEW]
     assert "G1-G10" not in _read(SDLC_TEMPLATE)
 
 

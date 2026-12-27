@@ -339,8 +339,8 @@ def test_done_means_skill_md_lists_loop_md_among_the_flows_beside_it():
     listed = collapsed(listed.split(" This file dispatches", 1)[0])
     names = [name.strip(" .") for name in listed.split(",")]
     assert sorted(names) == sorted(["init.md", "new.md", "intake.md", "vocab.md", "lang.md",
-                                    "audit.md", "update.md", "g1.md", "execute.md",
-                                    "restart.md", "loop.md"])
+                                    "audit.md", "update.md", "g1.md", "g2.md",
+                                    "execute.md", "restart.md", "loop.md"])
 
 
 def test_done_means_skill_md_holds_one_criterion_for_the_loop_flow():

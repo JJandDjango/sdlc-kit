@@ -24,12 +24,14 @@ CHAR_CEILING = 12_000  # PromptLang fails at 4000 tokens; ~3.5 chars per token
 STEPS = ["R1", "R2", "R3", "R4", "R5", "R6", "R7"]
 VALIDATE = "`python -m taskcontract validate specs/{id}/contract.yaml --profile ready`"
 CHECK = "`python -m taskcontract g1-check {id}`"
+CHECK_G2 = "`python -m taskcontract g2-check {id}`"
 LINT = "`python -m taskcontract g1-record lint {id}`"
 MODEL = "`python -m taskcontract g1-record model {id}`"
 REVIEW = ('python -m taskcontract g1-record review {id} --by "{name}" --seat {seat} '
           '--checked {checked} --unchecked {n}="{section}"')
 NO_AGENT = "An agent may draft a reading of an item; it never answers one and never signs."
 ONLY_AFTER = "only after the person has given a name, a seat and the word to sign"
+PASSED_G2 = "G1 has passed for {id}. Next step: /sdlc g2 {id}."  # G2 is active
 PASSED = "G1 has passed for {id}. Next step: the first unit's approve-tests."
 NOT_PASSED = "G1 has not passed for {id}. Fix each line above, then run /sdlc g1 {id} again."
 NONE_AGAIN = "The review asks none of ready checks 1 to 15 again"
@@ -205,7 +207,8 @@ def test_done_means_r3_and_r4_run_the_lint_and_model_writers_and_show_their_line
 def test_done_means_r7_runs_g1_check_shows_its_lines_and_names_the_next_step():
     text = _read(FLOW)
     r7 = _step(text, "R7")
-    assert CHECK in r7
+    assert CHECK in r7 and CHECK_G2 in r7
+    assert r7.index(CHECK) < r7.index(CHECK_G2)
     assert "SHOW its lines" in r7
     assert "next step" in r7.lower()
     assert "g1-record" not in r7
@@ -213,12 +216,12 @@ def test_done_means_r7_runs_g1_check_shows_its_lines_and_names_the_next_step():
     assert text[text.index(r7) + len(r7):].strip() == "</instructions>"
 
 
-def test_done_means_r7s_report_ends_on_one_of_the_two_lines_word_for_word():
+def test_done_means_r7s_report_ends_on_one_of_the_three_lines_word_for_word():
     r7 = _step(_read(FLOW), "R7")
     lines = [line.strip() for line in r7.splitlines()]
-    assert PASSED in lines
-    assert NOT_PASSED in lines
-    assert lines.index(PASSED) < lines.index(NOT_PASSED)
+    for end in (PASSED_G2, PASSED, NOT_PASSED):
+        assert lines.count(end) == 1, end
+    assert lines.index(PASSED_G2) < lines.index(PASSED) < lines.index(NOT_PASSED)
     assert r7.rstrip().endswith(NOT_PASSED)
     assert "exit 0" in r7[:r7.index(PASSED)]
 
@@ -228,12 +231,13 @@ def test_done_means_r7s_report_ends_on_one_of_the_two_lines_word_for_word():
 def test_done_means_every_command_the_flow_authors_is_one_segment():
     text = _read(FLOW)
     commands = _commands(text)
-    assert len(commands) >= 6, "validate, g1-check twice, lint, model, review"
+    assert len(commands) >= 7, "validate, g1-check twice, lint, model, review, g2-check"
     for command in commands:
         for mark in ("|", "&&", ";", ">", "<", "$(", "\n"):
             assert mark not in command, f"{mark!r} in {command!r}"
     assert {command.split()[2] for command in commands} == {"taskcontract"}
-    assert {command.split()[3] for command in commands} == {"validate", "g1-record", "g1-check"}
+    assert {command.split()[3] for command in commands} == {
+        "validate", "g1-record", "g1-check", "g2-check"}
     kinds = {command.split()[4] for command in commands if command.split()[3] == "g1-record"}
     assert kinds == {"lint", "model", "review"}
     # No `python -m` call hides outside the two forms read above.
@@ -392,8 +396,8 @@ def test_done_means_skill_md_names_g1_md_in_its_flow_list():
     listed = listed.split(" This file dispatches", 1)[0]
     names = [name.strip(" .") for name in listed.split(",")]
     assert sorted(names) == sorted(["init.md", "new.md", "intake.md", "vocab.md", "lang.md",
-                                    "audit.md", "update.md", "g1.md", "execute.md",
-                                    "restart.md", "loop.md"])
+                                    "audit.md", "update.md", "g1.md", "g2.md",
+                                    "execute.md", "restart.md", "loop.md"])
     assert listed.endswith(".")
 
 

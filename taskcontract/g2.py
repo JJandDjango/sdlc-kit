@@ -635,8 +635,9 @@ def main_g2_check(args) -> int:
             return _refuse(f"{feature_id}: unreadable G2 reading: {condition} "
                            f"({g1._ended(exc)})")
         findings += found
-    for line in unread:
-        print(g1._one_text_line(line), file=sys.stderr)
+    # one file that several boundaries name gives each of its lines once, as in the tree
+    for line in dict.fromkeys(g1._one_text_line(line) for line in unread):
+        print(line, file=sys.stderr)
     note = ", ".join(f"{condition} {held}" for condition, held in statuses.items())
     green = all(held == g1.DONE for condition, held in statuses.items() if condition != RED)
     if args.as_json:

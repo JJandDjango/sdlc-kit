@@ -25,6 +25,7 @@ principles are in [ARCHITECTURE.md](ARCHITECTURE.md).
 | `/sdlc g1`: the G1 venue, schema lint, model check and criteria review kept as records that `g1-check` reads (kit 0.20.0) | 🟢 |
 | `taskcontract progress` refuses a task's start and done while its feature's G1 has not passed (kit 0.20.0) | 🟢 |
 | `/sdlc execute`: the execution team builds one unit of a ready contract from its tests to a draft PR, behind a wall, on the repository's declared test command (kit 0.21.0) | 🟢 |
+| `/sdlc g2`: the G2 venue, a person's design review, the declared boundaries and each unit's red record, read by `g2-check`; `taskcontract progress` refuses a task until the design has passed (kit 0.28.0) | 🟢 |
 | Plugin-marketplace install | 🟢 |
 
 🟢 shipped · 🟡 partial · 🔴 not yet

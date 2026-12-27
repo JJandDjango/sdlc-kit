@@ -9,6 +9,32 @@ Two house rules, enforced in review:
   tag. Consumers upgrade by bumping the ref in their committed
   workflow - pull, not push - with this file in hand.
 
+## 0.28.0 - 2026-12-27 (tag `v0.28.0`)
+
+- **G2 locks the design and proves each unit red before its code**
+  (`g2-design-architecture`, ADR 0045, units `gd1-red-record`,
+  `gd2-green-holds`, `gd3-design-review`, `gd4-declarations`,
+  `gd5-tree-refusal` and `gd6-venue-release`). `prove.py --list --unit
+  --record` writes a unit's red record to `.sdlc/g2/`, and `progress`
+  refuses a `green` task without a current one. A test that passes before
+  the code stands only as a behavior pin that a mutation makes fail.
+  `/sdlc g2 {id}` asks a person G2.3's 7 items and records the review.
+  `specs/boundaries.yaml` declares the trust boundaries and the public
+  contracts, and G2 reads their threat models and baselines. `g2-check`
+  reads the verdict, the tree shows G2, and `progress` refuses a task's
+  start and done while the design has not passed. `/sdlc g1` names
+  `/sdlc g2 {id}` as the next step where G2 is active. The kit turns G2 on
+  for itself. Kit `0.27.1` -> `0.28.0`; the contract schema stays at
+  `1.5.0`.
+  Delta note: a repository born from `/sdlc init` keeps its gates. In every
+  repository, QA's red run in `/sdlc execute` now exports the commit that the
+  session began on, given as `at`, where it exported `HEAD`. To turn G2 on,
+  list `G2` under `active_gates` in `.sdlc/config.yaml`, name each feature
+  that already started under `g2.exempt`, have a person write
+  `specs/boundaries.yaml` and `specs/components.yaml`, and pin the install
+  ref to the tag. A repository with its own `scope_check.free_paths` adds
+  `.sdlc/` there, since the red record is committed.
+
 ## 0.27.1 - 2026-12-23 (tag `v0.27.1`)
 
 - **The session loop's launcher holds at its five edges** (`loop-edges`,
