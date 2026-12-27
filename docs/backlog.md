@@ -876,11 +876,13 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     merges green PRs, takes its own recommended answers and signs in the
     user's name, and stops only for a real concern. Next step: G3, the inner
     loop (G3.1 formatter, G3.2 analyzer battery, G3.3 strict compile), its
-    first unit by `/sdlc execute g3-implementation gi1-declaration`, after a
-    read of Next actions 50. It has passed G1 and G2: the user signed both
-    reviews in session 289, on r3 and r3 (issue #380). Its requirements
-    (session 285) and its
-    design (`docs/features/g3-implementation.design.md`, session 286) are
+    second unit by `/sdlc execute g3-implementation gi2-format`, after one
+    ruling: who changes the test files, since the wall closes `tests/` to
+    the Developer (Next actions 50). `gi1-declaration` is built (session
+    291): `g3-check` with no option, both verifiers PASS, its 24 rulings on
+    issue #382. G3 has passed G1 and G2: the user signed both reviews in
+    session 289, on r3 and r3 (issue #380). Its requirements (session 285)
+    and its design (`docs/features/g3-implementation.design.md`, session 286) are
     signed, and its contract is ready-green (session 287): five criteria, 15
     checks, seven units, `gi1-declaration` to `gi7-tree-release`, and kit
     0.29.0. Its feature list is
@@ -894,10 +896,10 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     the first feature that passes G2, so it owes G2 two manual receipts. The
     live `/sdlc g2` review with a person (SC3.1) is half met: the user
     answered the 7 items in session 289, but as one list with drafted
-    answers, and SC3.1 asks for one item at a time. A unit's commit that
-    holds its red record (SC1.1) comes from `gi1`. The threat model of `declared-commands`
-    stands since session 287 (`specs/threats/declared-commands.yaml`), so
-    G2.4 reads done for it. Twelve of the 57 conditions are enforced in this
+    answers, and SC3.1 asks for one item at a time. The other is met: the
+    commit `b622c12` of `gi1` holds its red record (SC1.1). The threat model
+    of `declared-commands` stands since session 287
+    (`specs/threats/declared-commands.yaml`), so G2.4 reads done for it. Twelve of the 57 conditions are enforced in this
     repo: G0.1 to G0.3, G1.1 to G1.3, G2.1 to G2.5 and G4.12; G2.1 by
     its refusal alone (Next actions 47). Forty-five are only specified: G3
     has 3, G4 11, G5 7, G6 3, G7 5, G8 3, G9 4, G10 3, PL-DOC 3 and PL-PIPE
@@ -1667,6 +1669,23 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     approve-tests add a file name and an argument that hold some. Before
     `gi2` starts, rule who changes the test files: its layout commit changes
     every file of `tests/`, and the wall closes those to the Developer.
+51. From the tests of `gi1` (session 290). No unit's yet: one print of the
+    tree reads the whole vocabulary 66 times, twice for each of the 33
+    contracts (`vocabulary.py`'s `load_terms`, through `checker.py`), 23.5
+    of its 27 profiled seconds, so each `task.py start` and `end` takes 15
+    seconds; one read for each print would do. Four ruled details of
+    `g3-check` that no test pins, none of which can make a condition read
+    done: a bad `pin` on an entry with no `verify` is ignored, a bad `fix`,
+    `version` or `left_out` there is refused, `--root` and `--json` do not
+    exist, and a command has no time limit. At `gi4`'s approve-tests
+    (ruling 24 of issue #382): on Windows a declared `.cmd` or `.bat` runs
+    through `cmd.exe`, so `--fix`, which puts a file name of the tree in the
+    command, must not run a name that holds shell text. At `gi3`, which
+    opens `g3.py` again, the Dev verifier's wording notes: the docstring
+    says that the verify commands run, though one at another version does
+    not, calls a profile's command "declared", and reads as if a fix command
+    runs; the docstring of `tests/test_g3_check.py` says that each test
+    makes a repository, and the two profile tests make none.
 
 ## Open questions
 

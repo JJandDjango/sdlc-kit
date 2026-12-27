@@ -28,3 +28,416 @@ records:
   - n: 7
     name: Typestate applicability
     checked: true
+- condition: G2.5
+  at: '2026-12-27T20:22:43Z'
+  head: 5067d63
+  unit: gi1-declaration
+  base: 5067d63
+  file: tests/test_g3_check.py
+  sha256: 68da5c0f59b98caad840fde6df85eed6a6d577464e3b336f7471602764bd2c04
+  tests:
+  - name: test_sc1_1_each_verify_command_runs_once_from_the_root_and_the_run_is_green
+    checks:
+    - SC1.1
+    result: red
+  - name: test_sc1_1_a_verify_command_shared_by_conditions_runs_once[sharing0]
+    checks:
+    - SC1.1
+    result: red
+  - name: test_sc1_1_a_verify_command_shared_by_conditions_runs_once[sharing1]
+    checks:
+    - SC1.1
+    result: red
+  - name: test_sc1_1_a_verify_command_shared_by_conditions_runs_once[sharing2]
+    checks:
+    - SC1.1
+    result: red
+  - name: test_sc1_1_commands_are_the_same_only_when_their_argv_lists_are_equal
+    checks:
+    - SC1.1
+    result: red
+  - name: test_sc1_2_a_shared_command_fails_each_condition_and_shows_its_output_once
+    checks:
+    - SC1.1
+    - SC1.2
+    result: red
+  - name: test_sc1_2_the_outputs_follow_all_messages_at_the_place_of_the_first_sharer
+    checks:
+    - SC1.2
+    result: red
+  - name: test_sc1_1_a_condition_with_no_entry_takes_the_commands_of_the_stacks_profile[dotnet]
+    checks:
+    - SC1.1
+    result: red
+  - name: test_sc1_1_a_condition_with_no_entry_takes_the_commands_of_the_stacks_profile[  dotnet  ]
+    checks:
+    - SC1.1
+    result: red
+  - name: test_sc1_1_an_entry_that_stands_wins_over_the_profile_as_a_whole
+    checks:
+    - SC1.1
+    - SC1.3
+    result: red
+  - name: test_sc1_1_the_profile_file_holds_the_three_conditions_of_dotnet
+    checks:
+    - SC1.1
+    result: red
+  - name: test_sc1_1_the_profile_file_agrees_with_the_dotnet_profile_json
+    checks:
+    - SC1.1
+    result: red
+  - name: test_sc1_1_shell_text_in_a_program_name_and_in_arguments_stays_plain_text
+    checks:
+    - SC1.1
+    result: red
+  - name: test_sc1_2_the_version_is_read_before_the_verify_command_runs
+    checks:
+    - SC1.2
+    result: red
+  - name: test_sc1_2_another_version_than_the_pins_fails_and_the_verify_command_does_not_run[other]
+    checks:
+    - SC1.2
+    result: red
+  - name: test_sc1_2_another_version_than_the_pins_fails_and_the_verify_command_does_not_run[first-match]
+    checks:
+    - SC1.2
+    result: red
+  - name: test_sc1_2_another_version_than_the_pins_fails_and_the_verify_command_does_not_run[pin-is-a-later-match]
+    checks:
+    - SC1.2
+    result: red
+  - name: test_sc1_2_another_version_than_the_pins_fails_and_the_verify_command_does_not_run[as-text]
+    checks:
+    - SC1.2
+    result: red
+  - name: test_sc1_2_another_version_than_the_pins_fails_and_the_verify_command_does_not_run[after-a-letter]
+    checks:
+    - SC1.2
+    result: red
+  - name: test_sc1_2_another_version_than_the_pins_fails_and_the_verify_command_does_not_run[no-dot]
+    checks:
+    - SC1.2
+    result: red
+  - name: test_sc1_2_another_version_than_the_pins_fails_and_the_verify_command_does_not_run[stderr-only]
+    checks:
+    - SC1.2
+    result: red
+  - name: test_sc1_2_another_version_than_the_pins_fails_and_the_verify_command_does_not_run[stderr-first]
+    checks:
+    - SC1.2
+    result: red
+  - name: test_sc1_2_the_exit_code_of_the_version_command_is_not_read
+    checks:
+    - SC1.2
+    result: red
+  - name: test_sc1_2_a_pin_with_a_version_and_no_version_command_reads_unknown
+    checks:
+    - SC1.2
+    result: red
+  - name: test_sc1_2_with_no_version_in_the_pin_no_version_command_runs
+    checks:
+    - SC1.2
+    result: red
+  - name: test_sc1_2_a_shared_command_runs_for_the_sharer_at_the_right_version_alone[G3.1]
+    checks:
+    - SC1.2
+    result: red
+  - name: test_sc1_2_a_shared_command_runs_for_the_sharer_at_the_right_version_alone[G3.2]
+    checks:
+    - SC1.2
+    result: red
+  - name: test_sc1_2_a_shared_command_does_not_run_when_each_sharer_is_at_another_version
+    checks:
+    - SC1.2
+    result: red
+  - name: test_sc1_2_a_shared_command_that_passes_fails_only_the_sharer_at_another_version[G3.1]
+    checks:
+    - SC1.1
+    - SC1.2
+    result: red
+  - name: test_sc1_2_a_shared_command_that_passes_fails_only_the_sharer_at_another_version[G3.2]
+    checks:
+    - SC1.1
+    - SC1.2
+    result: red
+  - name: test_sc1_2_a_shared_command_that_passes_fails_only_the_sharer_whose_version_cannot_start[G3.1]
+    checks:
+    - SC1.1
+    - SC1.2
+    result: red
+  - name: test_sc1_2_a_shared_command_that_passes_fails_only_the_sharer_whose_version_cannot_start[G3.2]
+    checks:
+    - SC1.1
+    - SC1.2
+    result: red
+  - name: test_sc1_2_a_shared_output_stands_at_the_first_condition_that_it_failed
+    checks:
+    - SC1.2
+    result: red
+  - name: test_sc1_2_a_command_that_a_signal_ends_has_failed
+    checks:
+    - SC1.2
+    result: red
+  - name: test_sc1_2_a_failed_commands_output_is_its_own_bytes_after_the_messages
+    checks:
+    - SC1.2
+    result: red
+  - name: test_sc1_2_a_verify_command_that_cannot_start_shows_the_systems_reason[no-such-program]
+    checks:
+    - SC1.2
+    result: red
+  - name: test_sc1_2_a_verify_command_that_cannot_start_shows_the_systems_reason[a-nul-in-a-word]
+    checks:
+    - SC1.2
+    result: red
+  - name: test_sc1_2_a_version_command_that_cannot_start_fails_and_stops_the_verify_command[no-such-program]
+    checks:
+    - SC1.2
+    result: red
+  - name: test_sc1_2_a_version_command_that_cannot_start_fails_and_stops_the_verify_command[a-nul-in-a-word]
+    checks:
+    - SC1.2
+    result: red
+  - name: test_a_command_gets_no_standard_input
+    checks: []
+    result: red
+  - name: test_a_version_commands_warning_never_reaches_the_terminal
+    checks: []
+    result: red
+  - name: test_sc1_3_a_condition_with_no_command_reads_to_do[no-config]
+    checks:
+    - SC1.3
+    result: red
+  - name: test_sc1_3_a_condition_with_no_command_reads_to_do[no-profile]
+    checks:
+    - SC1.3
+    result: red
+  - name: test_sc1_3_a_condition_with_no_command_reads_to_do[no-stack]
+    checks:
+    - SC1.3
+    result: red
+  - name: test_sc1_3_a_condition_with_no_command_reads_to_do[other-case]
+    checks:
+    - SC1.3
+    result: red
+  - name: test_sc1_3_a_condition_with_no_command_reads_to_do[a-list]
+    checks:
+    - SC1.3
+    result: red
+  - name: test_sc1_3_a_condition_with_no_command_reads_to_do[a-number]
+    checks:
+    - SC1.3
+    result: red
+  - name: test_sc1_3_a_condition_with_no_command_reads_to_do[empty-block]
+    checks:
+    - SC1.3
+    result: red
+  - name: test_sc1_3_conditions_declared_none_read_done_and_show_their_reasons
+    checks:
+    - SC1.3
+    result: red
+  - name: test_sc1_3_a_none_with_no_reason_reads_failed[None]
+    checks:
+    - SC1.3
+    result: red
+  - name: test_sc1_3_a_none_with_no_reason_reads_failed[True]
+    checks:
+    - SC1.3
+    result: red
+  - name: test_sc1_3_a_none_with_no_reason_reads_failed[5]
+    checks:
+    - SC1.3
+    result: red
+  - name: test_sc1_3_a_none_with_no_reason_reads_failed[]
+    checks:
+    - SC1.3
+    result: red
+  - name: test_sc1_3_a_none_with_no_reason_reads_failed[   ]
+    checks:
+    - SC1.3
+    result: red
+  - name: test_sc1_3_a_none_with_no_reason_reads_failed[value5]
+    checks:
+    - SC1.3
+    result: red
+  - name: test_sc1_3_a_none_with_no_reason_reads_failed[value6]
+    checks:
+    - SC1.3
+    result: red
+  - name: test_sc1_3_a_none_with_no_reason_reads_failed[value7]
+    checks:
+    - SC1.3
+    result: red
+  - name: test_sc1_3_each_left_out_path_with_no_reason_fails_and_the_command_still_runs
+    checks:
+    - SC1.3
+    result: red
+  - name: test_sc1_3_a_bare_left_out_path_fails_a_condition_whose_command_passes
+    checks:
+    - SC1.3
+    result: red
+  - name: test_sc1_3_a_bare_left_out_path_on_an_entry_with_no_command_reads_failed
+    checks:
+    - SC1.3
+    result: red
+  - name: test_sc1_3_a_none_with_no_reason_on_g3_3_reads_failed
+    checks:
+    - SC1.3
+    result: red
+  - name: test_sc1_3_a_bare_left_out_path_on_g3_3_fails_that_condition
+    checks:
+    - SC1.3
+    result: red
+  - name: test_sc1_3_the_bare_path_stands_before_the_version_message
+    checks:
+    - SC1.3
+    result: red
+  - name: test_sc1_3_a_left_out_path_with_its_reason_gives_no_message
+    checks:
+    - SC1.3
+    result: red
+  - name: test_sc1_3_the_lines_stand_in_the_order_of_the_conditions_then_output_then_status
+    checks:
+    - SC1.1
+    - SC1.2
+    - SC1.3
+    result: red
+  - name: test_sc1_3_a_to_do_condition_alone_is_no_green_run
+    checks:
+    - SC1.3
+    result: red
+  - name: test_each_message_is_one_line
+    checks: []
+    result: red
+  - name: test_the_run_writes_nothing_and_starts_no_fix_command
+    checks: []
+    result: red
+  - name: test_each_shape_that_cannot_be_used_is_refused_by_its_fault[g3 is no mapping]
+    checks: []
+    result: red
+  - name: test_each_shape_that_cannot_be_used_is_refused_by_its_fault[g3.exempt is
+      no list of text]
+    checks: []
+    result: red
+  - name: test_each_shape_that_cannot_be_used_is_refused_by_its_fault[g3.code is no
+      list of text]
+    checks: []
+    result: red
+  - name: test_each_shape_that_cannot_be_used_is_refused_by_its_fault[g3.G3.1 is no
+      mapping]
+    checks: []
+    result: red
+  - name: test_each_shape_that_cannot_be_used_is_refused_by_its_fault[g3.G3.1 declares
+      none beside other keys]
+    checks: []
+    result: red
+  - name: test_each_shape_that_cannot_be_used_is_refused_by_its_fault[g3.G3.1.verify
+      is no command]
+    checks: []
+    result: red
+  - name: test_each_shape_that_cannot_be_used_is_refused_by_its_fault[g3.G3.1.fix
+      is no command]
+    checks: []
+    result: red
+  - name: test_each_shape_that_cannot_be_used_is_refused_by_its_fault[g3.G3.1.fix
+      names no {file}]
+    checks: []
+    result: red
+  - name: test_each_shape_that_cannot_be_used_is_refused_by_its_fault[g3.G3.1.version
+      is no command]
+    checks: []
+    result: red
+  - name: test_each_shape_that_cannot_be_used_is_refused_by_its_fault[g3.G3.1 names
+      no pin]
+    checks: []
+    result: red
+  - name: test_each_shape_that_cannot_be_used_is_refused_by_its_fault[g3.G3.1.pin.version
+      is no text]
+    checks: []
+    result: red
+  - name: test_each_shape_that_cannot_be_used_is_refused_by_its_fault[g3.G3.1.left_out
+      is no list of paths]
+    checks: []
+    result: red
+  - name: test_the_first_fault_in_the_order_is_the_one_named
+    checks: []
+    result: red
+  - name: test_a_refused_call_starts_no_command
+    checks: []
+    result: red
+  - name: test_a_fault_that_g1_names_today_is_named_first[bad-yaml]
+    checks: []
+    result: red
+  - name: test_a_fault_that_g1_names_today_is_named_first[a-list]
+    checks: []
+    result: red
+  - name: test_a_fault_that_g1_names_today_is_named_first[empty]
+    checks: []
+    result: red
+  - name: test_a_fault_that_g1_names_today_is_named_first[active-gates]
+    checks: []
+    result: red
+  - name: test_a_fault_that_g1_names_today_is_named_first[g1-block]
+    checks: []
+    result: red
+  - name: test_a_value_the_yaml_reader_ends_on_is_refused[bool-maybe]
+    checks: []
+    result: red
+  - name: test_a_value_the_yaml_reader_ends_on_is_refused[timestamp]
+    checks: []
+    result: red
+  - name: test_a_value_the_yaml_reader_ends_on_is_refused[too-deep]
+    checks: []
+    result: red
+  - name: test_other_keys_of_a_block_are_ignored
+    checks: []
+    result: red
+  - name: test_any_yaml_value_under_g3_gives_a_message_or_a_refusal[block]
+    checks: []
+    result: red
+  - name: test_any_yaml_value_under_g3_gives_a_message_or_a_refusal[exempt]
+    checks: []
+    result: red
+  - name: test_any_yaml_value_under_g3_gives_a_message_or_a_refusal[code]
+    checks: []
+    result: red
+  - name: test_any_yaml_value_under_g3_gives_a_message_or_a_refusal[entry]
+    checks: []
+    result: red
+  - name: test_any_yaml_value_under_g3_gives_a_message_or_a_refusal[none]
+    checks: []
+    result: red
+  - name: test_any_yaml_value_under_g3_gives_a_message_or_a_refusal[verify]
+    checks: []
+    result: red
+  - name: test_any_yaml_value_under_g3_gives_a_message_or_a_refusal[fix]
+    checks: []
+    result: red
+  - name: test_any_yaml_value_under_g3_gives_a_message_or_a_refusal[version]
+    checks: []
+    result: red
+  - name: test_any_yaml_value_under_g3_gives_a_message_or_a_refusal[pin]
+    checks: []
+    result: red
+  - name: test_any_yaml_value_under_g3_gives_a_message_or_a_refusal[pin.tool]
+    checks: []
+    result: red
+  - name: test_any_yaml_value_under_g3_gives_a_message_or_a_refusal[pin.version]
+    checks: []
+    result: red
+  - name: test_any_yaml_value_under_g3_gives_a_message_or_a_refusal[pin.files]
+    checks: []
+    result: red
+  - name: test_any_yaml_value_under_g3_gives_a_message_or_a_refusal[left_out]
+    checks: []
+    result: red
+  - name: test_any_yaml_value_under_g3_gives_a_message_or_a_refusal[left_out.path]
+    checks: []
+    result: red
+  - name: test_any_yaml_value_under_g3_gives_a_message_or_a_refusal[left_out.reason]
+    checks: []
+    result: red
+  - name: test_text_that_the_output_stream_cannot_write_gives_no_traceback
+    checks: []
+    result: red
+  receipts: []
