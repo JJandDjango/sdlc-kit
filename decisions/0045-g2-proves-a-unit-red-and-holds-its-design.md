@@ -77,8 +77,9 @@ rests on what G2.5 reads there.
 - A unit is committed with its red record, so a commit shows that the unit
   was red before its code.
 - Harder: a person writes the declarations and the threat models and signs a
-  review; a new revision of a feature document needs a new review; and a
-  change to a unit's test file needs a new red run until the unit is done.
+  review; a new revision of a feature document needs a new review, once
+  intake has written the `Ready:` row that names it; and a change to a unit's
+  test file needs a new red run until the unit is done.
 - G2.1 has the refusal alone: a hard core in scope stops the feature until
   the model check is built.
 - A baseline is only looked for. Comparing it with the code is G4.5's work,

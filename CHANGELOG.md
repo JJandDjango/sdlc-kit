@@ -26,9 +26,11 @@ Two house rules, enforced in review:
   `/sdlc g2 {id}` as the next step where G2 is active. The kit turns G2 on
   for itself. Kit `0.27.1` -> `0.28.0`; the contract schema stays at
   `1.5.0`.
-  Delta note: a repository born from `/sdlc init` keeps its gates. To turn
-  G2 on, list `G2` under `active_gates` in `.sdlc/config.yaml`, name each
-  feature that already started under `g2.exempt`, have a person write
+  Delta note: a repository born from `/sdlc init` keeps its gates. In every
+  repository, QA's red run in `/sdlc execute` now exports the commit that the
+  session began on, given as `at`, where it exported `HEAD`. To turn G2 on,
+  list `G2` under `active_gates` in `.sdlc/config.yaml`, name each feature
+  that already started under `g2.exempt`, have a person write
   `specs/boundaries.yaml` and `specs/components.yaml`, and pin the install
   ref to the tag. A repository with its own `scope_check.free_paths` adds
   `.sdlc/` there, since the red record is committed.

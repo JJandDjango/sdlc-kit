@@ -164,7 +164,7 @@ peripheral at G1.2.
 - **Loopability:** not claimed (human); findings are per-item and
   actionable.
 - **Tooling:** the repo's `decisions/` convention; the checklist below.
-  Sign-off mechanics = enforcement-pass material (G1.3 precedent).
+  Sign-off mechanics = `g2-record review`, at the venue `/sdlc g2`.
 - **Parameters:** the triggers + checklist content - ratified 2026-07-24.
 - **Lifecycle:** `specified` (ratified 2026-07-24); `enforced` here since kit 0.28.0
   ([0045](../../decisions/0045-g2-proves-a-unit-red-and-holds-its-design.md)),
@@ -215,7 +215,8 @@ Per design set:
   check = existence + linkage: (a) each declared boundary crossing -> a
   threat-model artifact; (b) each abuse case -> >=1 criterion test. The
   tests are spec artifacts like any other - G4.3 runs them, G4.6 protects
-  them, and each is red at its unit's red run (G2.5).
+  them, and each is red at its unit's red run (G2.5), but for a check that
+  a behavior pin or a manual receipt covers.
 - **Why:** the taxonomy puts access control / authz at (c)/(e),
   design-level - after code exists, the best available is CodeQL patterns.
   The threat model moves identification to design time, and the
