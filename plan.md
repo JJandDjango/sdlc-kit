@@ -47,3 +47,10 @@ The team's use of the commands (`gi4`), suppressions and pins (`gi5`), this repo
 ## 10. What stands open
 - `README.md` is 193 bytes over its budget of 2,048 (`/cairn audit`). `gi7-tree-release` trims it.
 - SC3.1 of G2 is half met: the design review was one list, not one item at a time.
+
+## 11. Where session 294 stopped
+Steps 1 to 3 are done, in three commits, `9ab2900` to `e11745c`; the suite and CI are green, and PR #387 is a draft. Step 4 failed: the Dev verifier found one hole and four false sentences, and the QA verifier caught 139 of 154 broken lines. That was the third failed round of `write-tests`, so the run waits for the user. Both grades and the proposed rulings 27 to 30 are the last comment on issue #386. With fresh rounds allowed:
+1. `/sdlc execute g3-implementation gi3-green-holds` restarts at `write-tests`, with fresh rounds.
+2. QA adds a test for each of the 15 lines and for rulings 27 to 29. The list is proven red at `9ab2900`, and at `e11745c` the tests of rulings 27 and 28 alone fail.
+3. The Developer fixes the hole and the four sentences; then the suite and both verifiers.
+4. The scratch folder of session 294 holds the scripts, the drafts and the mutations: `~/AppData/Local/Temp/claude/s/644581906671/scratchpad`. The mutations took 111 minutes there, since the whole test file ran for each line: give each group a `-k` for its own tests.
