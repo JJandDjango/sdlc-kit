@@ -515,3 +515,576 @@ records:
       line N of taskcontract/tree.py whose layout alone changed, `git -c blame.ignoreRevsFile=
       blame -L N,N taskcontract/tree.py` names that sha, and `git blame --ignore-revs-file
       .git-blame-ignore-revs -L N,N taskcontract/tree.py` names the earlier commit'
+- condition: G2.5
+  at: '2026-12-28T04:46:33Z'
+  head: 9ab2900
+  unit: gi3-green-holds
+  base: 9ab2900
+  file: tests/test_g3_green.py
+  sha256: aa77d8c1421a36d8694a2e5f42ce81a187f66107f5c530c69670159282a969b3
+  tests:
+  - name: test_sc2_1_green_is_refused_with_no_clean_run_and_recorded_after_one
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_only_the_done_of_a_green_task_is_held
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_clean_run_of_another_unit_or_contract_is_not_this_units
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_the_units_last_record_of_g3_is_the_one_that_counts
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_record_that_proves_no_clean_run_gives_message_6
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_with_no_clean_run_an_unreadable_change_still_gives_message_6
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_run_with_a_condition_to_do_is_no_clean_run[no-command-at-all]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_run_with_a_condition_to_do_is_no_clean_run[one-condition-to-do]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_run_with_a_condition_to_do_is_no_clean_run[an-empty-entry]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_run_with_a_condition_to_do_is_no_clean_run[no-block]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_failed_run_after_a_clean_one_voids_it
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_2_a_code_file_changed_after_the_clean_run_is_refused_by_name[added-untracked]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_a_code_file_changed_after_the_clean_run_is_refused_by_name[added-staged]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_a_code_file_changed_after_the_clean_run_is_refused_by_name[added-committed]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_a_code_file_changed_after_the_clean_run_is_refused_by_name[edited-unstaged]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_a_code_file_changed_after_the_clean_run_is_refused_by_name[edited-staged]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_a_code_file_changed_after_the_clean_run_is_refused_by_name[edited-committed]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_a_code_file_changed_after_the_clean_run_is_refused_by_name[deleted-unstaged]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_a_code_file_changed_after_the_clean_run_is_refused_by_name[deleted-staged]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_a_code_file_changed_after_the_clean_run_is_refused_by_name[deleted-committed]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_a_code_file_changed_after_the_clean_run_is_refused_by_name[renamed-staged]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_a_code_file_changed_after_the_clean_run_is_refused_by_name[renamed-committed]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_a_code_file_changed_after_the_clean_run_is_refused_by_name[rewritten-again]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_a_code_file_changed_after_the_clean_run_is_refused_by_name[rewritten-put-back]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_a_code_file_changed_after_the_clean_run_is_refused_by_name[rewritten-deleted]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_a_code_file_changed_after_the_clean_run_is_refused_by_name[rewritten-lone-cr]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_message_7_names_the_first_path_in_plain_text_order[upper-case-first]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_message_7_names_the_first_path_in_plain_text_order[a-dash-before-a-slash]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_message_7_names_the_first_path_in_plain_text_order[an-added-and-a-changed]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_a_put_back_file_takes_its_place_in_the_text_order[the-put-back-one-first]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_a_put_back_file_takes_its_place_in_the_text_order[the-added-one-first]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_a_file_new_or_gone_at_the_run_is_named_when_that_changes[deleted-then-restored]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_a_file_new_or_gone_at_the_run_is_named_when_that_changes[deleted-then-recreated]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_a_file_new_or_gone_at_the_run_is_named_when_that_changes[added-then-removed]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_a_deleted_file_and_a_changed_one_are_named_in_text_order[a-changed-before-a-deleted]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_a_deleted_file_and_a_changed_one_are_named_in_text_order[a-deleted-before-a-changed]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_a_crlf_checkout_that_git_does_not_report_is_no_change
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_a_crlf_rewrite_of_a_file_outside_the_change_is_named
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_the_same_files_committed_after_the_run_still_pass
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_a_change_to_what_is_no_code_leaves_the_record_current
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_crlf_in_a_file_reads_as_lf[lf-run]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_crlf_in_a_file_reads_as_lf[crlf-run]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_a_unit_that_changed_no_code_has_no_files_and_passes
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_a_later_units_change_leaves_a_done_unit_done
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_a_unit_done_before_g3_went_active_stays_done
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_3_each_refusal_of_today_stands_first_in_the_same_words[unknown-id]
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_each_refusal_of_today_stands_first_in_the_same_words[wrong-kind]
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_each_refusal_of_today_stands_first_in_the_same_words[g1-block]
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_each_refusal_of_today_stands_first_in_the_same_words[g1]
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_each_refusal_of_today_stands_first_in_the_same_words[g2.3]
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_each_refusal_of_today_stands_first_in_the_same_words[no-red-record]
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_each_refusal_of_today_stands_first_in_the_same_words[changed-red-file]
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_each_refusal_of_today_stands_first_in_the_same_words[by-on-a-task]
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_each_refusal_of_today_stands_first_in_the_same_words[unreadable-progress]
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_a_config_file_that_cannot_be_read_gives_todays_line_first[empty]
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_a_config_file_that_cannot_be_read_gives_todays_line_first[null]
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_a_config_file_that_cannot_be_read_gives_todays_line_first[not-yaml]
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_a_config_file_that_cannot_be_read_gives_todays_line_first[active-gates-null]
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_a_config_file_that_cannot_be_read_gives_todays_line_first[active-gates-text]
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_a_g3_block_that_cannot_be_used_refuses_the_done_of_green_alone
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_g3_check_of_a_unit_names_a_g3_block_that_cannot_be_used
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_a_g3_config_fault_stands_after_todays_refusals
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_green_ends_as_today_where_g3_is_not_active[exempt]
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_green_ends_as_today_where_g3_is_not_active[exempt-named-first]
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_green_ends_as_today_where_g3_is_not_active[exempt-with-an-entry-that-cannot-be-used]
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_green_ends_as_today_where_g3_is_not_active[exempt-and-born-of-an-escape]
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_green_ends_as_today_where_g3_is_not_active[gate-not-listed]
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_green_ends_as_today_where_g3_is_not_active[gate-not-listed-and-a-block-that-is-no-mapping]
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_green_ends_as_today_where_g3_is_not_active[no-block-and-no-gate]
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_green_ends_as_today_where_g3_is_not_active[no-active-gates-key]
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_green_ends_as_today_where_g3_is_not_active[no-config-file]
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_g3_holds_a_feature_that_g3_exempt_does_not_name[a-longer-id]
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_g3_holds_a_feature_that_g3_exempt_does_not_name[parts-of-the-id]
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_g3_holds_a_feature_that_g3_exempt_does_not_name[an-empty-list]
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_g3_holds_a_contract_born_of_an_escape_or_of_maintenance[g8-escape]
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_g3_holds_a_contract_born_of_an_escape_or_of_maintenance[g9-maintenance]
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_2_the_base_is_the_last_start_of_write_tests_and_the_record_keeps_it
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_with_no_start_the_base_is_the_units_first_record[a-done-of-write-tests]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_with_no_start_the_base_is_the_units_first_record[the-unit-itself]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_with_no_start_the_base_is_the_units_first_record[another-task]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_with_no_record_of_the_unit_the_base_is_head[no-file]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_with_no_record_of_the_unit_the_base_is_head[an-empty-list]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_with_no_record_of_the_unit_the_base_is_head[another-unit]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_the_change_is_each_file_that_differs_whatever_git_is_set_to
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_code_is_what_an_entry_of_the_code_list_matches
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_with_no_code_list_each_file_but_those_under_sdlc_counts[no-code-key]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_with_no_code_list_each_file_but_those_under_sdlc_counts[an-empty-list]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_with_no_g3_block_each_file_but_those_under_sdlc_counts[no-block]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_with_no_g3_block_each_file_but_those_under_sdlc_counts[an-empty-block]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_the_change_is_read_before_the_first_command_starts[verify]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_2_the_change_is_read_before_the_first_command_starts[version]
+    checks:
+    - SC2.2
+    result: red
+  - name: test_sc2_1_the_record_of_a_clean_run_holds_the_designs_keys_in_order
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_the_record_of_a_failed_run_holds_its_messages_as_printed
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_each_run_appends_one_record_and_keeps_those_before_it
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_the_units_form_prints_as_the_first_form_and_records_on_request
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_the_units_form_of_a_failed_run_exits_1_with_and_without_a_record
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_record_that_cannot_be_written_exits_2_after_the_report[a-clean-run]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_record_that_cannot_be_written_exits_2_after_the_report[a-failed-run]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_the_refusals_of_g3_check_stand_in_their_order
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_g3_check_takes_a_unit_by_contract_and_id[empty]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_g3_check_takes_a_unit_by_contract_and_id[no-slash]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_g3_check_takes_a_unit_by_contract_and_id[no-contract-part]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_g3_check_takes_a_unit_by_contract_and_id[no-unit-part]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_g3_check_takes_a_unit_by_contract_and_id[a-slash]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_g3_check_takes_a_unit_by_contract_and_id[deeper]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_g3_check_takes_a_unit_by_contract_and_id[label]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_3_g3_check_of_a_unit_is_refused_where_g3_is_not_active[no-config]
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_g3_check_of_a_unit_is_refused_where_g3_is_not_active[no-active-gates]
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_g3_check_of_a_unit_is_refused_where_g3_is_not_active[empty-list]
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_g3_check_of_a_unit_is_refused_where_g3_is_not_active[gate-not-listed]
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_3_g3_check_of_a_unit_is_refused_where_g3_is_not_active[exempt]
+    checks:
+    - SC2.3
+    result: red
+  - name: test_sc2_1_a_record_file_that_cannot_be_read_is_left_as_it_is[not-yaml]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_record_file_that_cannot_be_read_is_left_as_it_is[a-list]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_record_file_that_cannot_be_read_is_left_as_it_is[records-no-list]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_record_file_that_cannot_be_read_is_left_as_it_is[not-utf8]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_record_file_that_cannot_be_read_is_left_as_it_is[a-folder]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_record_file_with_an_empty_list_takes_the_first_record
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_commit_id_of_digits_alone_is_recorded_as_text
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_commit_id_of_any_length_git_takes_is_a_base[shortest]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_commit_id_of_any_length_git_takes_is_a_base[full]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_base_of_64_digits_is_a_commit_id_that_git_is_asked_for
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_base_that_is_no_commit_id_refuses_the_unit_run[no-commit]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_base_that_is_no_commit_id_refuses_the_unit_run[no-head]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_base_that_is_no_commit_id_refuses_the_unit_run[first-record-with-no-head]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_base_that_is_no_commit_id_refuses_the_unit_run[last-start-with-no-head]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_base_that_is_no_commit_id_refuses_the_unit_run[a-name]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_base_that_is_no_commit_id_refuses_the_unit_run[a-lower-case-name]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_base_that_is_no_commit_id_refuses_the_unit_run[a-suffix]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_base_that_is_no_commit_id_refuses_the_unit_run[an-option]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_base_that_is_no_commit_id_refuses_the_unit_run[upper-case]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_base_that_is_no_commit_id_refuses_the_unit_run[three-digits]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_base_that_is_no_commit_id_refuses_the_unit_run[too-long]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_base_that_is_no_commit_id_refuses_the_unit_run[no-fall-back-to-a-good-one]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_change_that_git_cannot_read_is_never_a_pass[base-not-held]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_change_that_git_cannot_read_is_never_a_pass[no-git]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_change_that_git_cannot_read_is_never_a_pass[corrupt-index]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_a_change_that_git_cannot_read_is_never_a_pass[no-repository]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_an_unreadable_progress_file_leaves_the_change_unread[not-yaml]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_an_unreadable_progress_file_leaves_the_change_unread[empty]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_an_unreadable_progress_file_leaves_the_change_unread[null]
+    checks:
+    - SC2.1
+    result: red
+  - name: test_sc2_1_an_unreadable_progress_file_leaves_the_change_unread[records-null]
+    checks:
+    - SC2.1
+    result: red
+  receipts: []
