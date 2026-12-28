@@ -876,21 +876,17 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     merges green PRs, takes its own recommended answers and signs in the
     user's name, and stops only for a real concern. Next step: G3, the inner
     loop (G3.1 formatter, G3.2 analyzer battery, G3.3 strict compile), its
-    second unit `gi2-format`, built in session 292 on the branch
-    `session-292-g3-gi2` and not merged. Its code ends at `9207d64`: the
-    suite is green there (5185 passed) and the QA verifier PASS (49 of 49).
-    The Dev verifier was still grading at the wrap, so read its verdict
-    first (the plan's section 11 says where). On PASS: open the PR and merge
-    it by a merge commit, never a squash, since `.git-blame-ignore-revs`
-    names the layout commit `0076c35`. Then `gi3-green-holds`, after one
-    ruling: what a failed `git` call says (Next actions 50). From
-    `gi2-format` on, each new or changed Python file needs `python -P -m
-    ruff format --config ruff.toml {file}` and `python -P -m ruff check
-    --config ruff.toml {file}` before its commit, or
+    third unit by `/sdlc execute g3-implementation gi3-green-holds`, after
+    one ruling: what a failed `git` call says (Next actions 50).
+    `gi2-format` is built (session 292): `ruff.toml` pins ruff 0.15.17, each
+    Python file has its layout and passes its rules, and `git blame` skips
+    the layout commit `0076c35`; both verifiers PASS, its 14 rulings on
+    issue #384. From here on, each new or changed Python file needs `python
+    -P -m ruff format --config ruff.toml {file}` and `python -P -m ruff
+    check --config ruff.toml {file}` before its commit, or
     `tests/test_g3_format.py` fails: say it in QA's and the Developer's
     briefs until `gi4` puts it there, and QA runs both before the red run,
-    since the red record holds the file's hash. Its 14 rulings are on issue
-    #384. `gi1-declaration` is built (session 291): `g3-check` with no
+    since the red record holds the file's hash. `gi1-declaration` is built (session 291): `g3-check` with no
     option, both verifiers PASS, its 24 rulings on issue #382. G3 has passed
     G1 and G2: the user signed both reviews in
     session 289, on r3 and r3 (issue #380). Its requirements (session 285)
@@ -899,8 +895,7 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     checks, seven units, `gi1-declaration` to `gi7-tree-release`, and kit
     0.29.0. Its feature list is
     `NOTES_g3-feature-list_2026-12-27.md` (session 284): F1 to F8 kept, F9
-    to F13 struck (Next actions 49). `gi2-format` changes 136 of 140 Python
-    files, so it goes in while no other branch is in flight. Each gate is one feature. G2
+    to F13 struck (Next actions 49). Each gate is one feature. G2
     is built and live here:
     six units, the last `gd6-venue-release` (PR #370), released as kit
     0.28.0; its rulings are on issues #357, #360, #362, #364 and #368. G3 is
@@ -1700,7 +1695,10 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
 52. From the build of `gi2` (session 292), for `gi6`: `_table` in
     `taskcontract/workflow.py` reads `_i` after its loop, though an underscore
     marks an unused name, and mypy goes into the exact list of the `test`
-    extra that `tests/test_pane.py` holds.
+    extra that `tests/test_pane.py` holds. At the next change of
+    `tests/test_g3_format.py`, which its red record's hash holds still: its
+    docstring says that the two SC5.2 tests stay red until the unit's last
+    commit, and they turned green at the ignore file's, `bb23988`.
 
 ## Open questions
 
