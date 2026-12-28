@@ -419,10 +419,21 @@ def main(argv=None) -> int:
         dest="as_json",
         help="emit findings in the note+findings envelope",
     )
-    sub.add_parser(
+    g3_check = sub.add_parser(
         "g3-check",
         help="G3's verdict on the whole tree: runs the conditions' verify "
-        "commands in the working directory and writes nothing",
+        "commands in the working directory, and writes a file only with --record",
+    )
+    g3_check.add_argument(
+        "--unit",
+        default=None,
+        metavar="CONTRACT/UNIT",
+        help="also read the unit's change, with git; G3 must be active for the feature",
+    )
+    g3_check.add_argument(
+        "--record",
+        action="store_true",
+        help="append the run, clean or failed, to .sdlc/g3/CONTRACT.yaml; needs --unit",
     )
     args = parser.parse_args(argv)
 
