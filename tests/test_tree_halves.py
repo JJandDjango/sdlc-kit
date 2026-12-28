@@ -53,13 +53,16 @@ from conftest import write_seat_roster
 from taskcontract.__main__ import main
 
 NAME = "Apply one discount code per order"
-INTENT = ("A fixture contract for the halves suite; its one unit carries one "
-          "sketch line.")
+INTENT = (
+    "A fixture contract for the halves suite; its one unit carries one sketch line."
+)
 HIDDEN = "Words of the statement the tree never prints."
 FREE = "Free words after the signature the tree never prints."
 
-ITEM = re.compile(r"^(?P<indent>(?:  )*)(?P<id>\S+)(?: (?P<name>.*?))? \[(?P<tag>[^\]]*)\]"
-                  r"(?P<rest>.*)$")
+ITEM = re.compile(
+    r"^(?P<indent>(?:  )*)(?P<id>\S+)(?: (?P<name>.*?))? \[(?P<tag>[^\]]*)\]"
+    r"(?P<rest>.*)$"
+)
 DIAGNOSTIC = re.compile(r"^(?P<indent>(?:  )*)- (?P<text>.*)$")
 
 VERDICT_LINES = [
@@ -87,6 +90,7 @@ def _isolated(tmp_path, monkeypatch):
 
 # --- the fixture repositories -------------------------------------------------
 
+
 def _dump(path, doc):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(yaml.safe_dump(doc, sort_keys=False), encoding="utf-8")
@@ -94,21 +98,39 @@ def _dump(path, doc):
 
 def _contract(cid, **fields):
     """A contract that reads ready-green, but for the fields given."""
-    doc = {"id": cid, "intent": INTENT, "scope": ["src/"], "non_goals": ["No other work"],
-           "decomposition": [{"unit": "work for u1-work", "id": "u1-work",
-                              "confirmed_by": ["user"],
-                              "done_means": "the work for u1-work is done",
-                              "acceptance_sketch": ["verify the work holds (SC1.1)"]}],
-           "dependencies": [], "entities": [], "provenance": {"origin": "human-request"}}
+    doc = {
+        "id": cid,
+        "intent": INTENT,
+        "scope": ["src/"],
+        "non_goals": ["No other work"],
+        "decomposition": [
+            {
+                "unit": "work for u1-work",
+                "id": "u1-work",
+                "confirmed_by": ["user"],
+                "done_means": "the work for u1-work is done",
+                "acceptance_sketch": ["verify the work holds (SC1.1)"],
+            }
+        ],
+        "dependencies": [],
+        "entities": [],
+        "provenance": {"origin": "human-request"},
+    }
     doc.update(fields)
     return doc
 
 
 def _repo(tmp_path, gates=("G0",), name="repo"):
     root = tmp_path / name
-    _dump(root / ".sdlc" / "config.yaml", {
-        "kit": "fixture", "adoption": "greenfield", "stack": "python",
-        "active_gates": list(gates)})
+    _dump(
+        root / ".sdlc" / "config.yaml",
+        {
+            "kit": "fixture",
+            "adoption": "greenfield",
+            "stack": "python",
+            "active_gates": list(gates),
+        },
+    )
     write_seat_roster(root)
     return root
 
@@ -139,19 +161,25 @@ def _doc(root, fid, rows=("r1: First draft",), title=NAME, text=None):
         path.write_text(
             f"# {fid} - {title}\n\n| Date | Revised By | Change |\n| :-- | :-- | :-- |\n"
             + "".join(_row_text(row) + "\n" for row in rows)
-            + f"\n## Statement\n\n{HIDDEN}\n", encoding="utf-8")
+            + f"\n## Statement\n\n{HIDDEN}\n",
+            encoding="utf-8",
+        )
     return path
 
 
 def _line_of(path, text):
     """The 1-based line of the only line in the file that holds `text`."""
-    found = [n for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
-             if text in line]
+    found = [
+        n
+        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1)
+        if text in line
+    ]
     assert len(found) == 1, (text, found)
     return found[0]
 
 
 # --- driving the CLI and reading its print --------------------------------------
+
 
 def _call(argv, capsys):
     try:
@@ -175,9 +203,17 @@ def _print(root, capsys):
             continue
         item = ITEM.match(text)
         assert item, f"neither an item line nor a diagnostic line: {text!r}"
-        rows.append({"depth": len(item["indent"]) // 2, "id": item["id"], "tag": item["tag"],
-                     "name": item["name"], "rest": item["rest"], "line": text,
-                     "diagnostics": []})
+        rows.append(
+            {
+                "depth": len(item["indent"]) // 2,
+                "id": item["id"],
+                "tag": item["tag"],
+                "name": item["name"],
+                "rest": item["rest"],
+                "line": text,
+                "diagnostics": [],
+            }
+        )
     return rows, out, err
 
 
@@ -192,10 +228,14 @@ def _block(out, rid):
     """The whole tree's lines from the top-level item `rid` to the next
     top-level item."""
     lines = out.splitlines()
-    start = next((i for i, text in enumerate(lines) if text.startswith(rid + " ")), None)
+    start = next(
+        (i for i, text in enumerate(lines) if text.startswith(rid + " ")), None
+    )
     assert start is not None, f"{rid} not printed at the first level"
-    end = next((i for i in range(start + 1, len(lines)) if not lines[i].startswith(" ")),
-               len(lines))
+    end = next(
+        (i for i in range(start + 1, len(lines)) if not lines[i].startswith(" ")),
+        len(lines),
+    )
     return lines[start:end]
 
 
@@ -210,7 +250,7 @@ def _feature(rows, fid, name=NAME, status="to do"):
     tail = f" doc: docs/features/{fid}.md"
     assert line.startswith(head), line
     assert line.endswith(tail), line
-    return line[len(head):len(line) - len(tail)]
+    return line[len(head) : len(line) - len(tail)]
 
 
 def _has_mark(marks, mark):
@@ -218,8 +258,10 @@ def _has_mark(marks, mark):
 
 
 def _halves(fid, request="[to do]", solution="[to do]"):
-    return [f"  {fid}/request Request half {request}",
-            f"  {fid}/solution Solution half {solution}"]
+    return [
+        f"  {fid}/request Request half {request}",
+        f"  {fid}/solution Solution half {solution}",
+    ]
 
 
 def _half(rows, rid):
@@ -232,21 +274,38 @@ REVISIONS = {
     # one text row
     "one-row": (("r1: First draft",), "r1", "to do"),
     # the highest revision, not the last row
-    "highest-not-last": (("r1: First draft", "r5: A later edit", "r3: An edit"), "r5", "to do"),
+    "highest-not-last": (
+        ("r1: First draft", "r5: A later edit", "r3: An edit"),
+        "r5",
+        "to do",
+    ),
     # Ready:, Measured: and Signed: rows stay out, however high their rN
     "status-rows-left-out": (
-        ("r1: First draft", "r2: Measured: checks before signing", "r3: The request half",
-         "r4: Signed: request half. The PO seat signs r3", "r5: Ready: derived from r3",
-         "r6: Measured: later checks", "r7: Signed: solution half"), "r3", "doing"),
+        (
+            "r1: First draft",
+            "r2: Measured: checks before signing",
+            "r3: The request half",
+            "r4: Signed: request half. The PO seat signs r3",
+            "r5: Ready: derived from r3",
+            "r6: Measured: later checks",
+            "r7: Signed: solution half",
+        ),
+        "r3",
+        "doing",
+    ),
     # blanks after `rN:` read as the tree already reads them
     "blanks-after-the-colon": (
-        ("r1: First draft", "r2:Signed: request half", "r3:   Measured: checks"), "r1", "doing"),
+        ("r1: First draft", "r2:Signed: request half", "r3:   Measured: checks"),
+        "r1",
+        "doing",
+    ),
 }
 
 
 @pytest.mark.parametrize("case", list(REVISIONS))
 def test_sc3_1_a_feature_before_intake_names_its_documents_newest_text_revision(
-        tmp_path, capsys, case):
+    tmp_path, capsys, case
+):
     doc_rows, revision, status = REVISIONS[case]
     root = _repo(tmp_path)
     _doc(root, "x", doc_rows)
@@ -259,18 +318,26 @@ def test_sc3_1_a_feature_before_intake_names_its_documents_newest_text_revision(
 
 def test_sc3_1_each_half_shows_its_signer_and_the_revision_it_signs(tmp_path, capsys):
     root = _repo(tmp_path)
-    _doc(root, "x", ["r1: First draft", "r2: The request half",
-                     ("ana", f"r3: Signed: request half. The PO seat signs r2. {FREE}"),
-                     "r4: The solution half",
-                     ("ben", f"r5: Signed: solution half, {FREE}")])
+    _doc(
+        root,
+        "x",
+        [
+            "r1: First draft",
+            "r2: The request half",
+            ("ana", f"r3: Signed: request half. The PO seat signs r2. {FREE}"),
+            "r4: The solution half",
+            ("ben", f"r5: Signed: solution half, {FREE}"),
+        ],
+    )
     files = sorted(p.relative_to(root).as_posix() for p in root.rglob("*"))
     rows, out, err = _print(root, capsys)
     assert err == ""
     marks = _feature(rows, "x", status="doing")
     assert _has_mark(marks, "no contract: document r4"), marks
     # The verdicts first, then the two halves, in that order, each line whole.
-    assert _block(out, "x")[1:] == [line.format(fid="x") for line in VERDICT_LINES] + _halves(
-        "x", "[done] by ana at r2", "[done] by ben at r4")
+    assert _block(out, "x")[1:] == [
+        line.format(fid="x") for line in VERDICT_LINES
+    ] + _halves("x", "[done] by ana at r2", "[done] by ben at r4")
     # The tree prints no other words of the document, and writes no file.
     assert FREE not in out and HIDDEN not in out
     assert sorted(p.relative_to(root).as_posix() for p in root.rglob("*")) == files
@@ -286,24 +353,39 @@ def test_sc3_1_an_unsigned_half_reads_to_do_with_no_evidence(tmp_path, capsys):
     assert _block(out, "x")[-2:] == _halves("x")
     # The halves never count at a gate: gates/G0 still reads its verdict.
     assert (_row(rows, "gates/G0")["tag"], _row(rows, "gates/G0")["diagnostics"]) == (
-        "to do", ["x holds G0 at to do"])
+        "to do",
+        ["x holds G0 at to do"],
+    )
 
 
 SIGNED = {
     "none": ((), "to do", "[to do]", "[to do]"),
-    "request": ((("ana", "r3: Signed: request half"),), "doing",
-                "[done] by ana at r2", "[to do]"),
-    "solution": ((("ben", "r3: Signed: solution half"),), "doing",
-                 "[to do]", "[done] by ben at r2"),
+    "request": (
+        (("ana", "r3: Signed: request half"),),
+        "doing",
+        "[done] by ana at r2",
+        "[to do]",
+    ),
+    "solution": (
+        (("ben", "r3: Signed: solution half"),),
+        "doing",
+        "[to do]",
+        "[done] by ben at r2",
+    ),
     # still `doing`: its G0 verdict reads `to do`
-    "both": ((("ana", "r3: Signed: request half"), ("ben", "r4: Signed: solution half")),
-             "doing", "[done] by ana at r2", "[done] by ben at r2"),
+    "both": (
+        (("ana", "r3: Signed: request half"), ("ben", "r4: Signed: solution half")),
+        "doing",
+        "[done] by ana at r2",
+        "[done] by ben at r2",
+    ),
 }
 
 
 @pytest.mark.parametrize("case", list(SIGNED))
 def test_sc3_1_the_feature_reads_to_do_until_a_half_is_signed_then_doing(
-        tmp_path, capsys, case):
+    tmp_path, capsys, case
+):
     signatures, status, request, solution = SIGNED[case]
     root = _repo(tmp_path)
     _doc(root, "x", ["r1: First draft", "r2: The request half", *signatures])
@@ -318,24 +400,53 @@ def test_sc3_1_the_feature_reads_to_do_until_a_half_is_signed_then_doing(
 LATEST = {
     # the higher rN, lower in the table
     "higher-revision-later": (
-        ["r1: First draft", ("ana", "r2: Signed: request half"), "r3: An edit",
-         ("ben", "r4: Signed: request half")], "[done] by ben at r3", "r4: Signed"),
+        [
+            "r1: First draft",
+            ("ana", "r2: Signed: request half"),
+            "r3: An edit",
+            ("ben", "r4: Signed: request half"),
+        ],
+        "[done] by ben at r3",
+        "r4: Signed",
+    ),
     # the higher rN wins wherever it stands; it signs the text rows above it only
     "higher-revision-earlier": (
-        ["r1: First draft", ("ana", "r5: Signed: request half"), "r2: An edit",
-         ("ben", "r3: Signed: request half")], "[done] by ana at r1", "r5: Signed"),
+        [
+            "r1: First draft",
+            ("ana", "r5: Signed: request half"),
+            "r2: An edit",
+            ("ben", "r3: Signed: request half"),
+        ],
+        "[done] by ana at r1",
+        "r5: Signed",
+    ),
     # a tie in rN goes to the lower row
     "tie-to-the-lower-row": (
-        ["r1: First draft", ("ana", "r2: Signed: request half, first"),
-         ("ben", "r2: Signed: request half, second")], "[done] by ben at r1", "second"),
+        [
+            "r1: First draft",
+            ("ana", "r2: Signed: request half, first"),
+            ("ben", "r2: Signed: request half, second"),
+        ],
+        "[done] by ben at r1",
+        "second",
+    ),
     # the text row above it with the highest revision, not the nearest
     "highest-text-row-above": (
-        ["r1: First draft", "r4: An edit", "r2: An older edit",
-         ("ana", "r5: Signed: request half")], "[done] by ana at r4", "r5: Signed"),
+        [
+            "r1: First draft",
+            "r4: An edit",
+            "r2: An older edit",
+            ("ana", "r5: Signed: request half"),
+        ],
+        "[done] by ana at r4",
+        "r5: Signed",
+    ),
     # a text row below the signature is not what it signs
     "text-row-below": (
         ["r1: First draft", ("ana", "r2: Signed: request half"), "r3: A later edit"],
-        "[done] by ana at r1", "r2: Signed"),
+        "[done] by ana at r1",
+        "r2: Signed",
+    ),
 }
 
 
@@ -351,26 +462,45 @@ def test_sc3_1_a_halfs_latest_signature_counts(tmp_path, capsys, case):
     assert _half(rows, "x/solution") == "  x/solution Solution half [to do]"
     # The query's reference names the row whose signature counts.
     assert _call(["tree", "x/request", "--root", str(root)], capsys) == (
-        0, f"x/request Request half {request}\n"
-           f"file: docs/features/x.md:{_line_of(path, counted)}\n", "")
+        0,
+        f"x/request Request half {request}\n"
+        f"file: docs/features/x.md:{_line_of(path, counted)}\n",
+        "",
+    )
 
 
 def test_sc3_1_the_query_prints_a_halfs_line_then_its_file_reference(tmp_path, capsys):
     root = _repo(tmp_path)
-    path = _doc(root, "x", ["r1: First draft", "r2: The request half",
-                            ("ana", "r3: Signed: request half. The PO seat signs r2"),
-                            "r4: An edit"])
+    path = _doc(
+        root,
+        "x",
+        [
+            "r1: First draft",
+            "r2: The request half",
+            ("ana", "r3: Signed: request half. The PO seat signs r2"),
+            "r4: An edit",
+        ],
+    )
     signed = _line_of(path, "r3: Signed")
     assert signed == 7
     assert _call(["tree", "x/request", "--root", str(root)], capsys) == (
-        0, "x/request Request half [done] by ana at r2\nfile: docs/features/x.md:7\n", "")
+        0,
+        "x/request Request half [done] by ana at r2\nfile: docs/features/x.md:7\n",
+        "",
+    )
     # An unsigned half: line 1, and no `page:` or `doc:` line.
     assert _call(["tree", "x/solution", "--root", str(root)], capsys) == (
-        0, "x/solution Solution half [to do]\nfile: docs/features/x.md:1\n", "")
+        0,
+        "x/solution Solution half [to do]\nfile: docs/features/x.md:1\n",
+        "",
+    )
     # The feature's own query stays as it was: its line cut after the marks,
     # then its `doc:` reference.
     assert _call(["tree", "x", "--root", str(root)], capsys) == (
-        0, f"x {NAME} [doing] no contract: document r4\ndoc: docs/features/x.md:1\n", "")
+        0,
+        f"x {NAME} [doing] no contract: document r4\ndoc: docs/features/x.md:1\n",
+        "",
+    )
 
 
 def test_sc3_1_the_cursor_line_on_a_half_shows_its_file_reference(tmp_path):
@@ -382,18 +512,30 @@ def test_sc3_1_the_cursor_line_on_a_half_shows_its_file_reference(tmp_path):
     assert [cursor for _, cursor in shown] == [
         f"docs/features/x.md:1 | {NAME}",
         f"docs/features/x.md:{signed} | Request half",
-        "docs/features/x.md:1 | Solution half"]
+        "docs/features/x.md:1 | Solution half",
+    ]
     # A half's label: its id's last segment, then the line the tree prints.
     assert [label for label, _ in shown[1:]] == [
-        "request Request half [done] by ana at r1", "solution Solution half [to do]"]
+        "request Request half [done] by ana at r1",
+        "solution Solution half [to do]",
+    ]
 
 
-def test_constraint_4_a_feature_document_is_read_once_per_print(tmp_path, capsys, monkeypatch):
+def test_constraint_4_a_feature_document_is_read_once_per_print(
+    tmp_path, capsys, monkeypatch
+):
     root = _repo(tmp_path)
     before = _doc(root, "x", ["r1: First draft", ("ana", "r2: Signed: request half")])
     _write_contract(root, "c")
-    after = _doc(root, "c", ["r1: First draft", "r2: Ready: derived from r1",
-                             ("ana", "r3: Signed: solution half")])
+    after = _doc(
+        root,
+        "c",
+        [
+            "r1: First draft",
+            "r2: Ready: derived from r1",
+            ("ana", "r3: Signed: solution half"),
+        ],
+    )
     opened = []
     original = builtins.open
 
@@ -414,38 +556,57 @@ def test_progress_refuses_a_halfs_id(tmp_path, capsys):
     _doc(root, "x", ["r1: First draft", ("ana", "r2: Signed: request half")])
     for half in ("x/request", "x/solution"):
         assert _call(["progress", "done", half, "--root", str(root)], capsys) == (
-            2, "", f"taskcontract progress: '{half}' is a half, not a task, unit or "
-                   "contract - done takes a task, unit or contract id\n")
+            2,
+            "",
+            f"taskcontract progress: '{half}' is a half, not a task, unit or "
+            "contract - done takes a task, unit or contract id\n",
+        )
         assert _call(["progress", "start", half, "--root", str(root)], capsys) == (
-            2, "", f"taskcontract progress: '{half}' is a half, not a task - "
-                   "start takes a task id\n")
+            2,
+            "",
+            f"taskcontract progress: '{half}' is a half, not a task - "
+            "start takes a task id\n",
+        )
     assert not (root / ".sdlc" / "progress").exists()
 
 
 # --- SC3.2: no revision table, and forms that are no signature ------------------
 
 NO_TEXT_ROW = {
-    "header-only-table": ("# x - A title\n\n| Date | Revised By | Change |\n| :-- | :-- | :-- |\n",
-                          "A title"),
-    "rows-without-revision": ("# x - A title\n\n| Date | Revised By | Change |\n"
-                              "| :-- | :-- | :-- |\n| 2026-09-28 | user | First draft |\n",
-                              "A title"),
+    "header-only-table": (
+        "# x - A title\n\n| Date | Revised By | Change |\n| :-- | :-- | :-- |\n",
+        "A title",
+    ),
+    "rows-without-revision": (
+        "# x - A title\n\n| Date | Revised By | Change |\n"
+        "| :-- | :-- | :-- |\n| 2026-09-28 | user | First draft |\n",
+        "A title",
+    ),
     "no-table": ("# x - A title\n\nOnly words, no table.\n", "A title"),
     "empty": ("", "(no title)"),
     # every counted row opens Ready:, Measured: or Signed:
-    "status-rows-only": ("# x - A title\n\n| Date | Revised By | Change |\n| :-- | :-- | :-- |\n"
-                         "| 2026-09-28 | user | r1: Measured: checks |\n"
-                         "| 2026-09-28 | user | r2: Ready: derived from r1 |\n"
-                         "| 2026-09-28 | ana | r3: Signed: request half |\n", "A title"),
-    "not-text": (("# x - Caf\xe9 au lait\n\n| Date | Revised By | Change |\n| :-- | :-- | :-- |\n"
-                  "| 2026-09-28 | user | r1: First draft |\n"
-                  "| 2026-09-28 | ana | r2: Signed: request half |\n").encode("latin-1"),
-                 "(no title)"),
+    "status-rows-only": (
+        "# x - A title\n\n| Date | Revised By | Change |\n| :-- | :-- | :-- |\n"
+        "| 2026-09-28 | user | r1: Measured: checks |\n"
+        "| 2026-09-28 | user | r2: Ready: derived from r1 |\n"
+        "| 2026-09-28 | ana | r3: Signed: request half |\n",
+        "A title",
+    ),
+    "not-text": (
+        (
+            "# x - Caf\xe9 au lait\n\n| Date | Revised By | Change |\n| :-- | :-- | :-- |\n"
+            "| 2026-09-28 | user | r1: First draft |\n"
+            "| 2026-09-28 | ana | r2: Signed: request half |\n"
+        ).encode("latin-1"),
+        "(no title)",
+    ),
 }
 
 
 @pytest.mark.parametrize("case", list(NO_TEXT_ROW))
-def test_sc3_2_a_document_with_no_text_row_shows_no_revision_table(tmp_path, capsys, case):
+def test_sc3_2_a_document_with_no_text_row_shows_no_revision_table(
+    tmp_path, capsys, case
+):
     text, name = NO_TEXT_ROW[case]
     root = _repo(tmp_path)
     _doc(root, "x", text=text)
@@ -457,7 +618,10 @@ def test_sc3_2_a_document_with_no_text_row_shows_no_revision_table(tmp_path, cap
     assert _block(out, "x")[-2:] == _halves("x")
     for half, plain in (("request", "Request half"), ("solution", "Solution half")):
         assert _call(["tree", f"x/{half}", "--root", str(root)], capsys) == (
-            0, f"x/{half} {plain} [to do]\nfile: docs/features/x.md:1\n", "")
+            0,
+            f"x/{half} {plain} [to do]\nfile: docs/features/x.md:1\n",
+            "",
+        )
 
 
 NOT_SIGNATURES = {
@@ -490,7 +654,10 @@ def test_sc3_2_a_signature_in_any_other_form_is_no_signature(tmp_path, capsys, c
 
 SIGNATURES = {
     "bare": ("r2: Signed: request half", "request"),
-    "full-stop-then-words": ("r2: Signed: request half. The PO seat signs r1", "request"),
+    "full-stop-then-words": (
+        "r2: Signed: request half. The PO seat signs r1",
+        "request",
+    ),
     "comma-then-words": ("r2: Signed: request half, restated", "request"),
     "no-blank-after-the-colon": ("r2:Signed: request half", "request"),
     "blanks-after-the-colon": ("r2:   Signed: request half", "request"),
@@ -509,35 +676,70 @@ def test_sc3_2_the_fixed_words_sign_with_free_words_after(tmp_path, capsys, case
     assert _has_mark(marks, "no contract: document r1"), marks
     signed = "[done] by ana at r1"
     assert _block(out, "x")[-2:] == _halves(
-        "x", signed if half == "request" else "[to do]",
-        signed if half == "solution" else "[to do]")
+        "x",
+        signed if half == "request" else "[to do]",
+        signed if half == "solution" else "[to do]",
+    )
 
 
 SIGNERS = {
     # no text row above it: no signature
-    "no-text-row-above": ([("ben", "r9: Signed: request half"), "r1: First draft"],
-                          "[to do]", None),
+    "no-text-row-above": (
+        [("ben", "r9: Signed: request half"), "r1: First draft"],
+        "[to do]",
+        None,
+    ),
     # ... and the half reads its next-latest signature
     "no-text-row-above-falls-back": (
-        [("ben", "r9: Signed: request half"), "r1: First draft",
-         ("ana", "r2: Signed: request half")], "[done] by ana at r1", "r2: Signed"),
-    "blank-signer": (["r1: First draft", ("", "r2: Signed: request half")], "[to do]", None),
+        [
+            ("ben", "r9: Signed: request half"),
+            "r1: First draft",
+            ("ana", "r2: Signed: request half"),
+        ],
+        "[done] by ana at r1",
+        "r2: Signed",
+    ),
+    "blank-signer": (
+        ["r1: First draft", ("", "r2: Signed: request half")],
+        "[to do]",
+        None,
+    ),
     "blank-signer-falls-back": (
-        ["r1: First draft", ("ana", "r2: Signed: request half"),
-         ("   ", "r3: Signed: request half")], "[done] by ana at r1", "r2: Signed"),
+        [
+            "r1: First draft",
+            ("ana", "r2: Signed: request half"),
+            ("   ", "r3: Signed: request half"),
+        ],
+        "[done] by ana at r1",
+        "r2: Signed",
+    ),
     # a row with fewer than three cells has no Revised By cell
-    "one-cell-row": (["r1: First draft", "| r2: Signed: request half |"], "[to do]", None),
-    "two-cell-row": (["r1: First draft", "| ana | r2: Signed: request half |"],
-                     "[to do]", None),
+    "one-cell-row": (
+        ["r1: First draft", "| r2: Signed: request half |"],
+        "[to do]",
+        None,
+    ),
+    "two-cell-row": (
+        ["r1: First draft", "| ana | r2: Signed: request half |"],
+        "[to do]",
+        None,
+    ),
     # the signer is the cell before the changes cell
-    "four-cell-row": (["r1: First draft", "| 2026-09-28 | a note | carol | r2: Signed: request half |"],
-                      "[done] by carol at r1", "r2: Signed"),
+    "four-cell-row": (
+        [
+            "r1: First draft",
+            "| 2026-09-28 | a note | carol | r2: Signed: request half |",
+        ],
+        "[done] by carol at r1",
+        "r2: Signed",
+    ),
 }
 
 
 @pytest.mark.parametrize("case", list(SIGNERS))
 def test_sc3_2_a_signed_row_with_no_text_row_above_or_no_signer_is_no_signature(
-        tmp_path, capsys, case):
+    tmp_path, capsys, case
+):
     doc_rows, request, counted = SIGNERS[case]
     root = _repo(tmp_path)
     path = _doc(root, "x", doc_rows)
@@ -548,10 +750,14 @@ def test_sc3_2_a_signed_row_with_no_text_row_above_or_no_signer_is_no_signature(
     assert _half(rows, "x/request") == f"  x/request Request half {request}"
     line = 1 if counted is None else _line_of(path, counted)
     assert _call(["tree", "x/request", "--root", str(root)], capsys) == (
-        0, f"x/request Request half {request}\nfile: docs/features/x.md:{line}\n", "")
+        0,
+        f"x/request Request half {request}\nfile: docs/features/x.md:{line}\n",
+        "",
+    )
 
 
 # --- SC3.3 and SC4.3: a feature with a contract ---------------------------------
+
 
 def test_sc3_3_a_signed_row_never_ages_a_contracts_drift_mark(tmp_path, capsys):
     root = _repo(tmp_path)
@@ -560,16 +766,28 @@ def test_sc3_3_a_signed_row_never_ages_a_contracts_drift_mark(tmp_path, capsys):
         # a signature after the Ready: row
         "a-signed": ["r1: First draft", ready, ("ana", "r3: Signed: solution half")],
         # a Signed: row that is no signature
-        "b-no-signature": ["r1: First draft", ready, ("ana", "r3: Signed: the whole document")],
+        "b-no-signature": [
+            "r1: First draft",
+            ready,
+            ("ana", "r3: Signed: the whole document"),
+        ],
         # a text row still ages it, the Signed: row above it never
-        "c-stale": ["r1: First draft", ready, "r3: A later edit",
-                    ("ana", "r4: Signed: request half")],
+        "c-stale": [
+            "r1: First draft",
+            ready,
+            "r3: A later edit",
+            ("ana", "r4: Signed: request half"),
+        ],
         "d-no-ready": ["r1: First draft", ("ana", "r2: Signed: request half")],
         "e-no-doc": None,
     }
-    marks = {"a-signed": "", "b-no-signature": "",
-             "c-stale": " stale: document r3, contract from r1",
-             "d-no-ready": ' no "Ready:" row', "e-no-doc": " no feature document"}
+    marks = {
+        "a-signed": "",
+        "b-no-signature": "",
+        "c-stale": " stale: document r3, contract from r1",
+        "d-no-ready": ' no "Ready:" row',
+        "e-no-doc": " no feature document",
+    }
     for cid, doc_rows in docs.items():
         _write_contract(root, cid)
         if doc_rows is not None:
@@ -580,7 +798,9 @@ def test_sc3_3_a_signed_row_never_ages_a_contracts_drift_mark(tmp_path, capsys):
     ids = [row["id"] for row in rows]
     for cid, mark in marks.items():
         doc = "" if cid == "e-no-doc" else f" doc: docs/features/{cid}.md"
-        assert _row(rows, cid)["line"] == f"{cid} (no title) [to do]{mark}{doc} | {INTENT}"
+        assert (
+            _row(rows, cid)["line"] == f"{cid} (no title) [to do]{mark}{doc} | {INTENT}"
+        )
         # A feature with a contract shows no revision and no halves.
         assert f"{cid}/request" not in ids and f"{cid}/solution" not in ids
         assert "no contract:" not in "\n".join(_block(out, cid))
@@ -589,7 +809,10 @@ def test_sc3_3_a_signed_row_never_ages_a_contracts_drift_mark(tmp_path, capsys):
 
 ROLL_UPS = {
     # G0 active: the halves count beside the G0 verdict, never the inactive G1
-    "g0-active": (("G0",), {"p-none": "to do", "p-request": "doing", "p-both": "doing"}),
+    "g0-active": (
+        ("G0",),
+        {"p-none": "to do", "p-request": "doing", "p-both": "doing"},
+    ),
     # no gate active: G0 is the inactive verdict and stays out, so the halves
     # decide, and a feature before intake never reads done
     "none-active": ((), {"p-none": "to do", "p-request": "doing", "p-both": "doing"}),
@@ -598,38 +821,63 @@ ROLL_UPS = {
 
 @pytest.mark.parametrize("case", list(ROLL_UPS))
 def test_sc4_3_a_features_roll_up_counts_its_halves_units_and_verdicts_but_the_inactive_one(
-        tmp_path, capsys, case):
+    tmp_path, capsys, case
+):
     gates, before = ROLL_UPS[case]
     root = _repo(tmp_path, gates=gates)
     for cid in ("a-open", "b-started", "c-closed"):
         _write_contract(root, cid)
-    _write_contract(root, "d-closed-red", intent="Too short.")  # G0 reads failed at draft
-    assert _call(["progress", "done", "b-started/u1-work/write-tests", "--root", str(root)],
-                 capsys)[0] == 0
+    _write_contract(
+        root, "d-closed-red", intent="Too short."
+    )  # G0 reads failed at draft
+    assert (
+        _call(
+            ["progress", "done", "b-started/u1-work/write-tests", "--root", str(root)],
+            capsys,
+        )[0]
+        == 0
+    )
     for cid in ("c-closed", "d-closed-red"):
         assert _call(["progress", "done", cid, "--root", str(root)], capsys)[0] == 0
     _doc(root, "p-none", ["r1: First draft"])
     _doc(root, "p-request", ["r1: First draft", ("ana", "r2: Signed: request half")])
-    _doc(root, "p-both", ["r1: First draft", ("ana", "r2: Signed: request half"),
-                          ("ben", "r3: Signed: solution half")])
+    _doc(
+        root,
+        "p-both",
+        [
+            "r1: First draft",
+            ("ana", "r2: Signed: request half"),
+            ("ben", "r3: Signed: solution half"),
+        ],
+    )
     rows, _, err = _print(root, capsys)
     assert err == ""
     for fid, status in before.items():
         marks = _feature(rows, fid, status=status)
         assert _has_mark(marks, "no contract: document r1"), marks
-    assert _half(rows, "p-both/solution") == "  p-both/solution Solution half [done] by ben at r1"
+    assert (
+        _half(rows, "p-both/solution")
+        == "  p-both/solution Solution half [done] by ben at r1"
+    )
     # A feature with a contract still rolls up its units and verdicts but the
     # inactive one, and a closed one reads done once its units do.
     g0 = "done" if "G0" in gates else "to do"
-    assert {cid: _row(rows, cid)["tag"] for cid in
-            ("a-open", "b-started", "c-closed", "d-closed-red")} == {
-        "a-open": "to do", "b-started": "doing", "c-closed": "done", "d-closed-red": "done"}
+    assert {
+        cid: _row(rows, cid)["tag"]
+        for cid in ("a-open", "b-started", "c-closed", "d-closed-red")
+    } == {
+        "a-open": "to do",
+        "b-started": "doing",
+        "c-closed": "done",
+        "d-closed-red": "done",
+    }
     assert _row(rows, "c-closed/G0")["tag"] == g0
     if "G0" in gates:
         assert _row(rows, "d-closed-red/G0")["tag"] == "failed"
 
 
 # --- the pane -------------------------------------------------------------------
+
 
 async def _settle(pilot):
     for _ in range(3):
@@ -649,10 +897,13 @@ def _pane(root, rids, size=(240, 60)):
             head = top.label.plain.split(" ", 1)[0]
             if rid == head or rid.startswith(head + "/"):
                 node = top
-                rest = rid[len(head) + 1:]
+                rest = rid[len(head) + 1 :]
                 for segment in rest.split("/") if rest else []:
-                    found = [c for c in node.children
-                             if c.label.plain.split(" ", 1)[0] == segment]
+                    found = [
+                        c
+                        for c in node.children
+                        if c.label.plain.split(" ", 1)[0] == segment
+                    ]
                     assert len(found) == 1, (rid, segment)
                     node = found[0]
                 return node
@@ -675,8 +926,12 @@ def _pane(root, rids, size=(240, 60)):
                 outline.move_cursor(node)
                 await _settle(pilot)
                 rendered = app.query_one("#cursor").render()
-                shown.append((label, rendered.plain if hasattr(rendered, "plain")
-                              else str(rendered)))
+                shown.append(
+                    (
+                        label,
+                        rendered.plain if hasattr(rendered, "plain") else str(rendered),
+                    )
+                )
         return shown
 
     return asyncio.run(go())

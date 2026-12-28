@@ -20,6 +20,7 @@ plays `loop.py on --no-start`; the tab and pane lists are the fake's. The loop f
 files in a temp git folder. Where a launcher must run, `herdr_loop.main` runs with fakes too.
 No herdr starts, no process is spawned and nothing is typed into a real pane.
 """
+
 import datetime as dt
 import json
 import os
@@ -33,14 +34,17 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 LOOP_PY = ROOT / "workflows" / "tools" / "loop.py"
 
-SESSION = "w9:pW"          # the pane of the session that runs the start
-LAUNCHER = "w9:p5"         # the pane a leftover launcher.json names
-SPACE = "ws-7"             # the session pane's space
-NEWTAB, NEWPANE = "ws-7:t4", "ws-7:p8"       # the first tab a start opens
-NEWTAB2 = "ws-7:t5"                          # the second one
-OWNTAB, OWNPANE = "ws-7:t6", "ws-7:p11"      # the tab tab.json names
-OTHER, OTHERPANE = "ws-7:t2", "ws-7:p3"      # a free sdlc-loop tab that is not the repo's own
-DEAD_PID = 2000000011      # a pid no process holds
+SESSION = "w9:pW"  # the pane of the session that runs the start
+LAUNCHER = "w9:p5"  # the pane a leftover launcher.json names
+SPACE = "ws-7"  # the session pane's space
+NEWTAB, NEWPANE = "ws-7:t4", "ws-7:p8"  # the first tab a start opens
+NEWTAB2 = "ws-7:t5"  # the second one
+OWNTAB, OWNPANE = "ws-7:t6", "ws-7:p11"  # the tab tab.json names
+OTHER, OTHERPANE = (
+    "ws-7:t2",
+    "ws-7:p3",
+)  # a free sdlc-loop tab that is not the repo's own
+DEAD_PID = 2000000011  # a pid no process holds
 T0 = 1000.0
 
 ON_LINE = "session loop on; a launcher may now restart this repo's sessions"
@@ -68,13 +72,31 @@ def load():
 
 
 def process_info_json(pane, argvs):
-    procs = [{"argv": list(a), "argv0": a[0], "cmdline": " ".join(a), "cwd": str(ROOT),
-              "name": Path(a[0]).name, "pid": 4000 + i} for i, a in enumerate(argvs)]
-    return json.dumps({"id": "cli:pane:process_info",
-                       "result": {"process_info": {"foreground_process_group_id": 4000,
-                                                   "foreground_processes": procs,
-                                                   "pane_id": pane, "shell_pid": 3999},
-                                  "type": "pane_process_info"}})
+    procs = [
+        {
+            "argv": list(a),
+            "argv0": a[0],
+            "cmdline": " ".join(a),
+            "cwd": str(ROOT),
+            "name": Path(a[0]).name,
+            "pid": 4000 + i,
+        }
+        for i, a in enumerate(argvs)
+    ]
+    return json.dumps(
+        {
+            "id": "cli:pane:process_info",
+            "result": {
+                "process_info": {
+                    "foreground_process_group_id": 4000,
+                    "foreground_processes": procs,
+                    "pane_id": pane,
+                    "shell_pid": 3999,
+                },
+                "type": "pane_process_info",
+            },
+        }
+    )
 
 
 def stamp(age, shift=dt.timedelta(0)):
@@ -122,13 +144,13 @@ class Harness:
         monkeypatch.setenv("HERDR_PANE_ID", SESSION)
         monkeypatch.chdir(self.repo)
         self.tabs, self.panes = [], []
-        self.calls = []        # (kind, argv); kind is git, loop or herdr
-        self.fail = {}         # "tab create" -> exit code of that herdr call
+        self.calls = []  # (kind, argv); kind is git, loop or herdr
+        self.fail = {}  # "tab create" -> exit code of that herdr call
         self.loop_exit = 0
-        self.hooks = {}        # "pane run" -> fn run once, before that call is answered
-        self.lock_at = {}      # call -> start.lock's text when the call was made, or None
-        self.record_at = {}    # call -> tab.json's text when the call was made, or None
-        self.created = []      # the tabs `herdr tab create` opened
+        self.hooks = {}  # "pane run" -> fn run once, before that call is answered
+        self.lock_at = {}  # call -> start.lock's text when the call was made, or None
+        self.record_at = {}  # call -> tab.json's text when the call was made, or None
+        self.created = []  # the tabs `herdr tab create` opened
 
     # the loop folder
     def write(self, name, record):
@@ -140,17 +162,27 @@ class Harness:
         return (self.folder / name).exists()
 
     def text(self, name):
-        return (self.folder / name).read_text(encoding="utf-8") if self.exists(name) else None
+        return (
+            (self.folder / name).read_text(encoding="utf-8")
+            if self.exists(name)
+            else None
+        )
 
     def record(self, name, why=""):
-        assert self.exists(name), f"{name} does not stand in the loop folder {why}".strip()
+        assert self.exists(name), (
+            f"{name} does not stand in the loop folder {why}".strip()
+        )
         try:
             return json.loads(self.text(name))
         except ValueError:
             pytest.fail(f"{name} is not JSON: {self.text(name)!r}")
 
     def names(self):
-        return sorted(p.name for p in self.folder.iterdir()) if self.folder.exists() else None
+        return (
+            sorted(p.name for p in self.folder.iterdir())
+            if self.folder.exists()
+            else None
+        )
 
     def lock(self, age=None, mtime_age=None, text=None, pid=DEAD_PID):
         """Write start.lock as an earlier start left it."""
@@ -164,18 +196,33 @@ class Harness:
 
     # the space
     def add_tab(self, tab, *panes, label="sdlc-loop", cwd=None, **more):
-        self.tabs.append({"tab_id": tab, "label": label, "workspace_id": SPACE,
-                          "pane_count": len(panes), "focused": False,
-                          "agent_status": "unknown"})
+        self.tabs.append(
+            {
+                "tab_id": tab,
+                "label": label,
+                "workspace_id": SPACE,
+                "pane_count": len(panes),
+                "focused": False,
+                "agent_status": "unknown",
+            }
+        )
         for pane in panes:
-            self.panes.append({"pane_id": pane, "tab_id": tab, "workspace_id": SPACE,
-                               "cwd": str(self.repo) if cwd is None else str(cwd),
-                               "agent_status": "unknown", **more})
+            self.panes.append(
+                {
+                    "pane_id": pane,
+                    "tab_id": tab,
+                    "workspace_id": SPACE,
+                    "cwd": str(self.repo) if cwd is None else str(cwd),
+                    "agent_status": "unknown",
+                    **more,
+                }
+            )
 
     # the seam
     def run(self, argv, cwd=None, **kwargs):
-        assert isinstance(argv, list) and argv and all(isinstance(a, str) for a in argv), \
-            f"run must get an argument list of strings, got {argv!r}"
+        assert (
+            isinstance(argv, list) and argv and all(isinstance(a, str) for a in argv)
+        ), f"run must get an argument list of strings, got {argv!r}"
         if argv[0] == "git":
             self.calls.append(("git", list(argv)))
             return self._git(argv)
@@ -192,24 +239,57 @@ class Harness:
         if sub in self.fail:
             return (self.fail[sub], "")
         if sub == "pane get":
-            pane = {"pane_id": argv[3], "workspace_id": SPACE, "tab_id": f"{SPACE}:t1",
-                    "cwd": str(self.repo), "agent": "claude", "agent_status": "idle"}
-            return (0, json.dumps({"id": "cli:pane:get",
-                                   "result": {"pane": pane, "type": "pane_info"}}))
+            pane = {
+                "pane_id": argv[3],
+                "workspace_id": SPACE,
+                "tab_id": f"{SPACE}:t1",
+                "cwd": str(self.repo),
+                "agent": "claude",
+                "agent_status": "idle",
+            }
+            return (
+                0,
+                json.dumps(
+                    {
+                        "id": "cli:pane:get",
+                        "result": {"pane": pane, "type": "pane_info"},
+                    }
+                ),
+            )
         if sub == "pane process-info":
             return (0, process_info_json(argv[-1], [SHELL_ARGV]))
         if sub in ("tab list", "pane list"):
             kind = argv[1] + "s"
-            return (0, json.dumps({"id": f"cli:{argv[1]}:list", "result": {
-                kind: list(getattr(self, kind)), "type": f"{argv[1]}_list"}}))
+            return (
+                0,
+                json.dumps(
+                    {
+                        "id": f"cli:{argv[1]}:list",
+                        "result": {
+                            kind: list(getattr(self, kind)),
+                            "type": f"{argv[1]}_list",
+                        },
+                    }
+                ),
+            )
         if sub == "tab create":
             n = len(self.created)
             tab, pane = f"{SPACE}:t{4 + n}", f"{SPACE}:p{8 + n}"
             self.created.append(tab)
             self.add_tab(tab, pane)
-            return (0, json.dumps({"id": "cli:tab:create", "result": {
-                "root_pane": {"pane_id": pane, "tab_id": tab},
-                "tab": {"tab_id": tab, "focused": False}, "type": "tab_created"}}))
+            return (
+                0,
+                json.dumps(
+                    {
+                        "id": "cli:tab:create",
+                        "result": {
+                            "root_pane": {"pane_id": pane, "tab_id": tab},
+                            "tab": {"tab_id": tab, "focused": False},
+                            "type": "tab_created",
+                        },
+                    }
+                ),
+            )
         return (0, "")
 
     def _observe(self, call):
@@ -239,7 +319,11 @@ class Harness:
 
     # views of the log
     def herdr(self, *words):
-        return [a for k, a in self.calls if k == "herdr" and a[1:1 + len(words)] == list(words)]
+        return [
+            a
+            for k, a in self.calls
+            if k == "herdr" and a[1 : 1 + len(words)] == list(words)
+        ]
 
     def loop_runs(self):
         return [a for k, a in self.calls if k == "loop"]
@@ -249,9 +333,13 @@ class Harness:
         return [a[3] for a in self.herdr("pane", "run")]
 
     def assert_tabs_left_alone(self):
-        assert self.herdr("tab", "close") == [] and self.herdr("tab", "rename") == [], \
+        assert self.herdr("tab", "close") == [] and self.herdr("tab", "rename") == [], (
             "the start closes and renames no tab"
-        assert self.herdr("pane", "send-text") == [] and self.herdr("pane", "send-keys") == []
+        )
+        assert (
+            self.herdr("pane", "send-text") == []
+            and self.herdr("pane", "send-keys") == []
+        )
         assert self.herdr("pane", "close") == []
 
     # the launcher
@@ -274,8 +362,14 @@ class Harness:
             if argv[0] == "git":
                 return (0, self.git_dir.as_posix() + "\n")
             if argv[1:3] == ["pane", "get"]:
-                pane = {"pane_id": argv[3], "cwd": str(self.repo), "workspace_id": SPACE,
-                        "tab_id": f"{SPACE}:t1", "agent": "claude", "agent_status": "idle"}
+                pane = {
+                    "pane_id": argv[3],
+                    "cwd": str(self.repo),
+                    "workspace_id": SPACE,
+                    "tab_id": f"{SPACE}:t1",
+                    "agent": "claude",
+                    "agent_status": "idle",
+                }
                 return (0, json.dumps({"result": {"pane": pane, "type": "pane_info"}}))
             if argv[1:3] == ["pane", "process-info"]:
                 return (0, process_info_json(argv[-1], [[r"C:\bin\claude.exe"]]))
@@ -287,7 +381,9 @@ class Harness:
                 seen["launcher"] = self.exists("launcher.json")
                 (self.folder / "loop.json").unlink(missing_ok=True)
             now[0] += seconds
-            assert now[0] < T0 + 600, "the launcher did not end after loop.json was removed"
+            assert now[0] < T0 + 600, (
+                "the launcher did not end after loop.json was removed"
+            )
 
         self.capsys.readouterr()
         code = herdr_loop.main([SESSION], run, sleep, lambda: now[0])
@@ -300,6 +396,7 @@ class Harness:
 def make(tmp_path, monkeypatch, capsys):
     def build(**kw):
         return Harness(tmp_path, monkeypatch, capsys, **kw)
+
     return build
 
 
@@ -311,11 +408,14 @@ def assert_new_tab(h, code, lines, err):
     creates = h.herdr("tab", "create")
     assert len(creates) == 1, f"one new tab, got {len(creates)}"
     assert "--no-focus" in creates[0]
-    assert h.typed_panes() == [NEWPANE], \
+    assert h.typed_panes() == [NEWPANE], (
         f"only the new tab's pane gets the command, got {h.typed_panes()}"
+    )
     assert h.herdr("pane", "run")[0][4] == f'python "{load().LAUNCHER}" {SESSION}'
-    assert h.record("tab.json", "after the start typed into a new tab") == \
-        {"tab": NEWTAB, "pane": NEWPANE}
+    assert h.record("tab.json", "after the start typed into a new tab") == {
+        "tab": NEWTAB,
+        "pane": NEWPANE,
+    }
     h.assert_tabs_left_alone()
 
 
@@ -323,8 +423,9 @@ def assert_own_tab(h, code, lines, err):
     """The own tab got the command and no tab was opened."""
     assert code == 0 and err == ""
     assert h.herdr("tab", "create") == [], "no second sdlc-loop tab opens"
-    assert h.typed_panes() == [OWNPANE], \
+    assert h.typed_panes() == [OWNPANE], (
         f"only the own tab's pane gets the command, got {h.typed_panes()}"
+    )
     assert lines == [started(OWNTAB)], f"the line names the own tab, got {lines!r}"
     assert h.record("tab.json") == {"tab": OWNTAB, "pane": OWNPANE}
     h.assert_tabs_left_alone()
@@ -333,15 +434,19 @@ def assert_own_tab(h, code, lines, err):
 def assert_own_lock(record, since):
     """start.lock is this process's, made now."""
     assert isinstance(record, dict) and set(record) == {"pid", "at"}, record
-    assert record["pid"] == os.getpid(), f"the lock names the start's own pid, got {record}"
+    assert record["pid"] == os.getpid(), (
+        f"the lock names the start's own pid, got {record}"
+    )
     try:
         at = dt.datetime.fromisoformat(record["at"])
     except (TypeError, ValueError):
         pytest.fail(f"`at` is not an ISO time: {record}")
     assert at.tzinfo is not None, f"`at` carries its UTC offset: {record}"
-    assert since - dt.timedelta(seconds=1) <= at <= \
-        dt.datetime.now(dt.timezone.utc) + dt.timedelta(seconds=1), \
-        f"`at` is not the time of this start: {record}"
+    assert (
+        since - dt.timedelta(seconds=1)
+        <= at
+        <= dt.datetime.now(dt.timezone.utc) + dt.timedelta(seconds=1)
+    ), f"`at` is not the time of this start: {record}"
 
 
 def now_to_the_second():
@@ -350,7 +455,9 @@ def now_to_the_second():
 
 def assert_stopped_by_the_lock(h, code, lines, err, before):
     assert code == 0
-    assert lines == [] and err == "", f"a start that meets the lock prints nothing: {lines!r}"
+    assert lines == [] and err == "", (
+        f"a start that meets the lock prints nothing: {lines!r}"
+    )
     assert h.typed_panes() == [], "a start that meets the lock types nothing"
     assert h.herdr("tab", "create") == [] and h.herdr("pane", "get") == []
     assert h.loop_runs() == [], "it turns no loop on"
@@ -364,27 +471,46 @@ def assert_took_over(h, code, lines, err, since):
     assert lines == [started(NEWTAB)], f"the start runs a launcher, got {lines!r}"
     assert h.typed_panes() == [NEWPANE]
     assert_own_lock(h.record("start.lock", "after a start that typed"), since)
-    assert h.lock_at["pane run"] == h.text("start.lock"), "the lock is held while it types"
-    assert h.names() == ["loop.json", "start.lock", "tab.json"], \
+    assert h.lock_at["pane run"] == h.text("start.lock"), (
+        "the lock is held while it types"
+    )
+    assert h.names() == ["loop.json", "start.lock", "tab.json"], (
         f"the old lock is removed, not left aside: {h.names()}"
+    )
 
 
 # ----------------------------------------------------------------------------------------
 # SC3.1: a free sdlc-loop tab that is not the own tab gets nothing
 
+
 @pytest.mark.parametrize("args", [(), ("--resume",)], ids=["no-option", "resume"])
 def test_sc3_1_an_empty_sdlc_loop_tab_that_is_not_the_own_tab_gets_nothing_and_a_new_tab_opens(
-        make, args):
+    make, args
+):
     h = make()
     h.add_tab(OTHER, OTHERPANE)
-    h.add_tab(OWNTAB, OWNPANE)         # free too, but no tab.json names it
+    h.add_tab(OWNTAB, OWNPANE)  # free too, but no tab.json names it
     assert_new_tab(h, *h.start(*args))
-    assert h.record_at["pane run"] is None, "tab.json is written after `herdr pane run`, not before"
+    assert h.record_at["pane run"] is None, (
+        "tab.json is written after `herdr pane run`, not before"
+    )
 
 
-@pytest.mark.parametrize("which", ["gone", "relabelled", "split", "an-agent", "another-folder",
-                                   "another-pane", "pane-moved"])
-def test_sc3_1_an_own_tab_that_is_not_free_reads_as_none_and_a_new_tab_opens(make, which):
+@pytest.mark.parametrize(
+    "which",
+    [
+        "gone",
+        "relabelled",
+        "split",
+        "an-agent",
+        "another-folder",
+        "another-pane",
+        "pane-moved",
+    ],
+)
+def test_sc3_1_an_own_tab_that_is_not_free_reads_as_none_and_a_new_tab_opens(
+    make, which
+):
     # `gone` is G1.3 item 8: tab.json names a tab herdr no longer lists.
     h = make()
     h.add_tab(OTHER, OTHERPANE)
@@ -398,16 +524,20 @@ def test_sc3_1_an_own_tab_that_is_not_free_reads_as_none_and_a_new_tab_opens(mak
         h.add_tab(OWNTAB, OWNPANE, cwd=h.tmp_path / "elsewhere")
     elif which == "another-pane":
         h.add_tab(OWNTAB, "ws-7:p12")
-    elif which == "pane-moved":         # the recorded pane now sits in a tab not recorded
+    elif which == "pane-moved":  # the recorded pane now sits in a tab not recorded
         h.add_tab("ws-7:t9", OWNPANE)
     h.write("tab.json", {"tab": OWNTAB, "pane": OWNPANE})
     assert_new_tab(h, *h.start())
 
 
-@pytest.mark.parametrize("text", ["{ not json", "", '{"tab": "ws-7:t6", "pa',
-                                  '{"tab": "ws-7:t6"}'],
-                         ids=["not-json", "empty", "cut-off", "no-pane-key"])
-def test_sc3_1_a_tab_json_that_does_not_parse_reads_as_absent_and_a_new_tab_opens(make, text):
+@pytest.mark.parametrize(
+    "text",
+    ["{ not json", "", '{"tab": "ws-7:t6", "pa', '{"tab": "ws-7:t6"}'],
+    ids=["not-json", "empty", "cut-off", "no-pane-key"],
+)
+def test_sc3_1_a_tab_json_that_does_not_parse_reads_as_absent_and_a_new_tab_opens(
+    make, text
+):
     h = make()
     h.add_tab(OTHER, OTHERPANE)
     h.add_tab(OWNTAB, OWNPANE)
@@ -418,11 +548,13 @@ def test_sc3_1_a_tab_json_that_does_not_parse_reads_as_absent_and_a_new_tab_open
 # ----------------------------------------------------------------------------------------
 # SC3.2: the own tab takes the next start
 
+
 @pytest.mark.parametrize("state", ["loop-on", "loop-off", "loop-off-resume"])
 def test_sc3_2_the_free_tab_that_tab_json_names_gets_the_launcher_past_another_sdlc_loop_tab(
-        make, state):
+    make, state
+):
     h = make(loop=state == "loop-on")
-    h.add_tab(OTHER, OTHERPANE)                      # listed first
+    h.add_tab(OTHER, OTHERPANE)  # listed first
     h.add_tab(OWNTAB, OWNPANE)
     h.write("tab.json", {"tab": OWNTAB, "pane": OWNPANE})
     code, lines, err = h.start(*(["--resume"] if state == "loop-off-resume" else []))
@@ -441,13 +573,16 @@ def test_sc3_2_after_its_launcher_exits_the_own_tab_gets_the_next_starts_launche
         code, seen = h.run_launcher(NEWPANE)
         assert code == 0 and seen, f"round {round_}: the launcher ran and ended"
         assert not h.exists("launcher.json")
-        assert h.record("tab.json", "after its launcher exited") == \
-            {"tab": NEWTAB, "pane": NEWPANE}
+        assert h.record("tab.json", "after its launcher exited") == {
+            "tab": NEWTAB,
+            "pane": NEWPANE,
+        }
         h.calls.clear()
         code, lines, err = h.start()
         assert code == 0 and err == ""
-        assert h.typed_panes() == [NEWPANE], \
+        assert h.typed_panes() == [NEWPANE], (
             f"round {round_}: the own tab gets the launcher, got {h.typed_panes()}"
+        )
         assert lines == [started(NEWTAB)]
         assert h.herdr("tab", "create") == [], "no other sdlc-loop tab opens"
     assert h.created == [NEWTAB]
@@ -456,7 +591,10 @@ def test_sc3_2_after_its_launcher_exits_the_own_tab_gets_the_next_starts_launche
 # ----------------------------------------------------------------------------------------
 # SC4.1: two starts at the same time
 
-def test_sc4_1_of_two_starts_at_the_same_moment_one_types_and_the_other_prints_nothing(make):
+
+def test_sc4_1_of_two_starts_at_the_same_moment_one_types_and_the_other_prints_nothing(
+    make,
+):
     # A leftover launcher.json names a dead launcher, so each start asks herdr for its pane's
     # process: both wait there until each has read "no launcher", then go on together.
     h = make()
@@ -477,7 +615,7 @@ def test_sc4_1_of_two_starts_at_the_same_moment_one_types_and_the_other_prints_n
     def one():
         try:
             codes.append(load().main([], run))
-        except BaseException as err:      # reported by the assertion below
+        except BaseException as err:  # reported by the assertion below
             errors.append(repr(err))
 
     threads = [threading.Thread(target=one, daemon=True) for _ in range(2)]
@@ -495,7 +633,8 @@ def test_sc4_1_of_two_starts_at_the_same_moment_one_types_and_the_other_prints_n
 
 @pytest.mark.parametrize("point", ["pane get", "tab create", "pane run"])
 def test_sc4_1_a_start_that_runs_while_another_is_under_way_types_nothing_and_exits_0(
-        make, point):
+    make, point
+):
     h = make()
     second = {}
 
@@ -511,9 +650,12 @@ def test_sc4_1_a_start_that_runs_while_another_is_under_way_types_nothing_and_ex
     h.hooks[point] = other
     code, lines, err = h.start()
     assert second, f"the first start never made the call `{point}`"
-    assert second["result"] == (0, [], ""), \
+    assert second["result"] == (0, [], ""), (
         f"the second start prints nothing and exits 0, got {second['result']!r}"
-    assert second["herdr"] == [], f"the second start calls no herdr, got {second['herdr']}"
+    )
+    assert second["herdr"] == [], (
+        f"the second start calls no herdr, got {second['herdr']}"
+    )
     assert second["lock"] is not None, f"the first start holds start.lock at `{point}`"
     assert second["lock_after"] == second["lock"]
     assert (code, lines, err) == (0, [started()], "")
@@ -522,7 +664,8 @@ def test_sc4_1_a_start_that_runs_while_another_is_under_way_types_nothing_and_ex
 
 @pytest.mark.parametrize("left", ["no-lock", "stale-lock", "stale-unreadable-lock"])
 def test_sc4_1_the_lock_is_made_with_o_excl_so_a_start_that_loses_the_create_types_nothing(
-        make, monkeypatch, left):
+    make, monkeypatch, left
+):
     # The second start runs whole just before the first one creates the lock where none stands:
     # a lock that is read and then written, or a stale lock written over, would let both type.
     h = make()
@@ -534,8 +677,12 @@ def test_sc4_1_the_lock_is_made_with_o_excl_so_a_start_that_loses_the_create_typ
     second = {}
 
     def fake_open(path, flags, *args, **kwargs):
-        if (os.path.basename(os.fsdecode(path)) == "start.lock" and flags & os.O_EXCL
-                and not second and not os.path.exists(path)):
+        if (
+            os.path.basename(os.fsdecode(path)) == "start.lock"
+            and flags & os.O_EXCL
+            and not second
+            and not os.path.exists(path)
+        ):
             second["flags"] = flags
             first_so_far = h.capsys.readouterr()
             second["result"] = h.start()
@@ -544,37 +691,58 @@ def test_sc4_1_the_lock_is_made_with_o_excl_so_a_start_that_loses_the_create_typ
 
     monkeypatch.setattr(os, "open", fake_open)
     code, lines, err = h.start()
-    assert second, "the start never made start.lock by os.open with O_EXCL where none stood"
+    assert second, (
+        "the start never made start.lock by os.open with O_EXCL where none stood"
+    )
     assert second["flags"] & os.O_CREAT
     assert second["result"] == (0, [started()], ""), second["result"]
-    assert (code, lines, err) == (0, [], ""), \
+    assert (code, lines, err) == (0, [], ""), (
         f"the start that loses the create prints nothing and exits 0: {(code, lines, err)!r}"
-    assert h.typed_panes() == [NEWPANE], f"one launcher's command, got {h.typed_panes()}"
+    )
+    assert h.typed_panes() == [NEWPANE], (
+        f"one launcher's command, got {h.typed_panes()}"
+    )
 
 
-@pytest.mark.parametrize("state", ["plain", "resume", "resume-loop-turned-on-meanwhile"])
+@pytest.mark.parametrize(
+    "state", ["plain", "resume", "resume-loop-turned-on-meanwhile"]
+)
 @pytest.mark.parametrize("alive", ["by-pid", "by-pane"])
 def test_sc4_1_a_launcher_that_comes_up_before_the_lock_is_made_gets_no_second_launcher(
-        make, monkeypatch, state, alive):
+    make, monkeypatch, state, alive
+):
     # Issue #334: this start reads no launcher; then the launcher of an earlier start writes
     # launcher.json and removes that start's lock, so this start's create meets no start.lock.
     h = make(loop=state != "resume-loop-turned-on-meanwhile")
-    record = {"pane": LAUNCHER, "pid": os.getpid() if alive == "by-pid" else DEAD_PID,
-              "watching": SESSION}
-    launcher_argv = [r"C:\Python313\python.exe", str(ROOT / "herdr" / "herdr_loop.py"), SESSION]
+    record = {
+        "pane": LAUNCHER,
+        "pid": os.getpid() if alive == "by-pid" else DEAD_PID,
+        "watching": SESSION,
+    }
+    launcher_argv = [
+        r"C:\Python313\python.exe",
+        str(ROOT / "herdr" / "herdr_loop.py"),
+        SESSION,
+    ]
     real_run, real_open = h.run, os.open
     came_up = {}
 
     def run(argv, cwd=None, **kwargs):
         answer = real_run(argv, cwd, **kwargs)
-        if (alive == "by-pane" and argv[1:3] == ["pane", "process-info"]
-                and argv[-1] == LAUNCHER):
+        if (
+            alive == "by-pane"
+            and argv[1:3] == ["pane", "process-info"]
+            and argv[-1] == LAUNCHER
+        ):
             return (0, process_info_json(LAUNCHER, [launcher_argv]))
         return answer
 
     def fake_open(path, flags, *args, **kwargs):
-        if (os.path.basename(os.fsdecode(path)) == "start.lock" and flags & os.O_EXCL
-                and not came_up):
+        if (
+            os.path.basename(os.fsdecode(path)) == "start.lock"
+            and flags & os.O_EXCL
+            and not came_up
+        ):
             h.write("loop.json", {"on": "2026-12-10T10:00:00"})
             h.write("launcher.json", record)
             (h.folder / "start.lock").unlink(missing_ok=True)
@@ -585,41 +753,58 @@ def test_sc4_1_a_launcher_that_comes_up_before_the_lock_is_made_gets_no_second_l
     monkeypatch.setattr(os, "open", fake_open)
     code, lines, err = h.start(*([] if state == "plain" else ["--resume"]))
     assert came_up, "the start never made start.lock by os.open with O_EXCL"
-    assert h.typed_panes() == [], \
+    assert h.typed_panes() == [], (
         f"a launcher is alive once the lock is taken: no second one, got {h.typed_panes()}"
+    )
     assert h.herdr("tab", "create") == [], "no tab opens"
-    assert (code, lines, err) == (0, [], ""), \
+    assert (code, lines, err) == (0, [], ""), (
         f"the start prints nothing and exits 0: {(code, lines, err)!r}"
-    later = [a[1:3] for k, a in h.calls[came_up["calls"]:] if k == "herdr"]
-    assert [c for c in later if c != ["pane", "process-info"]] == [], \
+    )
+    later = [a[1:3] for k, a in h.calls[came_up["calls"] :] if k == "herdr"]
+    assert [c for c in later if c != ["pane", "process-info"]] == [], (
         f"after the lock, only the live-launcher check may call herdr, got {later}"
+    )
     assert h.loop_runs() == [], "it runs no loop.py"
-    assert h.names() == ["launcher.json", "loop.json"], \
+    assert h.names() == ["launcher.json", "loop.json"], (
         f"the start removes its own lock and leaves no lock file: {h.names()}"
-    assert h.record("launcher.json") == record, "the live launcher's file is left as it was"
+    )
+    assert h.record("launcher.json") == record, (
+        "the live launcher's file is left as it was"
+    )
     h.assert_tabs_left_alone()
 
 
-@pytest.mark.parametrize("state", ["loop-on", "loop-off-resume", "no-loop-folder-resume"])
-def test_sc4_1_the_start_holds_its_own_lock_before_it_turns_the_loop_on_or_types(make, state):
+@pytest.mark.parametrize(
+    "state", ["loop-on", "loop-off-resume", "no-loop-folder-resume"]
+)
+def test_sc4_1_the_start_holds_its_own_lock_before_it_turns_the_loop_on_or_types(
+    make, state
+):
     h = make(ran=state != "no-loop-folder-resume", loop=state == "loop-on")
     since = now_to_the_second()
     code, lines, err = h.start(*([] if state == "loop-on" else ["--resume"]))
     assert code == 0 and err == "" and lines[-1:] == [started()], lines
     calls = ["pane run"] + ([] if state == "loop-on" else ["loop"])
     for call in calls:
-        assert h.lock_at.get(call) is not None, f"start.lock does not stand at the `{call}` call"
+        assert h.lock_at.get(call) is not None, (
+            f"start.lock does not stand at the `{call}` call"
+        )
         assert_own_lock(json.loads(h.lock_at[call]), since)
 
 
 # ----------------------------------------------------------------------------------------
 # SC4.2: after an earlier start typed, before its launcher wrote launcher.json
 
-@pytest.mark.parametrize("args", [(), ("--resume",), ("--resume", "--no-loop")],
-                         ids=["no-option", "resume", "resume-no-loop"])
+
+@pytest.mark.parametrize(
+    "args",
+    [(), ("--resume",), ("--resume", "--no-loop")],
+    ids=["no-option", "resume", "resume-no-loop"],
+)
 @pytest.mark.parametrize("first", ["new-tab", "own-tab", "dead-launcher-json"])
 def test_sc4_2_a_start_before_the_typed_launcher_writes_launcher_json_types_nothing(
-        make, first, args):
+    make, first, args
+):
     h = make()
     dead = {"pane": LAUNCHER, "pid": DEAD_PID, "watching": SESSION}
     if first == "own-tab":
@@ -627,29 +812,33 @@ def test_sc4_2_a_start_before_the_typed_launcher_writes_launcher_json_types_noth
         h.write("tab.json", {"tab": OWNTAB, "pane": OWNPANE})
         assert_own_tab(h, *h.start())
     else:
-        if first == "dead-launcher-json":   # an earlier launcher died and left its file
+        if first == "dead-launcher-json":  # an earlier launcher died and left its file
             h.write("launcher.json", dead)
         assert_new_tab(h, *h.start())
     lock = h.text("start.lock")
-    assert lock is not None, "a start that typed leaves its lock for the launcher to remove"
-    if first != "dead-launcher-json":       # the typed launcher has written nothing yet
+    assert lock is not None, (
+        "a start that typed leaves its lock for the launcher to remove"
+    )
+    if first != "dead-launcher-json":  # the typed launcher has written nothing yet
         assert not h.exists("launcher.json")
     h.calls.clear()
     assert h.start(*args) == (0, [], ""), "the second start prints nothing and exits 0"
     assert h.typed_panes() == [], f"no second launcher, got {h.typed_panes()}"
     assert h.herdr("tab", "create") == []
     h.assert_tabs_left_alone()
-    assert not [a for _, a in h.calls if any("herdr_loop.py" in part for part in a)], \
+    assert not [a for _, a in h.calls if any("herdr_loop.py" in part for part in a)], (
         "the second start starts no launcher by any other call"
+    )
     assert h.text("start.lock") == lock
 
 
 def test_sc4_2_a_start_at_any_call_the_typed_launcher_makes_before_launcher_json_types_nothing(
-        make):
+    make,
+):
     h = make()
     code, _, _ = h.start()
     assert code == 0 and h.typed_panes() == [NEWPANE]
-    seconds = []                # (the launcher's call, the second start's result, its panes)
+    seconds = []  # (the launcher's call, the second start's result, its panes)
 
     def second(argv):
         h.calls.clear()
@@ -657,24 +846,31 @@ def test_sc4_2_a_start_at_any_call_the_typed_launcher_makes_before_launcher_json
         seconds.append((argv[:3], result, h.typed_panes()))
 
     code, seen = h.run_launcher(NEWPANE, before_watching=second)
-    assert code == 0 and seen.get("launcher") is True, "the launcher reached its watching line"
+    assert code == 0 and seen.get("launcher") is True, (
+        "the launcher reached its watching line"
+    )
     assert seconds, "the launcher made no call before it wrote launcher.json"
     for call, result, panes in seconds:
         assert panes == [], f"a start at the launcher's `{call}` typed into {panes}"
-        assert result == (0, [], ""), f"a start at the launcher's `{call}` got {result!r}"
+        assert result == (0, [], ""), (
+            f"a start at the launcher's `{call}` got {result!r}"
+        )
 
 
 def test_sc4_2_the_launcher_removes_the_start_lock_at_its_watching_line(make):
     h = make()
     h.lock(age=1)
     code, seen = h.run_launcher(OWNPANE)
-    assert code == 0 and seen.get("launcher") is True, "the launcher reached its watching line"
+    assert code == 0 and seen.get("launcher") is True, (
+        "the launcher reached its watching line"
+    )
     assert seen["lock"] is False, "start.lock still stands beside launcher.json"
     assert not h.exists("start.lock")
 
 
 # ----------------------------------------------------------------------------------------
 # SC4.3: a lock left behind
+
 
 @pytest.mark.parametrize("age", [60, 3600], ids=["60-seconds", "an-hour"])
 @pytest.mark.parametrize("pid", ["dead", "running"])
@@ -695,24 +891,30 @@ def test_sc4_3_a_lock_younger_than_60_seconds_stops_a_start_whatever_its_pid(mak
 
 
 def test_sc4_3_the_age_of_a_lock_is_read_from_at_when_at_parses_not_from_the_file_time(
-        make):
+    make,
+):
     h = make()
-    h.lock(age=50, mtime_age=3600)          # `at` is young, the file is old
+    h.lock(age=50, mtime_age=3600)  # `at` is young, the file is old
     before = h.text("start.lock")
     assert_stopped_by_the_lock(h, *h.start(), before)
-    h.lock(age=120, mtime_age=0)            # `at` is old, the file is young
+    h.lock(age=120, mtime_age=0)  # `at` is old, the file is young
     since = now_to_the_second()
     assert_took_over(h, *h.start(), since)
 
 
-UNREADABLE = {"empty": "", "not-json": "{ not json", "no-at-key": '{"pid": 4120}',
-              "at-not-a-time": '{"pid": 4120, "at": "soon"}',
-              "at-a-number": '{"pid": 4120, "at": 7}'}
+UNREADABLE = {
+    "empty": "",
+    "not-json": "{ not json",
+    "no-at-key": '{"pid": 4120}',
+    "at-not-a-time": '{"pid": 4120, "at": "soon"}',
+    "at-a-number": '{"pid": 4120, "at": 7}',
+}
 
 
 @pytest.mark.parametrize("text", list(UNREADABLE.values()), ids=list(UNREADABLE))
 def test_sc4_3_a_lock_whose_at_does_not_parse_and_whose_file_is_60_seconds_old_stops_no_start(
-        make, text):
+    make, text
+):
     h = make()
     h.lock(text=text, mtime_age=60)
     since = now_to_the_second()
@@ -721,7 +923,8 @@ def test_sc4_3_a_lock_whose_at_does_not_parse_and_whose_file_is_60_seconds_old_s
 
 @pytest.mark.parametrize("text", list(UNREADABLE.values()), ids=list(UNREADABLE))
 def test_sc4_3_a_lock_whose_at_does_not_parse_and_whose_file_is_younger_stops_the_start(
-        make, text):
+    make, text
+):
     h = make()
     h.lock(text=text, mtime_age=50)
     before = h.text("start.lock")
@@ -737,56 +940,77 @@ MINUTE = dt.timedelta(minutes=1)
 
 
 @pytest.mark.parametrize("left", ["no-lock", "stale-lock"])
-def test_sc4_3_the_start_writes_at_as_the_local_time_to_the_second_with_its_utc_offset(make, left):
+def test_sc4_3_the_start_writes_at_as_the_local_time_to_the_second_with_its_utc_offset(
+    make, left
+):
     h = make()
     if left == "stale-lock":
         h.lock(age=120)
     since = now_to_the_second()
     h.start()
     record = h.record("start.lock", "after a start that typed")
-    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}", str(record["at"])), \
-        f"`at` is a time to the second with its UTC offset, got {record['at']!r}"
+    assert re.fullmatch(
+        r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}", str(record["at"])
+    ), f"`at` is a time to the second with its UTC offset, got {record['at']!r}"
     assert_own_lock(record, since)
     at = dt.datetime.fromisoformat(record["at"])
-    assert at.utcoffset() == at.astimezone().utcoffset(), \
+    assert at.utcoffset() == at.astimezone().utcoffset(), (
         f"`at` is the machine's local time, got {record['at']!r}"
+    )
 
 
-@pytest.mark.parametrize("shift", [2 * MINUTE, -2 * MINUTE, HOURS_AHEAD, HOURS_BEHIND],
-                         ids=["2-minutes-ahead", "2-minutes-behind", "hours-ahead",
-                              "hours-behind"])
-def test_sc4_3_a_fresh_lock_written_in_another_zones_offset_stops_the_start(make, shift):
+@pytest.mark.parametrize(
+    "shift",
+    [2 * MINUTE, -2 * MINUTE, HOURS_AHEAD, HOURS_BEHIND],
+    ids=["2-minutes-ahead", "2-minutes-behind", "hours-ahead", "hours-behind"],
+)
+def test_sc4_3_a_fresh_lock_written_in_another_zones_offset_stops_the_start(
+    make, shift
+):
     h = make()
     h.lock(text=lock_text(stamp(1, shift)), mtime_age=3600)
     before = h.text("start.lock")
     assert_stopped_by_the_lock(h, *h.start(), before)
 
 
-@pytest.mark.parametrize("shift", [MINUTE, HOURS_AHEAD, HOURS_BEHIND],
-                         ids=["1-minute-ahead", "hours-ahead", "hours-behind"])
-def test_sc4_3_a_lock_60_seconds_old_written_in_another_zones_offset_stops_no_start(make, shift):
+@pytest.mark.parametrize(
+    "shift",
+    [MINUTE, HOURS_AHEAD, HOURS_BEHIND],
+    ids=["1-minute-ahead", "hours-ahead", "hours-behind"],
+)
+def test_sc4_3_a_lock_60_seconds_old_written_in_another_zones_offset_stops_no_start(
+    make, shift
+):
     h = make()
     h.lock(text=lock_text(stamp(60, shift)), mtime_age=0)
     since = now_to_the_second()
     assert_took_over(h, *h.start(), since)
 
 
-@pytest.mark.parametrize("shift", [dt.timedelta(0), HOURS_AHEAD, HOURS_BEHIND],
-                         ids=["local-offset", "hours-ahead", "hours-behind"])
+@pytest.mark.parametrize(
+    "shift",
+    [dt.timedelta(0), HOURS_AHEAD, HOURS_BEHIND],
+    ids=["local-offset", "hours-ahead", "hours-behind"],
+)
 @pytest.mark.parametrize("ahead", [5, 50])
 def test_sc4_3_an_at_no_more_than_60_seconds_in_the_future_is_young_and_stops_the_start(
-        make, ahead, shift):
+    make, ahead, shift
+):
     h = make()
     h.lock(text=lock_text(stamp(-ahead, shift)), mtime_age=3600)
     before = h.text("start.lock")
     assert_stopped_by_the_lock(h, *h.start(), before)
 
 
-@pytest.mark.parametrize("shift", [dt.timedelta(0), HOURS_AHEAD, HOURS_BEHIND],
-                         ids=["local-offset", "hours-ahead", "hours-behind"])
+@pytest.mark.parametrize(
+    "shift",
+    [dt.timedelta(0), HOURS_AHEAD, HOURS_BEHIND],
+    ids=["local-offset", "hours-ahead", "hours-behind"],
+)
 @pytest.mark.parametrize("ahead", [90, 86400], ids=["90-seconds", "a-day"])
 def test_sc4_3_an_at_more_than_60_seconds_in_the_future_is_abandoned_and_taken_over(
-        make, ahead, shift):
+    make, ahead, shift
+):
     h = make()
     h.lock(text=lock_text(stamp(-ahead, shift)), mtime_age=0)
     since = now_to_the_second()
@@ -795,17 +1019,25 @@ def test_sc4_3_an_at_more_than_60_seconds_in_the_future_is_abandoned_and_taken_o
 
 # an `at` with no offset does not parse: the file's modified time gives the age
 
-@pytest.mark.parametrize("at_age", [1, -5], ids=["at-reads-fresh", "at-reads-just-ahead"])
+
+@pytest.mark.parametrize(
+    "at_age", [1, -5], ids=["at-reads-fresh", "at-reads-just-ahead"]
+)
 def test_sc4_3_an_at_with_no_offset_is_not_read_and_a_file_60_seconds_old_stops_no_start(
-        make, at_age):
+    make, at_age
+):
     h = make()
     h.lock(text=lock_text(no_offset(at_age)), mtime_age=60)
     since = now_to_the_second()
     assert_took_over(h, *h.start(), since)
 
 
-@pytest.mark.parametrize("at_age", [7200, -7200], ids=["at-reads-old", "at-reads-far-ahead"])
-def test_sc4_3_an_at_with_no_offset_is_not_read_and_a_younger_file_stops_the_start(make, at_age):
+@pytest.mark.parametrize(
+    "at_age", [7200, -7200], ids=["at-reads-old", "at-reads-far-ahead"]
+)
+def test_sc4_3_an_at_with_no_offset_is_not_read_and_a_younger_file_stops_the_start(
+    make, at_age
+):
     h = make()
     h.lock(text=lock_text(no_offset(at_age)), mtime_age=50)
     before = h.text("start.lock")
@@ -814,14 +1046,18 @@ def test_sc4_3_an_at_with_no_offset_is_not_read_and_a_younger_file_stops_the_sta
 
 # the file's modified time, when it gives the age, follows the same rule in the future
 
-NO_TIME = {"empty": lambda age: "", "not-json": lambda age: "{ not json",
-           "at-with-no-offset": lambda age: lock_text(no_offset(age))}
+NO_TIME = {
+    "empty": lambda age: "",
+    "not-json": lambda age: "{ not json",
+    "at-with-no-offset": lambda age: lock_text(no_offset(age)),
+}
 
 
 @pytest.mark.parametrize("kind", list(NO_TIME))
 @pytest.mark.parametrize("ahead", [5, 50])
 def test_sc4_3_a_file_time_no_more_than_60_seconds_in_the_future_stops_the_start(
-        make, ahead, kind):
+    make, ahead, kind
+):
     h = make()
     h.lock(text=NO_TIME[kind](7200), mtime_age=-ahead)
     before = h.text("start.lock")
@@ -831,7 +1067,8 @@ def test_sc4_3_a_file_time_no_more_than_60_seconds_in_the_future_stops_the_start
 @pytest.mark.parametrize("kind", list(NO_TIME))
 @pytest.mark.parametrize("ahead", [90, 86400], ids=["90-seconds", "a-day"])
 def test_sc4_3_a_file_time_more_than_60_seconds_in_the_future_is_abandoned_and_taken_over(
-        make, ahead, kind):
+    make, ahead, kind
+):
     h = make()
     h.lock(text=NO_TIME[kind](1), mtime_age=-ahead)
     since = now_to_the_second()
@@ -841,11 +1078,20 @@ def test_sc4_3_a_file_time_more_than_60_seconds_in_the_future_is_abandoned_and_t
 # ----------------------------------------------------------------------------------------
 # a start that cannot start gives its lock up
 
-@pytest.mark.parametrize("fails, own", [("pane get", False), ("tab create", False),
-                                        ("pane run", False), ("pane run", True)],
-                         ids=["pane-get", "tab-create", "pane-run", "own-tab-pane-run"])
+
+@pytest.mark.parametrize(
+    "fails, own",
+    [
+        ("pane get", False),
+        ("tab create", False),
+        ("pane run", False),
+        ("pane run", True),
+    ],
+    ids=["pane-get", "tab-create", "pane-run", "own-tab-pane-run"],
+)
 def test_g13_a_start_that_herdr_fails_removes_its_own_lock_and_the_next_start_types(
-        make, fails, own):
+    make, fails, own
+):
     h = make()
     if own:
         h.add_tab(OWNTAB, OWNPANE)
@@ -856,7 +1102,9 @@ def test_g13_a_start_that_herdr_fails_removes_its_own_lock_and_the_next_start_ty
     assert h.lock_at.get(fails) is not None, f"the start holds start.lock at `{fails}`"
     assert code == 0 and lines + err.splitlines() == [cannot_start(3)], (lines, err)
     assert not h.exists("start.lock"), "the start removes its own lock when herdr fails"
-    assert h.text("tab.json") == record, "no tab got the command: the record does not change"
+    assert h.text("tab.json") == record, (
+        "no tab got the command: the record does not change"
+    )
     h.fail.clear()
     h.calls.clear()
     code, lines, err = h.start()
@@ -868,12 +1116,15 @@ def test_g13_a_start_that_herdr_fails_removes_its_own_lock_and_the_next_start_ty
 
 @pytest.mark.parametrize("state", ["loop-folder", "no-loop-folder"])
 def test_g13_a_resume_whose_loop_py_fails_removes_its_own_lock_and_leaves_the_folder_as_it_was(
-        make, state):
+    make, state
+):
     h = make(ran=state == "loop-folder", loop=False)
     before = h.names()
     h.loop_exit = 7
     code, lines, err = h.start("--resume")
-    assert h.lock_at.get("loop") is not None, "the start holds start.lock when it runs loop.py"
+    assert h.lock_at.get("loop") is not None, (
+        "the start holds start.lock when it runs loop.py"
+    )
     assert code == 0 and lines + err.splitlines() == [cannot_start(7)], (lines, err)
     assert h.names() == before, "no lock stays, and a folder the start made goes again"
     h.loop_exit = 0

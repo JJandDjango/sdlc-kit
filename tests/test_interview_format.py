@@ -20,9 +20,18 @@ FLOWS = SKILL_DIR / "flows"
 TEMPLATE = SKILL_DIR / "templates" / "requirements-document.md.template"
 DESIGN_TEMPLATE = SKILL_DIR / "templates" / "design-document.md.template"
 
-PROMPTLANG_TAGS = {"purpose", "instructions", "variables", "context",
-                   "constraints", "examples", "output", "criteria",
-                   "routing", "directives"}
+PROMPTLANG_TAGS = {
+    "purpose",
+    "instructions",
+    "variables",
+    "context",
+    "constraints",
+    "examples",
+    "output",
+    "criteria",
+    "routing",
+    "directives",
+}
 CHAIN_CHARS = ";|&>"
 CHAR_CEILING = 12_000  # tests/test_skill_interview.py CHAR_CEILING
 
@@ -68,8 +77,9 @@ def _render(origin: str) -> list[str]:
 
 def _blocks(text: str) -> list[str]:
     """The text of each bug-fix-only block in the template."""
-    return re.findall(re.escape(BUG_OPEN) + r"\n(.*?)" + re.escape(BUG_CLOSE),
-                      text, flags=re.S)
+    return re.findall(
+        re.escape(BUG_OPEN) + r"\n(.*?)" + re.escape(BUG_CLOSE), text, flags=re.S
+    )
 
 
 def _instruction_steps(text: str, letter: str) -> list[str]:
@@ -79,6 +89,7 @@ def _instruction_steps(text: str, letter: str) -> list[str]:
 
 
 # --- SC1.1: the path, the state file beside it, the dispatch ---
+
 
 def test_sc1_1_document_and_state_file_live_under_docs_features():
     skill = _text(SKILL_DIR / "SKILL.md")
@@ -90,14 +101,26 @@ def test_sc1_1_document_and_state_file_live_under_docs_features():
         assert "REQUEST_{slug}_{date}" not in _text(path), path.name
     for path in (SKILL_DIR / "SKILL.md", FLOWS / "opening.md", FLOWS / "output.md"):
         for old in ("Business Requirements", "Previously Defined", "Jira key"):
-            assert old not in _text(path), (path.name, old)  # ADR 0026's template retires
+            assert old not in _text(path), (
+                path.name,
+                old,
+            )  # ADR 0026's template retires
 
 
 def test_sc1_1_state_file_carries_schema_2_and_the_interfaces_keys():
     opening = _text(FLOWS / "opening.md")
     assert "`schema: spec-interview-state/2`" in opening
-    for key in ("id", "phase", "next", "origin", "title", "seats", "answers", "open",
-                "history"):
+    for key in (
+        "id",
+        "phase",
+        "next",
+        "origin",
+        "title",
+        "seats",
+        "answers",
+        "open",
+        "history",
+    ):
         assert re.search(rf"`{key}[`:]", opening), key  # `key` or `key: value`
     for path in _prompt_files():
         assert "spec-interview-state/1" not in _text(path), path.name
@@ -105,8 +128,10 @@ def test_sc1_1_state_file_carries_schema_2_and_the_interfaces_keys():
 
 def test_sc1_1_an_old_request_state_file_is_never_read_and_the_run_starts_fresh():
     skill = _text(SKILL_DIR / "SKILL.md")
-    assert ("A state file at the old `REQUEST_{slug}_*.state.yaml` path is never read:"
-            " a run for that id starts fresh.") in skill
+    assert (
+        "A state file at the old `REQUEST_{slug}_*.state.yaml` path is never read:"
+        " a run for that id starts fresh."
+    ) in skill
     for path in _prompt_files() + [TEMPLATE]:
         for line in _text(path).splitlines():
             if "REQUEST_" in line:
@@ -124,9 +149,10 @@ def test_sc1_1_dispatch_finds_the_state_file_at_its_one_path_in_one_bash_call():
 
 # --- SC1.1: the title line, numbered revision rows ---
 
+
 def test_sc1_1_template_opens_on_the_revision_table_then_the_title_line():
     lines = _text(TEMPLATE).splitlines()
-    assert tuple(lines[:len(FIRST_LINES)]) == FIRST_LINES
+    assert tuple(lines[: len(FIRST_LINES)]) == FIRST_LINES
     titles = [line for line in lines if line.startswith("# ")]
     assert titles == ["# {id} - {title}"]  # the one title line, ADR 0035
     assert "{{" not in _text(TEMPLATE)  # placeholders are {name}, one brace
@@ -137,10 +163,14 @@ def test_sc1_1_template_opens_on_the_revision_table_then_the_title_line():
 
 def test_sc1_1_each_later_revision_row_takes_the_next_number():
     skill = _text(SKILL_DIR / "SKILL.md")
-    assert "Every revision row opens `r{n}: `, numbered one past the table's last row" in skill
+    assert (
+        "Every revision row opens `r{n}: `, numbered one past the table's last row"
+        in skill
+    )
 
 
 # --- SC1.1: the bug-fix-only blocks ---
+
 
 def test_sc1_1_bug_fix_sections_carry_the_incident_reference_and_regression_scenario():
     blocks = _blocks(_text(TEMPLATE))
@@ -158,6 +188,7 @@ def test_sc1_1_bug_fix_sections_carry_the_incident_reference_and_regression_scen
 
 
 # --- SC1.1: when the document is written, and what the interview writes ---
+
 
 def test_sc1_1_opening_writes_the_document_as_r1_at_its_last_step():
     opening = _text(FLOWS / "opening.md")
@@ -181,7 +212,9 @@ def test_sc1_1_write_surface_is_the_document_and_its_state_file_never_specs_or_i
 
 def test_sc1_1_existing_path_is_refused_at_the_opening_with_its_kept_message():
     opening = _text(FLOWS / "opening.md")
-    steps = [line for line in _instruction_steps(opening, "O") if f"`{DOCUMENT_LS}`" in line]
+    steps = [
+        line for line in _instruction_steps(opening, "O") if f"`{DOCUMENT_LS}`" in line
+    ]
     assert len(steps) == 1, "the opening checks the document's path in one step"
     assert "one Bash call" in steps[0]
     assert KEPT_MESSAGE in steps[0]
@@ -199,26 +232,41 @@ def test_sc1_1_output_keeps_the_google_docs_form_and_writes_nothing():
 
 # --- Constraints 1 to 3 of the feature document ---
 
+
 def test_c1_touched_prompt_files_keep_the_promptlang_tags_and_the_ceiling():
-    touched = {SKILL_DIR / "SKILL.md": "`docs/features/{id}.state.yaml`",
-               FLOWS / "opening.md": "`docs/features/{id}.md`",
-               FLOWS / "output.md": "Nothing is written"}
+    touched = {
+        SKILL_DIR / "SKILL.md": "`docs/features/{id}.state.yaml`",
+        FLOWS / "opening.md": "`docs/features/{id}.md`",
+        FLOWS / "output.md": "Nothing is written",
+    }
     for path, marker in touched.items():
         text = _text(path)
         assert marker in text, (path.name, "f1's text is missing")
-        assert text.startswith("---\n") and "name:" in text.split("---", 2)[1], path.name
+        assert text.startswith("---\n") and "name:" in text.split("---", 2)[1], (
+            path.name
+        )
         opened = re.findall(r"<([a-z][a-z0-9-]*)>", text)
-        assert set(opened) <= PROMPTLANG_TAGS, (path.name, set(opened) - PROMPTLANG_TAGS)
+        assert set(opened) <= PROMPTLANG_TAGS, (
+            path.name,
+            set(opened) - PROMPTLANG_TAGS,
+        )
         for tag in opened:
             assert f"</{tag}>" in text, (path.name, tag)
         assert len(text) < CHAR_CEILING, (path.name, len(text))
 
 
 def test_c2_every_shell_command_a_prompt_file_authors_is_one_segment():
-    commands = [(path.name, command) for path in _prompt_files()
-                for line in _text(path).splitlines() if "one Bash call" in line
-                for command in re.findall(r"`([^`]+)`", line)]
-    assert ("SKILL.md", STATE_LS) in commands and ("opening.md", DOCUMENT_LS) in commands
+    commands = [
+        (path.name, command)
+        for path in _prompt_files()
+        for line in _text(path).splitlines()
+        if "one Bash call" in line
+        for command in re.findall(r"`([^`]+)`", line)
+    ]
+    assert ("SKILL.md", STATE_LS) in commands and (
+        "opening.md",
+        DOCUMENT_LS,
+    ) in commands
     for name, command in commands:
         assert not any(ch in command for ch in CHAIN_CHARS), (name, command)
 

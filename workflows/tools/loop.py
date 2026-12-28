@@ -57,8 +57,9 @@ START_LIMIT = 30
 def run(argv: list[str]) -> subprocess.CompletedProcess:
     """Run argv with no shell; a non-zero exit is returned, not raised."""
     extra = {"creationflags": NO_WINDOW} if NO_WINDOW else {}
-    return subprocess.run(argv, capture_output=True, encoding="utf-8",
-                          errors="replace", **extra)
+    return subprocess.run(
+        argv, capture_output=True, encoding="utf-8", errors="replace", **extra
+    )
 
 
 def now() -> datetime.datetime:
@@ -71,7 +72,8 @@ def timer_due(stop: datetime.datetime) -> datetime.datetime:
     A one-shot cron landing on :00 or :30 may fire up to 90 seconds early.
     """
     due = (stop + datetime.timedelta(minutes=TIMER_MINUTES)).replace(
-        second=0, microsecond=0)
+        second=0, microsecond=0
+    )
     if due.minute in (0, 30):
         due += datetime.timedelta(minutes=1)
     return due
@@ -96,8 +98,7 @@ def state_dir() -> Path | None:
 
 def write(folder: Path, name: str, record: dict) -> None:
     folder.mkdir(parents=True, exist_ok=True)
-    (folder / name).write_text(json.dumps(record, ensure_ascii=False),
-                               encoding="utf-8")
+    (folder / name).write_text(json.dumps(record, ensure_ascii=False), encoding="utf-8")
 
 
 def remove(folder: Path, name: str) -> None:
@@ -125,8 +126,9 @@ def gh_json(argv: list[str]) -> list | None:
 
 
 def file_issue(title: str, body: str) -> int | None:
-    done = run(["gh", "issue", "create", "--title", title, "--label", LABEL,
-                "--body", body])
+    done = run(
+        ["gh", "issue", "create", "--title", title, "--label", LABEL, "--body", body]
+    )
     if done.returncode != 0:
         return None
     return issue_number(done.stdout)
@@ -147,8 +149,9 @@ def start_command(folder: Path) -> tuple[Path, str] | None:
     except ImportError:
         return None
     try:
-        doc = yaml.safe_load((root / ".sdlc" / "config.yaml").read_text(
-            encoding="utf-8"))
+        doc = yaml.safe_load(
+            (root / ".sdlc" / "config.yaml").read_text(encoding="utf-8")
+        )
     except (OSError, ValueError, yaml.YAMLError):
         return None
     section = doc.get("loop") if isinstance(doc, dict) else None
@@ -165,9 +168,13 @@ def end_tree(proc: subprocess.Popen) -> None:
     the wait for the pipe would run to the child's end.
     """
     if os.name == "nt":
-        subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)],
-                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                       stderr=subprocess.DEVNULL, creationflags=NO_WINDOW)
+        subprocess.run(
+            ["taskkill", "/T", "/F", "/PID", str(proc.pid)],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            creationflags=NO_WINDOW,
+        )
     else:
         try:
             os.killpg(proc.pid, signal.SIGKILL)
@@ -178,14 +185,21 @@ def end_tree(proc: subprocess.Popen) -> None:
 
 def run_start(root: Path, command: str) -> None:
     """Run the start command through the shell and print its lines."""
-    extra = ({"creationflags": NO_WINDOW} if os.name == "nt"
-             else {"start_new_session": True})
+    extra = (
+        {"creationflags": NO_WINDOW} if os.name == "nt" else {"start_new_session": True}
+    )
     try:
-        proc = subprocess.Popen(command, shell=True, cwd=root,
-                                stdin=subprocess.DEVNULL,
-                                stdout=subprocess.PIPE,
-                                stderr=subprocess.DEVNULL,
-                                encoding="utf-8", errors="replace", **extra)
+        proc = subprocess.Popen(
+            command,
+            shell=True,
+            cwd=root,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            encoding="utf-8",
+            errors="replace",
+            **extra,
+        )
     except OSError:
         print(f"loop start failed, exit 127: {command}")
         return
@@ -209,8 +223,9 @@ def run_start(root: Path, command: str) -> None:
 def cmd_on(folder: Path, args: argparse.Namespace) -> int:
     write(folder, "loop.json", {"on": stamp(now())})
     remove(folder, "off.json")
-    print("session loop on; a launcher may now restart this repo's sessions",
-          flush=True)
+    print(
+        "session loop on; a launcher may now restart this repo's sessions", flush=True
+    )
     if not args.no_start:
         found = start_command(folder)
         if found is not None:
@@ -231,21 +246,22 @@ def cmd_due(folder: Path, args: argparse.Namespace) -> int:
 
 
 def cmd_stop(folder: Path, args: argparse.Namespace) -> int:
-    labels = gh_json(["gh", "label", "list", "--search", LABEL, "--json",
-                      "name"])
+    labels = gh_json(["gh", "label", "list", "--search", LABEL, "--json", "name"])
     if labels is None or not any(
-            isinstance(one, dict) and one.get("name") == LABEL
-            for one in labels):
-        return refuse(f"the {LABEL} label is missing; "
-                      f"run: gh label create {LABEL}")
+        isinstance(one, dict) and one.get("name") == LABEL for one in labels
+    ):
+        return refuse(f"the {LABEL} label is missing; run: gh label create {LABEL}")
     number = file_issue(args.question.split("\n")[0][:TITLE_CAP], args.question)
     if number is None:
         return refuse(f"could not file the {LABEL} issue")
     at = now()
     due = timer_due(at)
     cron = f"{due.minute} {due.hour} {due.day} {due.month} *"
-    write(folder, "waiting.json",
-          {"issue": number, "at": stamp(at), "due": stamp(due), "cron": cron})
+    write(
+        folder,
+        "waiting.json",
+        {"issue": number, "at": stamp(at), "due": stamp(due), "cron": cron},
+    )
     print(json.dumps({"issue": number, "due": stamp(due), "cron": cron}))
     return 0
 
@@ -255,8 +271,9 @@ def cmd_reply(folder: Path, args: argparse.Namespace) -> int:
         print("no stop waiting")
         return 0
     number = read(folder, "waiting.json")["issue"]
-    done = run(["gh", "issue", "close", str(number), "--comment",
-                "answered in the session"])
+    done = run(
+        ["gh", "issue", "close", str(number), "--comment", "answered in the session"]
+    )
     if done.returncode != 0:
         return refuse(f"could not close issue #{number}")
     remove(folder, "waiting.json")
@@ -265,12 +282,24 @@ def cmd_reply(folder: Path, args: argparse.Namespace) -> int:
 
 
 def pick_issue_open() -> bool | None:
-    issues = gh_json(["gh", "issue", "list", "--state", "open", "--label",
-                      LABEL, "--json", "number,title"])
+    issues = gh_json(
+        [
+            "gh",
+            "issue",
+            "list",
+            "--state",
+            "open",
+            "--label",
+            LABEL,
+            "--json",
+            "number,title",
+        ]
+    )
     if issues is None:
         return None
-    return any(isinstance(one, dict) and one.get("title") == PICK_TITLE
-               for one in issues)
+    return any(
+        isinstance(one, dict) and one.get("title") == PICK_TITLE for one in issues
+    )
 
 
 def cmd_wrap(folder: Path, args: argparse.Namespace) -> int:
@@ -283,24 +312,40 @@ def cmd_wrap(folder: Path, args: argparse.Namespace) -> int:
         on_remote = tokens[0] if tokens else ""
     if not branch or not head or on_remote != head:
         return refuse("the wrap's commit is not on the remote; push first")
-    kind = ("self-wrap" if args.self_wrap
-            else "pick" if args.next == NONE_NEXT else "continue")
+    kind = (
+        "self-wrap"
+        if args.self_wrap
+        else "pick"
+        if args.next == NONE_NEXT
+        else "continue"
+    )
     if args.next == NONE_NEXT:
         is_open = pick_issue_open()
         if is_open is None:
             return refuse(f"could not file the {LABEL} issue")
-        if not is_open and file_issue(
-                PICK_TITLE, "The wrap found Next empty. Name the next "
-                "deliverable.") is None:
+        if (
+            not is_open
+            and file_issue(
+                PICK_TITLE, "The wrap found Next empty. Name the next deliverable."
+            )
+            is None
+        ):
             return refuse(f"could not file the {LABEL} issue")
     if kind in ("pick", "self-wrap"):
         remove(folder, "loop.json")
     if kind == "self-wrap":
         remove(folder, "waiting.json")
-    write(folder, "sentinel.json",
-          {"kind": kind,
-           "position": f"plan step {args.plan_step}, task {args.task}",
-           "next": args.next, "head": head, "at": stamp(now())})
+    write(
+        folder,
+        "sentinel.json",
+        {
+            "kind": kind,
+            "position": f"plan step {args.plan_step}, task {args.task}",
+            "next": args.next,
+            "head": head,
+            "at": stamp(now()),
+        },
+    )
     print(f"sentinel written: {kind}")
     return 0
 
@@ -322,8 +367,14 @@ def parser() -> argparse.ArgumentParser:
     return top
 
 
-COMMANDS = {"on": cmd_on, "off": cmd_off, "due": cmd_due, "stop": cmd_stop,
-            "reply": cmd_reply, "wrap": cmd_wrap}
+COMMANDS = {
+    "on": cmd_on,
+    "off": cmd_off,
+    "due": cmd_due,
+    "stop": cmd_stop,
+    "reply": cmd_reply,
+    "wrap": cmd_wrap,
+}
 
 
 def main(argv: list[str]) -> int:

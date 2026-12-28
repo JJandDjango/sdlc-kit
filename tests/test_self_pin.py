@@ -13,6 +13,7 @@ the watch of `test` and `contracts` on a fake clock, the merge wait, SC3.1's iss
 lines and the workflow's last step (SC3.2), the workflow file read as parsed YAML, and the
 release of kit 0.26.1. SC2.1 and SC2.2 hold only on GitHub: their receipt is manual.
 """
+
 import datetime
 import importlib.util
 import json
@@ -79,7 +80,9 @@ class FakeRepo:
         self.files = files
         self.kind = kind
         self.on_main = on_main
-        self.broken = set(broken)  # paths whose `git show` fails, as a git that could not read
+        self.broken = set(
+            broken
+        )  # paths whose `git show` fails, as a git that could not read
         self.calls = []
 
     def __call__(self, argv):
@@ -98,12 +101,16 @@ class FakeRepo:
         if argv[:3] == ["git", "merge-base", "--is-ancestor"]:
             return self.done(argv, 0 if self.on_main else 1)
         if argv[:2] == ["git", "show"] and argv[2].startswith("origin/main:"):
-            path = argv[2][len("origin/main:"):]
+            path = argv[2][len("origin/main:") :]
             if path in self.broken:
-                return self.done(argv, 128, "", "fatal: unable to read the tree of 'origin/main'\n")
+                return self.done(
+                    argv, 128, "", "fatal: unable to read the tree of 'origin/main'\n"
+                )
             if path in self.files:
                 return self.done(argv, 0, self.files[path])
-            return self.done(argv, 128, "", f"fatal: path '{path}' does not exist in 'origin/main'\n")
+            return self.done(
+                argv, 128, "", f"fatal: path '{path}' does not exist in 'origin/main'\n"
+            )
         if argv[:4] == ["git", "rev-list", "-n", "1"]:
             return self.done(argv, 0, "1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b\n")
         if argv[:3] == ["gh", "issue", "create"]:
@@ -124,12 +131,28 @@ def load():
     return mod
 
 
-def go(monkeypatch, capsys, tag, files=None, *, kind="tag", on_main=True, repo=REPO,
-       tokens=True, swallow=False, broken=()):
+def go(
+    monkeypatch,
+    capsys,
+    tag,
+    files=None,
+    *,
+    kind="tag",
+    on_main=True,
+    repo=REPO,
+    tokens=True,
+    swallow=False,
+    broken=(),
+):
     """Run `main([tag])` against a fake repo. Returns (exit code, stdout lines, fake)."""
     mod = load()
-    fake = FakeRepo(tag, files if files is not None else {}, kind=kind, on_main=on_main,
-                    broken=broken)
+    fake = FakeRepo(
+        tag,
+        files if files is not None else {},
+        kind=kind,
+        on_main=on_main,
+        broken=broken,
+    )
     monkeypatch.setattr(mod, "run", fake)
     monkeypatch.setenv("GITHUB_REPOSITORY", repo)
     monkeypatch.setenv("GITHUB_SERVER_URL", SERVER)
@@ -187,16 +210,22 @@ NOT_RELEASE_NAMES = [
 
 
 @pytest.mark.parametrize("tag", NOT_RELEASE_NAMES)
-def test_sc4_1_name_not_of_release_form_shows_its_line_and_opens_nothing(monkeypatch, capsys, tag):
+def test_sc4_1_name_not_of_release_form_shows_its_line_and_opens_nothing(
+    monkeypatch, capsys, tag
+):
     # annotated and on main, so the name alone refuses; no tokens, so the line precedes both
-    code, out, fake = go(monkeypatch, capsys, tag, pins("v0.25.0", "v0.25.0"), tokens=False)
+    code, out, fake = go(
+        monkeypatch, capsys, tag, pins("v0.25.0", "v0.25.0"), tokens=False
+    )
     assert out == [f"Self-pin: {tag} is not a release tag; no PR opened."]
     assert code == 0
     assert_reads_only(fake)
 
 
 def test_sc4_1_lightweight_tag_is_not_a_release_tag(monkeypatch, capsys):
-    code, out, fake = go(monkeypatch, capsys, "v0.25.1", pins("v0.25.0", "v0.25.0"), kind="commit")
+    code, out, fake = go(
+        monkeypatch, capsys, "v0.25.1", pins("v0.25.0", "v0.25.0"), kind="commit"
+    )
     assert ["git", "cat-file", "-t", "v0.25.1"] in fake.calls
     assert out == ["Self-pin: v0.25.1 is not a release tag; no PR opened."]
     assert code == 0
@@ -204,8 +233,16 @@ def test_sc4_1_lightweight_tag_is_not_a_release_tag(monkeypatch, capsys):
 
 
 def test_sc4_1_tag_not_on_main_is_not_a_release_tag(monkeypatch, capsys):
-    code, out, fake = go(monkeypatch, capsys, "v0.25.1", pins("v0.25.0", "v0.25.0"), on_main=False)
-    assert ["git", "merge-base", "--is-ancestor", "v0.25.1", "origin/main"] in fake.calls
+    code, out, fake = go(
+        monkeypatch, capsys, "v0.25.1", pins("v0.25.0", "v0.25.0"), on_main=False
+    )
+    assert [
+        "git",
+        "merge-base",
+        "--is-ancestor",
+        "v0.25.1",
+        "origin/main",
+    ] in fake.calls
     assert out == ["Self-pin: v0.25.1 is not a release tag; no PR opened."]
     assert code == 0
     assert_reads_only(fake)
@@ -217,7 +254,10 @@ def test_sc4_1_refusal_comes_before_the_pin_read(monkeypatch, capsys, variant):
     empty = {SDLC_YML: "name: sdlc\n", USAGE_MD: "# page\n"}
     tag = "v0.25.1-rc1" if variant == "bad-name" else "v0.25.1"
     code, out, fake = go(
-        monkeypatch, capsys, tag, empty,
+        monkeypatch,
+        capsys,
+        tag,
+        empty,
         kind="commit" if variant == "lightweight" else "tag",
         on_main=variant != "off-main",
     )
@@ -229,24 +269,41 @@ def test_sc4_1_refusal_comes_before_the_pin_read(monkeypatch, capsys, variant):
 
 def test_sc4_1_run_as_a_program_prints_the_line_on_stdout_and_exits_0(tmp_path):
     assert SCRIPT.is_file(), f"{SCRIPT_REL} is missing"
-    env = {k: v for k, v in os.environ.items()
-           if k not in ("GH_TOKEN", "GITHUB_TOKEN", "SELF_PIN_TOKEN", "GITHUB_REF_NAME")}
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if k not in ("GH_TOKEN", "GITHUB_TOKEN", "SELF_PIN_TOKEN", "GITHUB_REF_NAME")
+    }
     env["GITHUB_REPOSITORY"] = REPO
     proc = subprocess.run(
         [sys.executable, "-P", str(SCRIPT), "nightly"],
-        cwd=tmp_path, env=env, capture_output=True, text=True,
-        encoding="utf-8", errors="replace", timeout=60,
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=60,
     )
-    assert proc.stdout.splitlines() == ["Self-pin: nightly is not a release tag; no PR opened."]
+    assert proc.stdout.splitlines() == [
+        "Self-pin: nightly is not a release tag; no PR opened."
+    ]
     assert proc.returncode == 0
 
 
 # The read: the pin in each pinned file -------------------------------------------------
 
+
 def test_sp1_reads_each_pinned_file_on_origin_main(monkeypatch, capsys):
     code, out, fake = go(monkeypatch, capsys, "v0.25.1", pins("v0.25.1", "v0.25.1"))
     assert ["git", "cat-file", "-t", "v0.25.1"] in fake.calls
-    assert ["git", "merge-base", "--is-ancestor", "v0.25.1", "origin/main"] in fake.calls
+    assert [
+        "git",
+        "merge-base",
+        "--is-ancestor",
+        "v0.25.1",
+        "origin/main",
+    ] in fake.calls
     assert ["git", "show", f"origin/main:{SDLC_YML}"] in fake.calls
     assert ["git", "show", f"origin/main:{USAGE_MD}"] in fake.calls
     assert out == ["Self-pin: every pin already reads v0.25.1; no PR opened."]
@@ -255,7 +312,9 @@ def test_sp1_reads_each_pinned_file_on_origin_main(monkeypatch, capsys):
 
 def test_sp1_the_repo_in_the_pin_is_github_repository(monkeypatch, capsys):
     other = "acme/widget-kit"
-    code, out, fake = go(monkeypatch, capsys, "v1.0.0", pins("v1.0.0", "v1.0.0", repo=other), repo=other)
+    code, out, fake = go(
+        monkeypatch, capsys, "v1.0.0", pins("v1.0.0", "v1.0.0", repo=other), repo=other
+    )
     assert out == ["Self-pin: every pin already reads v1.0.0; no PR opened."]
     assert code == 0
     assert fake.issues() == []
@@ -263,41 +322,59 @@ def test_sp1_the_repo_in_the_pin_is_github_repository(monkeypatch, capsys):
 
 # SC4.2: a release tag not newer than the pinned tag ------------------------------------
 
-@pytest.mark.parametrize("tag,pin", [
-    ("v0.24.3", "v0.25.0"),
-    ("v0.9.0", "v0.10.0"),
-    ("v0.25.1", "v0.25.2"),
-    ("v0.99.99", "v1.0.0"),
-    ("v2.0.0", "v10.0.0"),
-])
-def test_sc4_2_release_tag_not_newer_than_the_pin_shows_its_line(monkeypatch, capsys, tag, pin):
+
+@pytest.mark.parametrize(
+    "tag,pin",
+    [
+        ("v0.24.3", "v0.25.0"),
+        ("v0.9.0", "v0.10.0"),
+        ("v0.25.1", "v0.25.2"),
+        ("v0.99.99", "v1.0.0"),
+        ("v2.0.0", "v10.0.0"),
+    ],
+)
+def test_sc4_2_release_tag_not_newer_than_the_pin_shows_its_line(
+    monkeypatch, capsys, tag, pin
+):
     code, out, fake = go(monkeypatch, capsys, tag, pins(pin, pin))
     assert out == [f"Self-pin: {tag} is not newer than the pinned {pin}; no PR opened."]
     assert code == 0
     assert_reads_only(fake)
 
 
-@pytest.mark.parametrize("sdlc_tag,usage_tag", [("v0.25.0", "v0.24.0"), ("v0.24.0", "v0.25.0")])
-def test_sc4_2_pins_that_disagree_the_newest_is_the_pinned_tag(monkeypatch, capsys, sdlc_tag, usage_tag):
+@pytest.mark.parametrize(
+    "sdlc_tag,usage_tag", [("v0.25.0", "v0.24.0"), ("v0.24.0", "v0.25.0")]
+)
+def test_sc4_2_pins_that_disagree_the_newest_is_the_pinned_tag(
+    monkeypatch, capsys, sdlc_tag, usage_tag
+):
     code, out, fake = go(monkeypatch, capsys, "v0.24.5", pins(sdlc_tag, usage_tag))
-    assert out == ["Self-pin: v0.24.5 is not newer than the pinned v0.25.0; no PR opened."]
+    assert out == [
+        "Self-pin: v0.24.5 is not newer than the pinned v0.25.0; no PR opened."
+    ]
     assert code == 0
     assert_reads_only(fake)
 
 
-@pytest.mark.parametrize("sdlc_tag,usage_tag", [("v0.25.0", "v0.24.0"), ("v0.24.0", "v0.25.0")])
+@pytest.mark.parametrize(
+    "sdlc_tag,usage_tag", [("v0.25.0", "v0.24.0"), ("v0.24.0", "v0.25.0")]
+)
 def test_sc4_2_tag_equal_to_the_newest_pin_with_an_older_pin_is_not_newer(
-        monkeypatch, capsys, sdlc_tag, usage_tag):
+    monkeypatch, capsys, sdlc_tag, usage_tag
+):
     # The newest pin is the pinned tag; the tag is not newer than it, so SC4.2 refuses.
     # SC4.3's "every pin" does not hold (one pin is older) and nothing moves.
     code, out, fake = go(monkeypatch, capsys, "v0.25.0", pins(sdlc_tag, usage_tag))
-    assert out == ["Self-pin: v0.25.0 is not newer than the pinned v0.25.0; no PR opened."]
+    assert out == [
+        "Self-pin: v0.25.0 is not newer than the pinned v0.25.0; no PR opened."
+    ]
     assert code == 0
     assert fake.issues() == []
     assert_reads_only(fake)
 
 
 # SC4.3: a release tag every pin already reads ------------------------------------------
+
 
 @pytest.mark.parametrize("tag", ["v0.25.1", "v0.9.0", "v10.20.30"])
 def test_sc4_3_release_tag_every_pin_reads_shows_its_line(monkeypatch, capsys, tag):
@@ -309,12 +386,16 @@ def test_sc4_3_release_tag_every_pin_reads_shows_its_line(monkeypatch, capsys, t
 
 # SC3.3: a pinned file that holds no pin ------------------------------------------------
 
+
 def no_pin_title(tag, path):
     return f"Self-pin {tag}: {path} holds no pin; no PR opened."
 
 
 def test_sc3_3_usage_page_with_no_pin_opens_a_needs_ruling_issue(monkeypatch, capsys):
-    files = {SDLC_YML: sdlc_text("v0.25.0"), USAGE_MD: "# Restricted environments\n\nNo install line here.\n"}
+    files = {
+        SDLC_YML: sdlc_text("v0.25.0"),
+        USAGE_MD: "# Restricted environments\n\nNo install line here.\n",
+    }
     code, out, fake = go(monkeypatch, capsys, "v0.25.1", files)
     title = no_pin_title("v0.25.1", USAGE_MD)
     assert out == [title]
@@ -345,45 +426,61 @@ def test_sc3_3_each_file_with_no_pin_gets_its_own_issue(monkeypatch, capsys):
     files = {SDLC_YML: "name: sdlc\n", USAGE_MD: "# page\n"}
     code, out, fake = go(monkeypatch, capsys, "v0.25.1", files)
     titles = [option(i, "--title") for i in fake.issues()]
-    assert sorted(titles) == sorted([no_pin_title("v0.25.1", SDLC_YML), no_pin_title("v0.25.1", USAGE_MD)])
+    assert sorted(titles) == sorted(
+        [no_pin_title("v0.25.1", SDLC_YML), no_pin_title("v0.25.1", USAGE_MD)]
+    )
     assert sorted(out) == sorted(titles)
     assert all(option(i, "--label") == "needs-ruling" for i in fake.issues())
     assert code == 0
     assert_reads_only(fake, issues_ok=True)
 
 
-@pytest.mark.parametrize("sdlc,fails_on", [
-    (sdlc_text("v0.25.0"), USAGE_MD),   # one file with no pin, and its issue fails
-    ("name: sdlc\n", SDLC_YML),         # two files with no pin: the first issue fails
-    ("name: sdlc\n", USAGE_MD),         # ... or the second
-], ids=["only-issue", "first-of-two", "second-of-two"])
+@pytest.mark.parametrize(
+    "sdlc,fails_on",
+    [
+        (sdlc_text("v0.25.0"), USAGE_MD),  # one file with no pin, and its issue fails
+        ("name: sdlc\n", SDLC_YML),  # two files with no pin: the first issue fails
+        ("name: sdlc\n", USAGE_MD),  # ... or the second
+    ],
+    ids=["only-issue", "first-of-two", "second-of-two"],
+)
 def test_sc3_3_a_failed_issue_create_exits_1_and_never_shows_that_title(
-        monkeypatch, capsys, sdlc, fails_on):
+    monkeypatch, capsys, sdlc, fails_on
+):
     # The title line says an issue waits on the user: a run that filed none may not show it.
     title = no_pin_title("v0.25.1", fails_on)
     answer = FakeRepo.answer
 
     def failing(self, argv):
         if argv[:3] == ["gh", "issue", "create"] and option(argv, "--title") == title:
-            return self.done(argv, 1, "", "could not add label: 'needs-ruling' not found\n")
+            return self.done(
+                argv, 1, "", "could not add label: 'needs-ruling' not found\n"
+            )
         return answer(self, argv)
 
     monkeypatch.setattr(FakeRepo, "answer", failing)
-    code, out, fake = go(monkeypatch, capsys, "v0.25.1", {SDLC_YML: sdlc, USAGE_MD: "# page\n"})
+    code, out, fake = go(
+        monkeypatch, capsys, "v0.25.1", {SDLC_YML: sdlc, USAGE_MD: "# page\n"}
+    )
     assert title in [option(i, "--title") for i in fake.issues()]
     assert title not in out
     assert code == 1
     assert_reads_only(fake, issues_ok=True)
 
 
-@pytest.mark.parametrize("content", [
-    'pip install "git+https://github.com/JJandDjango/sdlc-kit.git"\n',
-    'pip install "git+https://github.com/JJandDjango/sdlc-kit.git@main"\n',
-    'pip install "git+https://github.com/someone-else/other-kit.git@v0.25.0"\n',
-    'pip install "git+https://github.com/JJandDjango/sdlc-kit.git@v0.25"\n',
-    "",
-])
-def test_sc3_3_a_line_that_is_not_a_pin_of_this_repo_counts_as_no_pin(monkeypatch, capsys, content):
+@pytest.mark.parametrize(
+    "content",
+    [
+        'pip install "git+https://github.com/JJandDjango/sdlc-kit.git"\n',
+        'pip install "git+https://github.com/JJandDjango/sdlc-kit.git@main"\n',
+        'pip install "git+https://github.com/someone-else/other-kit.git@v0.25.0"\n',
+        'pip install "git+https://github.com/JJandDjango/sdlc-kit.git@v0.25"\n',
+        "",
+    ],
+)
+def test_sc3_3_a_line_that_is_not_a_pin_of_this_repo_counts_as_no_pin(
+    monkeypatch, capsys, content
+):
     files = {SDLC_YML: sdlc_text("v0.25.0"), USAGE_MD: content}
     code, out, fake = go(monkeypatch, capsys, "v0.25.1", files)
     title = no_pin_title("v0.25.1", USAGE_MD)
@@ -396,34 +493,54 @@ def test_sc3_3_the_no_pin_issue_comes_before_the_not_newer_line(monkeypatch, cap
     files = {SDLC_YML: sdlc_text("v0.25.0"), USAGE_MD: "# page\n"}
     code, out, fake = go(monkeypatch, capsys, "v0.24.3", files)
     assert out == [no_pin_title("v0.24.3", USAGE_MD)]
-    assert [option(i, "--title") for i in fake.issues()] == [no_pin_title("v0.24.3", USAGE_MD)]
+    assert [option(i, "--title") for i in fake.issues()] == [
+        no_pin_title("v0.24.3", USAGE_MD)
+    ]
     assert code == 0
 
 
-def test_sc3_3_the_no_pin_issue_comes_before_the_already_reads_line(monkeypatch, capsys):
+def test_sc3_3_the_no_pin_issue_comes_before_the_already_reads_line(
+    monkeypatch, capsys
+):
     files = {SDLC_YML: sdlc_text("v0.25.1"), USAGE_MD: "# page\n"}
     code, out, fake = go(monkeypatch, capsys, "v0.25.1", files)
     assert out == [no_pin_title("v0.25.1", USAGE_MD)]
-    assert [option(i, "--title") for i in fake.issues()] == [no_pin_title("v0.25.1", USAGE_MD)]
+    assert [option(i, "--title") for i in fake.issues()] == [
+        no_pin_title("v0.25.1", USAGE_MD)
+    ]
     assert code == 0
 
 
 # A failed `git show` is not "holds no pin" -----------------------------------------------
 
-REFUSAL_WORDS = ("is not a release tag", "is not newer than", "already reads", "holds no pin")
+REFUSAL_WORDS = (
+    "is not a release tag",
+    "is not newer than",
+    "already reads",
+    "holds no pin",
+)
 
 
 @pytest.mark.parametrize("broken_path", [SDLC_YML, USAGE_MD])
-@pytest.mark.parametrize("tag,other_pin", [
-    ("v0.25.1", "v0.25.1"),   # a script that skipped the file would print "already reads"
-    ("v0.24.3", "v0.25.0"),   # ... or "is not newer than"
-    ("v0.25.1", "v0.25.0"),   # ... or go on to open a PR
-])
+@pytest.mark.parametrize(
+    "tag,other_pin",
+    [
+        (
+            "v0.25.1",
+            "v0.25.1",
+        ),  # a script that skipped the file would print "already reads"
+        ("v0.24.3", "v0.25.0"),  # ... or "is not newer than"
+        ("v0.25.1", "v0.25.0"),  # ... or go on to open a PR
+    ],
+)
 def test_sc3_3_a_failed_git_show_files_no_no_pin_issue_and_prints_no_refusal(
-        monkeypatch, capsys, broken_path, tag, other_pin):
+    monkeypatch, capsys, broken_path, tag, other_pin
+):
     other = USAGE_MD if broken_path == SDLC_YML else SDLC_YML
     text = usage_text(other_pin) if other == USAGE_MD else sdlc_text(other_pin)
-    code, out, fake = go(monkeypatch, capsys, tag, {other: text}, swallow=True, broken=[broken_path])
+    code, out, fake = go(
+        monkeypatch, capsys, tag, {other: text}, swallow=True, broken=[broken_path]
+    )
     assert ["git", "show", f"origin/main:{broken_path}"] in fake.calls
     assert fake.issues() == []
     for line in out:
@@ -432,8 +549,13 @@ def test_sc3_3_a_failed_git_show_files_no_no_pin_issue_and_prints_no_refusal(
 
 # A newer release tag with every pin present is not refused -----------------------------
 
-@pytest.mark.parametrize("tag,pin", [("v0.25.1", "v0.25.0"), ("v0.10.0", "v0.9.0"), ("v1.0.0", "v0.99.99")])
-def test_sp1_a_newer_release_tag_is_not_refused_and_files_no_no_pin_issue(monkeypatch, capsys, tag, pin):
+
+@pytest.mark.parametrize(
+    "tag,pin", [("v0.25.1", "v0.25.0"), ("v0.10.0", "v0.9.0"), ("v1.0.0", "v0.99.99")]
+)
+def test_sp1_a_newer_release_tag_is_not_refused_and_files_no_no_pin_issue(
+    monkeypatch, capsys, tag, pin
+):
     code, out, fake = go(monkeypatch, capsys, tag, pins(pin, pin), swallow=True)
     for line in out:
         assert "is not a release tag" not in line
@@ -445,11 +567,19 @@ def test_sp1_a_newer_release_tag_is_not_refused_and_files_no_no_pin_issue(monkey
     assert ["git", "show", f"origin/main:{USAGE_MD}"] in fake.calls
 
 
-def test_sp1_a_tag_newer_than_the_newest_of_disagreeing_pins_is_not_refused(monkeypatch, capsys):
+def test_sp1_a_tag_newer_than_the_newest_of_disagreeing_pins_is_not_refused(
+    monkeypatch, capsys
+):
     # pins v0.24.0 and v0.25.0; the tag v0.25.1 is newer than the newest, so nothing refuses
-    code, out, fake = go(monkeypatch, capsys, "v0.25.1", pins("v0.24.0", "v0.25.0"), swallow=True)
-    assert not any("is not newer than" in line or "already reads" in line for line in out)
-    assert fake.issues() == [] or all("holds no pin" not in option(i, "--title") for i in fake.issues())
+    code, out, fake = go(
+        monkeypatch, capsys, "v0.25.1", pins("v0.24.0", "v0.25.0"), swallow=True
+    )
+    assert not any(
+        "is not newer than" in line or "already reads" in line for line in out
+    )
+    assert fake.issues() == [] or all(
+        "holds no pin" not in option(i, "--title") for i in fake.issues()
+    )
 
 
 # sp2-open-pr
@@ -463,8 +593,10 @@ OPEN_CHANGELOG = "CHANGELOG.md"
 OPEN_BACKLOG = "docs/backlog.md"
 OPEN_TRACKED = [SDLC_YML, USAGE_MD, OPEN_CHANGELOG, OPEN_BACKLOG]
 
-OPEN_THEORY = ("a release tag is the user's word for its self-pin, so the kit's own CI and "
-               "usage page take the tag every consumer pins to.")
+OPEN_THEORY = (
+    "a release tag is the user's word for its self-pin, so the kit's own CI and "
+    "usage page take the tag every consumer pins to."
+)
 
 
 def open_title_of(tag):
@@ -492,7 +624,9 @@ def open_usage_text(tag):
     )
 
 
-OPEN_CHANGELOG_TEXT = "# Changelog\n\n## 0.25.0\n\n- history names v0.16.0 and v0.25.0\n"
+OPEN_CHANGELOG_TEXT = (
+    "# Changelog\n\n## 0.25.0\n\n- history names v0.16.0 and v0.25.0\n"
+)
 OPEN_BACKLOG_TEXT = "# Backlog\n\n## Next 41\n\n- open\n"
 
 
@@ -518,7 +652,9 @@ def open_json(prs, argv):
             "headRefName": f'"{p["headRefName"]}"',
             "isCrossRepository": "true" if p.get("fork") else "false",
         }
-        items.append("{" + ", ".join(f'"{k}": {held[k]}' for k in asked if k in held) + "}")
+        items.append(
+            "{" + ", ".join(f'"{k}": {held[k]}' for k in asked if k in held) + "}"
+        )
     return "[" + ", ".join(items) + "]"
 
 
@@ -567,7 +703,7 @@ class OpenFake:
         if argv[:3] == ["git", "merge-base", "--is-ancestor"]:
             return self.done(argv, 0)
         if argv[:2] == ["git", "show"] and argv[2].startswith("origin/main:"):
-            path = argv[2][len("origin/main:"):]
+            path = argv[2][len("origin/main:") :]
             if path in self.files:
                 return self.done(argv, 0, self.files[path])
             return self.done(argv, 128, "", f"fatal: path '{path}' does not exist\n")
@@ -587,10 +723,14 @@ class OpenFake:
         return [(i, c) for i, c in enumerate(self.calls) if c[:n] == list(prefix)]
 
     def commits(self):
-        return [(i, c) for i, c in enumerate(self.calls) if c[0] == "git" and "commit" in c]
+        return [
+            (i, c) for i, c in enumerate(self.calls) if c[0] == "git" and "commit" in c
+        ]
 
     def adds(self):
-        return [(i, c) for i, c in enumerate(self.calls) if c[0] == "git" and "add" in c]
+        return [
+            (i, c) for i, c in enumerate(self.calls) if c[0] == "git" and "add" in c
+        ]
 
 
 def open_load():
@@ -601,11 +741,22 @@ def open_load():
     return mod
 
 
-def open_setup(monkeypatch, tmp_path, tag="v0.25.1", sdlc_tag="v0.25.0", usage_tag="v0.25.0",
-               open_prs=(), pr_number=250, fail=None):
+def open_setup(
+    monkeypatch,
+    tmp_path,
+    tag="v0.25.1",
+    sdlc_tag="v0.25.0",
+    usage_tag="v0.25.0",
+    open_prs=(),
+    pr_number=250,
+    fail=None,
+):
     """Lay out a checkout in `tmp_path`, load the script, and set its seam and its environment.
     Returns (module, the fake, the original text of each pinned file)."""
-    originals = {SDLC_YML: open_sdlc_text(sdlc_tag), USAGE_MD: open_usage_text(usage_tag)}
+    originals = {
+        SDLC_YML: open_sdlc_text(sdlc_tag),
+        USAGE_MD: open_usage_text(usage_tag),
+    }
     on_disk = dict(originals)
     on_disk[OPEN_CHANGELOG] = OPEN_CHANGELOG_TEXT
     on_disk[OPEN_BACKLOG] = OPEN_BACKLOG_TEXT
@@ -618,7 +769,9 @@ def open_setup(monkeypatch, tmp_path, tag="v0.25.1", sdlc_tag="v0.25.0", usage_t
     monkeypatch.setattr(mod, "run", fake)
     # a later unit's watch waits on a clock: if the script has these seams, no real time passes
     ticks = [0.0]
-    monkeypatch.setattr(mod, "sleep", lambda s: ticks.__setitem__(0, ticks[0] + s), raising=False)
+    monkeypatch.setattr(
+        mod, "sleep", lambda s: ticks.__setitem__(0, ticks[0] + s), raising=False
+    )
     monkeypatch.setattr(mod, "clock", lambda: ticks[0], raising=False)
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("GITHUB_REPOSITORY", REPO)
@@ -631,12 +784,21 @@ def open_setup(monkeypatch, tmp_path, tag="v0.25.1", sdlc_tag="v0.25.0", usage_t
     return mod, fake, originals
 
 
-def open_go(monkeypatch, capsys, tmp_path, tag="v0.25.1", sdlc_tag="v0.25.0", usage_tag="v0.25.0",
-            open_prs=(), pr_number=250):
+def open_go(
+    monkeypatch,
+    capsys,
+    tmp_path,
+    tag="v0.25.1",
+    sdlc_tag="v0.25.0",
+    usage_tag="v0.25.0",
+    open_prs=(),
+    pr_number=250,
+):
     """Run `main([tag])` against a fake repo whose checkout is `tmp_path`.
     Returns (stdout lines, the fake, the original text of each pinned file)."""
-    mod, fake, originals = open_setup(monkeypatch, tmp_path, tag, sdlc_tag, usage_tag,
-                                      open_prs, pr_number)
+    mod, fake, originals = open_setup(
+        monkeypatch, tmp_path, tag, sdlc_tag, usage_tag, open_prs, pr_number
+    )
     try:
         mod.main([tag])
     except (Exception, SystemExit):
@@ -648,11 +810,14 @@ def open_go(monkeypatch, capsys, tmp_path, tag="v0.25.1", sdlc_tag="v0.25.0", us
     return out, fake, originals
 
 
-def open_go_failing(monkeypatch, capsys, tmp_path, words, nth, rc, err, open_prs, tag="v0.25.1"):
+def open_go_failing(
+    monkeypatch, capsys, tmp_path, words, nth, rc, err, open_prs, tag="v0.25.1"
+):
     """Run `main([tag])` with the nth call of `words` failing. Nothing is swallowed: the exit
     code is main's return. Returns (exit code, stdout lines, stderr lines, the fake)."""
-    mod, fake, _ = open_setup(monkeypatch, tmp_path, tag, open_prs=open_prs,
-                              fail=(words, nth, rc, err))
+    mod, fake, _ = open_setup(
+        monkeypatch, tmp_path, tag, open_prs=open_prs, fail=(words, nth, rc, err)
+    )
     code = mod.main([tag])
     cap = capsys.readouterr()
     return code, cap.out.splitlines(), cap.err.splitlines(), fake
@@ -684,8 +849,10 @@ def open_merges(fake):
 
 # SC1.1: a newer release tag opens one PR into main, moving both pins -------------------
 
+
 def test_sc1_1_a_newer_release_tag_opens_one_pr_into_main_from_its_own_branch(
-        monkeypatch, capsys, tmp_path):
+    monkeypatch, capsys, tmp_path
+):
     out, fake, _ = open_go(monkeypatch, capsys, tmp_path)
     _, create = open_only_create(fake)
     assert open_option(create, "--base") == "main"
@@ -693,10 +860,13 @@ def test_sc1_1_a_newer_release_tag_opens_one_pr_into_main_from_its_own_branch(
 
 
 def test_sc1_1_the_branch_is_cut_from_origin_main_before_any_pin_moves(
-        monkeypatch, capsys, tmp_path):
+    monkeypatch, capsys, tmp_path
+):
     out, fake, originals = open_go(monkeypatch, capsys, tmp_path)
-    i, _ = open_one(fake.find("git", "checkout", "-b", "self-pin/v0.25.1", "origin/main"),
-                    "branch cut")
+    i, _ = open_one(
+        fake.find("git", "checkout", "-b", "self-pin/v0.25.1", "origin/main"),
+        "branch cut",
+    )
     # at the branch, the files still read the old tag; the PR comes after it
     assert fake.snaps[i][SDLC_YML] == originals[SDLC_YML].encode()
     assert fake.snaps[i][USAGE_MD] == originals[USAGE_MD].encode()
@@ -717,17 +887,31 @@ def test_sc1_1_the_commit_holds_both_pins_on_the_new_tag(monkeypatch, capsys, tm
     assert open_read(tmp_path, USAGE_MD) == new_usage
 
 
-def test_sc1_1_pins_that_disagree_all_move_to_the_new_tag(monkeypatch, capsys, tmp_path):
-    out, fake, _ = open_go(monkeypatch, capsys, tmp_path, sdlc_tag="v0.24.0", usage_tag="v0.25.0")
+def test_sc1_1_pins_that_disagree_all_move_to_the_new_tag(
+    monkeypatch, capsys, tmp_path
+):
+    out, fake, _ = open_go(
+        monkeypatch, capsys, tmp_path, sdlc_tag="v0.24.0", usage_tag="v0.25.0"
+    )
     c, _ = open_one(fake.commits(), "git commit")
     assert fake.snaps[c][SDLC_YML] == open_sdlc_text("v0.25.1").encode()
     assert fake.snaps[c][USAGE_MD] == open_usage_text("v0.25.1").encode()
-    assert out[0:1] == ["Self-pin: PR #250 opened for v0.25.1 (v0.25.0 to v0.25.1); auto-merge on."]
+    assert out[0:1] == [
+        "Self-pin: PR #250 opened for v0.25.1 (v0.25.0 to v0.25.1); auto-merge on."
+    ]
 
 
-def test_sc1_1_the_branch_is_pushed_with_the_tag_in_its_name(monkeypatch, capsys, tmp_path):
-    out, fake, _ = open_go(monkeypatch, capsys, tmp_path, tag="v1.2.10", sdlc_tag="v1.2.9",
-                           usage_tag="v1.2.9")
+def test_sc1_1_the_branch_is_pushed_with_the_tag_in_its_name(
+    monkeypatch, capsys, tmp_path
+):
+    out, fake, _ = open_go(
+        monkeypatch,
+        capsys,
+        tmp_path,
+        tag="v1.2.10",
+        sdlc_tag="v1.2.9",
+        usage_tag="v1.2.9",
+    )
     assert fake.find("git", "checkout", "-b", "self-pin/v1.2.10", "origin/main")
     assert fake.find("git", "push", "origin", "self-pin/v1.2.10")
     _, create = open_only_create(fake)
@@ -735,28 +919,39 @@ def test_sc1_1_the_branch_is_pushed_with_the_tag_in_its_name(monkeypatch, capsys
     assert open_option(create, "--title") == open_title_of("v1.2.10")
 
 
-def test_sc1_1_the_opened_line_names_the_pr_the_tag_and_both_ends(monkeypatch, capsys, tmp_path):
+def test_sc1_1_the_opened_line_names_the_pr_the_tag_and_both_ends(
+    monkeypatch, capsys, tmp_path
+):
     out, fake, _ = open_go(monkeypatch, capsys, tmp_path)
-    assert "Self-pin: PR #250 opened for v0.25.1 (v0.25.0 to v0.25.1); auto-merge on." in out
+    assert (
+        "Self-pin: PR #250 opened for v0.25.1 (v0.25.0 to v0.25.1); auto-merge on."
+        in out
+    )
 
 
 def test_sc1_1_the_opened_line_is_the_first_line_and_the_pr_number_is_the_new_one(
-        monkeypatch, capsys, tmp_path):
+    monkeypatch, capsys, tmp_path
+):
     out, fake, _ = open_go(monkeypatch, capsys, tmp_path, pr_number=317)
-    assert out[:1] == ["Self-pin: PR #317 opened for v0.25.1 (v0.25.0 to v0.25.1); auto-merge on."]
+    assert out[:1] == [
+        "Self-pin: PR #317 opened for v0.25.1 (v0.25.0 to v0.25.1); auto-merge on."
+    ]
     assert fake.find("gh", "pr", "merge", "317", "--auto")
 
 
 # SC1.2: the diff changes the pin lines alone --------------------------------------------
 
-def test_sc1_2_only_the_pin_lines_change_and_no_other_byte_moves(monkeypatch, capsys, tmp_path):
+
+def test_sc1_2_only_the_pin_lines_change_and_no_other_byte_moves(
+    monkeypatch, capsys, tmp_path
+):
     out, fake, originals = open_go(monkeypatch, capsys, tmp_path)
     _ = open_only_create(fake)
     for path, old_tag in ((SDLC_YML, "v0.25.0"), (USAGE_MD, "v0.25.0")):
         old_lines = originals[path].splitlines(keepends=True)
         new_lines = open_read(tmp_path, path).decode("utf-8").splitlines(keepends=True)
         assert len(old_lines) == len(new_lines)
-        changed = [(o, n) for o, n in zip(old_lines, new_lines) if o != n]
+        changed = [(o, n) for o, n in zip(old_lines, new_lines, strict=True) if o != n]
         assert changed, f"{path} did not change"
         for o, n in changed:
             assert f"git+https://github.com/{REPO}.git@{old_tag}" in o
@@ -765,10 +960,14 @@ def test_sc1_2_only_the_pin_lines_change_and_no_other_byte_moves(monkeypatch, ca
     new_sdlc = open_read(tmp_path, SDLC_YML).decode("utf-8")
     assert "# the v0.25.0 release changed the install line below\n" in new_sdlc
     assert "git+https://github.com/someone/other-kit.git@v0.25.0" in new_sdlc
-    assert "The last release was v0.25.0.\n" in open_read(tmp_path, USAGE_MD).decode("utf-8")
+    assert "The last release was v0.25.0.\n" in open_read(tmp_path, USAGE_MD).decode(
+        "utf-8"
+    )
 
 
-def test_sc1_2_a_pinned_file_with_two_pin_lines_moves_both(monkeypatch, capsys, tmp_path):
+def test_sc1_2_a_pinned_file_with_two_pin_lines_moves_both(
+    monkeypatch, capsys, tmp_path
+):
     out, fake, _ = open_go(monkeypatch, capsys, tmp_path)
     _ = open_only_create(fake)
     text = open_read(tmp_path, USAGE_MD).decode("utf-8")
@@ -787,12 +986,13 @@ def test_sc1_2_changelog_and_backlog_stand_as_they_were(monkeypatch, capsys, tmp
 
 
 def test_sc1_2_the_commit_stages_the_two_pinned_files_and_nothing_else(
-        monkeypatch, capsys, tmp_path):
+    monkeypatch, capsys, tmp_path
+):
     out, fake, _ = open_go(monkeypatch, capsys, tmp_path)
     _ = open_only_create(fake)
     adds = fake.adds()
     assert adds, "no `git add` call"
-    args = [a for _, c in adds for a in c[c.index("add") + 1:]]
+    args = [a for _, c in adds for a in c[c.index("add") + 1 :]]
     assert SDLC_YML in args and USAGE_MD in args
     assert OPEN_CHANGELOG not in args and OPEN_BACKLOG not in args
     for broad in ("-A", "--all", ".", "-a", "-u", "--update"):
@@ -806,35 +1006,44 @@ def test_sc1_2_the_commit_stages_the_two_pinned_files_and_nothing_else(
 def test_sc1_2_a_file_that_does_not_move_is_not_staged(monkeypatch, capsys, tmp_path):
     # unreachable by pin values (a tag newer than the newest pin moves every pin), so the
     # check is that the staged paths are exactly the pinned files that this run edited
-    out, fake, _ = open_go(monkeypatch, capsys, tmp_path, sdlc_tag="v0.24.0", usage_tag="v0.25.0")
+    out, fake, _ = open_go(
+        monkeypatch, capsys, tmp_path, sdlc_tag="v0.24.0", usage_tag="v0.25.0"
+    )
     _ = open_only_create(fake)
-    args = [a for _, c in fake.adds() for a in c[c.index("add") + 1:]]
+    args = [a for _, c in fake.adds() for a in c[c.index("add") + 1 :]]
     assert sorted(a for a in args if a != "--") == sorted([SDLC_YML, USAGE_MD])
 
 
 # SC1.3: the title, the body and the commit name the tag and its SHA ----------------------
 
+
 def test_sc1_3_the_title_reads_the_verbatim_line(monkeypatch, capsys, tmp_path):
     out, fake, _ = open_go(monkeypatch, capsys, tmp_path)
     _, create = open_only_create(fake)
     assert open_option(create, "--title") == (
-        "Self-pin: the kit's own workflow and usage page take the v0.25.1 tag")
+        "Self-pin: the kit's own workflow and usage page take the v0.25.1 tag"
+    )
 
 
-def test_sc1_3_the_body_names_the_tag_the_sha_the_pins_and_the_run(monkeypatch, capsys, tmp_path):
+def test_sc1_3_the_body_names_the_tag_the_sha_the_pins_and_the_run(
+    monkeypatch, capsys, tmp_path
+):
     out, fake, _ = open_go(monkeypatch, capsys, tmp_path)
     _, create = open_only_create(fake)
     body = open_option(create, "--body")
     lines = body.splitlines()
     assert lines[0] == (
-        f"The v0.25.1 tag points at {OPEN_SHA[:12]}. This PR moves each pin from v0.25.0 to v0.25.1:")
+        f"The v0.25.1 tag points at {OPEN_SHA[:12]}. This PR moves each pin from v0.25.0 to v0.25.1:"
+    )
     assert f"- {SDLC_YML}" in lines
     assert f"- {USAGE_MD}" in lines
     assert RUN_URL in body
     assert "Auto-merge is on; test and contracts gate it." in body
 
 
-def test_sc1_3_the_body_names_the_sha_of_the_tag_read_by_rev_list(monkeypatch, capsys, tmp_path):
+def test_sc1_3_the_body_names_the_sha_of_the_tag_read_by_rev_list(
+    monkeypatch, capsys, tmp_path
+):
     out, fake, _ = open_go(monkeypatch, capsys, tmp_path)
     assert fake.find("git", "rev-list", "-n", "1", "v0.25.1")
     _, create = open_only_create(fake)
@@ -842,7 +1051,8 @@ def test_sc1_3_the_body_names_the_sha_of_the_tag_read_by_rev_list(monkeypatch, c
 
 
 def test_sc1_3_the_commit_message_holds_title_body_line_and_the_trailers(
-        monkeypatch, capsys, tmp_path):
+    monkeypatch, capsys, tmp_path
+):
     out, fake, _ = open_go(monkeypatch, capsys, tmp_path)
     _ = open_only_create(fake)
     _, commit = open_one(fake.commits(), "git commit")
@@ -851,7 +1061,8 @@ def test_sc1_3_the_commit_message_holds_title_body_line_and_the_trailers(
     assert lines[0] == open_title_of("v0.25.1")
     assert lines[1] == ""
     assert lines[2] == (
-        f"The v0.25.1 tag points at {OPEN_SHA[:12]}. This PR moves each pin from v0.25.0 to v0.25.1:")
+        f"The v0.25.1 tag points at {OPEN_SHA[:12]}. This PR moves each pin from v0.25.0 to v0.25.1:"
+    )
     last_paragraph = msg.rstrip("\n").split("\n\n")[-1].splitlines()
     assert last_paragraph == ["Contract: self-pin", f"Theory: {OPEN_THEORY}"]
 
@@ -861,12 +1072,17 @@ def test_sc1_3_the_commit_author_is_the_app_bot(monkeypatch, capsys, tmp_path):
     _ = open_only_create(fake)
     _, commit = open_one(fake.commits(), "git commit")
     assert commit[0] == "git"
-    assert any(OPEN_BOT in a for a in commit), f"the bot {OPEN_BOT} is in no argument of {commit}"
+    assert any(OPEN_BOT in a for a in commit), (
+        f"the bot {OPEN_BOT} is in no argument of {commit}"
+    )
 
 
 # SC2.3: auto-merge for the opened PR alone -----------------------------------------------
 
-def test_sc2_3_auto_merge_turns_on_for_the_opened_pr_after_it_exists(monkeypatch, capsys, tmp_path):
+
+def test_sc2_3_auto_merge_turns_on_for_the_opened_pr_after_it_exists(
+    monkeypatch, capsys, tmp_path
+):
     out, fake, _ = open_go(monkeypatch, capsys, tmp_path)
     r, _ = open_one(fake.find("gh", "pr", "create"), "gh pr create")
     m, merge = open_one(open_merges(fake), "gh pr merge")
@@ -877,15 +1093,26 @@ def test_sc2_3_auto_merge_turns_on_for_the_opened_pr_after_it_exists(monkeypatch
 
 @pytest.mark.parametrize("number", [250, 7, 1234])
 def test_sc2_3_the_pr_number_comes_from_the_url_gh_pr_create_prints(
-        monkeypatch, capsys, tmp_path, number):
-    others = [{"number": 3, "headRefName": "feature/x"}, {"number": 99, "headRefName": "fix/y"}]
-    out, fake, _ = open_go(monkeypatch, capsys, tmp_path, open_prs=others, pr_number=number)
+    monkeypatch, capsys, tmp_path, number
+):
+    others = [
+        {"number": 3, "headRefName": "feature/x"},
+        {"number": 99, "headRefName": "fix/y"},
+    ]
+    out, fake, _ = open_go(
+        monkeypatch, capsys, tmp_path, open_prs=others, pr_number=number
+    )
     _, merge = open_one(open_merges(fake), "gh pr merge")
     assert merge[3] == str(number)
-    assert f"Self-pin: PR #{number} opened for v0.25.1 (v0.25.0 to v0.25.1); auto-merge on." in out
+    assert (
+        f"Self-pin: PR #{number} opened for v0.25.1 (v0.25.0 to v0.25.1); auto-merge on."
+        in out
+    )
 
 
-def test_sc2_3_no_other_pr_gets_auto_merge_and_no_merge_is_immediate(monkeypatch, capsys, tmp_path):
+def test_sc2_3_no_other_pr_gets_auto_merge_and_no_merge_is_immediate(
+    monkeypatch, capsys, tmp_path
+):
     open_prs = [
         {"number": 7, "headRefName": "feature/x"},
         {"number": 249, "headRefName": "self-pin/v0.25.0"},
@@ -902,7 +1129,8 @@ def test_sc2_3_no_other_pr_gets_auto_merge_and_no_merge_is_immediate(monkeypatch
 
 
 def test_sc2_3_the_run_never_reads_or_writes_the_ruleset_or_its_bypass(
-        monkeypatch, capsys, tmp_path):
+    monkeypatch, capsys, tmp_path
+):
     out, fake, _ = open_go(monkeypatch, capsys, tmp_path)
     _ = open_only_create(fake)
     assert open_merges(fake)
@@ -913,9 +1141,13 @@ def test_sc2_3_the_run_never_reads_or_writes_the_ruleset_or_its_bypass(
         assert c[:2] != ["gh", "api"] or "-X" not in c, c
 
 
-def test_sc2_3_a_rerun_for_a_tag_with_an_open_pr_opens_no_second_pr(monkeypatch, capsys, tmp_path):
-    open_prs = [{"number": 250, "headRefName": "self-pin/v0.25.1"},
-                {"number": 7, "headRefName": "feature/x"}]
+def test_sc2_3_a_rerun_for_a_tag_with_an_open_pr_opens_no_second_pr(
+    monkeypatch, capsys, tmp_path
+):
+    open_prs = [
+        {"number": 250, "headRefName": "self-pin/v0.25.1"},
+        {"number": 7, "headRefName": "feature/x"},
+    ]
     out, fake, _ = open_go(monkeypatch, capsys, tmp_path, open_prs=open_prs)
     assert fake.find("gh", "pr", "create") == []
     assert fake.find("git", "checkout") == []
@@ -927,12 +1159,17 @@ def test_sc2_3_a_rerun_for_a_tag_with_an_open_pr_opens_no_second_pr(monkeypatch,
     assert open_read(tmp_path, SDLC_YML) == open_sdlc_text("v0.25.0").encode()
 
 
-@pytest.mark.parametrize("own", [
-    [],
-    [{"number": 250, "headRefName": "self-pin/v0.25.1"}],
-], ids=["fork-alone", "fork-beside-own"])
+@pytest.mark.parametrize(
+    "own",
+    [
+        [],
+        [{"number": 250, "headRefName": "self-pin/v0.25.1"}],
+    ],
+    ids=["fork-alone", "fork-beside-own"],
+)
 def test_sc2_3_a_fork_pr_with_the_tags_branch_name_never_gets_auto_merge(
-        monkeypatch, capsys, tmp_path, own):
+    monkeypatch, capsys, tmp_path, own
+):
     """Anyone can name a fork's branch self-pin/{tag}; only this repository's branch is ours."""
     fork = {"number": 66, "headRefName": "self-pin/v0.25.1", "fork": True}
     out, fake, _ = open_go(monkeypatch, capsys, tmp_path, open_prs=[fork, *own])
@@ -945,26 +1182,33 @@ def test_sc2_3_a_fork_pr_with_the_tags_branch_name_never_gets_auto_merge(
 
 
 def test_sp2_a_fork_pr_with_an_older_tags_branch_name_is_never_closed(
-        monkeypatch, capsys, tmp_path):
-    open_prs = [{"number": 66, "headRefName": "self-pin/v0.25.0", "fork": True},
-                {"number": 249, "headRefName": "self-pin/v0.25.0"}]
+    monkeypatch, capsys, tmp_path
+):
+    open_prs = [
+        {"number": 66, "headRefName": "self-pin/v0.25.0", "fork": True},
+        {"number": 249, "headRefName": "self-pin/v0.25.0"},
+    ]
     out, fake, _ = open_go(monkeypatch, capsys, tmp_path, open_prs=open_prs)
     assert [c[3] for _, c in fake.find("gh", "pr", "close")] == ["249"]
     assert not any("#66" in line for line in out), out
 
 
 OPEN_OLDER = [
-    {"number": 249, "headRefName": "self-pin/v0.25.0"},    # before the new tag: closes
-    {"number": 31, "headRefName": "self-pin/v0.9.0"},      # before it by number, after it by string
-    {"number": 260, "headRefName": "self-pin/v0.26.0"},    # a later tag: stays
-    {"number": 12, "headRefName": "feature/x"},            # not a self-pin PR: stays
-    {"number": 13, "headRefName": "self-pin/v0.25.1-rc1"}, # not a release form: stays
-    {"number": 14, "headRefName": "self-pin/main"},        # stays
+    {"number": 249, "headRefName": "self-pin/v0.25.0"},  # before the new tag: closes
+    {
+        "number": 31,
+        "headRefName": "self-pin/v0.9.0",
+    },  # before it by number, after it by string
+    {"number": 260, "headRefName": "self-pin/v0.26.0"},  # a later tag: stays
+    {"number": 12, "headRefName": "feature/x"},  # not a self-pin PR: stays
+    {"number": 13, "headRefName": "self-pin/v0.25.1-rc1"},  # not a release form: stays
+    {"number": 14, "headRefName": "self-pin/main"},  # stays
 ]
 
 
 def test_sp2_each_self_pin_pr_of_an_earlier_tag_closes_with_a_comment_and_its_branch(
-        monkeypatch, capsys, tmp_path):
+    monkeypatch, capsys, tmp_path
+):
     out, fake, _ = open_go(monkeypatch, capsys, tmp_path, open_prs=OPEN_OLDER)
     closes = fake.find("gh", "pr", "close")
     assert sorted(c[3] for _, c in closes) == ["249", "31"]
@@ -982,7 +1226,9 @@ def test_sp2_a_close_comes_after_the_new_pr_exists(monkeypatch, capsys, tmp_path
     assert all(r < i for i, _ in closes)
 
 
-def test_sp2_a_close_prints_its_line_after_the_opened_line(monkeypatch, capsys, tmp_path):
+def test_sp2_a_close_prints_its_line_after_the_opened_line(
+    monkeypatch, capsys, tmp_path
+):
     out, fake, _ = open_go(monkeypatch, capsys, tmp_path, open_prs=OPEN_OLDER)
     opened = "Self-pin: PR #250 opened for v0.25.1 (v0.25.0 to v0.25.1); auto-merge on."
     assert opened in out
@@ -994,7 +1240,8 @@ def test_sp2_a_close_prints_its_line_after_the_opened_line(monkeypatch, capsys, 
 
 
 def test_sp2_a_later_tag_a_non_self_pin_pr_and_odd_heads_are_never_closed(
-        monkeypatch, capsys, tmp_path):
+    monkeypatch, capsys, tmp_path
+):
     out, fake, _ = open_go(monkeypatch, capsys, tmp_path, open_prs=OPEN_OLDER)
     _ = open_only_create(fake)
     closed = {c[3] for _, c in fake.find("gh", "pr", "close")}
@@ -1003,30 +1250,44 @@ def test_sp2_a_later_tag_a_non_self_pin_pr_and_odd_heads_are_never_closed(
 
 
 def test_sp2_with_no_older_self_pin_pr_nothing_closes(monkeypatch, capsys, tmp_path):
-    out, fake, _ = open_go(monkeypatch, capsys, tmp_path,
-                           open_prs=[{"number": 12, "headRefName": "feature/x"}])
+    out, fake, _ = open_go(
+        monkeypatch,
+        capsys,
+        tmp_path,
+        open_prs=[{"number": 12, "headRefName": "feature/x"}],
+    )
     _ = open_only_create(fake)
     assert fake.find("gh", "pr", "close") == []
     assert not any(" closed; superseded by " in line for line in out)
 
 
-def test_sp2_open_prs_are_read_with_gh_pr_list_before_any_write(monkeypatch, capsys, tmp_path):
+def test_sp2_open_prs_are_read_with_gh_pr_list_before_any_write(
+    monkeypatch, capsys, tmp_path
+):
     out, fake, _ = open_go(monkeypatch, capsys, tmp_path, open_prs=OPEN_OLDER)
     r, _ = open_one(fake.find("gh", "pr", "create"), "gh pr create")
     lists = fake.find("gh", "pr", "list")
     assert lists
-    first_write = min(i for i, c in enumerate(fake.calls)
-                      if c[:2] == ["git", "checkout"] or c[:3] == ["gh", "pr", "create"])
+    first_write = min(
+        i
+        for i, c in enumerate(fake.calls)
+        if c[:2] == ["git", "checkout"] or c[:3] == ["gh", "pr", "create"]
+    )
     assert lists[0][0] < first_write <= r
 
 
 # The App's token writes the PR; the run's own token reads the list -----------------------
 
-@pytest.mark.parametrize("prefix", [
-    ("gh", "pr", "create"),
-    ("gh", "pr", "merge"),
-    ("gh", "pr", "close"),
-], ids=["pr-create", "pr-merge", "pr-close"])
+
+@pytest.mark.parametrize(
+    "prefix",
+    [
+        ("gh", "pr", "create"),
+        ("gh", "pr", "merge"),
+        ("gh", "pr", "close"),
+    ],
+    ids=["pr-create", "pr-merge", "pr-close"],
+)
 def test_sp2_gh_writes_run_under_the_app_token(monkeypatch, capsys, tmp_path, prefix):
     out, fake, _ = open_go(monkeypatch, capsys, tmp_path, open_prs=OPEN_OLDER)
     found = fake.find(*prefix)
@@ -1046,7 +1307,9 @@ def test_sp2_gh_pr_list_runs_under_the_runs_own_token(monkeypatch, capsys, tmp_p
     assert creates and all(fake.tokens[i] == OPEN_APP_TOKEN for i, _ in creates)
 
 
-def test_sp2_gh_token_reads_the_runs_token_again_after_the_writes(monkeypatch, capsys, tmp_path):
+def test_sp2_gh_token_reads_the_runs_token_again_after_the_writes(
+    monkeypatch, capsys, tmp_path
+):
     out, fake, _ = open_go(monkeypatch, capsys, tmp_path, open_prs=OPEN_OLDER)
     creates = fake.find("gh", "pr", "create")
     assert creates and all(fake.tokens[i] == OPEN_APP_TOKEN for i, _ in creates)
@@ -1068,10 +1331,24 @@ OPEN_FAILS = [
     pytest.param(("gh", "pr", "close"), 1, 6, id="pr-close-second"),
 ]
 
-OPEN_READS_GIT = {"cat-file", "merge-base", "show", "rev-list", "rev-parse", "status", "diff",
-                  "log", "fetch"}
+OPEN_READS_GIT = {
+    "cat-file",
+    "merge-base",
+    "show",
+    "rev-list",
+    "rev-parse",
+    "status",
+    "diff",
+    "log",
+    "fetch",
+}
 OPEN_READS_GH = {("gh", "pr", "list"), ("gh", "pr", "view"), ("gh", "pr", "checks")}
-OPEN_UNTRUE = ("auto-merge on", " opened for ", "is open for", " closed; superseded by ")
+OPEN_UNTRUE = (
+    "auto-merge on",
+    " opened for ",
+    "is open for",
+    " closed; superseded by ",
+)
 
 
 def open_err_of(words):
@@ -1084,14 +1361,18 @@ def open_fail_line(words, rc):
 
 def open_fail_run(monkeypatch, capsys, tmp_path, words, nth, rc):
     code, out, err, fake = open_go_failing(
-        monkeypatch, capsys, tmp_path, words, nth, rc, open_err_of(words), OPEN_OLDER)
-    assert fake.failed_at is not None, f"the run made no call {nth} of {' '.join(words)}"
+        monkeypatch, capsys, tmp_path, words, nth, rc, open_err_of(words), OPEN_OLDER
+    )
+    assert fake.failed_at is not None, (
+        f"the run made no call {nth} of {' '.join(words)}"
+    )
     return code, out, err, fake
 
 
 @pytest.mark.parametrize("words,nth,rc", OPEN_FAILS)
 def test_sp2_a_failed_call_exits_1_and_prints_its_line_on_stderr(
-        monkeypatch, capsys, tmp_path, words, nth, rc):
+    monkeypatch, capsys, tmp_path, words, nth, rc
+):
     code, out, err, fake = open_fail_run(monkeypatch, capsys, tmp_path, words, nth, rc)
     assert code == 1
     assert open_fail_line(words, rc) in err
@@ -1102,18 +1383,22 @@ def test_sp2_a_failed_call_exits_1_and_prints_its_line_on_stderr(
 
 @pytest.mark.parametrize("words,nth,rc", OPEN_FAILS)
 def test_sp2_a_failed_call_is_followed_by_no_git_or_gh_write(
-        monkeypatch, capsys, tmp_path, words, nth, rc):
+    monkeypatch, capsys, tmp_path, words, nth, rc
+):
     code, out, err, fake = open_fail_run(monkeypatch, capsys, tmp_path, words, nth, rc)
     assert code == 1
-    for argv in fake.calls[fake.failed_at + 1:]:
+    for argv in fake.calls[fake.failed_at + 1 :]:
         w = open_words(argv)
         ok = (w[0] == "git" and w[1] in OPEN_READS_GIT) or w in OPEN_READS_GH
         assert ok, f"a write after the failed {' '.join(words)}: {argv}"
 
 
-@pytest.mark.parametrize("words,nth,rc", [p for p in OPEN_FAILS if p.values[0][-1] != "close"])
+@pytest.mark.parametrize(
+    "words,nth,rc", [p for p in OPEN_FAILS if p.values[0][-1] != "close"]
+)
 def test_sp2_a_failed_call_before_the_closes_shows_no_opened_open_or_closed_line(
-        monkeypatch, capsys, tmp_path, words, nth, rc):
+    monkeypatch, capsys, tmp_path, words, nth, rc
+):
     code, out, err, fake = open_fail_run(monkeypatch, capsys, tmp_path, words, nth, rc)
     assert code == 1
     for line in out:
@@ -1121,13 +1406,19 @@ def test_sp2_a_failed_call_before_the_closes_shows_no_opened_open_or_closed_line
             assert word not in line, f"{line!r} stands after a failed {' '.join(words)}"
 
 
-@pytest.mark.parametrize("nth,rc", [(0, 5), (1, 6)], ids=["first-close", "second-close"])
+@pytest.mark.parametrize(
+    "nth,rc", [(0, 5), (1, 6)], ids=["first-close", "second-close"]
+)
 def test_sp2_a_failed_close_keeps_the_opened_line_and_shows_no_closed_line_for_that_pr(
-        monkeypatch, capsys, tmp_path, nth, rc):
+    monkeypatch, capsys, tmp_path, nth, rc
+):
     words = ("gh", "pr", "close")
     code, out, err, fake = open_fail_run(monkeypatch, capsys, tmp_path, words, nth, rc)
     assert code == 1
-    assert "Self-pin: PR #250 opened for v0.25.1 (v0.25.0 to v0.25.1); auto-merge on." in out
+    assert (
+        "Self-pin: PR #250 opened for v0.25.1 (v0.25.0 to v0.25.1); auto-merge on."
+        in out
+    )
     failed_pr = fake.calls[fake.failed_at][3]
     assert open_fail_line(words, rc) in err
     assert not any(line.startswith(f"Self-pin: PR #{failed_pr} closed") for line in out)
@@ -1139,30 +1430,38 @@ def test_sp2_a_failed_close_keeps_the_opened_line_and_shows_no_closed_line_for_t
 
 
 def test_sp2_a_rerun_whose_merge_fails_exits_1_names_the_call_and_writes_no_more(
-        monkeypatch, capsys, tmp_path):
+    monkeypatch, capsys, tmp_path
+):
     words = ("gh", "pr", "merge")
-    open_prs = [{"number": 250, "headRefName": "self-pin/v0.25.1"},
-                {"number": 249, "headRefName": "self-pin/v0.25.0"}]
+    open_prs = [
+        {"number": 250, "headRefName": "self-pin/v0.25.1"},
+        {"number": 249, "headRefName": "self-pin/v0.25.0"},
+    ]
     code, out, err, fake = open_go_failing(
-        monkeypatch, capsys, tmp_path, words, 0, 3, open_err_of(words), open_prs)
+        monkeypatch, capsys, tmp_path, words, 0, 3, open_err_of(words), open_prs
+    )
     assert fake.failed_at is not None
     assert fake.calls[fake.failed_at][:4] == ["gh", "pr", "merge", "250"]
     assert code == 1
     assert open_fail_line(words, 3) in err
     assert not any("auto-merge on" in line or " opened for " in line for line in out)
-    for argv in fake.calls[fake.failed_at + 1:]:
+    for argv in fake.calls[fake.failed_at + 1 :]:
         w = open_words(argv)
         assert (w[0] == "git" and w[1] in OPEN_READS_GIT) or w in OPEN_READS_GH, argv
 
 
-@pytest.mark.parametrize("words,nth,rc", [
-    pytest.param(("gh", "pr", "create"), 0, 2, id="pr-create"),
-    pytest.param(("gh", "pr", "merge"), 0, 3, id="pr-merge"),
-    pytest.param(("gh", "pr", "close"), 0, 5, id="pr-close-first"),
-    pytest.param(("gh", "pr", "close"), 1, 6, id="pr-close-second"),
-])
+@pytest.mark.parametrize(
+    "words,nth,rc",
+    [
+        pytest.param(("gh", "pr", "create"), 0, 2, id="pr-create"),
+        pytest.param(("gh", "pr", "merge"), 0, 3, id="pr-merge"),
+        pytest.param(("gh", "pr", "close"), 0, 5, id="pr-close-first"),
+        pytest.param(("gh", "pr", "close"), 1, 6, id="pr-close-second"),
+    ],
+)
 def test_sp2_gh_token_reads_the_runs_token_again_after_a_failed_write(
-        monkeypatch, capsys, tmp_path, words, nth, rc):
+    monkeypatch, capsys, tmp_path, words, nth, rc
+):
     code, out, err, fake = open_fail_run(monkeypatch, capsys, tmp_path, words, nth, rc)
     assert code == 1
     # the failed write ran under the App's token, so this is no vacuous check
@@ -1170,10 +1469,13 @@ def test_sp2_gh_token_reads_the_runs_token_again_after_a_failed_write(
     assert os.environ.get("GH_TOKEN") == OPEN_RUN_TOKEN
 
 
-@pytest.mark.parametrize("words,nth,rc", [p for p in OPEN_FAILS if p.values[0][0] != "gh"
-                                          or p.values[0][-1] == "list"])
+@pytest.mark.parametrize(
+    "words,nth,rc",
+    [p for p in OPEN_FAILS if p.values[0][0] != "gh" or p.values[0][-1] == "list"],
+)
 def test_sp2_gh_token_reads_the_runs_token_again_after_a_failed_read_or_git_call(
-        monkeypatch, capsys, tmp_path, words, nth, rc):
+    monkeypatch, capsys, tmp_path, words, nth, rc
+):
     code, out, err, fake = open_fail_run(monkeypatch, capsys, tmp_path, words, nth, rc)
     assert code == 1
     assert os.environ.get("GH_TOKEN") == OPEN_RUN_TOKEN
@@ -1198,13 +1500,14 @@ WATCH_SHA = "1a2b3c4d5e6f1a2b3c4d5e6f1a2b3c4d5e6f1a2b"
 WATCH_SDLC_YML = ".github/workflows/sdlc.yml"
 WATCH_USAGE_MD = "docs/usage/restricted-environments.md"
 
-WATCH_WINDOW = 25 * 60   # the watch
+WATCH_WINDOW = 25 * 60  # the watch
 WATCH_MERGE_WAIT = 5 * 60
 
 
 # ---------------------------------------------------------------------------------------
 # the fake clock and the fake `run`
 # ---------------------------------------------------------------------------------------
+
 
 class WatchClock:
     """`sleep` moves the clock and nothing else; a script that waits past every window of
@@ -1227,15 +1530,22 @@ class WatchClock:
 
 
 def watch_no_real_sleep(seconds=0):
-    raise AssertionError("the script slept on real time: it must wait through its `sleep` seam")
+    raise AssertionError(
+        "the script slept on real time: it must wait through its `sleep` seam"
+    )
 
 
 # gh's two answers before a required check starts (measured 2026-12-17): the first when other
 # checks run on the PR, the second when none does, as on a PR that has just opened.
-WATCH_NONE_YET = (1, "", "no required checks reported on the 'self-pin/v0.25.1' branch\n")
+WATCH_NONE_YET = (
+    1,
+    "",
+    "no required checks reported on the 'self-pin/v0.25.1' branch\n",
+)
 WATCH_NO_CHECKS = (1, "", "no checks reported on the 'self-pin/v0.25.1' branch\n")
 WATCH_NOTHING_YET = pytest.mark.parametrize(
-    "nothing", [WATCH_NONE_YET, WATCH_NO_CHECKS], ids=["none-required", "none-at-all"])
+    "nothing", [WATCH_NONE_YET, WATCH_NO_CHECKS], ids=["none-required", "none-at-all"]
+)
 
 
 def watch_list(buckets):
@@ -1255,12 +1565,14 @@ def watch_answer(a):
 def watch_timeline(*steps):
     """`gh pr checks` as a function of the fake clock: each step is (from second, answer);
     an answer is a dict of buckets, None (no required checks reported yet) or a raw triple."""
+
     def pick(n, t):
         chosen = steps[0][1]
         for start, answer in steps:
             if t >= start:
                 chosen = answer
         return watch_answer(chosen)
+
     return pick
 
 
@@ -1280,7 +1592,9 @@ def watch_json(prs, argv):
             "headRefName": f'"{p["headRefName"]}"',
             "isCrossRepository": "true" if p.get("fork") else "false",
         }
-        items.append("{" + ", ".join(f'"{k}": {held[k]}' for k in asked if k in held) + "}")
+        items.append(
+            "{" + ", ".join(f'"{k}": {held[k]}' for k in asked if k in held) + "}"
+        )
     return "[" + ", ".join(items) + "]"
 
 
@@ -1293,7 +1607,9 @@ class WatchFake:
     """The fake `run`: answers git and gh from a table, and records for every call its argv,
     the GH_TOKEN of the environment, the fake clock, and the stdout printed before it."""
 
-    def __init__(self, clock, capsys, tag, files, open_prs, pr_number, checks, views, issue):
+    def __init__(
+        self, clock, capsys, tag, files, open_prs, pr_number, checks, views, issue
+    ):
         self.clock = clock
         self.capsys = capsys
         self.tag = tag
@@ -1335,7 +1651,7 @@ class WatchFake:
         if argv[:3] == ["git", "merge-base", "--is-ancestor"]:
             return self.done(argv, 0)
         if argv[:2] == ["git", "show"] and argv[2].startswith("origin/main:"):
-            path = argv[2][len("origin/main:"):]
+            path = argv[2][len("origin/main:") :]
             if path in self.files:
                 return self.done(argv, 0, self.files[path])
             return self.done(argv, 128, "", f"fatal: path '{path}' does not exist\n")
@@ -1343,11 +1659,18 @@ class WatchFake:
             return self.done(argv, 0, WATCH_SHA + "\n")
         if argv[:3] == ["gh", "issue", "create"]:
             rc, err = self.issue
-            return self.done(argv, rc, f"{WATCH_SERVER}/{WATCH_REPO}/issues/301\n" if rc == 0 else "", err)
+            return self.done(
+                argv,
+                rc,
+                f"{WATCH_SERVER}/{WATCH_REPO}/issues/301\n" if rc == 0 else "",
+                err,
+            )
         if argv[:3] == ["gh", "pr", "list"]:
             return self.done(argv, 0, watch_json(self.open_prs, argv) + "\n")
         if argv[:3] == ["gh", "pr", "create"]:
-            return self.done(argv, 0, f"{WATCH_SERVER}/{WATCH_REPO}/pull/{self.pr_number}\n")
+            return self.done(
+                argv, 0, f"{WATCH_SERVER}/{WATCH_REPO}/pull/{self.pr_number}\n"
+            )
         if argv[:3] == ["gh", "pr", "checks"]:
             rc, out, err = self.checks(self.checks_n, self.clock.t)
             self.checks_n += 1
@@ -1386,27 +1709,50 @@ def watch_text_usage(tag):
 
 def watch_load():
     assert WATCH_SCRIPT.is_file(), f"{WATCH_SCRIPT_REL} is missing"
-    spec = importlib.util.spec_from_file_location("self_pin_under_test_sp3", WATCH_SCRIPT)
+    spec = importlib.util.spec_from_file_location(
+        "self_pin_under_test_sp3", WATCH_SCRIPT
+    )
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
 
 
-def watch_go(monkeypatch, capsys, tmp_path, tag="v0.25.1", old="v0.25.0", open_prs=(),
-             pr_number=250, checks=None, views=None, issue=(0, "")):
+def watch_go(
+    monkeypatch,
+    capsys,
+    tmp_path,
+    tag="v0.25.1",
+    old="v0.25.0",
+    open_prs=(),
+    pr_number=250,
+    checks=None,
+    views=None,
+    issue=(0, ""),
+):
     """Run `main([tag])` in a checkout laid out in `tmp_path` against the fake `run`, on a
     fake clock. The calls and the lines are those of a run that stops where it stops: nothing
     is swallowed. Returns a namespace: code, out (stdout lines), err (stderr lines), fake,
     clock."""
-    for p, text in ((WATCH_SDLC_YML, watch_text_sdlc(old)), (WATCH_USAGE_MD, watch_text_usage(old))):
+    for p, text in (
+        (WATCH_SDLC_YML, watch_text_sdlc(old)),
+        (WATCH_USAGE_MD, watch_text_usage(old)),
+    ):
         f = tmp_path / p
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_bytes(text.encode("utf-8"))
-    files = {WATCH_SDLC_YML: watch_text_sdlc(old), WATCH_USAGE_MD: watch_text_usage(old)}
+    files = {
+        WATCH_SDLC_YML: watch_text_sdlc(old),
+        WATCH_USAGE_MD: watch_text_usage(old),
+    }
     mod = watch_load()
     clock = WatchClock()
     fake = WatchFake(
-        clock, capsys, tag, files, open_prs, pr_number,
+        clock,
+        capsys,
+        tag,
+        files,
+        open_prs,
+        pr_number,
         checks if checks is not None else watch_timeline((0, WATCH_PASS)),
         views if views is not None else (lambda n, t: "MERGED"),
         issue,
@@ -1427,8 +1773,13 @@ def watch_go(monkeypatch, capsys, tmp_path, tag="v0.25.1", old="v0.25.0", open_p
     cap = capsys.readouterr()
     fake.seen_out += cap.out
     fake.seen_err += cap.err
-    return SimpleNamespace(code=code, out=fake.seen_out.splitlines(), err=fake.seen_err.splitlines(),
-                           fake=fake, clock=clock)
+    return SimpleNamespace(
+        code=code,
+        out=fake.seen_out.splitlines(),
+        err=fake.seen_err.splitlines(),
+        fake=fake,
+        clock=clock,
+    )
 
 
 def watch_opened(n=250, tag="v0.25.1", old="v0.25.0"):
@@ -1473,8 +1824,10 @@ def watch_stays_open(r, n=250):
 # the watch: both checks pass, then the merge wait (the prerequisites of SC2.1 and SC2.2)
 # ---------------------------------------------------------------------------------------
 
+
 def test_sp3_both_checks_pass_then_the_passed_line_the_merged_line_and_exit_0(
-        monkeypatch, capsys, tmp_path):
+    monkeypatch, capsys, tmp_path
+):
     r = watch_go(monkeypatch, capsys, tmp_path)
     assert r.out == [watch_opened(), watch_passed(), watch_merged()]
     assert r.err == []
@@ -1483,7 +1836,8 @@ def test_sp3_both_checks_pass_then_the_passed_line_the_merged_line_and_exit_0(
 
 
 def test_sp3_the_watch_reads_the_required_checks_of_the_pr_by_its_number(
-        monkeypatch, capsys, tmp_path):
+    monkeypatch, capsys, tmp_path
+):
     r = watch_go(monkeypatch, capsys, tmp_path, pr_number=317)
     calls = r.fake.find("gh", "pr", "checks")
     assert calls, "no `gh pr checks` call"
@@ -1503,11 +1857,18 @@ def test_sp3_the_watch_starts_after_the_auto_merge_call(monkeypatch, capsys, tmp
     assert all(i > m for i, _ in views)
 
 
-@pytest.mark.parametrize("test_bucket,contracts_bucket", [
-    ("pass", "pass"), ("skipping", "pass"), ("pass", "skipping"), ("skipping", "skipping"),
-])
+@pytest.mark.parametrize(
+    "test_bucket,contracts_bucket",
+    [
+        ("pass", "pass"),
+        ("skipping", "pass"),
+        ("pass", "skipping"),
+        ("skipping", "skipping"),
+    ],
+)
 def test_sp3_a_pass_or_a_skipped_check_reads_as_passed(
-        monkeypatch, capsys, tmp_path, test_bucket, contracts_bucket):
+    monkeypatch, capsys, tmp_path, test_bucket, contracts_bucket
+):
     checks = watch_timeline((0, {"test": test_bucket, "contracts": contracts_bucket}))
     r = watch_go(monkeypatch, capsys, tmp_path, checks=checks)
     assert r.out == [watch_opened(), watch_passed(), watch_merged()]
@@ -1516,8 +1877,11 @@ def test_sp3_a_pass_or_a_skipped_check_reads_as_passed(
 
 
 def test_sp3_the_checks_are_read_every_30_seconds_until_both_have_a_result(
-        monkeypatch, capsys, tmp_path):
-    checks = watch_timeline((0, {"test": "pass", "contracts": "pending"}), (300, WATCH_PASS))
+    monkeypatch, capsys, tmp_path
+):
+    checks = watch_timeline(
+        (0, {"test": "pass", "contracts": "pending"}), (300, WATCH_PASS)
+    )
     r = watch_go(monkeypatch, capsys, tmp_path, checks=checks)
     assert r.out == [watch_opened(), watch_passed(), watch_merged()]
     assert r.code == 0
@@ -1527,7 +1891,8 @@ def test_sp3_the_checks_are_read_every_30_seconds_until_both_have_a_result(
 
 
 def test_sp3_a_list_with_test_alone_means_contracts_has_no_result_yet(
-        monkeypatch, capsys, tmp_path):
+    monkeypatch, capsys, tmp_path
+):
     checks = watch_timeline((0, {"test": "pass"}), (120, WATCH_PASS))
     r = watch_go(monkeypatch, capsys, tmp_path, checks=checks)
     assert r.out == [watch_opened(), watch_passed(), watch_merged()]
@@ -1538,7 +1903,8 @@ def test_sp3_a_list_with_test_alone_means_contracts_has_no_result_yet(
 
 @WATCH_NOTHING_YET
 def test_sp3_no_required_check_reported_yet_is_no_result_and_never_a_gh_failure(
-        monkeypatch, capsys, tmp_path, nothing):
+    monkeypatch, capsys, tmp_path, nothing
+):
     checks = watch_timeline((0, nothing), (90, WATCH_PASS))
     r = watch_go(monkeypatch, capsys, tmp_path, checks=checks)
     assert r.out == [watch_opened(), watch_passed(), watch_merged()]
@@ -1548,8 +1914,11 @@ def test_sp3_no_required_check_reported_yet_is_no_result_and_never_a_gh_failure(
 
 
 def test_sp3_the_newest_result_wins_a_failed_check_that_reruns_green_merges(
-        monkeypatch, capsys, tmp_path):
-    checks = watch_timeline((0, {"test": "fail", "contracts": "pending"}), (60, WATCH_PASS))
+    monkeypatch, capsys, tmp_path
+):
+    checks = watch_timeline(
+        (0, {"test": "fail", "contracts": "pending"}), (60, WATCH_PASS)
+    )
     r = watch_go(monkeypatch, capsys, tmp_path, checks=checks)
     assert r.out == [watch_opened(), watch_passed(), watch_merged()]
     assert r.code == 0
@@ -1557,9 +1926,11 @@ def test_sp3_the_newest_result_wins_a_failed_check_that_reruns_green_merges(
 
 
 def test_sp3_a_check_that_passes_in_the_last_poll_of_the_window_counts(
-        monkeypatch, capsys, tmp_path):
-    checks = watch_timeline((0, {"test": "pass", "contracts": "pending"}),
-                            (WATCH_WINDOW - 30, WATCH_PASS))
+    monkeypatch, capsys, tmp_path
+):
+    checks = watch_timeline(
+        (0, {"test": "pass", "contracts": "pending"}), (WATCH_WINDOW - 30, WATCH_PASS)
+    )
     r = watch_go(monkeypatch, capsys, tmp_path, checks=checks)
     assert r.out == [watch_opened(), watch_passed(), watch_merged()]
     assert r.code == 0
@@ -1568,8 +1939,13 @@ def test_sp3_a_check_that_passes_in_the_last_poll_of_the_window_counts(
 
 # the merge wait ------------------------------------------------------------------------
 
-def test_sp3_the_passed_line_prints_once_and_before_the_merge_wait(monkeypatch, capsys, tmp_path):
-    views = lambda n, t: "MERGED" if n >= 4 else "OPEN"
+
+def test_sp3_the_passed_line_prints_once_and_before_the_merge_wait(
+    monkeypatch, capsys, tmp_path
+):
+    def views(n, t):
+        return "MERGED" if n >= 4 else "OPEN"
+
     r = watch_go(monkeypatch, capsys, tmp_path, views=views)
     assert r.out.count(watch_passed()) == 1
     assert r.out == [watch_opened(), watch_passed(), watch_merged()]
@@ -1584,7 +1960,8 @@ def test_sp3_the_passed_line_prints_once_and_before_the_merge_wait(monkeypatch, 
 
 
 def test_sp3_a_merge_that_comes_within_5_minutes_ends_the_wait_with_exit_0(
-        monkeypatch, capsys, tmp_path):
+    monkeypatch, capsys, tmp_path
+):
     r = watch_go(monkeypatch, capsys, tmp_path, views=watch_views_merged_from(270))
     assert r.out == [watch_opened(), watch_passed(), watch_merged()]
     assert r.err == []
@@ -1592,9 +1969,12 @@ def test_sp3_a_merge_that_comes_within_5_minutes_ends_the_wait_with_exit_0(
 
 
 def test_sp3_a_merge_that_does_not_come_in_5_minutes_exits_1_with_its_line_on_stderr(
-        monkeypatch, capsys, tmp_path):
+    monkeypatch, capsys, tmp_path
+):
     r = watch_go(monkeypatch, capsys, tmp_path, views=lambda n, t: "OPEN")
-    assert r.err == ["Self-pin: PR #250 passed its checks but did not merge in 5 minutes."]
+    assert r.err == [
+        "Self-pin: PR #250 passed its checks but did not merge in 5 minutes."
+    ]
     assert r.out == [watch_opened(), watch_passed()]
     assert r.code == 1
     # the script files no issue: the workflow's last step does
@@ -1609,12 +1989,16 @@ def test_sp3_a_merge_that_does_not_come_in_5_minutes_exits_1_with_its_line_on_st
 
 def test_sp3_a_merge_after_the_5_minutes_is_too_late(monkeypatch, capsys, tmp_path):
     r = watch_go(monkeypatch, capsys, tmp_path, views=watch_views_merged_from(400))
-    assert r.err == ["Self-pin: PR #250 passed its checks but did not merge in 5 minutes."]
+    assert r.err == [
+        "Self-pin: PR #250 passed its checks but did not merge in 5 minutes."
+    ]
     assert watch_merged() not in r.out
     assert r.code == 1
 
 
-def test_sp3_the_merge_wait_never_closes_merges_or_files_anything(monkeypatch, capsys, tmp_path):
+def test_sp3_the_merge_wait_never_closes_merges_or_files_anything(
+    monkeypatch, capsys, tmp_path
+):
     r = watch_go(monkeypatch, capsys, tmp_path, views=lambda n, t: "OPEN")
     assert r.code == 1
     assert r.fake.find("gh", "pr", "close") == []
@@ -1641,7 +2025,8 @@ WATCH_RESOLVED = [
 
 @pytest.mark.parametrize("test_bucket,contracts_bucket,names", WATCH_RESOLVED)
 def test_sc3_1_a_failed_or_cancelled_check_files_one_issue_that_names_it_and_exits_0(
-        monkeypatch, capsys, tmp_path, test_bucket, contracts_bucket, names):
+    monkeypatch, capsys, tmp_path, test_bucket, contracts_bucket, names
+):
     checks = watch_timeline((0, {"test": test_bucket, "contracts": contracts_bucket}))
     r = watch_go(monkeypatch, capsys, tmp_path, checks=checks)
     title = watch_title(names)
@@ -1654,27 +2039,39 @@ def test_sc3_1_a_failed_or_cancelled_check_files_one_issue_that_names_it_and_exi
     assert r.clock.t < 300
 
 
-def test_sc3_1_the_issue_is_the_one_sp1_files_in_shape_with_its_body(monkeypatch, capsys, tmp_path):
+def test_sc3_1_the_issue_is_the_one_sp1_files_in_shape_with_its_body(
+    monkeypatch, capsys, tmp_path
+):
     checks = watch_timeline((0, {"test": "pass", "contracts": "fail"}))
     r = watch_go(monkeypatch, capsys, tmp_path, checks=checks)
     issue = watch_one(r.fake.issues(), "gh issue create")
     assert issue[:3] == ["gh", "issue", "create"]
     assert len(issue) == 9 and issue[7] == "--body"
     assert watch_option(issue, "--label") == "needs-ruling"
-    assert watch_option(issue, "--title") == "Self-pin v0.25.1: contracts failed on PR #250"
+    assert (
+        watch_option(issue, "--title")
+        == "Self-pin v0.25.1: contracts failed on PR #250"
+    )
     assert issue[8] == f"PR #250 stays open and unmerged. Run: {WATCH_RUN_URL}."
 
 
 def test_sc3_1_both_failed_names_test_before_contracts_whatever_the_list_order(
-        monkeypatch, capsys, tmp_path):
+    monkeypatch, capsys, tmp_path
+):
     checks = watch_timeline((0, {"contracts": "fail", "test": "fail"}))
     r = watch_go(monkeypatch, capsys, tmp_path, checks=checks)
-    assert r.out == [watch_opened(), "Self-pin v0.25.1: test and contracts failed on PR #250"]
+    assert r.out == [
+        watch_opened(),
+        "Self-pin v0.25.1: test and contracts failed on PR #250",
+    ]
     assert [watch_option(i, "--title") for i in r.fake.issues()] == [
-        "Self-pin v0.25.1: test and contracts failed on PR #250"]
+        "Self-pin v0.25.1: test and contracts failed on PR #250"
+    ]
 
 
-def test_sc3_1_the_issue_is_filed_before_its_title_is_printed(monkeypatch, capsys, tmp_path):
+def test_sc3_1_the_issue_is_filed_before_its_title_is_printed(
+    monkeypatch, capsys, tmp_path
+):
     checks = watch_timeline((0, {"test": "pass", "contracts": "fail"}))
     r = watch_go(monkeypatch, capsys, tmp_path, checks=checks)
     title = watch_title("contracts")
@@ -1684,24 +2081,39 @@ def test_sc3_1_the_issue_is_filed_before_its_title_is_printed(monkeypatch, capsy
 
 
 def test_sc3_1_a_failed_issue_create_exits_1_with_its_line_on_stderr_and_no_title(
-        monkeypatch, capsys, tmp_path):
+    monkeypatch, capsys, tmp_path
+):
     checks = watch_timeline((0, {"test": "pass", "contracts": "fail"}))
-    r = watch_go(monkeypatch, capsys, tmp_path, checks=checks,
-                 issue=(1, "could not add label: 'needs-ruling' not found\n"))
+    r = watch_go(
+        monkeypatch,
+        capsys,
+        tmp_path,
+        checks=checks,
+        issue=(1, "could not add label: 'needs-ruling' not found\n"),
+    )
     assert watch_one(r.fake.issues(), "gh issue create")
-    assert r.err == [watch_fail_line(
-        ("gh", "issue", "create"), 1, "could not add label: 'needs-ruling' not found")]
+    assert r.err == [
+        watch_fail_line(
+            ("gh", "issue", "create"),
+            1,
+            "could not add label: 'needs-ruling' not found",
+        )
+    ]
     assert r.out == [watch_opened()]
     assert r.code == 1
 
 
-@pytest.mark.parametrize("test_bucket,contracts_bucket,names", [
-    ("fail", "pass", "test"),
-    ("pass", "fail", "contracts"),
-    ("fail", "fail", "test and contracts"),
-])
+@pytest.mark.parametrize(
+    "test_bucket,contracts_bucket,names",
+    [
+        ("fail", "pass", "test"),
+        ("pass", "fail", "contracts"),
+        ("fail", "fail", "test and contracts"),
+    ],
+)
 def test_sc3_1_the_pr_stays_open_and_nothing_merges_it(
-        monkeypatch, capsys, tmp_path, test_bucket, contracts_bucket, names):
+    monkeypatch, capsys, tmp_path, test_bucket, contracts_bucket, names
+):
     checks = watch_timeline((0, {"test": test_bucket, "contracts": contracts_bucket}))
     r = watch_go(monkeypatch, capsys, tmp_path, checks=checks)
     assert r.code == 0
@@ -1709,12 +2121,17 @@ def test_sc3_1_the_pr_stays_open_and_nothing_merges_it(
     watch_stays_open(r)
 
 
-def test_sc3_1_an_older_pr_closes_before_the_failed_title_shows(monkeypatch, capsys, tmp_path):
+def test_sc3_1_an_older_pr_closes_before_the_failed_title_shows(
+    monkeypatch, capsys, tmp_path
+):
     checks = watch_timeline((0, {"test": "pass", "contracts": "fail"}))
     open_prs = [{"number": 249, "headRefName": "self-pin/v0.25.0"}]
     r = watch_go(monkeypatch, capsys, tmp_path, open_prs=open_prs, checks=checks)
-    assert r.out == [watch_opened(), "Self-pin: PR #249 closed; superseded by #250.",
-                     watch_title("contracts")]
+    assert r.out == [
+        watch_opened(),
+        "Self-pin: PR #249 closed; superseded by #250.",
+        watch_title("contracts"),
+    ]
     assert r.code == 0
 
 
@@ -1725,10 +2142,18 @@ WATCH_TIMEOUTS = [
     pytest.param("pass", None, "contracts", id="contracts-missing"),
     pytest.param("pending", "pass", "test", id="test-pending"),
     pytest.param(None, "pass", "test", id="test-missing"),
-    pytest.param("fail", "pending", "test and contracts", id="test-failed-contracts-pending"),
-    pytest.param("fail", None, "test and contracts", id="test-failed-contracts-missing"),
-    pytest.param("pending", "fail", "test and contracts", id="test-pending-contracts-failed"),
-    pytest.param(None, "fail", "test and contracts", id="test-missing-contracts-failed"),
+    pytest.param(
+        "fail", "pending", "test and contracts", id="test-failed-contracts-pending"
+    ),
+    pytest.param(
+        "fail", None, "test and contracts", id="test-failed-contracts-missing"
+    ),
+    pytest.param(
+        "pending", "fail", "test and contracts", id="test-pending-contracts-failed"
+    ),
+    pytest.param(
+        None, "fail", "test and contracts", id="test-missing-contracts-failed"
+    ),
     pytest.param("pending", "pending", "test and contracts", id="both-pending"),
     pytest.param(None, None, "test and contracts", id="both-missing"),
 ]
@@ -1736,7 +2161,8 @@ WATCH_TIMEOUTS = [
 
 @pytest.mark.parametrize("test_bucket,contracts_bucket,names", WATCH_TIMEOUTS)
 def test_sc3_1_a_check_with_no_result_after_25_minutes_reads_as_failed(
-        monkeypatch, capsys, tmp_path, test_bucket, contracts_bucket, names):
+    monkeypatch, capsys, tmp_path, test_bucket, contracts_bucket, names
+):
     checks = watch_timeline((0, {"test": test_bucket, "contracts": contracts_bucket}))
     r = watch_go(monkeypatch, capsys, tmp_path, checks=checks)
     title = watch_title(names)
@@ -1754,7 +2180,8 @@ def test_sc3_1_a_check_with_no_result_after_25_minutes_reads_as_failed(
 
 @WATCH_NOTHING_YET
 def test_sc3_1_no_required_check_reported_for_25_minutes_names_both(
-        monkeypatch, capsys, tmp_path, nothing):
+    monkeypatch, capsys, tmp_path, nothing
+):
     r = watch_go(monkeypatch, capsys, tmp_path, checks=watch_timeline((0, nothing)))
     assert r.out == [watch_opened(), watch_title("test and contracts")]
     assert r.err == []
@@ -1765,9 +2192,12 @@ def test_sc3_1_no_required_check_reported_for_25_minutes_names_both(
 
 
 def test_sc3_1_one_failed_check_waits_for_the_other_so_one_issue_names_each(
-        monkeypatch, capsys, tmp_path):
-    checks = watch_timeline((0, {"test": "fail", "contracts": "pending"}),
-                            (120, {"test": "fail", "contracts": "fail"}))
+    monkeypatch, capsys, tmp_path
+):
+    checks = watch_timeline(
+        (0, {"test": "fail", "contracts": "pending"}),
+        (120, {"test": "fail", "contracts": "fail"}),
+    )
     r = watch_go(monkeypatch, capsys, tmp_path, checks=checks)
     assert r.out == [watch_opened(), watch_title("test and contracts")]
     i, _ = watch_one(r.fake.find("gh", "issue", "create"), "gh issue create")
@@ -1775,9 +2205,12 @@ def test_sc3_1_one_failed_check_waits_for_the_other_so_one_issue_names_each(
 
 
 def test_sc3_1_one_failed_check_and_the_other_passing_late_names_the_failed_one_alone(
-        monkeypatch, capsys, tmp_path):
-    checks = watch_timeline((0, {"test": "fail", "contracts": "pending"}),
-                            (300, {"test": "fail", "contracts": "pass"}))
+    monkeypatch, capsys, tmp_path
+):
+    checks = watch_timeline(
+        (0, {"test": "fail", "contracts": "pending"}),
+        (300, {"test": "fail", "contracts": "pass"}),
+    )
     r = watch_go(monkeypatch, capsys, tmp_path, checks=checks)
     assert r.out == [watch_opened(), watch_title("test")]
     i, _ = watch_one(r.fake.find("gh", "issue", "create"), "gh issue create")
@@ -1786,14 +2219,21 @@ def test_sc3_1_one_failed_check_and_the_other_passing_late_names_the_failed_one_
 
 # a gh failure in the watch ----------------------------------------------------------------
 
-@pytest.mark.parametrize("rc,last", [
-    (1, "HTTP 502: Bad Gateway"),
-    (4, "authentication required"),
-    (2, "unknown flag: --required"),
-])
+
+@pytest.mark.parametrize(
+    "rc,last",
+    [
+        (1, "HTTP 502: Bad Gateway"),
+        (4, "authentication required"),
+        (2, "unknown flag: --required"),
+    ],
+)
 def test_sc3_2_a_gh_pr_checks_failure_exits_1_with_its_line_on_stderr(
-        monkeypatch, capsys, tmp_path, rc, last):
-    checks = lambda n, t: (rc, "", f"hint: noise first\n{last}\n")
+    monkeypatch, capsys, tmp_path, rc, last
+):
+    def checks(n, t):
+        return (rc, "", f"hint: noise first\n{last}\n")
+
     r = watch_go(monkeypatch, capsys, tmp_path, checks=checks)
     assert r.err == [watch_fail_line(("gh", "pr", "checks"), rc, last)]
     assert r.code == 1
@@ -1803,7 +2243,9 @@ def test_sc3_2_a_gh_pr_checks_failure_exits_1_with_its_line_on_stderr(
     assert r.fake.find("gh", "pr", "close") == []
 
 
-def test_sc3_2_a_gh_pr_checks_failure_after_polls_still_ends_the_run(monkeypatch, capsys, tmp_path):
+def test_sc3_2_a_gh_pr_checks_failure_after_polls_still_ends_the_run(
+    monkeypatch, capsys, tmp_path
+):
     checks = watch_timeline((0, None), (60, (4, "", "boom\n")))
     r = watch_go(monkeypatch, capsys, tmp_path, checks=checks)
     assert r.err == ["Self-pin: gh pr checks failed (exit 4): boom"]
@@ -1811,8 +2253,12 @@ def test_sc3_2_a_gh_pr_checks_failure_after_polls_still_ends_the_run(monkeypatch
     assert r.fake.issues() == []
 
 
-def test_sc3_2_a_gh_pr_view_failure_exits_1_with_its_line_on_stderr(monkeypatch, capsys, tmp_path):
-    views = lambda n, t: (4, "", "hint: noise first\nHTTP 500: server error\n")
+def test_sc3_2_a_gh_pr_view_failure_exits_1_with_its_line_on_stderr(
+    monkeypatch, capsys, tmp_path
+):
+    def views(n, t):
+        return (4, "", "hint: noise first\nHTTP 500: server error\n")
+
     r = watch_go(monkeypatch, capsys, tmp_path, views=views)
     assert r.err == [watch_fail_line(("gh", "pr", "view"), 4, "HTTP 500: server error")]
     assert r.code == 1
@@ -1824,30 +2270,45 @@ def test_sc3_2_a_gh_pr_view_failure_exits_1_with_its_line_on_stderr(monkeypatch,
 # the watch covers a rerun, and a rerun closes an older self-pin PR too
 # ---------------------------------------------------------------------------------------
 
-def test_sp3_a_rerun_watches_the_open_pr_of_its_own_tag_and_merges(monkeypatch, capsys, tmp_path):
-    open_prs = [{"number": 250, "headRefName": "self-pin/v0.25.1"},
-                {"number": 7, "headRefName": "feature/x"}]
+
+def test_sp3_a_rerun_watches_the_open_pr_of_its_own_tag_and_merges(
+    monkeypatch, capsys, tmp_path
+):
+    open_prs = [
+        {"number": 250, "headRefName": "self-pin/v0.25.1"},
+        {"number": 7, "headRefName": "feature/x"},
+    ]
     r = watch_go(monkeypatch, capsys, tmp_path, open_prs=open_prs)
-    assert r.out == ["Self-pin: PR #250 is open for v0.25.1; watching it again.",
-                     watch_passed(), watch_merged()]
+    assert r.out == [
+        "Self-pin: PR #250 is open for v0.25.1; watching it again.",
+        watch_passed(),
+        watch_merged(),
+    ]
     assert r.code == 0
     assert r.fake.find("gh", "pr", "create") == []
     for _, c in r.fake.find("gh", "pr", "checks"):
         assert c[:4] == ["gh", "pr", "checks", "250"]
 
 
-def test_sp3_a_rerun_whose_pr_has_a_failed_check_files_its_issue(monkeypatch, capsys, tmp_path):
+def test_sp3_a_rerun_whose_pr_has_a_failed_check_files_its_issue(
+    monkeypatch, capsys, tmp_path
+):
     open_prs = [{"number": 250, "headRefName": "self-pin/v0.25.1"}]
     checks = watch_timeline((0, {"test": "pass", "contracts": "fail"}))
     r = watch_go(monkeypatch, capsys, tmp_path, open_prs=open_prs, checks=checks)
-    assert r.out == ["Self-pin: PR #250 is open for v0.25.1; watching it again.",
-                     watch_title("contracts")]
+    assert r.out == [
+        "Self-pin: PR #250 is open for v0.25.1; watching it again.",
+        watch_title("contracts"),
+    ]
     assert r.code == 0
-    assert [watch_option(i, "--title") for i in r.fake.issues()] == [watch_title("contracts")]
+    assert [watch_option(i, "--title") for i in r.fake.issues()] == [
+        watch_title("contracts")
+    ]
 
 
 def test_sp3_a_rerun_closes_each_open_self_pin_pr_of_an_older_tag_after_its_auto_merge(
-        monkeypatch, capsys, tmp_path):
+    monkeypatch, capsys, tmp_path
+):
     open_prs = [
         {"number": 250, "headRefName": "self-pin/v0.25.1"},
         {"number": 249, "headRefName": "self-pin/v0.25.0"},
@@ -1873,11 +2334,17 @@ def test_sp3_a_rerun_closes_each_open_self_pin_pr_of_an_older_tag_after_its_auto
     assert r.code == 0
 
 
-def test_sp3_a_fresh_run_closes_the_older_pr_before_its_watch(monkeypatch, capsys, tmp_path):
+def test_sp3_a_fresh_run_closes_the_older_pr_before_its_watch(
+    monkeypatch, capsys, tmp_path
+):
     open_prs = [{"number": 249, "headRefName": "self-pin/v0.25.0"}]
     r = watch_go(monkeypatch, capsys, tmp_path, open_prs=open_prs)
-    assert r.out == [watch_opened(), "Self-pin: PR #249 closed; superseded by #250.",
-                     watch_passed(), watch_merged()]
+    assert r.out == [
+        watch_opened(),
+        "Self-pin: PR #249 closed; superseded by #250.",
+        watch_passed(),
+        watch_merged(),
+    ]
     assert r.code == 0
     i, _ = watch_one(r.fake.find("gh", "pr", "close"), "gh pr close")
     assert all(i < j for j, _ in r.fake.find("gh", "pr", "checks"))
@@ -1887,44 +2354,64 @@ def test_sp3_a_fresh_run_closes_the_older_pr_before_its_watch(monkeypatch, capsy
 # the two tokens: reads and issues under the run's GH_TOKEN, never the App's
 # ---------------------------------------------------------------------------------------
 
+
 def test_sp3_reads_run_under_the_runs_own_token(monkeypatch, capsys, tmp_path):
     r = watch_go(monkeypatch, capsys, tmp_path)
     for prefix in (("gh", "pr", "checks"), ("gh", "pr", "view")):
         found = r.fake.find(*prefix)
         assert found, f"no {' '.join(prefix)} call"
         for i, c in found:
-            assert r.fake.tokens[i] == WATCH_RUN_TOKEN, f"{c} ran under {r.fake.tokens[i]!r}"
+            assert r.fake.tokens[i] == WATCH_RUN_TOKEN, (
+                f"{c} ran under {r.fake.tokens[i]!r}"
+            )
     # the write before them ran under the App's token, so one token for every call fails
     merges = r.fake.find("gh", "pr", "merge")
     assert merges and all(r.fake.tokens[i] == WATCH_APP_TOKEN for i, _ in merges)
     assert os.environ.get("GH_TOKEN") == WATCH_RUN_TOKEN
 
 
-def test_sc3_1_the_issue_is_filed_under_the_runs_own_token(monkeypatch, capsys, tmp_path):
+def test_sc3_1_the_issue_is_filed_under_the_runs_own_token(
+    monkeypatch, capsys, tmp_path
+):
     checks = watch_timeline((0, {"test": "pass", "contracts": "fail"}))
     r = watch_go(monkeypatch, capsys, tmp_path, checks=checks)
     i, _ = watch_one(r.fake.find("gh", "issue", "create"), "gh issue create")
     assert r.fake.tokens[i] == WATCH_RUN_TOKEN
-    for j, c in r.fake.find("gh", "pr", "checks"):
+    for j, _c in r.fake.find("gh", "pr", "checks"):
         assert r.fake.tokens[j] == WATCH_RUN_TOKEN
     merges = r.fake.find("gh", "pr", "merge")
     assert merges and all(r.fake.tokens[j] == WATCH_APP_TOKEN for j, _ in merges)
     assert os.environ.get("GH_TOKEN") == WATCH_RUN_TOKEN
 
 
-def test_sp3_the_token_split_holds_for_another_tag_and_pr(monkeypatch, capsys, tmp_path):
-    r = watch_go(monkeypatch, capsys, tmp_path, tag="v1.2.10", old="v1.2.9", pr_number=88,
-                 checks=watch_timeline((0, {"test": "fail", "contracts": "fail"})))
-    assert r.out == [watch_opened(88, "v1.2.10", "v1.2.9"),
-                     watch_title("test and contracts", 88, "v1.2.10")]
+def test_sp3_the_token_split_holds_for_another_tag_and_pr(
+    monkeypatch, capsys, tmp_path
+):
+    r = watch_go(
+        monkeypatch,
+        capsys,
+        tmp_path,
+        tag="v1.2.10",
+        old="v1.2.9",
+        pr_number=88,
+        checks=watch_timeline((0, {"test": "fail", "contracts": "fail"})),
+    )
+    assert r.out == [
+        watch_opened(88, "v1.2.10", "v1.2.9"),
+        watch_title("test and contracts", 88, "v1.2.10"),
+    ]
     issue = watch_one(r.fake.issues(), "gh issue create")
-    assert watch_option(issue, "--title") == "Self-pin v1.2.10: test and contracts failed on PR #88"
+    assert (
+        watch_option(issue, "--title")
+        == "Self-pin v1.2.10: test and contracts failed on PR #88"
+    )
     assert issue[8] == f"PR #88 stays open and unmerged. Run: {WATCH_RUN_URL}."
 
 
 # ---------------------------------------------------------------------------------------
 # the workflow file, read as parsed YAML
 # ---------------------------------------------------------------------------------------
+
 
 def watch_workflow():
     f = WATCH_ROOT / WATCH_WORKFLOW_REL
@@ -1951,7 +2438,9 @@ def watch_step_index(steps, pred, what):
 
 
 def watch_script_step(steps):
-    return watch_step_index(steps, lambda s: "self_pin.py" in str(s.get("run", "")), "script step")
+    return watch_step_index(
+        steps, lambda s: "self_pin.py" in str(s.get("run", "")), "script step"
+    )
 
 
 APP_TOKEN_EXPR = "${{steps.app.outputs.token}}"
@@ -1966,7 +2455,11 @@ def test_sp3_workflow_runs_on_every_tag_push_and_nothing_else():
 def test_sp3_workflow_permissions_are_the_runs_reads_and_issues_write():
     doc = watch_workflow()
     assert doc["permissions"] == {
-        "contents": "read", "pull-requests": "read", "checks": "read", "issues": "write"}
+        "contents": "read",
+        "pull-requests": "read",
+        "checks": "read",
+        "issues": "write",
+    }
 
 
 def test_sp3_workflow_runs_one_at_a_time_and_never_cancels_a_run():
@@ -1994,8 +2487,11 @@ def test_sp3_workflow_the_app_token_step_comes_first_from_the_variable_and_the_s
 
 def test_sp3_workflow_checkout_takes_main_with_full_history_and_the_apps_token():
     steps = watch_steps(watch_workflow())
-    i = watch_step_index(steps, lambda s: str(s.get("uses", "")).startswith("actions/checkout@"),
-                         "checkout step")
+    i = watch_step_index(
+        steps,
+        lambda s: str(s.get("uses", "")).startswith("actions/checkout@"),
+        "checkout step",
+    )
     step = steps[i]
     assert step["uses"] == "actions/checkout@v4"
     assert step["with"]["ref"] == "main"
@@ -2006,8 +2502,11 @@ def test_sp3_workflow_checkout_takes_main_with_full_history_and_the_apps_token()
 
 def test_sp3_workflow_sets_up_python_313_before_the_script():
     steps = watch_steps(watch_workflow())
-    i = watch_step_index(steps, lambda s: str(s.get("uses", "")).startswith("actions/setup-python@"),
-                         "setup-python step")
+    i = watch_step_index(
+        steps,
+        lambda s: str(s.get("uses", "")).startswith("actions/setup-python@"),
+        "setup-python step",
+    )
     assert steps[i]["uses"] == "actions/setup-python@v5"
     assert str(steps[i]["with"]["python-version"]) == "3.13"
     assert i < watch_script_step(steps)
@@ -2048,7 +2547,7 @@ def test_sp3_workflow_the_last_step_has_no_checkout_and_never_sees_the_apps_toke
     assert "SELF_PIN_TOKEN" not in json.dumps(last)
     assert watch_expr(last["env"]["GH_TOKEN"]) == "${{github.token}}"
     # no step of the job after the script step is a checkout
-    after = steps[watch_script_step(steps) + 1:]
+    after = steps[watch_script_step(steps) + 1 :]
     assert not any(str(s.get("uses", "")).startswith("actions/checkout") for s in after)
 
 
@@ -2056,7 +2555,7 @@ def test_sp3_workflow_the_last_step_has_no_checkout_and_never_sees_the_apps_toke
 
 WATCH_FAKE_GH = (
     "#!/usr/bin/env bash\n"
-    "printf '%s\\0' \"$GH_TOKEN\" \"$GH_REPO\" \"$@\" >> \"$WATCH_GH_LOG\"\n"
+    'printf \'%s\\0\' "$GH_TOKEN" "$GH_REPO" "$@" >> "$WATCH_GH_LOG"\n'
     "printf '\\001\\0' >> \"$WATCH_GH_LOG\"\n"
     "exit 0\n"
 )
@@ -2070,12 +2569,17 @@ def watch_bash():
         git = shutil.which("git")
         if git:
             g = Path(git).resolve()
-            cands += [g.parent.parent / "bin" / "bash.exe", g.parent.parent / "usr" / "bin" / "bash.exe"]
+            cands += [
+                g.parent.parent / "bin" / "bash.exe",
+                g.parent.parent / "usr" / "bin" / "bash.exe",
+            ]
         for var in ("ProgramFiles", "ProgramFiles(x86)", "LocalAppData"):
             base = os.environ.get(var)
             if base:
-                cands += [Path(base) / "Git" / "bin" / "bash.exe",
-                          Path(base) / "Programs" / "Git" / "bin" / "bash.exe"]
+                cands += [
+                    Path(base) / "Git" / "bin" / "bash.exe",
+                    Path(base) / "Programs" / "Git" / "bin" / "bash.exe",
+                ]
         for c in cands:
             if c.is_file() and "system32" not in str(c).lower():
                 return str(c)
@@ -2089,8 +2593,11 @@ def watch_bash():
 def watch_resolve(value, ctx):
     def sub(m):
         key = re.sub(r"\s+", "", m.group(1))
-        assert key in ctx, f"the last step reads `{key}`, which it may not (no checkout, no App token)"
+        assert key in ctx, (
+            f"the last step reads `{key}`, which it may not (no checkout, no App token)"
+        )
         return ctx[key]
+
     return re.sub(r"\$\{\{(.*?)\}\}", sub, str(value))
 
 
@@ -2106,7 +2613,15 @@ def watch_last_step(tmp_path, tag):
         "github.run_id": WATCH_RUN_ID,
     }
     env = dict(os.environ)
-    for k in ("GH_TOKEN", "GITHUB_TOKEN", "GH_REPO", "GH_HOST", "GH_ENTERPRISE_TOKEN", "TAG", "RUN"):
+    for k in (
+        "GH_TOKEN",
+        "GITHUB_TOKEN",
+        "GH_REPO",
+        "GH_HOST",
+        "GH_ENTERPRISE_TOKEN",
+        "TAG",
+        "RUN",
+    ):
         env.pop(k, None)
     for k, v in (step.get("env") or {}).items():
         env[k] = watch_resolve(v, ctx)
@@ -2122,8 +2637,13 @@ def watch_last_step(tmp_path, tag):
     script.write_bytes(step["run"].replace("\r\n", "\n").encode("utf-8"))
     proc = subprocess.run(
         [watch_bash(), "--noprofile", "--norc", "-eo", "pipefail", script.as_posix()],
-        cwd=tmp_path, env=env, capture_output=True, text=True,
-        encoding="utf-8", errors="replace", timeout=120,
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=120,
     )
     calls = []
     if log.exists():
@@ -2139,7 +2659,9 @@ def watch_last_step(tmp_path, tag):
 
 
 @pytest.mark.parametrize("tag", ["v0.25.1", "v0.26.0", "v1.0.0", "v10.20.30"])
-def test_sc3_2_the_last_step_files_the_run_failed_issue_for_a_release_tag(tmp_path, tag):
+def test_sc3_2_the_last_step_files_the_run_failed_issue_for_a_release_tag(
+    tmp_path, tag
+):
     rc, calls, proc = watch_last_step(tmp_path, tag)
     assert rc == 0, proc.stderr
     call = watch_one(calls, "gh call")
@@ -2152,19 +2674,35 @@ def test_sc3_2_the_last_step_files_the_run_failed_issue_for_a_release_tag(tmp_pa
     assert tag in body
 
 
-def test_sc3_2_the_last_step_files_under_the_runs_token_and_the_repo_without_a_checkout(tmp_path):
+def test_sc3_2_the_last_step_files_under_the_runs_token_and_the_repo_without_a_checkout(
+    tmp_path,
+):
     rc, calls, proc = watch_last_step(tmp_path, "v0.25.1")
     call = watch_one(calls, "gh call")
     assert call["token"] == WATCH_RUN_TOKEN
-    repo = call["repo"] or (watch_option(call["args"], "--repo") if "--repo" in call["args"] else "")
+    repo = call["repo"] or (
+        watch_option(call["args"], "--repo") if "--repo" in call["args"] else ""
+    )
     assert repo == WATCH_REPO
     assert rc == 0
 
 
-@pytest.mark.parametrize("tag", [
-    "v0.25.1-rc1", "nightly", "v1.2", "0.25.1", "V0.25.1", "v1.2.3.4", "vv0.25.1",
-    "v0.25.x", "v0.25.1+build5", "main", "release-1",
-])
+@pytest.mark.parametrize(
+    "tag",
+    [
+        "v0.25.1-rc1",
+        "nightly",
+        "v1.2",
+        "0.25.1",
+        "V0.25.1",
+        "v1.2.3.4",
+        "vv0.25.1",
+        "v0.25.x",
+        "v0.25.1+build5",
+        "main",
+        "release-1",
+    ],
+)
 def test_sc3_2_only_a_tag_of_the_release_form_files_the_issue(tmp_path, tag):
     rc, calls, proc = watch_last_step(tmp_path, tag)
     assert calls == []
@@ -2176,6 +2714,7 @@ def test_sc3_2_only_a_tag_of_the_release_form_files_the_issue(tmp_path, tag):
 # failed carries `continue-on-error: true`, and the last step never runs when the job is
 # skipped, waits on another job or is itself allowed to fail. So no step before the last, and
 # not the job, may hide a failure, and the script step must pass the script's exit code on.
+
 
 def watch_may_fail_silently(value):
     """True when a `continue-on-error` value can turn a failed step or job into a pass."""
@@ -2190,8 +2729,9 @@ def watch_shell_flags(step, doc):
     job = doc["jobs"]["self-pin"]
     shell = step.get("shell")
     for holder in (doc, job):
-        assert "shell" not in ((holder.get("defaults") or {}).get("run") or {}), \
+        assert "shell" not in ((holder.get("defaults") or {}).get("run") or {}), (
             "`defaults.run.shell` changes how the steps pass an exit code on"
+        )
     assert shell in (None, "bash"), f"the step runs its text with `shell: {shell}`"
     return ["-e"] if shell is None else ["-eo", "pipefail"]
 
@@ -2202,8 +2742,9 @@ def test_sc3_2_no_step_before_the_last_and_not_the_job_hides_a_failure():
     steps = watch_steps(doc)
     assert len(steps) >= 2
     for i, step in enumerate(steps[:-1]):
-        assert not watch_may_fail_silently(step.get("continue-on-error")), \
+        assert not watch_may_fail_silently(step.get("continue-on-error")), (
             f"step {i} sets continue-on-error to {step.get('continue-on-error')!r}: its failure would not reach the last step"
+        )
     assert not watch_may_fail_silently(job.get("continue-on-error"))
     assert not watch_may_fail_silently(doc.get("continue-on-error"))
 
@@ -2212,7 +2753,9 @@ def test_sc3_2_the_job_runs_on_every_tag_push_with_no_gate_or_wait():
     doc = watch_workflow()
     job = doc["jobs"]["self-pin"]
     assert "if" not in job, "a job `if` can skip the job, and its last step with it"
-    assert "needs" not in job, "a job that waits on another job never runs when that job fails"
+    assert "needs" not in job, (
+        "a job that waits on another job never runs when that job fails"
+    )
     assert "if" not in doc
 
 
@@ -2227,7 +2770,9 @@ def test_sc3_2_the_app_step_is_not_gated_so_its_failure_reaches_the_last_step():
 
 
 @pytest.mark.parametrize("rc", [0, 1, 2, 128])
-def test_sc3_2_the_script_step_ends_the_job_as_failed_when_the_script_exits_non_zero(tmp_path, rc):
+def test_sc3_2_the_script_step_ends_the_job_as_failed_when_the_script_exits_non_zero(
+    tmp_path, rc
+):
     doc = watch_workflow()
     steps = watch_steps(doc)
     step = steps[watch_script_step(steps)]
@@ -2239,7 +2784,13 @@ def test_sc3_2_the_script_step_ends_the_job_as_failed_when_the_script_exits_non_
         "steps.app.outputs.app-slug": "sdlc-self-pin",
     }
     env = dict(os.environ)
-    for k in ("GH_TOKEN", "SELF_PIN_TOKEN", "SELF_PIN_BOT", "WATCH_PY_RC", "WATCH_PY_LOG"):
+    for k in (
+        "GH_TOKEN",
+        "SELF_PIN_TOKEN",
+        "SELF_PIN_BOT",
+        "WATCH_PY_RC",
+        "WATCH_PY_LOG",
+    ):
         env.pop(k, None)
     for k, v in (step.get("env") or {}).items():
         env[k] = watch_resolve(v, ctx)
@@ -2249,8 +2800,9 @@ def test_sc3_2_the_script_step_ends_the_job_as_failed_when_the_script_exits_non_
     fake = bindir / "python"
     fake.write_bytes(
         b"#!/usr/bin/env bash\n"
-        b"printf '%s\\0' \"$@\" >> \"$WATCH_PY_LOG\"\n"
-        b"exit \"$WATCH_PY_RC\"\n")
+        b'printf \'%s\\0\' "$@" >> "$WATCH_PY_LOG"\n'
+        b'exit "$WATCH_PY_RC"\n'
+    )
     fake.chmod(0o755)
     log = tmp_path / "py.log"
     env["WATCH_PY_LOG"] = log.as_posix()
@@ -2260,21 +2812,32 @@ def test_sc3_2_the_script_step_ends_the_job_as_failed_when_the_script_exits_non_
     script.write_bytes(step["run"].replace("\r\n", "\n").encode("utf-8"))
     proc = subprocess.run(
         [watch_bash(), "--noprofile", "--norc", *flags, script.as_posix()],
-        cwd=tmp_path, env=env, capture_output=True, text=True,
-        encoding="utf-8", errors="replace", timeout=120,
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=120,
     )
     # the fake `python` stood in for the script: it was called once, with the script and the tag
     assert log.exists(), f"the step never ran python: {proc.stderr}"
-    assert log.read_bytes().decode("utf-8").split("\0")[:-1] == [".github/scripts/self_pin.py", "v0.25.1"]
+    assert log.read_bytes().decode("utf-8").split("\0")[:-1] == [
+        ".github/scripts/self_pin.py",
+        "v0.25.1",
+    ]
     if rc == 0:
         assert proc.returncode == 0, proc.stderr
     else:
-        assert proc.returncode != 0, "the step ends as passed although the script exited non-zero"
+        assert proc.returncode != 0, (
+            "the step ends as passed although the script exited non-zero"
+        )
 
 
 # ---------------------------------------------------------------------------------------
 # the script's module docstring holds the App's one-time setup
 # ---------------------------------------------------------------------------------------
+
 
 def test_sp3_the_script_docstring_names_the_variable_and_the_secret_of_the_app():
     doc = watch_load().__doc__ or ""
@@ -2298,6 +2861,7 @@ def test_sp3_the_script_docstring_says_the_app_has_no_webhook_and_reads_and_writ
 # ---------------------------------------------------------------------------------------
 # CONTRIBUTING.md: the self-pin PR opens and merges itself after the user's tag
 # ---------------------------------------------------------------------------------------
+
 
 def watch_contributing_line(start):
     text = (WATCH_ROOT / "CONTRIBUTING.md").read_text(encoding="utf-8")
@@ -2324,6 +2888,7 @@ def test_sp3_contributing_names_the_script_that_holds_the_apps_setup(start):
 # the release unit: kit 0.26.1
 # ---------------------------------------------------------------------------------------
 
+
 def watch_version(text, pattern, what):
     m = re.search(pattern, text, re.M)
     assert m, f"no {what} found"
@@ -2333,7 +2898,9 @@ def watch_version(text, pattern, what):
 def test_sp3_release_pyproject_and_init_read_the_same_kit_version_from_0_26_1_up():
     pyproject = (WATCH_ROOT / "pyproject.toml").read_text(encoding="utf-8")
     init = (WATCH_ROOT / "skills" / "sdlc" / "init.py").read_text(encoding="utf-8")
-    v_pyproject = watch_version(pyproject, r'^version\s*=\s*"(\d+\.\d+\.\d+)"', "pyproject version")
+    v_pyproject = watch_version(
+        pyproject, r'^version\s*=\s*"(\d+\.\d+\.\d+)"', "pyproject version"
+    )
     v_init = watch_version(init, r'^KIT_VERSION\s*=\s*"(\d+\.\d+\.\d+)"', "KIT_VERSION")
     assert v_pyproject == v_init
     assert v_pyproject >= (0, 26, 1)
@@ -2341,11 +2908,13 @@ def test_sp3_release_pyproject_and_init_read_the_same_kit_version_from_0_26_1_up
 
 def test_sp3_release_changelog_holds_a_dated_0_26_1_entry_above_0_26_0():
     text = (WATCH_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
-    m = re.search(r"^## 0\.26\.1 - (\d{4}-\d{2}-\d{2}) \(tag `v0\.26\.1`\)$", text, re.M)
+    m = re.search(
+        r"^## 0\.26\.1 - (\d{4}-\d{2}-\d{2}) \(tag `v0\.26\.1`\)$", text, re.M
+    )
     assert m, "no heading `## 0.26.1 - {date} (tag `v0.26.1`)`"
     assert datetime.date.fromisoformat(m.group(1)) >= datetime.date(2026, 12, 10)
     older = re.search(r"^## 0\.26\.0 - ", text, re.M)
     assert older and m.start() < older.start()
-    body = text[m.end():older.start()]
+    body = text[m.end() : older.start()]
     assert body.strip(), "the 0.26.1 entry is empty"
-    assert "## 0.26.1" not in text[m.end():]
+    assert "## 0.26.1" not in text[m.end() :]

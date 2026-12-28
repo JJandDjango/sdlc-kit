@@ -23,21 +23,26 @@ def test_new_round_trip_fill_then_green(tmp_path):
     assert path == tmp_path / "specs" / "csv-export" / "contract.yaml"
 
     rules = {v.rule for v in validate_path(path, profile="ready")}
-    assert rules == {"TC007", "TC016", "TC017"}, \
+    assert rules == {"TC007", "TC016", "TC017"}, (
         "fresh skeleton must be red on exactly the intent, seat and entities tripwires"
+    )
 
     doc = yaml.safe_load(path.read_text(encoding="utf-8"))
-    doc["intent"] = ("Orders export as CSV from the billing screen; the download "
-                     "completes for accounts with zero orders.")
+    doc["intent"] = (
+        "Orders export as CSV from the billing screen; the download "
+        "completes for accounts with zero orders."
+    )
     doc["scope"] = ["billing/export/"]
     doc["non_goals"] = ["PDF export"]
-    doc["decomposition"] = [{
-        "unit": "export endpoint",
-        "id": "export-endpoint",
-        "done_means": "GET /billing/export returns CSV",
-        "acceptance_sketch": ["zero-order account downloads an empty CSV"],
-        "confirmed_by": ["user"],
-    }]
+    doc["decomposition"] = [
+        {
+            "unit": "export endpoint",
+            "id": "export-endpoint",
+            "done_means": "GET /billing/export returns CSV",
+            "acceptance_sketch": ["zero-order account downloads an empty CSV"],
+            "confirmed_by": ["user"],
+        }
+    ]
     doc["entities"] = []  # the empty list is the declaration (ADR 0030)
     path.write_text(yaml.safe_dump(doc, sort_keys=False), encoding="utf-8")
     assert validate_path(path, profile="ready") == []

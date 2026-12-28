@@ -42,7 +42,7 @@ FULL_ID = "claude-opus-4-1-20250805"
 # Windows creation flags that would take the session out of this terminal.
 NEW_CONSOLE, DETACHED, NO_WINDOW = 0x00000010, 0x00000008, 0x08000000
 
-STAND_IN = '''\
+STAND_IN = """\
 import json
 import sys
 from pathlib import Path
@@ -53,10 +53,11 @@ record = json.loads(calls.read_text(encoding="utf-8")) if calls.is_file() else [
 record.append({"program": sys.argv[1], "args": sys.argv[2:]})
 calls.write_text(json.dumps(record), encoding="utf-8")
 sys.exit(int((here / "exit_code.txt").read_text(encoding="utf-8")))
-'''
+"""
 
 
 # --- the design's lines, word for word ---
+
 
 def node_line(node: str, model: str, effort: str) -> str:
     return f"Node {node}: claude --model {model} --effort {effort}"
@@ -71,7 +72,9 @@ def no_claude(node: str) -> str:
 
 
 def no_model(node: str) -> str:
-    return f"Node {node} did not start: its row in the workflow file has no agent model."
+    return (
+        f"Node {node} did not start: its row in the workflow file has no agent model."
+    )
 
 
 def no_effort(node: str) -> str:
@@ -79,8 +82,10 @@ def no_effort(node: str) -> str:
 
 
 def no_such_node(node: str) -> str:
-    return (f"No node {node} in .sdlc/workflow.md. "
-            "Nodes: feature, design, execution, review.")
+    return (
+        f"No node {node} in .sdlc/workflow.md. "
+        "Nodes: feature, design, execution, review."
+    )
 
 
 def no_row(node: str) -> str:
@@ -96,6 +101,7 @@ def no_label(a: str, b: str) -> str:
 
 
 # --- the workflow file and its scratch copies ---
+
 
 def real_text() -> str:
     assert WORKFLOW.is_file(), f"no workflow file at {WORKFLOW}"
@@ -124,13 +130,14 @@ def with_cell(text: str, node: str, column: int, value: str) -> str:
     before = text.splitlines()
     after = changed.splitlines()
     assert len(before) == len(after)
-    assert sum(1 for a, b in zip(before, after) if a != b) == 1
+    assert sum(1 for a, b in zip(before, after, strict=True) if a != b) == 1
     return changed
 
 
 def without_row(text: str, node: str) -> str:
-    kept = [raw for raw in text.splitlines()
-            if not ((_row_cells(raw) or [None])[0] == node)]
+    kept = [
+        raw for raw in text.splitlines() if not ((_row_cells(raw) or [None])[0] == node)
+    ]
     assert len(kept) == len(text.splitlines()) - 1
     return "\n".join(kept) + "\n"
 
@@ -155,8 +162,11 @@ def scratch(tmp_path: Path, text: str | None, name: str = "root") -> Path:
 
 
 def files_under(root: Path) -> dict[str, bytes]:
-    return {p.relative_to(root).as_posix(): p.read_bytes()
-            for p in sorted(root.rglob("*")) if p.is_file()}
+    return {
+        p.relative_to(root).as_posix(): p.read_bytes()
+        for p in sorted(root.rglob("*"))
+        if p.is_file()
+    }
 
 
 def node(capsys, *args: str) -> tuple[object, str, str]:
@@ -170,6 +180,7 @@ def node(capsys, *args: str) -> tuple[object, str, str]:
 
 
 # --- the PATH each test sets, and the stand-in claude ---
+
 
 class Path_:
     """A PATH holding one folder this test built, a spy on subprocess.Popen,
@@ -205,11 +216,17 @@ class Path_:
         if os.name == "nt":
             (self.bin / "claude.cmd").write_text(
                 f'@echo off\r\n"{sys.executable}" "{script}" "%~f0" %*\r\n'
-                "exit /b %ERRORLEVEL%\r\n", encoding="utf-8", newline="")
+                "exit /b %ERRORLEVEL%\r\n",
+                encoding="utf-8",
+                newline="",
+            )
         else:
             shim = self.bin / "claude"
-            shim.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{script}" "$0" "$@"\n',
-                            encoding="utf-8", newline="")
+            shim.write_text(
+                f'#!/bin/sh\nexec "{sys.executable}" "{script}" "$0" "$@"\n',
+                encoding="utf-8",
+                newline="",
+            )
             shim.chmod(shim.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 
     def calls(self) -> list[dict]:
@@ -221,8 +238,11 @@ class Path_:
         out = []
         for popen in self.popens:
             args = popen["args"]
-            out.append([os.fspath(a) for a in args] if not isinstance(args, (str, bytes))
-                       else [args])
+            out.append(
+                [os.fspath(a) for a in args]
+                if not isinstance(args, (str, bytes))
+                else [args]
+            )
         return out
 
 
@@ -250,12 +270,17 @@ def assert_refused(code, out, err, lines, path: Path_) -> None:
 
 # --- SC2.1 and SC2.2 through --print, on the real file with one cell changed ---
 
-def test_sc2_1_print_follows_a_changed_agent_model_with_no_other_file(tmp_path, capsys, bare):
+
+def test_sc2_1_print_follows_a_changed_agent_model_with_no_other_file(
+    tmp_path, capsys, bare
+):
     before = real_text()
     text = with_cell(before, "design", MODEL, "sonnet")
     root = scratch(tmp_path, text)
     code, out, err = node(capsys, "design", "--print", "--root", str(root))
-    assert out.splitlines() == [node_line("design", "sonnet", "xhigh")], f"stderr: {err!r}"
+    assert out.splitlines() == [node_line("design", "sonnet", "xhigh")], (
+        f"stderr: {err!r}"
+    )
     assert err == ""
     assert code == 0
     assert files_under(root) == {".sdlc/workflow.md": text.encode("utf-8")}
@@ -266,12 +291,16 @@ def test_sc2_1_print_follows_a_full_model_id_in_the_row(tmp_path, capsys, bare):
     text = with_cell(real_text(), "execution", MODEL, FULL_ID)
     root = scratch(tmp_path, text)
     code, out, err = node(capsys, "execution", "--print", "--root", str(root))
-    assert out.splitlines() == [node_line("execution", FULL_ID, "high")], f"stderr: {err!r}"
+    assert out.splitlines() == [node_line("execution", FULL_ID, "high")], (
+        f"stderr: {err!r}"
+    )
     assert code == 0
     assert files_under(root) == {".sdlc/workflow.md": text.encode("utf-8")}
 
 
-def test_sc2_2_print_follows_a_changed_effort_with_no_other_file(tmp_path, capsys, bare):
+def test_sc2_2_print_follows_a_changed_effort_with_no_other_file(
+    tmp_path, capsys, bare
+):
     before = real_text()
     text = with_cell(before, "review", EFFORT, "low")
     root = scratch(tmp_path, text)
@@ -285,12 +314,14 @@ def test_sc2_2_print_follows_a_changed_effort_with_no_other_file(tmp_path, capsy
 
 # --- SC2.1 and SC2.2 on the start path: claude gets the changed row ---
 
+
 def test_sc2_1_start_passes_a_changed_agent_model_to_claude(tmp_path, capsys, stand_in):
     text = with_cell(real_text(), "feature", MODEL, "haiku")
     root = scratch(tmp_path, text)
     code, out, err = node(capsys, "feature", "--root", str(root))
-    assert [c["args"] for c in stand_in.calls()] == [["--model", "haiku", "--effort", "xhigh"]], \
-        f"stderr: {err!r}"
+    assert [c["args"] for c in stand_in.calls()] == [
+        ["--model", "haiku", "--effort", "xhigh"]
+    ], f"stderr: {err!r}"
     assert out.splitlines() == [node_line("feature", "haiku", "xhigh")]
     assert code == 0
     assert files_under(root) == {".sdlc/workflow.md": text.encode("utf-8")}
@@ -300,8 +331,9 @@ def test_sc2_2_start_passes_a_changed_effort_to_claude(tmp_path, capsys, stand_i
     text = with_cell(real_text(), "execution", EFFORT, "medium")
     root = scratch(tmp_path, text)
     code, out, err = node(capsys, "execution", "--root", str(root))
-    assert [c["args"] for c in stand_in.calls()] == [["--model", "sonnet", "--effort", "medium"]], \
-        f"stderr: {err!r}"
+    assert [c["args"] for c in stand_in.calls()] == [
+        ["--model", "sonnet", "--effort", "medium"]
+    ], f"stderr: {err!r}"
     assert out.splitlines() == [node_line("execution", "sonnet", "medium")]
     assert code == 0
     assert files_under(root) == {".sdlc/workflow.md": text.encode("utf-8")}
@@ -309,23 +341,32 @@ def test_sc2_2_start_passes_a_changed_effort_to_claude(tmp_path, capsys, stand_i
 
 # --- done_means: the real file's lines, and --root ---
 
+
 def test_done_means_real_file_prints_the_designs_line_for_design(capsys, bare):
     code, out, err = node(capsys, "design", "--print", "--root", str(ROOT))
-    assert out == "Node design: claude --model opus --effort xhigh\n", f"stderr: {err!r}"
+    assert out == "Node design: claude --model opus --effort xhigh\n", (
+        f"stderr: {err!r}"
+    )
     assert err == ""
     assert code == 0
 
 
 def test_done_means_real_file_prints_each_nodes_row(capsys, bare):
-    rows = {"feature": ("opus", "xhigh"), "design": ("opus", "xhigh"),
-            "execution": ("sonnet", "high"), "review": ("opus", "high")}
+    rows = {
+        "feature": ("opus", "xhigh"),
+        "design": ("opus", "xhigh"),
+        "execution": ("sonnet", "high"),
+        "review": ("opus", "high"),
+    }
     for name, (model, effort) in rows.items():
         code, out, err = node(capsys, name, "--print", "--root", str(ROOT))
         assert out.splitlines() == [node_line(name, model, effort)], f"stderr: {err!r}"
         assert code == 0
 
 
-def test_reading_e_root_defaults_to_the_current_folder(tmp_path, capsys, bare, monkeypatch):
+def test_reading_e_root_defaults_to_the_current_folder(
+    tmp_path, capsys, bare, monkeypatch
+):
     root = scratch(tmp_path, with_cell(real_text(), "design", EFFORT, "max"))
     monkeypatch.chdir(root)
     code, out, err = node(capsys, "design", "--print")
@@ -333,21 +374,32 @@ def test_reading_e_root_defaults_to_the_current_folder(tmp_path, capsys, bare, m
     assert code == 0
 
 
-def test_reading_e_root_option_wins_over_the_current_folder(tmp_path, capsys, bare, monkeypatch):
+def test_reading_e_root_option_wins_over_the_current_folder(
+    tmp_path, capsys, bare, monkeypatch
+):
     here = scratch(tmp_path, with_cell(real_text(), "design", MODEL, "sonnet"), "here")
     there = scratch(tmp_path, with_cell(real_text(), "design", MODEL, "haiku"), "there")
     monkeypatch.chdir(here)
     code, out, err = node(capsys, "design", "--print", "--root", str(there))
-    assert out.splitlines() == [node_line("design", "haiku", "xhigh")], f"stderr: {err!r}"
+    assert out.splitlines() == [node_line("design", "haiku", "xhigh")], (
+        f"stderr: {err!r}"
+    )
     assert code == 0
 
 
 # --- reading (a): --print neither looks for claude nor starts it ---
 
-def test_reading_a_print_needs_no_claude_on_the_path(tmp_path, capsys, bare, monkeypatch):
+
+def test_reading_a_print_needs_no_claude_on_the_path(
+    tmp_path, capsys, bare, monkeypatch
+):
     looked: list[str] = []
     real_which = shutil.which
-    monkeypatch.setattr(shutil, "which", lambda cmd, *a, **k: looked.append(cmd) or real_which(cmd, *a, **k))
+    monkeypatch.setattr(
+        shutil,
+        "which",
+        lambda cmd, *a, **k: looked.append(cmd) or real_which(cmd, *a, **k),
+    )
     root = scratch(tmp_path, real_text())
     code, out, err = node(capsys, "design", "--print", "--root", str(root))
     assert out == node_line("design", "opus", "xhigh") + "\n", f"stderr: {err!r}"
@@ -357,7 +409,9 @@ def test_reading_a_print_needs_no_claude_on_the_path(tmp_path, capsys, bare, mon
     assert bare.popens == []
 
 
-def test_reading_a_print_starts_nothing_with_claude_on_the_path(tmp_path, capsys, stand_in):
+def test_reading_a_print_starts_nothing_with_claude_on_the_path(
+    tmp_path, capsys, stand_in
+):
     root = scratch(tmp_path, real_text())
     code, out, err = node(capsys, "design", "--print", "--root", str(root))
     assert out == node_line("design", "opus", "xhigh") + "\n", f"stderr: {err!r}"
@@ -368,32 +422,43 @@ def test_reading_a_print_starts_nothing_with_claude_on_the_path(tmp_path, capsys
 
 # --- readings (b), (c), (d): the start ---
 
-def test_reading_b_start_runs_the_which_path_with_model_and_effort(tmp_path, capsys, stand_in):
+
+def test_reading_b_start_runs_the_which_path_with_model_and_effort(
+    tmp_path, capsys, stand_in
+):
     root = scratch(tmp_path, real_text())
     found = shutil.which("claude")
     assert found, "the test's stand-in is not on its PATH"
     code, out, err = node(capsys, "design", "--root", str(root))
-    assert stand_in.started() == [[found, "--model", "opus", "--effort", "xhigh"]], \
+    assert stand_in.started() == [[found, "--model", "opus", "--effort", "xhigh"]], (
         f"stderr: {err!r}"
+    )
     calls = stand_in.calls()
     assert [c["args"] for c in calls] == [["--model", "opus", "--effort", "xhigh"]]
-    assert os.path.normcase(os.path.abspath(calls[0]["program"])) == \
-        os.path.normcase(os.path.abspath(found))
+    assert os.path.normcase(os.path.abspath(calls[0]["program"])) == os.path.normcase(
+        os.path.abspath(found)
+    )
     assert out == "Node design: claude --model opus --effort xhigh\n"
     assert err == ""
 
 
-def test_reading_b_start_prints_the_line_before_claude_starts(tmp_path, capsys, stand_in):
+def test_reading_b_start_prints_the_line_before_claude_starts(
+    tmp_path, capsys, stand_in
+):
     root = scratch(tmp_path, real_text())
     seen: list[str] = []
     stand_in.on_start = lambda: seen.append(capsys.readouterr().out)
     code, out, err = node(capsys, "design", "--root", str(root))
-    assert seen == ["Node design: claude --model opus --effort xhigh\n"], f"stderr: {err!r}"
+    assert seen == ["Node design: claude --model opus --effort xhigh\n"], (
+        f"stderr: {err!r}"
+    )
     assert out == ""
     assert code == 0
 
 
-def test_constraint_4_start_uses_an_argument_list_no_shell_same_terminal(tmp_path, capsys, stand_in):
+def test_constraint_4_start_uses_an_argument_list_no_shell_same_terminal(
+    tmp_path, capsys, stand_in
+):
     root = scratch(tmp_path, real_text())
     code, out, err = node(capsys, "review", "--root", str(root))
     assert len(stand_in.popens) == 1, f"stderr: {err!r}"
@@ -403,15 +468,21 @@ def test_constraint_4_start_uses_an_argument_list_no_shell_same_terminal(tmp_pat
     assert not kwargs.get("shell"), "the start goes through a shell"
     assert not popen["rest"], "the start passes Popen options by position"
     flags = kwargs.get("creationflags") or 0
-    assert flags & (NEW_CONSOLE | DETACHED | NO_WINDOW) == 0, "the start leaves this terminal"
-    assert not kwargs.get("start_new_session"), "the start leaves this terminal's session"
+    assert flags & (NEW_CONSOLE | DETACHED | NO_WINDOW) == 0, (
+        "the start leaves this terminal"
+    )
+    assert not kwargs.get("start_new_session"), (
+        "the start leaves this terminal's session"
+    )
     for stream in ("stdin", "stdout", "stderr"):
         assert kwargs.get(stream) is None, f"the start redirects {stream}"
     assert code == 0
 
 
 @pytest.mark.parametrize("exit_code", [0, 3, 7])
-def test_reading_d_node_exits_with_claudes_exit_code(tmp_path, capsys, stand_in, exit_code):
+def test_reading_d_node_exits_with_claudes_exit_code(
+    tmp_path, capsys, stand_in, exit_code
+):
     stand_in.install(exit_code)
     root = scratch(tmp_path, real_text())
     code, out, err = node(capsys, "design", "--root", str(root))
@@ -420,7 +491,9 @@ def test_reading_d_node_exits_with_claudes_exit_code(tmp_path, capsys, stand_in,
     assert code == exit_code
 
 
-def test_reading_c_no_claude_on_the_path_prints_only_the_refusal(tmp_path, capsys, bare):
+def test_reading_c_no_claude_on_the_path_prints_only_the_refusal(
+    tmp_path, capsys, bare
+):
     root = scratch(tmp_path, real_text())
     code, out, err = node(capsys, "design", "--root", str(root))
     assert_refused(code, out, err, [no_claude("design")], bare)
@@ -428,7 +501,10 @@ def test_reading_c_no_claude_on_the_path_prints_only_the_refusal(tmp_path, capsy
 
 # --- ruling 1: no workflow file ---
 
-def test_ruling_1_no_workflow_file_refuses_and_starts_nothing(tmp_path, capsys, stand_in):
+
+def test_ruling_1_no_workflow_file_refuses_and_starts_nothing(
+    tmp_path, capsys, stand_in
+):
     root = scratch(tmp_path, None)
     code, out, err = node(capsys, "design", "--root", str(root))
     assert_refused(code, out, err, [no_file("design")], stand_in)
@@ -443,8 +519,11 @@ def test_ruling_1_no_workflow_file_refuses_under_print(tmp_path, capsys, bare):
 
 # --- reading (f) and the no-node refusal ---
 
+
 @pytest.mark.parametrize("asked", ["Design", "DESIGN", "de sign", "build", " design"])
-def test_reading_f_an_id_that_is_no_node_exactly_refuses(tmp_path, capsys, stand_in, asked):
+def test_reading_f_an_id_that_is_no_node_exactly_refuses(
+    tmp_path, capsys, stand_in, asked
+):
     root = scratch(tmp_path, real_text())
     code, out, err = node(capsys, asked, "--root", str(root))
     assert_refused(code, out, err, [no_such_node(asked)], stand_in)
@@ -458,8 +537,11 @@ def test_reading_f_print_refuses_an_id_in_another_case(tmp_path, capsys, bare):
 
 # --- SC2.3 and the reader's faults reach the command unchanged ---
 
+
 @pytest.mark.parametrize("value", ["", "   "])
-def test_sc2_3_row_with_no_agent_model_does_not_start(tmp_path, capsys, stand_in, value):
+def test_sc2_3_row_with_no_agent_model_does_not_start(
+    tmp_path, capsys, stand_in, value
+):
     root = scratch(tmp_path, with_cell(real_text(), "design", MODEL, value))
     code, out, err = node(capsys, "design", "--root", str(root))
     assert_refused(code, out, err, [no_model("design")], stand_in)
@@ -473,10 +555,14 @@ def test_sc2_3_row_with_no_effort_does_not_start(tmp_path, capsys, stand_in, val
 
 
 def test_sc2_3_row_with_neither_value_gives_both_lines(tmp_path, capsys, stand_in):
-    text = with_cell(with_cell(real_text(), "feature", MODEL, ""), "feature", EFFORT, "")
+    text = with_cell(
+        with_cell(real_text(), "feature", MODEL, ""), "feature", EFFORT, ""
+    )
     root = scratch(tmp_path, text)
     code, out, err = node(capsys, "feature", "--root", str(root))
-    assert_refused(code, out, err, [no_model("feature"), no_effort("feature")], stand_in)
+    assert_refused(
+        code, out, err, [no_model("feature"), no_effort("feature")], stand_in
+    )
 
 
 def test_sc2_3_print_refuses_a_row_with_no_agent_model(tmp_path, capsys, bare):
@@ -491,12 +577,15 @@ def test_reader_fault_node_with_no_row_starts_nothing(tmp_path, capsys, stand_in
     assert_refused(code, out, err, [no_row("review")], stand_in)
 
 
-def test_reader_faults_reach_node_each_on_its_line_in_the_readers_order(tmp_path, capsys, stand_in):
+def test_reader_faults_reach_node_each_on_its_line_in_the_readers_order(
+    tmp_path, capsys, stand_in
+):
     text = real_text().replace("-->|docs/features/{id}.md|", "-->")
     root = scratch(tmp_path, with_extra_row(text, "build"))
     code, out, err = node(capsys, "design", "--root", str(root))
-    assert_refused(code, out, err, [no_label("feature", "design"), row_no_node("build")],
-                   stand_in)
+    assert_refused(
+        code, out, err, [no_label("feature", "design"), row_no_node("build")], stand_in
+    )
 
 
 def test_reader_fault_print_refuses_a_row_with_no_node(tmp_path, capsys, bare):

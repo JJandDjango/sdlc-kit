@@ -72,11 +72,16 @@ def _class(node: ast.ClassDef) -> list[str]:
     for keyword in node.keywords:
         value = ast.unparse(keyword.value)
         bases.append(f"{keyword.arg}={value}" if keyword.arg else f"**{value}")
-    lines.append(f"class {node.name}({', '.join(bases)}):" if bases else f"class {node.name}:")
+    lines.append(
+        f"class {node.name}({', '.join(bases)}):" if bases else f"class {node.name}:"
+    )
     lines.extend(_docstring(node, 4))
     for member in node.body:
-        if (isinstance(member, ast.AnnAssign) and isinstance(member.target, ast.Name)
-                and not member.target.id.startswith("_")):
+        if (
+            isinstance(member, ast.AnnAssign)
+            and isinstance(member.target, ast.Name)
+            and not member.target.id.startswith("_")
+        ):
             lines.append(f"    {member.target.id}: {ast.unparse(member.annotation)}")
         elif isinstance(member, (ast.FunctionDef, ast.AsyncFunctionDef)):
             if not member.name.startswith("_") or member.name == "__init__":

@@ -41,46 +41,67 @@ APPROVAL = f"{UNIT}/approve-tests"
 CHECK = f"{UNIT}/SC1.1"
 OTHER = "refund-order"
 OTHER_U = "r1-refund"
-SAME = "price-list"      # a feature whose one unit has the feature's id
-IDEA = "new-idea"        # a feature before intake
+SAME = "price-list"  # a feature whose one unit has the feature's id
+IDEA = "new-idea"  # a feature before intake
 CONFIG = ".sdlc/config.yaml"
 COMPONENTS = "specs/components.yaml"
 PROGRESS = ".sdlc/progress"
 TO_DO, DOING, DONE, FAILED = "to do", "doing", "done", "failed"
-ALONE = "review alone"   # a signed review and no declaration: G1 reads doing
+ALONE = "review alone"  # a signed review and no declaration: G1 reads doing
 
 # A state of the fixture, and the status the tree prints for G1 in it.
 SHORT_OF_DONE = [(TO_DO, TO_DO), (DOING, DOING), (ALONE, DOING), (FAILED, FAILED)]
 
 # G1.3's 11 items as its page ratified them (docs/gates/G1-requirements-spec.md).
-NAMES = ["Testable", "Unambiguous", "Traceable", "Complete over units",
-         "Covers the sketch", "Consistent", "Respects non-goals",
-         "Boundary + error paths", "Property-spec applicability",
-         "Schema presence", "Oracle designation answered"]
+NAMES = [
+    "Testable",
+    "Unambiguous",
+    "Traceable",
+    "Complete over units",
+    "Covers the sketch",
+    "Consistent",
+    "Respects non-goals",
+    "Boundary + error paths",
+    "Property-spec applicability",
+    "Schema presence",
+    "Oracle designation answered",
+]
 
-INTENT = ("A contract with a scope of its own, enough words to pass the door "
-          "as a fixture for the suite of the refusal before G1.")
+INTENT = (
+    "A contract with a scope of its own, enough words to pass the door "
+    "as a fixture for the suite of the refusal before G1."
+)
 TITLE = "# {id} - A fixture feature\n\n"
 HEAD = "| Date | Revised By | Changes |\n| :-- | :-- | :-- |\n"
 
-ITEM = re.compile(r"^(?P<indent>(?:  )*)(?P<id>\S+)(?: (?P<name>.*?))? \[(?P<tag>[^\]]*)\]"
-                  r"(?P<rest>.*)$")
+ITEM = re.compile(
+    r"^(?P<indent>(?:  )*)(?P<id>\S+)(?: (?P<name>.*?))? \[(?P<tag>[^\]]*)\]"
+    r"(?P<rest>.*)$"
+)
 PROBLEM = "taskcontract tree: "
 
 # The refusal, verbatim (message 4 of the requirements).
 MESSAGE = "{unit} cannot start: G1 has not passed for {feature}\n"
-CONFIG_UNREADABLE = ("{unit} cannot start: .sdlc/config.yaml cannot be read: "
-                     "g1.exempt is no list of text\n")
+CONFIG_UNREADABLE = (
+    "{unit} cannot start: .sdlc/config.yaml cannot be read: "
+    "g1.exempt is no list of text\n"
+)
 
 # The older lines of `taskcontract progress`, as tests/test_progress.py pins them.
 UNKNOWN = "no node '{id}' - print the tree to list every node id\n"
-NOT_A_TASK = ("taskcontract progress: '{id}' is a {kind}, not a task - "
-              "{action} takes a task id\n")
-NOT_CLOSABLE = ("taskcontract progress: '{id}' is a {kind}, not a task, unit or contract - "
-                "done takes a task, unit or contract id\n")
-NEEDS_REASON = ("taskcontract progress: block needs --reason <text> - "
-                "say why '{id}' is blocked\n")
-UNREADABLE = r"taskcontract progress: unreadable progress: \.sdlc/progress/{id}\.yaml \(.+\)\n"
+NOT_A_TASK = (
+    "taskcontract progress: '{id}' is a {kind}, not a task - {action} takes a task id\n"
+)
+NOT_CLOSABLE = (
+    "taskcontract progress: '{id}' is a {kind}, not a task, unit or contract - "
+    "done takes a task, unit or contract id\n"
+)
+NEEDS_REASON = (
+    "taskcontract progress: block needs --reason <text> - say why '{id}' is blocked\n"
+)
+UNREADABLE = (
+    r"taskcontract progress: unreadable progress: \.sdlc/progress/{id}\.yaml \(.+\)\n"
+)
 REASON = "G1 has not passed"
 
 PY = [sys.executable, "-S"]  # no site import: a faster start
@@ -115,6 +136,7 @@ def _isolated(tmp_path, monkeypatch):
 
 # --- the fixture repository -------------------------------------------------------
 
+
 def row(text: str, by: str = "Ann Lee") -> str:
     return f"| 2026-10-07 | {by} | {text} |\n"
 
@@ -124,8 +146,11 @@ def document(revision: int, feature: str) -> str:
     `Ready:` row that names r<revision> as the one the contract is derived
     from."""
     rows = "".join(row(f"r{n}: the text at r{n}") for n in range(1, revision + 1))
-    ready = row(f"r{revision + 1}: Ready: contract `{feature}` validates ready-green, "
-                f"derived from r{revision}", by="intake")
+    ready = row(
+        f"r{revision + 1}: Ready: contract `{feature}` validates ready-green, "
+        f"derived from r{revision}",
+        by="intake",
+    )
     return TITLE.format(id=feature) + HEAD + rows + ready + "\n## Statement\n\nWords.\n"
 
 
@@ -138,15 +163,26 @@ def review(unchecked: dict | None = None) -> dict:
         if n in unchecked:
             entry["section"] = unchecked[n]
         held.append(entry)
-    return {"condition": "G1.3", "at": "2026-10-07T14:20:40Z", "head": "8635064",
-            "by": "Ann Lee", "seat": "po", "requirements": "r5", "design": "r4",
-            "items": held}
+    return {
+        "condition": "G1.3",
+        "at": "2026-10-07T14:20:40Z",
+        "head": "8635064",
+        "by": "Ann Lee",
+        "seat": "po",
+        "requirements": "r5",
+        "design": "r4",
+        "items": held,
+    }
 
 
 def unit(uid: str) -> dict:
-    return {"unit": "work for " + uid, "id": uid, "confirmed_by": ["po"],
-            "done_means": "the work for " + uid + " is done",
-            "acceptance_sketch": ["verify the work holds (SC1.1)"]}
+    return {
+        "unit": "work for " + uid,
+        "id": uid,
+        "confirmed_by": ["po"],
+        "done_means": "the work for " + uid + " is done",
+        "acceptance_sketch": ["verify the work holds (SC1.1)"],
+    }
 
 
 class Repo:
@@ -176,18 +212,32 @@ class Repo:
 
     def feature(self, cid: str, *units: str) -> None:
         """A contract that reads ready-green, with its pair at r5 and r4."""
-        self.dump(f"specs/{cid}/contract.yaml", {
-            "id": cid, "title": "A fixture feature", "intent": INTENT,
-            "scope": ["api/", "src/"], "non_goals": ["nothing beyond the scope"],
-            "decomposition": [unit(uid) for uid in units], "dependencies": [],
-            "entities": [], "provenance": {"origin": "human-request"}})
+        self.dump(
+            f"specs/{cid}/contract.yaml",
+            {
+                "id": cid,
+                "title": "A fixture feature",
+                "intent": INTENT,
+                "scope": ["api/", "src/"],
+                "non_goals": ["nothing beyond the scope"],
+                "decomposition": [unit(uid) for uid in units],
+                "dependencies": [],
+                "entities": [],
+                "provenance": {"origin": "human-request"},
+            },
+        )
         self.write(f"docs/features/{cid}.md", document(5, cid))
         self.write(f"docs/features/{cid}.design.md", document(4, cid))
 
     def idea(self, fid: str = IDEA) -> None:
         """A feature before intake: a requirements document and no contract."""
-        self.write(f"docs/features/{fid}.md", TITLE.format(id=fid) + HEAD
-                   + row("r1: the first text") + "\n## Statement\n\nWords.\n")
+        self.write(
+            f"docs/features/{fid}.md",
+            TITLE.format(id=fid)
+            + HEAD
+            + row("r1: the first text")
+            + "\n## Statement\n\nWords.\n",
+        )
 
     def config(self, active=("G0", "G1"), **g1_keys) -> None:
         """.sdlc/config.yaml as a person writes it: the `g1` key holds the
@@ -219,20 +269,27 @@ class Repo:
             if state in (TO_DO, DOING):
                 self.remove(f".sdlc/g1/{cid}.yaml")
             else:
-                self.records(review({6: "Statement"} if state == FAILED else None), cid=cid)
+                self.records(
+                    review({6: "Statement"} if state == FAILED else None), cid=cid
+                )
 
     def hand(self, *records: dict, cid: str = ID) -> Path:
         """Seed the feature's progress file by hand."""
         return self.dump(f"{PROGRESS}/{cid}.yaml", {"records": list(records)})
 
     def progress(self, cid: str = ID) -> list[dict]:
-        return yaml.safe_load((self.root / PROGRESS / f"{cid}.yaml")
-                              .read_text(encoding="utf-8"))["records"]
+        return yaml.safe_load(
+            (self.root / PROGRESS / f"{cid}.yaml").read_text(encoding="utf-8")
+        )["records"]
 
     def snapshot(self) -> dict:
         """Every path under the temporary folder, with each file's bytes."""
-        return {path.relative_to(self.tmp).as_posix(): None if path.is_dir()
-                else path.read_bytes() for path in self.tmp.rglob("*")}
+        return {
+            path.relative_to(self.tmp).as_posix(): None
+            if path.is_dir()
+            else path.read_bytes()
+            for path in self.tmp.rglob("*")
+        }
 
 
 @pytest.fixture
@@ -241,6 +298,7 @@ def repo(tmp_path) -> Repo:
 
 
 # --- driving the CLI and reading the tree ------------------------------------------
+
 
 def cli(capsys, *argv):
     capsys.readouterr()
@@ -286,14 +344,18 @@ def tree_refuses(repo: Repo, capsys, fid: str = ID) -> bool:
     return g1(repo, capsys, fid) not in (None, "inactive", DONE)
 
 
-def refused(repo: Repo, capsys, feature: str = ID, unit: str = U,
-            message: str = MESSAGE) -> None:
+def refused(
+    repo: Repo, capsys, feature: str = ID, unit: str = U, message: str = MESSAGE
+) -> None:
     """Each kind of call is refused with its line, and nothing is written."""
     assert tree_refuses(repo, capsys, feature)
     before = repo.snapshot()
     for call, opens, _ in calls(feature, unit):
         assert mark(repo, capsys, *call) == (
-            2, "", message.format(unit=opens, feature=feature)), call
+            2,
+            "",
+            message.format(unit=opens, feature=feature),
+        ), call
     assert repo.snapshot() == before
 
 
@@ -301,14 +363,18 @@ def through(repo: Repo, capsys, feature: str = ID, unit: str = U) -> None:
     """Each kind of call goes through as it does with no G1: its stdout
     line, exit 0, and one record with the older keys."""
     assert not tree_refuses(repo, capsys, feature)
-    held = len(repo.progress(feature)) if (
-        repo.root / PROGRESS / f"{feature}.yaml").is_file() else 0
+    held = (
+        len(repo.progress(feature))
+        if (repo.root / PROGRESS / f"{feature}.yaml").is_file()
+        else 0
+    )
     for call, _, line in calls(feature, unit):
         assert mark(repo, capsys, *call) == (0, line, ""), call
     records = repo.progress(feature)[held:]
     assert [(r["item"], r["state"]) for r in records] == [
         (call[1], "doing" if call[0] == "start" else "done")
-        for call, _, _ in calls(feature, unit)]
+        for call, _, _ in calls(feature, unit)
+    ]
     base = {"item", "state", "head", "at"}  # outside git: no `dirty`
     assert [set(r) for r in records] == [base, base, base, base | {"by"}, base, base]
     assert records[3]["by"] == "po"
@@ -317,19 +383,32 @@ def through(repo: Repo, capsys, feature: str = ID, unit: str = U) -> None:
 
 # --- SC4.2: the two lines of the design, verbatim ------------------------------------
 
-def test_sc4_2_the_designs_two_refusals_print_verbatim_on_stderr_and_exit_2(repo, capsys):
+
+def test_sc4_2_the_designs_two_refusals_print_verbatim_on_stderr_and_exit_2(
+    repo, capsys
+):
     assert g1(repo, capsys) == TO_DO
     assert mark(repo, capsys, "start", f"{ID}/u1-rate/approve-tests") == (
-        2, "", "u1-rate cannot start: G1 has not passed for apply-discount\n")
+        2,
+        "",
+        "u1-rate cannot start: G1 has not passed for apply-discount\n",
+    )
     assert mark(repo, capsys, "done", ID) == (
-        2, "", "apply-discount cannot start: G1 has not passed for apply-discount\n")
+        2,
+        "",
+        "apply-discount cannot start: G1 has not passed for apply-discount\n",
+    )
 
 
 def test_sc4_2_reading_3_a_task_and_its_unit_print_the_units_own_id_never_the_tree_id(
-        repo, capsys):
+    repo, capsys
+):
     line = "u2-cap cannot start: G1 has not passed for apply-discount\n"
-    for call in (("start", f"{ID}/u2-cap/green"), ("done", f"{ID}/u2-cap/green"),
-                 ("done", f"{ID}/u2-cap")):
+    for call in (
+        ("start", f"{ID}/u2-cap/green"),
+        ("done", f"{ID}/u2-cap/green"),
+        ("done", f"{ID}/u2-cap"),
+    ):
         assert mark(repo, capsys, *call) == (2, "", line), call
 
 
@@ -342,10 +421,15 @@ def test_sc4_2_reading_4_a_refused_done_prints_cannot_start_too(repo, capsys):
 
 # --- SC4.2: each state short of done, each kind of call -----------------------------
 
-@pytest.mark.parametrize("state, status", SHORT_OF_DONE,
-                         ids=[state.replace(" ", "-") for state, _ in SHORT_OF_DONE])
+
+@pytest.mark.parametrize(
+    "state, status",
+    SHORT_OF_DONE,
+    ids=[state.replace(" ", "-") for state, _ in SHORT_OF_DONE],
+)
 def test_sc4_2_each_kind_of_call_is_refused_while_g1_reads_short_of_done(
-        repo, capsys, state, status):
+    repo, capsys, state, status
+):
     repo.put(state)
     assert g1(repo, capsys) == status
     refused(repo, capsys)
@@ -354,12 +438,22 @@ def test_sc4_2_each_kind_of_call_is_refused_while_g1_reads_short_of_done(
 def test_sc4_2_ruling_3_a_refusal_makes_no_progress_folder_and_no_file(repo, capsys):
     refused(repo, capsys)
     assert not (repo.root / PROGRESS).exists()
-    assert sorted(path.name for path in (repo.root / ".sdlc").iterdir()) == ["config.yaml"]
+    assert sorted(path.name for path in (repo.root / ".sdlc").iterdir()) == [
+        "config.yaml"
+    ]
 
 
 def test_sc4_2_ruling_3_a_refusal_appends_no_record_to_a_file_that_stands(repo, capsys):
-    path = repo.hand({"item": TASK, "state": "blocked", "reason": REASON,
-                      "at": "2026-10-12T09:00:00Z", "head": "1a2b3c4", "note": "kept"})
+    path = repo.hand(
+        {
+            "item": TASK,
+            "state": "blocked",
+            "reason": REASON,
+            "at": "2026-10-12T09:00:00Z",
+            "head": "1a2b3c4",
+            "note": "kept",
+        }
+    )
     held = path.read_bytes()
     refused(repo, capsys)
     assert path.read_bytes() == held
@@ -367,6 +461,7 @@ def test_sc4_2_ruling_3_a_refusal_appends_no_record_to_a_file_that_stands(repo, 
 
 
 # --- SC4.2: the order of the checks (reading 2) --------------------------------------
+
 
 def test_sc4_2_reading_2_the_g1_line_wins_over_each_check_of_by(repo, capsys):
     before = repo.snapshot()
@@ -378,27 +473,47 @@ def test_sc4_2_reading_2_the_g1_line_wins_over_each_check_of_by(repo, capsys):
     assert mark(repo, capsys, "done", TASK, "--by", "po") == (2, "", line)
     assert mark(repo, capsys, "done", UNIT, "--by", "po") == (2, "", line)
     assert mark(repo, capsys, "done", ID, "--by", "po") == (
-        2, "", MESSAGE.format(unit=ID, feature=ID))
+        2,
+        "",
+        MESSAGE.format(unit=ID, feature=ID),
+    )
     assert repo.snapshot() == before
 
 
 def test_sc4_2_reading_2_the_unknown_id_and_the_wrong_kind_lines_win_over_the_g1_line(
-        repo, capsys):
+    repo, capsys
+):
     repo.idea()
     refused(repo, capsys)  # the refusal stands on this repository
     before = repo.snapshot()
     for rid in (f"{UNIT}/review", f"{ID}/u9-none/approve-tests", "nowhere"):
         for call in (("start",), ("done",), ("done", "--by", "po")):
             assert mark(repo, capsys, call[0], rid, *call[1:]) == (
-                2, "", UNKNOWN.format(id=rid)), (call, rid)
-    not_tasks = ((CHECK, "check"), (UNIT, "unit"), (ID, "contract"), (f"{ID}/G1", "verdict"),
-                 (f"{ID}/G1/G1.3", "condition"), ("gates/G1", "gate"), (IDEA, "feature"))
+                2,
+                "",
+                UNKNOWN.format(id=rid),
+            ), (call, rid)
+    not_tasks = (
+        (CHECK, "check"),
+        (UNIT, "unit"),
+        (ID, "contract"),
+        (f"{ID}/G1", "verdict"),
+        (f"{ID}/G1/G1.3", "condition"),
+        ("gates/G1", "gate"),
+        (IDEA, "feature"),
+    )
     for rid, kind in not_tasks:
         assert mark(repo, capsys, "start", rid) == (
-            2, "", NOT_A_TASK.format(id=rid, kind=kind, action="start")), rid
+            2,
+            "",
+            NOT_A_TASK.format(id=rid, kind=kind, action="start"),
+        ), rid
         if kind not in ("unit", "contract"):
             assert mark(repo, capsys, "done", rid) == (
-                2, "", NOT_CLOSABLE.format(id=rid, kind=kind)), rid
+                2,
+                "",
+                NOT_CLOSABLE.format(id=rid, kind=kind),
+            ), rid
     assert repo.snapshot() == before
 
 
@@ -407,7 +522,9 @@ def test_sc4_2_the_g1_line_wins_over_a_progress_file_that_cannot_be_read(repo, c
     # the tree drops the file with one line and still reads G1 `to do`
     rows, problems = show(repo, capsys)
     assert rows[f"{ID}/G1"][0] == TO_DO
-    assert len(problems) == 1 and problems[0].startswith(f"{PROBLEM}unreadable progress: ")
+    assert len(problems) == 1 and problems[0].startswith(
+        f"{PROBLEM}unreadable progress: "
+    )
     refused(repo, capsys)
     assert path.read_bytes() == b"records: [unclosed\n"
     # `block` stays open, so it meets the file as it does with no G1
@@ -417,18 +534,30 @@ def test_sc4_2_the_g1_line_wins_over_a_progress_file_that_cannot_be_read(repo, c
 
 # --- SC4.2: block and run stay open (ruling 4) ---------------------------------------
 
+
 def test_sc4_2_ruling_4_block_and_run_stay_open_while_g1_has_not_passed(repo, capsys):
     refused(repo, capsys)
     assert mark(repo, capsys, "block", TASK, "--reason", REASON) == (
-        0, f"{TASK}: blocked\n", "")
+        0,
+        f"{TASK}: blocked\n",
+        "",
+    )
     assert mark(repo, capsys, "block", APPROVAL, "--reason", REASON) == (
-        0, f"{APPROVAL}: blocked\n", "")
+        0,
+        f"{APPROVAL}: blocked\n",
+        "",
+    )
     assert mark(repo, capsys, "block", TASK) == (2, "", NEEDS_REASON.format(id=TASK))
-    code, out, err = cli(capsys, "progress", "run", CHECK, "--root", repo.root, "--", *GREEN)
+    code, out, err = cli(
+        capsys, "progress", "run", CHECK, "--root", repo.root, "--", *GREEN
+    )
     assert (code, out, err) == (0, f"{CHECK}: green, expected green\n", "")
     records = repo.progress()
     assert [(r["item"], r.get("state"), r.get("run")) for r in records] == [
-        (TASK, "blocked", None), (APPROVAL, "blocked", None), (CHECK, None, "green")]
+        (TASK, "blocked", None),
+        (APPROVAL, "blocked", None),
+        (CHECK, None, "green"),
+    ]
     assert records[0]["reason"] == REASON
     rows, _ = show(repo, capsys)
     assert (rows[TASK][0], rows[CHECK][0]) == ("blocked", DONE)
@@ -436,21 +565,28 @@ def test_sc4_2_ruling_4_block_and_run_stay_open_while_g1_has_not_passed(repo, ca
     held = repo.snapshot()
     for call, opens, _ in calls():
         assert mark(repo, capsys, *call) == (
-            2, "", MESSAGE.format(unit=opens, feature=ID)), call
+            2,
+            "",
+            MESSAGE.format(unit=opens, feature=ID),
+        ), call
     assert repo.snapshot() == held
 
 
 # --- SC4.2: where no call is refused -------------------------------------------------
 
+
 def test_sc4_2_with_g1_done_each_call_goes_through_with_its_older_line_and_keys(
-        repo, capsys):
+    repo, capsys
+):
     repo.put(DOING)  # both declarations, and no review yet
     refused(repo, capsys)
     repo.put(DONE)
     assert g1(repo, capsys) == DONE
     through(repo, capsys)
     assert sorted(p.name for p in (repo.root / PROGRESS).iterdir()) == [
-        ".gitignore", f"{ID}.yaml"]
+        ".gitignore",
+        f"{ID}.yaml",
+    ]
     rows, _ = show(repo, capsys)
     assert (rows[ID][0], rows[TASK][0], rows[f"{ID}/G1"][0]) == (DONE, DONE, DONE)
 
@@ -462,14 +598,20 @@ def test_sc4_2_the_refusal_follows_the_tree_each_time_g1_changes(repo, capsys):
     repo.put(FAILED)
     assert g1(repo, capsys) == FAILED
     held = repo.snapshot()
-    assert mark(repo, capsys, "done", TASK) == (2, "", MESSAGE.format(unit=U, feature=ID))
+    assert mark(repo, capsys, "done", TASK) == (
+        2,
+        "",
+        MESSAGE.format(unit=U, feature=ID),
+    )
     assert repo.snapshot() == held
     # a review that checks all 11 again: G1 reads done, and the call goes through
     repo.put(DONE)
     assert g1(repo, capsys) == DONE
     assert mark(repo, capsys, "done", TASK) == (0, f"{TASK}: done\n", "")
     assert [(r["item"], r["state"]) for r in repo.progress()] == [
-        (TASK, "doing"), (TASK, "done")]
+        (TASK, "doing"),
+        (TASK, "done"),
+    ]
 
 
 def test_sc4_2_a_feature_g1_exempt_names_is_never_refused(repo, capsys):
@@ -480,7 +622,8 @@ def test_sc4_2_a_feature_g1_exempt_names_is_never_refused(repo, capsys):
 
 
 def test_sc4_2_an_exempt_list_that_names_another_feature_leaves_this_one_refused(
-        repo, capsys):
+    repo, capsys
+):
     repo.feature(OTHER, OTHER_U)
     repo.put(TO_DO, exempt=[OTHER, "Apply-Discount", f"{ID} "])  # letter for letter
     refused(repo, capsys)
@@ -488,7 +631,9 @@ def test_sc4_2_an_exempt_list_that_names_another_feature_leaves_this_one_refused
 
 
 @pytest.mark.parametrize("active", [("G0",), ()], ids=["g0-alone", "no-gate"])
-def test_sc4_2_with_g1_absent_from_active_gates_no_call_is_refused(repo, capsys, active):
+def test_sc4_2_with_g1_absent_from_active_gates_no_call_is_refused(
+    repo, capsys, active
+):
     repo.put(FAILED)
     refused(repo, capsys)
     repo.put(FAILED, active=active)  # every G1 source stands, and none is read
@@ -497,13 +642,17 @@ def test_sc4_2_with_g1_absent_from_active_gates_no_call_is_refused(repo, capsys,
 
 
 def test_sc4_2_of_two_features_only_the_one_whose_g1_has_not_passed_is_refused(
-        repo, capsys):
+    repo, capsys
+):
     repo.feature(OTHER, OTHER_U)
     repo.put(DONE)  # apply-discount holds a signed review, refund-order none
     assert (g1(repo, capsys, ID), g1(repo, capsys, OTHER)) == (DONE, DOING)
     refused(repo, capsys, OTHER, OTHER_U)
     assert mark(repo, capsys, "start", f"{OTHER}/{OTHER_U}/green") == (
-        2, "", "r1-refund cannot start: G1 has not passed for refund-order\n")
+        2,
+        "",
+        "r1-refund cannot start: G1 has not passed for refund-order\n",
+    )
     through(repo, capsys)
     assert not (repo.root / PROGRESS / f"{OTHER}.yaml").exists()
     refused(repo, capsys, OTHER, OTHER_U)  # the first feature's records open nothing
@@ -517,8 +666,10 @@ def test_sc4_2_of_two_features_only_the_one_whose_g1_has_not_passed_is_refused(
 
 # --- SC4.2: where the tree cannot read G1 (reading 5) --------------------------------
 
+
 def test_sc4_2_reading_5_where_the_tree_makes_its_second_build_the_call_is_refused(
-        repo, capsys, monkeypatch):
+    repo, capsys, monkeypatch
+):
     repo.put(DONE)
     assert g1(repo, capsys) == DONE
 
@@ -529,15 +680,18 @@ def test_sc4_2_reading_5_where_the_tree_makes_its_second_build_the_call_is_refus
     with monkeypatch.context() as patch:
         patch.setattr(tree, "g1_problems", raises)
         rows, problems = show(repo, capsys)
-        assert [rows[f"{ID}/G1{key}"][0]
-                for key in ("", "/G1.1", "/G1.2", "/G1.3")] == [TO_DO] * 4
-        assert problems[-1] == (f"{PROBLEM}unreadable G1 reading: G1 "
-                                "(RuntimeError: no such reading)")
+        assert [
+            rows[f"{ID}/G1{key}"][0] for key in ("", "/G1.1", "/G1.2", "/G1.3")
+        ] == [TO_DO] * 4
+        assert problems[-1] == (
+            f"{PROBLEM}unreadable G1 reading: G1 (RuntimeError: no such reading)"
+        )
         refused(repo, capsys)
     assert mark(repo, capsys, "start", TASK) == (0, f"{TASK}: doing\n", "")
 
 
 # --- SC4.2: texts a person may leave in a G1 source ----------------------------------
+
 
 def _exempt_is_no_list(repo: Repo) -> None:
     repo.put(TO_DO, exempt=ID)
@@ -557,10 +711,17 @@ def _record_is_no_mapping(repo: Repo) -> None:
     repo.write(f".sdlc/g1/{ID}.yaml", "- a list\n")
 
 
-HOSTILE = [_exempt_is_no_list, _g1_listed_twice, _record_is_no_yaml, _record_is_no_mapping]
+HOSTILE = [
+    _exempt_is_no_list,
+    _g1_listed_twice,
+    _record_is_no_yaml,
+    _record_is_no_mapping,
+]
 
 
-@pytest.mark.parametrize("text", HOSTILE, ids=[text.__name__.strip("_") for text in HOSTILE])
+@pytest.mark.parametrize(
+    "text", HOSTILE, ids=[text.__name__.strip("_") for text in HOSTILE]
+)
 def test_sc4_2_a_g1_text_the_tree_reads_as_not_passed_is_refused(repo, capsys, text):
     text(repo)
     status = g1(repo, capsys)
@@ -578,13 +739,18 @@ def test_sc4_2_g1_in_lower_case_lists_no_g1_so_no_call_is_refused(repo, capsys):
     through(repo, capsys)
 
 
-def test_sc4_2_a_unit_whose_id_is_its_features_prints_that_id_on_each_call(repo, capsys):
+def test_sc4_2_a_unit_whose_id_is_its_features_prints_that_id_on_each_call(
+    repo, capsys
+):
     repo.feature(SAME, SAME)
     rows, _ = show(repo, capsys)
     assert rows[f"{SAME}/{SAME}"][0] == TO_DO and f"{SAME}/{SAME}/write-tests" in rows
     refused(repo, capsys, SAME, SAME)
     assert mark(repo, capsys, "done", f"{SAME}/{SAME}") == (
-        2, "", "price-list cannot start: G1 has not passed for price-list\n")
+        2,
+        "",
+        "price-list cannot start: G1 has not passed for price-list\n",
+    )
     repo.put(DONE, SAME)
     through(repo, capsys, SAME, SAME)
     refused(repo, capsys)  # apply-discount holds no review
@@ -592,17 +758,27 @@ def test_sc4_2_a_unit_whose_id_is_its_features_prints_that_id_on_each_call(repo,
 
 # --- done_means: no unit's task reads done before its feature's G1 passes ------------
 
-def test_done_means_no_task_reads_done_before_g1_passes_and_each_does_after(repo, capsys):
+
+def test_done_means_no_task_reads_done_before_g1_passes_and_each_does_after(
+    repo, capsys
+):
     repo.put(DOING)
     refused(repo, capsys)
     for uid in (U, "u2-cap"):
         for step in ("write-tests", "green", "approve-commit"):
-            assert mark(repo, capsys, "done", f"{ID}/{uid}/{step}", "--by", "po")[0] == 2
+            assert (
+                mark(repo, capsys, "done", f"{ID}/{uid}/{step}", "--by", "po")[0] == 2
+            )
         assert mark(repo, capsys, "done", f"{ID}/{uid}")[0] == 2
     rows, _ = show(repo, capsys)
-    under = {rid: tag for rid, (tag, _) in rows.items()
-             if rid.startswith(f"{ID}/u") or rid == ID}
-    assert len(under) == 1 + 2 * (1 + 7 + 1)  # the contract, two units, each seven tasks and a check
+    under = {
+        rid: tag
+        for rid, (tag, _) in rows.items()
+        if rid.startswith(f"{ID}/u") or rid == ID
+    }
+    assert len(under) == 1 + 2 * (
+        1 + 7 + 1
+    )  # the contract, two units, each seven tasks and a check
     assert DONE not in under.values(), under
     assert not (repo.root / PROGRESS).exists()
     # G1 passes: the same close now reads every task done

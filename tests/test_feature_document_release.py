@@ -33,11 +33,13 @@ MAP = ROOT / "docs" / "components.md"
 PYPROJECT = ROOT / "pyproject.toml"
 INIT = ROOT / "skills" / "sdlc" / "init.py"
 
-GREEN = "\U0001F7E2"
+GREEN = "\U0001f7e2"
 
-SECTION_8 =(f"{GREEN} When the raw request is a feature document, intake reads the "
-             "three from its Scope, Order and Units sections and asks the engineer "
-             "seat to keep or change them.")
+SECTION_8 = (
+    f"{GREEN} When the raw request is a feature document, intake reads the "
+    "three from its Scope, Order and Units sections and asks the engineer "
+    "seat to keep or change them."
+)
 RELEASE_HEADING = "## 0.18.0 - 2026-10-02 (tag `v0.18.0`)"
 
 
@@ -56,7 +58,7 @@ def _cut(text: str, opening: str, stop: str) -> str:
     start = re.search(rf"^{re.escape(opening)}", text, re.MULTILINE)
     assert start, f"the page has no heading that opens {opening!r}"
     end = re.compile(stop, re.MULTILINE).search(text, start.end())
-    return text[start.start():end.start() if end else len(text)]
+    return text[start.start() : end.start() if end else len(text)]
 
 
 def _section(number: int) -> str:
@@ -110,6 +112,7 @@ def _version(path: Path, pattern: str) -> tuple[int, ...]:
 
 # --- done_means: kit 0.18.0 ships the interview ----------------------------------
 
+
 def test_done_means_the_kit_version_is_0_18_0_or_later():
     # a floor, never the literal: the next release moves both numbers
     assert _version(PYPROJECT, r'^version\s*=\s*"(\d+\.\d+\.\d+)"') >= (0, 18, 0)
@@ -117,6 +120,7 @@ def test_done_means_the_kit_version_is_0_18_0_or_later():
 
 
 # --- SC5.2: USAGE's sections 8 and 9 ---------------------------------------------
+
 
 def test_sc5_2_section_8_asks_the_engineer_seat_to_keep_or_change_the_three():
     paragraph = _paragraph(_section(8), "When the raw request is a feature document")
@@ -129,15 +133,30 @@ def test_sc5_2_section_9_shows_a_parked_document_green_and_counts_no_parked_row(
     banner = _banner(nine)
     for name in ("kit 0.18.0", "ADR 0036", "contract `specs/feature-document/`"):
         assert name in banner
-    assert f"### A parked document {GREEN}" in [line.rstrip() for line in nine.splitlines()]
-    assert _paragraphs(_subsection(nine, "A parked document"))[1].startswith(GREEN + " ")
+    assert f"### A parked document {GREEN}" in [
+        line.rstrip() for line in nine.splitlines()
+    ]
+    assert _paragraphs(_subsection(nine, "A parked document"))[1].startswith(
+        GREEN + " "
+    )
     # the drift mark's document revision leaves out the four kinds of row
     drift = _flat(_subsection(nine, "Drift from the feature document"))
-    assert "The **document's revision**" in drift and "The **contract's revision**" in drift
-    bullet = drift[drift.index("The **document's revision**"):
-                   drift.index("The **contract's revision**")]
-    _in_order(bullet, "is the highest `rN` of a row that is none of a `Ready:` row",
-              "a `Measured:` row", "a `Signed:` row", "or a `Parked:` row (`rN: Parked:`)")
+    assert (
+        "The **document's revision**" in drift
+        and "The **contract's revision**" in drift
+    )
+    bullet = drift[
+        drift.index("The **document's revision**") : drift.index(
+            "The **contract's revision**"
+        )
+    ]
+    _in_order(
+        bullet,
+        "is the highest `rN` of a row that is none of a `Ready:` row",
+        "a `Measured:` row",
+        "a `Signed:` row",
+        "or a `Parked:` row (`rN: Parked:`)",
+    )
     assert "or a `Signed:` row" not in bullet
     halves = _flat(_subsection(nine, "Revisions and halves"))
     assert "opens on none of `Ready:`, `Measured:`, `Signed:` or `Parked:`" in halves
@@ -146,29 +165,42 @@ def test_sc5_2_section_9_shows_a_parked_document_green_and_counts_no_parked_row(
 
 # --- SC5.2: the changelog, the map and the skills --------------------------------
 
+
 def test_sc5_2_the_changelog_names_release_0_18_0_above_0_17_0_with_its_five_units():
     text = _read(CHANGELOG)
     headings = [line.rstrip() for line in text.splitlines() if line.startswith("## ")]
     assert RELEASE_HEADING in headings
-    below = headings[headings.index(RELEASE_HEADING) + 1:]
+    below = headings[headings.index(RELEASE_HEADING) + 1 :]
     assert below and below[0].startswith("## 0.17.0 ")
     # the entry's own body, up to the next release's heading
     entry = _flat(_cut(text, RELEASE_HEADING, r"^## "))
-    for name in ("`feature-document`", "f1-format", "f2-sections", "f3-signing",
-                 "f4-intake", "f5-release", "lang-check --draft", "`CL014`",
-                 "`Parked:` row",
-                 "Kit `0.17.0` -> `0.18.0`; the contract schema stays at `1.5.0`."):
+    for name in (
+        "`feature-document`",
+        "f1-format",
+        "f2-sections",
+        "f3-signing",
+        "f4-intake",
+        "f5-release",
+        "lang-check --draft",
+        "`CL014`",
+        "`Parked:` row",
+        "Kit `0.17.0` -> `0.18.0`; the contract schema stays at `1.5.0`.",
+    ):
         assert name in entry
 
 
 def test_sc5_2_the_map_row_names_the_document_its_signed_and_parked_rows_and_four_adrs():
-    rows = [line for line in _read(MAP).splitlines()
-            if line.startswith("| specification interview |")]
+    rows = [
+        line
+        for line in _read(MAP).splitlines()
+        if line.startswith("| specification interview |")
+    ]
     assert len(rows) == 1
     row = rows[0]
     for name in ("`docs/features/<id>.md`", "`Signed:` row", "`Parked:` row"):
         assert name in row
     for adr in ("0028", "0029", "0033", "0036"):
         assert re.search(rf"\]\(\.\./decisions/{adr}-[a-z0-9-]+\.md\)", row), (
-            f"the row links no decisions/{adr}")
+            f"the row links no decisions/{adr}"
+        )
     assert "an advisory readiness check" not in row

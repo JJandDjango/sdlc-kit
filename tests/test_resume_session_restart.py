@@ -17,6 +17,7 @@ The skill is prompt-only, so its tests read its text, as `tests/test_resume_sess
 does for ks2. No test runs a model; the live restart receipt of the unit is the proof the text
 cannot give. No test pins the release files (the version, the changelog, `docs/components.md`).
 """
+
 from __future__ import annotations
 
 import re
@@ -44,6 +45,7 @@ STARTED_RE = re.compile(r"^herdr-loop: launcher started in tab \S+, watching pan
 
 # --- helpers ---
 
+
 def _text() -> str:
     assert SKILL.is_file(), "skills/resume-session/SKILL.md is missing"
     return SKILL.read_text(encoding="utf-8")
@@ -55,8 +57,9 @@ def _body(text: str) -> str:
 
 
 def _lines_with(text: str, *needles: str) -> list[str]:
-    return [line for line in text.splitlines()
-            if all(needle in line for needle in needles)]
+    return [
+        line for line in text.splitlines() if all(needle in line for needle in needles)
+    ]
 
 
 def _spans(text: str) -> list[str]:
@@ -82,6 +85,7 @@ def _load_launcher():
 
 # --- SC1.1: the launcher's restart runs the kit's skill ---
 
+
 def test_sc1_1_restart_types_clear_then_the_kits_namespaced_skill_each_with_enter():
     launcher = _load_launcher()
     events: list = []
@@ -106,11 +110,17 @@ def test_sc1_1_restart_types_clear_then_the_kits_namespaced_skill_each_with_ente
 def test_sc1_1_restart_types_no_bare_name_and_uses_the_binary_and_pane_it_is_given():
     launcher = _load_launcher()
     calls: list = []
-    launcher.restart(lambda argv: calls.append(list(argv)) or (0, ""), lambda s: None,
-                     "C:/tools/herdr.exe", "ws-7:p8")
+    launcher.restart(
+        lambda argv: calls.append(list(argv)) or (0, ""),
+        lambda s: None,
+        "C:/tools/herdr.exe",
+        "ws-7:p8",
+    )
     typed = [argv[4] for argv in calls if argv[2] == "send-text"]
     assert typed == ["/clear", TYPED]
-    assert all(argv[0] == "C:/tools/herdr.exe" and argv[3] == "ws-7:p8" for argv in calls)
+    assert all(
+        argv[0] == "C:/tools/herdr.exe" and argv[3] == "ws-7:p8" for argv in calls
+    )
     assert "/resume-session" not in typed
 
 
@@ -129,20 +139,29 @@ def test_sc1_1_the_launcher_docstrings_name_the_namespaced_skill():
 def test_sc1_1_the_launcher_tests_pin_the_namespaced_command_not_the_bare_one(name):
     text = (ROOT / "tests" / name).read_text(encoding="utf-8")
     assert f'"{TYPED}"' in text, f"{name} does not pin {TYPED}"
-    assert '"/resume-session"' not in text, f"{name} still pins the bare /resume-session"
+    assert '"/resume-session"' not in text, (
+        f"{name} still pins the bare /resume-session"
+    )
 
 
 # --- SC1.2: with the loop on and Next not (none), no question and the first Next ---
 
 GO_ON = ("loop is on", "Next is not `(none)`", "no question", "same turn", "first Next")
-WRAP = ("loop is on", "Next is `(none)`", "no work", "wrap (L5)", "pick issue",
-        "{plugin}/skills/sdlc/flows/loop.md")
+WRAP = (
+    "loop is on",
+    "Next is `(none)`",
+    "no work",
+    "wrap (L5)",
+    "pick issue",
+    "{plugin}/skills/sdlc/flows/loop.md",
+)
 
 
 def test_sc1_2_with_the_loop_on_and_next_not_none_the_report_asks_nothing_and_starts_the_first_next():
     assert _lines_with(_body(_text()), *GO_ON), (
         "no one line says: loop is on, Next is not `(none)`, no question, "
-        "the same turn starts the first Next")
+        "the same turn starts the first Next"
+    )
 
 
 def test_sc1_2_the_go_on_rule_stands_inside_instructions_after_the_report_is_named():
@@ -152,14 +171,22 @@ def test_sc1_2_the_go_on_rule_stands_inside_instructions_after_the_report_is_nam
     line = lines[0]
     at = text.index(line)
     assert text.index("<instructions>") < at < text.index("</instructions>")
-    assert text.index("**Resume**") < at, "the go-on rule must follow the report it goes on from"
+    assert text.index("**Resume**") < at, (
+        "the go-on rule must follow the report it goes on from"
+    )
 
 
 def test_sc1_2_the_loop_reads_as_on_from_loop_json_after_the_loop_step():
     body = _body(_text())
-    lines = _lines_with(body, "`loop.json`", "sdlc-loop/", "after the loop step", "loop is on")
-    assert lines, "no one line says the loop is on when `loop.json` stands in sdlc-loop/, read after the loop step"
-    assert body.index("herdr_start.py") < body.index(lines[0]), "loop.json is read after the loop step"
+    lines = _lines_with(
+        body, "`loop.json`", "sdlc-loop/", "after the loop step", "loop is on"
+    )
+    assert lines, (
+        "no one line says the loop is on when `loop.json` stands in sdlc-loop/, read after the loop step"
+    )
+    assert body.index("herdr_start.py") < body.index(lines[0]), (
+        "loop.json is read after the loop step"
+    )
 
 
 def test_sc1_2_the_git_folder_comes_from_one_single_segment_command():
@@ -172,15 +199,18 @@ def test_sc1_2_the_git_folder_comes_from_one_single_segment_command():
 
 def test_sc1_2_the_file_wins_over_the_session_start_line():
     assert _lines_with(_body(_text()), "`loop.json`", "SessionStart", "wins"), (
-        "no one line says `loop.json` wins over the SessionStart line")
+        "no one line says `loop.json` wins over the SessionStart line"
+    )
 
 
 # --- SC1.3: with the loop on and Next (none), no work and the wrap ---
 
+
 def test_sc1_3_with_the_loop_on_and_next_none_the_session_starts_no_work_and_runs_the_wrap():
     assert _lines_with(_body(_text()), *WRAP), (
         "no one line says: loop is on, Next is `(none)`, starts no work, runs the wrap (L5) "
-        "in {plugin}/skills/sdlc/flows/loop.md, which files the pick issue")
+        "in {plugin}/skills/sdlc/flows/loop.md, which files the pick issue"
+    )
 
 
 def test_sc1_3_the_go_on_and_wrap_rules_are_two_lines_that_do_not_cross():
@@ -195,16 +225,18 @@ def test_sc1_3_the_go_on_and_wrap_rules_are_two_lines_that_do_not_cross():
 
 # --- SC5.1: the pages name the kit's skill and hold no step for the user's own ---
 
+
 def _prompts(path: Path) -> list[tuple[str, list[str]]]:
     """Each fenced prompt line that names resume-session, with the output lines under it."""
     found = []
-    for block in re.findall(r"```[^\n]*\n(.*?)```", path.read_text(encoding="utf-8"),
-                            flags=re.DOTALL):
+    for block in re.findall(
+        r"```[^\n]*\n(.*?)```", path.read_text(encoding="utf-8"), flags=re.DOTALL
+    ):
         lines = block.splitlines()
         for i, line in enumerate(lines):
             if line.lstrip().startswith(">") and "resume-session" in line:
                 out = []
-                for nxt in lines[i + 1:]:
+                for nxt in lines[i + 1 :]:
                     if nxt.lstrip().startswith((">", "PS>")):
                         break
                     if nxt.strip():
@@ -242,10 +274,17 @@ PAGES = [README, USAGE]
 def test_sc5_1_no_page_holds_a_step_to_add_to_a_users_own_resume_session(page):
     text = _flat(page.read_text(encoding="utf-8"))
     sentences = re.split(r"(?<=[.!?])\s+", text)
-    steps = [s for s in sentences
-             if "resume-session" in s and STEP_VERB.search(s) and OWNER.search(s)]
-    assert not steps, f"{page.name} still holds a step for the user's own skill: {steps[0]}"
-    if page == README:  # the Start feature is where the old step stood, so it must be there
+    steps = [
+        s
+        for s in sentences
+        if "resume-session" in s and STEP_VERB.search(s) and OWNER.search(s)
+    ]
+    assert not steps, (
+        f"{page.name} still holds a step for the user's own skill: {steps[0]}"
+    )
+    if (
+        page == README
+    ):  # the Start feature is where the old step stood, so it must be there
         assert f"`{TYPED}`" in text
 
 
@@ -253,14 +292,18 @@ def test_sc5_1_the_readme_says_a_bare_name_still_reaches_a_skill_of_the_users_ow
     text = _flat(README.read_text(encoding="utf-8"))
     sentences = re.split(r"(?<=[.!?])\s+", text)
     assert any("bare" in s and "resume-session" in s for s in sentences), (
-        "the README must say the bare `/resume-session` still reaches a skill of the user's own")
+        "the README must say the bare `/resume-session` still reaches a skill of the user's own"
+    )
 
 
 def test_sc5_1_after_loop_off_the_usage_page_shows_resume_session_turning_the_loop_on():
     prompts = _prompts(USAGE)
-    after_off = [(p, out) for p, out in prompts
-                 if TYPED in p and "(after /sdlc loop off)" in p]
-    assert after_off, f"no `> {TYPED}` prompt marked `(after /sdlc loop off)` in a fenced block"
+    after_off = [
+        (p, out) for p, out in prompts if TYPED in p and "(after /sdlc loop off)" in p
+    ]
+    assert after_off, (
+        f"no `> {TYPED}` prompt marked `(after /sdlc loop off)` in a fenced block"
+    )
     _, out = after_off[0]
     assert out[:1] == [ON_LINE]
     assert len(out) == 2 and STARTED_RE.match(out[1]), out

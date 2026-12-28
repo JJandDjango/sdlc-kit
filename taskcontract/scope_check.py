@@ -22,7 +22,6 @@ Exit 0 clean, 1 findings, 2 when no base can be resolved or git fails.
 from __future__ import annotations
 
 import json
-import os
 import subprocess
 from dataclasses import asdict, dataclass
 import sys
@@ -34,9 +33,19 @@ import yaml
 from .suppression_audit import resolve_base
 
 DEFAULT_FREE_PATHS = (
-    "THEORY.md", "MAP.md", "STATE.md", "CONVENTIONS.md", "DOCS-SYSTEM.md",
-    "decisions/", "docs/", "plan.md", "plan.workflow.json", "CHANGELOG.md",
-    "README.md", "REQUEST_*.md", ".sdlc/",
+    "THEORY.md",
+    "MAP.md",
+    "STATE.md",
+    "CONVENTIONS.md",
+    "DOCS-SYSTEM.md",
+    "decisions/",
+    "docs/",
+    "plan.md",
+    "plan.workflow.json",
+    "CHANGELOG.md",
+    "README.md",
+    "REQUEST_*.md",
+    ".sdlc/",
 )
 SPEC_CHANNEL = "specs/"
 NOTE = "form checked; meaning not checked"
@@ -56,16 +65,23 @@ class ScopeFinding:
 
 
 def _git(repo: str, *args: str) -> str:
-    result = subprocess.run(["git", "-C", repo, *args], capture_output=True,
-                            encoding="utf-8", errors="replace")
+    result = subprocess.run(
+        ["git", "-C", repo, *args],
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+    )
     if result.returncode != 0:
         raise RuntimeError(f"git {args[0]} failed: {result.stderr.strip()}")
     return result.stdout
 
 
 def commits_in_range(repo: str, base: str, head: str) -> list[str]:
-    return [sha for sha in _git(repo, "rev-list", "--reverse",
-                                f"{base}..{head}").split() if sha]
+    return [
+        sha
+        for sha in _git(repo, "rev-list", "--reverse", f"{base}..{head}").split()
+        if sha
+    ]
 
 
 def trailers_of(repo: str, sha: str) -> list[str]:
@@ -75,7 +91,9 @@ def trailers_of(repo: str, sha: str) -> list[str]:
 
 def paths_of(repo: str, sha: str) -> list[str]:
     out = _git(repo, "diff-tree", "--no-commit-id", "--name-only", "-r", sha)
-    return [line.strip().replace("\\", "/") for line in out.splitlines() if line.strip()]
+    return [
+        line.strip().replace("\\", "/") for line in out.splitlines() if line.strip()
+    ]
 
 
 def free_paths(root: Path) -> list[str]:
@@ -99,7 +117,11 @@ def contract_scope(root: Path, contract_id: str) -> list[str] | None:
         return None
     try:
         doc = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
-    except (OSError, yaml.YAMLError, ValueError):  # a bad date, a huge number, not UTF-8
+    except (
+        OSError,
+        yaml.YAMLError,
+        ValueError,
+    ):  # a bad date, a huge number, not UTF-8
         return []
     scope = doc.get("scope") if isinstance(doc, dict) else None
     return [str(entry) for entry in scope] if isinstance(scope, list) else []
@@ -131,9 +153,15 @@ def check_range(root: Path, base: str, head: str = "HEAD") -> list[ScopeFinding]
             if contract_id not in scopes:
                 scopes[contract_id] = contract_scope(root, contract_id)
             if scopes[contract_id] is None:
-                findings.append(ScopeFinding(
-                    sha, "SC003", "", contract_id,
-                    f"Contract trailer names {contract_id}, which has no contract"))
+                findings.append(
+                    ScopeFinding(
+                        sha,
+                        "SC003",
+                        "",
+                        contract_id,
+                        f"Contract trailer names {contract_id}, which has no contract",
+                    )
+                )
             else:
                 bound.append(contract_id)
         if ids and not bound:
@@ -142,14 +170,26 @@ def check_range(root: Path, base: str, head: str = "HEAD") -> list[ScopeFinding]
             if in_any(path, free):
                 continue
             if not ids:
-                findings.append(ScopeFinding(
-                    sha, "SC002", path, "",
-                    f"commit {sha[:7]} carries no Contract trailer and touches {path}"))
+                findings.append(
+                    ScopeFinding(
+                        sha,
+                        "SC002",
+                        path,
+                        "",
+                        f"commit {sha[:7]} carries no Contract trailer and touches {path}",
+                    )
+                )
             elif not any(in_any(path, scopes[c] or []) for c in bound):
                 named = ", ".join(ids)
-                findings.append(ScopeFinding(
-                    sha, "SC001", path, named,
-                    f"{path} is outside the scope of {named}"))
+                findings.append(
+                    ScopeFinding(
+                        sha,
+                        "SC001",
+                        path,
+                        named,
+                        f"{path} is outside the scope of {named}",
+                    )
+                )
     return findings
 
 
@@ -162,12 +202,23 @@ def main_scope_check(args) -> int:
         print(f"taskcontract scope-check: {exc}", file=sys.stderr)
         return 2
     if args.as_json:
-        print(json.dumps({"note": NOTE, "base": base, "head": args.head,
-                          "findings": [asdict(f) for f in findings]}, indent=2))
+        print(
+            json.dumps(
+                {
+                    "note": NOTE,
+                    "base": base,
+                    "head": args.head,
+                    "findings": [asdict(f) for f in findings],
+                },
+                indent=2,
+            )
+        )
     else:
         for finding in findings:
             print(finding.line)
         if not findings:
-            print(f"scope-green: {base[:12]}..{args.head} "
-                  "(every changed path inside its contract's scope or free)")
+            print(
+                f"scope-green: {base[:12]}..{args.head} "
+                "(every changed path inside its contract's scope or free)"
+            )
     return 1 if findings else 0

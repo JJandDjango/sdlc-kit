@@ -95,8 +95,13 @@ class Row:
     message: str | None = None
 
 
-def label(item: Item, depth: int, parts: list[str] | None = None,
-          room: int | None = None, group: str | None = None) -> str:
+def label(
+    item: Item,
+    depth: int,
+    parts: list[str] | None = None,
+    room: int | None = None,
+    group: str | None = None,
+) -> str:
     """An item's outline label: its line with the id's last segment below
     the top level, `group` right after the status, `current` kept on the
     current task whatever `parts` picks. With `room`, the cells the label
@@ -104,11 +109,15 @@ def label(item: Item, depth: int, parts: list[str] | None = None,
     `current` past them is cut to end in `...` with those three last."""
     picked = parts if parts is None or CURRENT not in item.marks else [*parts, "marks"]
     short = _flat(item.id.rpartition("/")[2] if depth else item.id)
-    text = short + line(item, picked)[len(_flat(item.id)):]
+    text = short + line(item, picked)[len(_flat(item.id)) :]
     status = f" [{_tag(item)}]" if parts is None or "status" in parts else ""
     held = f" {group}" if group else ""
     if held:  # after the status, or after the plain name when the status is left out
-        at = len(short) + len(_flat(f" {item.name}") if item.name else "") + len(_flat(status))
+        at = (
+            len(short)
+            + len(_flat(f" {item.name}") if item.name else "")
+            + len(_flat(status))
+        )
         text = text[:at] + held + text[at:]
     if room is None or not item.name:
         return text
@@ -141,7 +150,9 @@ def cursor_text(root: Path, row: Row) -> str:
         reference = item.page
     else:
         reference = tree.reference(root, item)
-    shown = [text for text in (reference, _flat(item.name) if item.name else None) if text]
+    shown = [
+        text for text in (reference, _flat(item.name) if item.name else None) if text
+    ]
     return " | ".join(shown) or _flat(item.id)
 
 
@@ -171,10 +182,18 @@ class Outline(Tree):
         if row.message is not None:
             return f"- {row.message}"
         held = bool(row.item.diagnostics or row.item.children)
-        room = None if self.fitted is None else (
-            self.fitted - row.depth * self.guide_depth - (TOGGLE if held else 0))
-        return label(row.item, row.depth, self.parts, room,
-                     group(row.item, row.depth, self.fold) if held and closed else None)
+        room = (
+            None
+            if self.fitted is None
+            else (self.fitted - row.depth * self.guide_depth - (TOGGLE if held else 0))
+        )
+        return label(
+            row.item,
+            row.depth,
+            self.parts,
+            room,
+            group(row.item, row.depth, self.fold) if held and closed else None,
+        )
 
     def relabel(self, node: TreeNode) -> None:
         """Set a node's label afresh when it changed."""
@@ -313,22 +332,36 @@ class PaneApp(App):
         task = path[-1].id if path else None
         moved = task is not None and task != self.arrived
         before = _index(outline.root)
-        at = next((key for key, node in before.items() if node is outline.cursor_node), None)
+        at = next(
+            (key for key, node in before.items() if node is outline.cursor_node), None
+        )
         outline.clear()
-        self.current = _grow(outline, outline.root, items, 0, path[-1] if path else None,
-                             {key: node.is_expanded for key, node in before.items()},
-                             path[:-1] if moved else [])
+        self.current = _grow(
+            outline,
+            outline.root,
+            items,
+            0,
+            path[-1] if path else None,
+            {key: node.is_expanded for key, node in before.items()},
+            path[:-1] if moved else [],
+        )
         if at is not None:
             after = _index(outline.root)
-            outline.put(next((after[at[:n]] for n in range(len(at), 0, -1)
-                              if at[:n] in after), None))
+            outline.put(
+                next(
+                    (after[at[:n]] for n in range(len(at), 0, -1) if at[:n] in after),
+                    None,
+                )
+            )
             if moved and self.current is not None:
                 outline.scroll_to_node(self.current, animate=False)
             self.point(outline.cursor_node)
         waiting = self.query_one("#waiting", Static)
         unit, _, key = task.rpartition("/") if task else ("", "", "")
         waiting.display = key in APPROVALS
-        waiting.update(f"waiting on a seat: {key} for {unit}" if waiting.display else "")
+        waiting.update(
+            f"waiting on a seat: {key} for {unit}" if waiting.display else ""
+        )
         self.problems = [f"taskcontract tree: {problem}" for problem in problems]
         self.failed = []
         if moved and key in APPROVALS:
@@ -344,10 +377,15 @@ class PaneApp(App):
         if command is None:
             return
         try:
-            run = subprocess.Popen(command, shell=True, cwd=self.root,
-                                   env={**os.environ, "SDLC_NODE": task},
-                                   stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                   stderr=subprocess.DEVNULL)
+            run = subprocess.Popen(
+                command,
+                shell=True,
+                cwd=self.root,
+                env={**os.environ, "SDLC_NODE": task},
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+            )
         except OSError:
             self.failed.append(f"notify failed, exit 127: {command}")
             return
@@ -364,15 +402,23 @@ class PaneApp(App):
         """Show the node at the cursor on the cursor line."""
         row = node.data if node is not None else None
         self.query_one("#cursor", Static).update(
-            cursor_text(self.root, row) if row is not None else "")
+            cursor_text(self.root, row) if row is not None else ""
+        )
 
     def on_tree_node_highlighted(self, event: Tree.NodeHighlighted) -> None:
         self.point(event.node)
 
 
-def _grow(outline: Outline, node: TreeNode, items: list[Item], depth: int,
-          current: Item | None, state: dict[tuple, bool], opening: list[Item],
-          above: tuple = ()) -> TreeNode | None:
+def _grow(
+    outline: Outline,
+    node: TreeNode,
+    items: list[Item],
+    depth: int,
+    current: Item | None,
+    state: dict[tuple, bool],
+    opening: list[Item],
+    above: tuple = (),
+) -> TreeNode | None:
     """Add each item under `node` with its diagnostics and children, open
     or closed as `state` holds it by its path, else a contract open and the
     current task's unit open; each of `opening` open whatever `state` holds.
@@ -384,8 +430,10 @@ def _grow(outline: Outline, node: TreeNode, items: list[Item], depth: int,
         row = Row(item, depth)
         if item.diagnostics or item.children:
             opened = any(item is up for up in opening) or state.get(
-                key, (depth == 0 and not item.id.startswith("gates/"))
-                or any(child is current for child in item.children))
+                key,
+                (depth == 0 and not item.id.startswith("gates/"))
+                or any(child is current for child in item.children),
+            )
             child = node.add(outline.text(row, not opened), row, expand=opened)
         else:
             child = node.add_leaf(outline.text(row, True), row)
@@ -393,8 +441,12 @@ def _grow(outline: Outline, node: TreeNode, items: list[Item], depth: int,
             found = child
         for message in item.diagnostics:
             child.add_leaf(f"- {message}", Row(item, depth + 1, message))
-        found = _grow(outline, child, item.children, depth + 1, current, state,
-                      opening, key) or found
+        found = (
+            _grow(
+                outline, child, item.children, depth + 1, current, state, opening, key
+            )
+            or found
+        )
     return found
 
 
@@ -406,7 +458,10 @@ def _index(node: TreeNode, above: tuple = ()) -> dict[tuple, TreeNode]:
     seen: dict = {}
     for child in node.children:
         row = child.data
-        key = (*above, _step(row.item.id if row.message is None else ("-", row.message), seen))
+        key = (
+            *above,
+            _step(row.item.id if row.message is None else ("-", row.message), seen),
+        )
         found[key] = child
         found.update(_index(child, key))
     return found

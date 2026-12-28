@@ -73,8 +73,11 @@ def read_stack(cwd: Path) -> str:
     config = cwd / ".sdlc" / "config.yaml"
     if not config.is_file():
         return ""
-    match = re.search(r"^stack:\s*['\"]?([^'\"#\s]+)",
-                      config.read_text(encoding="utf-8"), re.MULTILINE)
+    match = re.search(
+        r"^stack:\s*['\"]?([^'\"#\s]+)",
+        config.read_text(encoding="utf-8"),
+        re.MULTILINE,
+    )
     return match.group(1) if match else ""
 
 
@@ -104,7 +107,7 @@ def _matches(rendered: str, target_text: str) -> bool:
     target_lines = target_text.splitlines()
     if len(rendered_lines) != len(target_lines):
         return False
-    for expected, actual in zip(rendered_lines, target_lines):
+    for expected, actual in zip(rendered_lines, target_lines, strict=True):
         if DATE_SENTINEL in expected:
             parts = [re.escape(p) for p in expected.split(DATE_SENTINEL)]
             if not re.fullmatch(".+".join(parts), actual):
@@ -125,26 +128,56 @@ def scan(cwd: Path, templates_dir: Path, stack: str) -> tuple[list[Row], bool]:
     for surface in INIT.resolve_surfaces(templates_dir, stack):
         target = cwd / surface.target
         if not target.is_file():
-            rows.append(Row("absent", surface.klass, surface.target,
-                            "restore it or re-run /sdlc init (no-clobber)"))
+            rows.append(
+                Row(
+                    "absent",
+                    surface.klass,
+                    surface.target,
+                    "restore it or re-run /sdlc init (no-clobber)",
+                )
+            )
             continue
         if surface.klass == "consumer":
-            rows.append(Row("data", surface.klass, surface.target,
-                            "existence only - never diffed"))
+            rows.append(
+                Row(
+                    "data",
+                    surface.klass,
+                    surface.target,
+                    "existence only - never diffed",
+                )
+            )
             continue
         rendered = _render(surface, variables)
         if rendered is None:
-            rows.append(Row("unrenderable", surface.klass, surface.target,
-                            "template needs interview answers - review by hand"))
+            rows.append(
+                Row(
+                    "unrenderable",
+                    surface.klass,
+                    surface.target,
+                    "template needs interview answers - review by hand",
+                )
+            )
             continue
         if _matches(rendered, target.read_text(encoding="utf-8")):
             rows.append(Row("ok", surface.klass, surface.target, ""))
         elif surface.klass == "kit-owned":
-            rows.append(Row("drift", surface.klass, surface.target,
-                            f"differs from the v{INIT.KIT_VERSION} render (--apply {surface.target})"))
+            rows.append(
+                Row(
+                    "drift",
+                    surface.klass,
+                    surface.target,
+                    f"differs from the v{INIT.KIT_VERSION} render (--apply {surface.target})",
+                )
+            )
         else:
-            rows.append(Row("drift", surface.klass, surface.target,
-                            f"differs - merge by hand (--show {surface.target}); never auto-applied"))
+            rows.append(
+                Row(
+                    "drift",
+                    surface.klass,
+                    surface.target,
+                    f"differs - merge by hand (--show {surface.target}); never auto-applied",
+                )
+            )
     rows.sort(key=lambda r: (STATUS_RANK[r.status], r.klass, r.path))
     return rows, True
 
@@ -163,8 +196,10 @@ def apply_one(cwd: Path, templates_dir: Path, stack: str, rel: str) -> tuple[boo
     if surface is None:
         return False, f"refused: {rel} is not a scaffold surface"
     if surface.klass != "kit-owned":
-        return False, (f"refused: {rel} is {surface.klass} - "
-                       f"{'merge it by hand (--show prints the render)' if surface.klass == 'merge-target' else 'consumer-owned; the kit never rewrites it'}")
+        return False, (
+            f"refused: {rel} is {surface.klass} - "
+            f"{'merge it by hand (--show prints the render)' if surface.klass == 'merge-target' else 'consumer-owned; the kit never rewrites it'}"
+        )
     variables = dict(_compare_vars(stack), date=date.today().isoformat())
     rendered = _render(surface, variables)
     if rendered is None:
@@ -190,12 +225,20 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description="Report committed-scaffold drift against the current kit (report-only)."
     )
-    parser.add_argument("--cwd", default=".", help="Repository root (default: current directory).")
+    parser.add_argument(
+        "--cwd", default=".", help="Repository root (default: current directory)."
+    )
     parser.add_argument("--format", choices=("text", "json"), default="text")
-    parser.add_argument("--apply", metavar="REL",
-                        help="Overwrite exactly this kit-owned file with the current render.")
-    parser.add_argument("--show", metavar="REL",
-                        help="Print the current render of this scaffold surface.")
+    parser.add_argument(
+        "--apply",
+        metavar="REL",
+        help="Overwrite exactly this kit-owned file with the current render.",
+    )
+    parser.add_argument(
+        "--show",
+        metavar="REL",
+        help="Print the current render of this scaffold surface.",
+    )
     args = parser.parse_args(argv)
 
     cwd = Path(args.cwd).resolve()
@@ -222,8 +265,10 @@ def main(argv: list[str] | None = None) -> int:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
     if not is_spine:
-        print("No SDLC gate spine here (no .sdlc/ and no SDLC.md) - run /sdlc to initialize.",
-              file=sys.stderr)
+        print(
+            "No SDLC gate spine here (no .sdlc/ and no SDLC.md) - run /sdlc to initialize.",
+            file=sys.stderr,
+        )
         return 2
 
     attention = [r for r in rows if STATUS_RANK[r.status] == 0]
@@ -234,7 +279,9 @@ def main(argv: list[str] | None = None) -> int:
             note = f"  ({r.note})" if r.note else ""
             print(f"{r.status:12} {r.klass:13} {r.path}{note}")
         if attention:
-            print(f"{len(attention)} surface(s) drifted or absent - apply is per-file and consented")
+            print(
+                f"{len(attention)} surface(s) drifted or absent - apply is per-file and consented"
+            )
         else:
             print(f"scaffold current - matches the v{INIT.KIT_VERSION} render")
     return 1 if attention else 0

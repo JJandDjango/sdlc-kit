@@ -100,8 +100,9 @@ NO_BOUNDARIES_RULE = "DA403"
 NO_CHECK_RULE = "DA504"
 ITEMS_PATH = Path(__file__).resolve().parent / "data" / "g2-items.yaml"
 BOUNDARIES = Path("specs") / "boundaries.yaml"
-DECLARATION_SCHEMA = (Path(__file__).resolve().parent / "schemas"
-                      / "boundary-declaration.schema.json")
+DECLARATION_SCHEMA = (
+    Path(__file__).resolve().parent / "schemas" / "boundary-declaration.schema.json"
+)
 THREAT_SCHEMA = Path(__file__).resolve().parent / "schemas" / "threat-model.schema.json"
 PROG = "taskcontract g2-record"
 
@@ -116,14 +117,17 @@ NO_BOUNDARIES = "G2.4: no trust boundary is declared; declare each one, or decla
 UNREADABLE_DECLARATION = "unreadable boundary declaration: {path} ({reason})"
 UNREADABLE_MODEL = "unreadable threat model: {path} ({reason})"
 
-NO_CHECK_NAMED = ("G2.5: {unit} names no check; name each check it delivers in its "
-                  "acceptance_sketch")
+NO_CHECK_NAMED = (
+    "G2.5: {unit} names no check; name each check it delivers in its acceptance_sketch"
+)
 UNCOVERED = "G2.5: check {check} of {unit} has no test and no manual receipt"
 UNDECLARED = "G2.5: {test} passes before the code and is not declared a behavior pin"
 UNPROVEN = "G2.5: no mutation makes the behavior pin {test} fail"
 NO_RECORD = "{unit} cannot start green: it has no red record; prove its tests red first"
-STALE_RECORD = ("{unit} cannot start green: {file} changed after its red record; "
-                "prove its tests red again")
+STALE_RECORD = (
+    "{unit} cannot start green: {file} changed after its red record; "
+    "prove its tests red again"
+)
 
 # A check's whole id: `SC1.1` is not `SC1.10`, and `SC1` alone is none.
 _CHECK = re.compile(r"\bSC[0-9]+\.[0-9]+\b")
@@ -131,7 +135,9 @@ _CHECK = re.compile(r"\bSC[0-9]+\.[0-9]+\b")
 
 def _folder_name(contract_id: str) -> bool:
     """Whether the id can be the name of a folder under specs/."""
-    return contract_id not in ("", ".", "..") and not any(c in contract_id for c in "/\\:")
+    return contract_id not in ("", ".", "..") and not any(
+        c in contract_id for c in "/\\:"
+    )
 
 
 def read_contract(root: Path, contract_id: str) -> dict | None:
@@ -141,7 +147,8 @@ def read_contract(root: Path, contract_id: str) -> dict | None:
         return None
     try:
         doc = yaml.safe_load(
-            (root / "specs" / contract_id / "contract.yaml").read_text(encoding="utf-8"))
+            (root / "specs" / contract_id / "contract.yaml").read_text(encoding="utf-8")
+        )
     except Exception:  # whatever the YAML reader ends on: `!!bool maybe` is a KeyError
         return None
     return doc if isinstance(doc, dict) else None
@@ -161,8 +168,14 @@ def unit_checks(unit: dict) -> list[str]:
     first appear; its `done_means` names none."""
     sketches = unit.get("acceptance_sketch")
     sketches = sketches if isinstance(sketches, list) else []
-    return list(dict.fromkeys(check for line in sketches if isinstance(line, str)
-                              for check in _CHECK.findall(line)))
+    return list(
+        dict.fromkeys(
+            check
+            for line in sketches
+            if isinstance(line, str)
+            for check in _CHECK.findall(line)
+        )
+    )
 
 
 def is_active(config: dict, feature_id: str, contract: dict) -> bool:
@@ -237,12 +250,14 @@ def record_red(root: Path, feature_id: str, proof: dict) -> str:
         doc = g1._existing(path)
     except g1.Unreadable as exc:
         raise g1.Unreadable(f"unreadable record: {shown} ({exc})") from None
-    doc["records"].append({
-        "condition": RED,
-        "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "head": head_id(root),
-        **proof,
-    })
+    doc["records"].append(
+        {
+            "condition": RED,
+            "at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "head": head_id(root),
+            **proof,
+        }
+    )
     g1._write(path, doc, G2_DIR)
     return shown
 
@@ -255,9 +270,19 @@ def red_record(root: Path, feature_id: str, unit: str) -> dict | None:
         records = g1._existing(root / G2_DIR / f"{feature_id}.yaml")["records"]
     except g1.Unreadable:
         return None
-    last = next((r for r in reversed(records) if isinstance(r, dict)
-                 and r.get("condition") == RED and r.get("unit") == unit), None)
-    if last is None or not all(isinstance(last.get(key), str) for key in ("file", "sha256")):
+    last = next(
+        (
+            r
+            for r in reversed(records)
+            if isinstance(r, dict)
+            and r.get("condition") == RED
+            and r.get("unit") == unit
+        ),
+        None,
+    )
+    if last is None or not all(
+        isinstance(last.get(key), str) for key in ("file", "sha256")
+    ):
         return None
     return last
 
@@ -285,22 +310,31 @@ def green_refusal(root: Path, feature_id: str, unit: str) -> str | None:
 def units_done(contract) -> set[str]:
     """The ids of the units that read `done` under a contract's item in the
     tree."""
-    return {unit.id[len(contract.id) + 1:] for unit in contract.children
-            if unit.level == "unit" and unit.status == g1.DONE}
+    return {
+        unit.id[len(contract.id) + 1 :]
+        for unit in contract.children
+        if unit.level == "unit" and unit.status == g1.DONE
+    }
 
 
-def read_red(root: Path, feature_id: str, contract: dict,
-             done: set[str] | None = None) -> tuple[str, list[g1.Finding]]:
+def read_red(
+    root: Path, feature_id: str, contract: dict, done: set[str] | None = None
+) -> tuple[str, list[g1.Finding]]:
     """G2.5's status and its findings, one for each unit that names no check,
     in the contract's order. Which units are done is `done`, as the tree's
     build in progress reads them; without it the tree is built, and only when
     a red record is not current."""
     units = contract.get("decomposition")
-    units = [u for u in units if isinstance(u, dict) and isinstance(u.get("id"), str)
-             ] if isinstance(units, list) else []
-    findings = [g1.Finding(feature_id, RED, NO_CHECK_RULE,
-                           NO_CHECK_NAMED.format(unit=u["id"]))
-                for u in units if not unit_checks(u)]
+    units = (
+        [u for u in units if isinstance(u, dict) and isinstance(u.get("id"), str)]
+        if isinstance(units, list)
+        else []
+    )
+    findings = [
+        g1.Finding(feature_id, RED, NO_CHECK_RULE, NO_CHECK_NAMED.format(unit=u["id"]))
+        for u in units
+        if not unit_checks(u)
+    ]
     if findings:
         return g1.FAILED, findings
     records = {u["id"]: red_record(root, feature_id, u["id"]) for u in units}
@@ -311,16 +345,28 @@ def read_red(root: Path, feature_id: str, contract: dict,
         from .tree import build  # tree imports this module
 
         items, _ = build(root)
-        found = next((item for item in items
-                      if item.level == "contract" and item.id == feature_id), None)
+        found = next(
+            (
+                item
+                for item in items
+                if item.level == "contract" and item.id == feature_id
+            ),
+            None,
+        )
         done = units_done(found) if found is not None else set()
     if any(unit not in done for unit in changed):
         return g1.TO_DO, []
     return g1.DONE, []
 
 
-def record_review(root: Path, feature_id: str, by: list[str], seat: list[str],
-                  checked: list[str], unchecked: list[str]) -> int:
+def record_review(
+    root: Path,
+    feature_id: str,
+    by: list[str],
+    seat: list[str],
+    checked: list[str],
+    unchecked: list[str],
+) -> int:
     """Append one G2.3 record of a named person's answers: exit 0 when the
     review checks every item, 1 when it leaves one unchecked, 2 when the
     call is refused.
@@ -353,9 +399,16 @@ def judged_review(root: Path, feature_id: str) -> dict | None:
         records = g1._existing(root / G2_DIR / f"{feature_id}.yaml")["records"]
     except g1.Unreadable:
         return None
-    return next((r for r in reversed(records) if isinstance(r, dict)
-                 and r.get("condition") == REVIEW
-                 and g1._held_revisions(r) == current), None)
+    return next(
+        (
+            r
+            for r in reversed(records)
+            if isinstance(r, dict)
+            and r.get("condition") == REVIEW
+            and g1._held_revisions(r) == current
+        ),
+        None,
+    )
 
 
 def read_review(root: Path, feature_id: str) -> tuple[str, list[g1.Finding]]:
@@ -376,9 +429,15 @@ def read_review(root: Path, feature_id: str) -> tuple[str, list[g1.Finding]]:
     unchecked = g1._unchecked(last, names) if last is not None else None
     if unchecked is None:
         return g1.TO_DO, []
-    findings = [g1.Finding(feature_id, REVIEW, UNCHECKED_RULE,
-                           UNCHECKED.format(n=n, item=names[n], section=section))
-                for n, section in unchecked]
+    findings = [
+        g1.Finding(
+            feature_id,
+            REVIEW,
+            UNCHECKED_RULE,
+            UNCHECKED.format(n=n, item=names[n], section=section),
+        )
+        for n, section in unchecked
+    ]
     return (g1.FAILED if findings else g1.DONE), findings
 
 
@@ -418,8 +477,9 @@ def _load(path: Path):
         raise g1.Unreadable(g1._reason(exc)) from None
     except yaml.YAMLError as exc:
         mark = getattr(exc, "problem_mark", None)
-        raise g1.Unreadable(f"YAML error at line {mark.line + 1}" if mark is not None
-                            else "YAML error") from None
+        raise g1.Unreadable(
+            f"YAML error at line {mark.line + 1}" if mark is not None else "YAML error"
+        ) from None
     except Exception as exc:  # `!!bool maybe` is a KeyError; deep nesting recurses
         raise g1.Unreadable(g1._ended(exc)) from None
 
@@ -457,7 +517,10 @@ def read_declaration(root: Path) -> dict | None:
         return None
     doc = _load(path)
     _held_to(doc, DECLARATION_SCHEMA)
-    for key, field in (("trust_boundaries", "threat_model"), ("public_contracts", "baseline")):
+    for key, field in (
+        ("trust_boundaries", "threat_model"),
+        ("public_contracts", "baseline"),
+    ):
         seen: set[str] = set()
         for entry in doc.get(key, []):
             name = entry["id"]
@@ -466,7 +529,8 @@ def read_declaration(root: Path) -> dict | None:
             seen.add(name)
             if field in entry and g1._outside(root, entry[field]):
                 raise g1.Unreadable(
-                    f"{key}: {name}: {field} {entry[field]} is outside the repository")
+                    f"{key}: {name}: {field} {entry[field]} is outside the repository"
+                )
     return doc
 
 
@@ -498,8 +562,9 @@ def _committed(root: Path, baseline: str | None) -> bool:
     return result is not None and result.returncode == 0
 
 
-def read_baselines(root: Path, feature_id: str, declaration: dict | None,
-                   scope: list[str]) -> tuple[str, list[g1.Finding]]:
+def read_baselines(
+    root: Path, feature_id: str, declaration: dict | None, scope: list[str]
+) -> tuple[str, list[g1.Finding]]:
     """G2.2's status and its findings, in the declaration's order. `failed`
     with DA202 with no declaration or no `public_contracts` key; `to do` when
     the list holds an entry and no scope can be read; else `failed` with
@@ -507,13 +572,21 @@ def read_baselines(root: Path, feature_id: str, declaration: dict | None,
     `done`."""
     entries = declaration.get("public_contracts") if declaration is not None else None
     if entries is None:
-        return g1.FAILED, [g1.Finding(feature_id, BASELINES, NO_CONTRACTS_RULE, NO_CONTRACTS)]
+        return g1.FAILED, [
+            g1.Finding(feature_id, BASELINES, NO_CONTRACTS_RULE, NO_CONTRACTS)
+        ]
     if entries and not scope:
         return g1.TO_DO, []
-    findings = [g1.Finding(feature_id, BASELINES, NO_BASELINE_RULE,
-                           NO_BASELINE.format(contract=entry["id"]))
-                for entry in g1.entries_in_scope(scope, entries)
-                if not _committed(root, entry.get("baseline"))]
+    findings = [
+        g1.Finding(
+            feature_id,
+            BASELINES,
+            NO_BASELINE_RULE,
+            NO_BASELINE.format(contract=entry["id"]),
+        )
+        for entry in g1.entries_in_scope(scope, entries)
+        if not _committed(root, entry.get("baseline"))
+    ]
     return (g1.FAILED if findings else g1.DONE), findings
 
 
@@ -549,11 +622,17 @@ def _resolves(root: Path, check: str | None) -> bool:
     contract = read_contract(root, contract_id)
     units = contract.get("decomposition") if contract is not None else None
     return isinstance(units, list) and any(
-        isinstance(unit, dict) and name in unit_checks(unit) for unit in units)
+        isinstance(unit, dict) and name in unit_checks(unit) for unit in units
+    )
 
 
-def read_threats(root: Path, feature_id: str, declaration: dict | None, scope: list[str],
-                 unread: list[str]) -> tuple[str, list[g1.Finding]]:
+def read_threats(
+    root: Path,
+    feature_id: str,
+    declaration: dict | None,
+    scope: list[str],
+    unread: list[str],
+) -> tuple[str, list[g1.Finding]]:
     """G2.4's status and its findings, the boundaries in the declaration's
     order and each one's abuse cases in its file's. `failed` with DA403 with
     no declaration or no `trust_boundaries` key; `to do` when the list holds
@@ -563,7 +642,9 @@ def read_threats(root: Path, feature_id: str, declaration: dict | None, scope: l
     cannot be used adds its line to `unread`."""
     entries = declaration.get("trust_boundaries") if declaration is not None else None
     if entries is None:
-        return g1.FAILED, [g1.Finding(feature_id, THREATS, NO_BOUNDARIES_RULE, NO_BOUNDARIES)]
+        return g1.FAILED, [
+            g1.Finding(feature_id, THREATS, NO_BOUNDARIES_RULE, NO_BOUNDARIES)
+        ]
     if entries and not scope:
         return g1.TO_DO, []
     findings: list[g1.Finding] = []
@@ -571,25 +652,40 @@ def read_threats(root: Path, feature_id: str, declaration: dict | None, scope: l
         try:
             model = _threat_model(root, boundary)
         except g1.Unreadable as exc:
-            unread.append(UNREADABLE_MODEL.format(path=boundary["threat_model"], reason=exc))
+            unread.append(
+                UNREADABLE_MODEL.format(path=boundary["threat_model"], reason=exc)
+            )
             model = None
         if model is None:
-            findings.append(g1.Finding(feature_id, THREATS, NO_MODEL_RULE,
-                                       NO_MODEL.format(boundary=boundary["id"])))
+            findings.append(
+                g1.Finding(
+                    feature_id,
+                    THREATS,
+                    NO_MODEL_RULE,
+                    NO_MODEL.format(boundary=boundary["id"]),
+                )
+            )
             continue
-        findings += [g1.Finding(feature_id, THREATS, NO_CASE_CHECK_RULE, NO_CASE_CHECK.format(
-                         case=case["id"], boundary=boundary["id"]))
-                     for threat in model["threats"]
-                     for case in threat.get("abuse_cases", [])
-                     if not _resolves(root, case.get("check"))]
+        findings += [
+            g1.Finding(
+                feature_id,
+                THREATS,
+                NO_CASE_CHECK_RULE,
+                NO_CASE_CHECK.format(case=case["id"], boundary=boundary["id"]),
+            )
+            for threat in model["threats"]
+            for case in threat.get("abuse_cases", [])
+            if not _resolves(root, case.get("check"))
+        ]
     return (g1.FAILED if findings else g1.DONE), findings
 
 
 def main_g2_record(args) -> int:
     """`taskcontract g2-record`: `review` for G2.3, its one kind. The working
     directory is the repository."""
-    return record_review(Path("."), args.id, args.by, args.seat,
-                         args.checked, args.unchecked)
+    return record_review(
+        Path("."), args.id, args.by, args.seat, args.checked, args.unchecked
+    )
 
 
 def main_g2_check(args) -> int:
@@ -615,8 +711,9 @@ def main_g2_check(args) -> int:
         try:
             return read_declaration(root)
         except g1.Unreadable as exc:
-            unread.append(UNREADABLE_DECLARATION.format(path=BOUNDARIES.as_posix(),
-                                                        reason=exc))
+            unread.append(
+                UNREADABLE_DECLARATION.format(path=BOUNDARIES.as_posix(), reason=exc)
+            )
             return None
 
     readers = (
@@ -632,14 +729,17 @@ def main_g2_check(args) -> int:
         try:
             statuses[condition], found = reader()
         except Exception as exc:  # the first reader that fails is the one named
-            return _refuse(f"{feature_id}: unreadable G2 reading: {condition} "
-                           f"({g1._ended(exc)})")
+            return _refuse(
+                f"{feature_id}: unreadable G2 reading: {condition} ({g1._ended(exc)})"
+            )
         findings += found
     # one file that several boundaries name gives each of its lines once, as in the tree
     for line in dict.fromkeys(g1._one_text_line(line) for line in unread):
         print(line, file=sys.stderr)
     note = ", ".join(f"{condition} {held}" for condition, held in statuses.items())
-    green = all(held == g1.DONE for condition, held in statuses.items() if condition != RED)
+    green = all(
+        held == g1.DONE for condition, held in statuses.items() if condition != RED
+    )
     if args.as_json:
         print(json.dumps({"note": note, "findings": [asdict(f) for f in findings]}))
     else:

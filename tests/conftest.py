@@ -27,8 +27,10 @@ SKILL_DIR = Path(__file__).parent.parent / "skills" / "sdlc"
 # An item line of `taskcontract tree`: its indent, its id, then its plain
 # name when it has one (project-tree o2), then its status (or a finding's
 # kind) in brackets, then the rest of the line.
-ROW = re.compile(r"^(?P<indent> *)(?P<id>\S+)(?: (?P<name>.*?))? \[(?P<tag>[^\]]*)\]"
-                 r"(?P<rest>.*)$")
+ROW = re.compile(
+    r"^(?P<indent> *)(?P<id>\S+)(?: (?P<name>.*?))? \[(?P<tag>[^\]]*)\]"
+    r"(?P<rest>.*)$"
+)
 
 
 def write_seat_roster(root, status="ratified", values=("user",)):
@@ -36,16 +38,23 @@ def write_seat_roster(root, status="ratified", values=("user",)):
     vocab = Path(root) / "specs" / "vocabulary"
     vocab.mkdir(parents=True, exist_ok=True)
     path = vocab / "intake-seat.yaml"
-    path.write_text(yaml.safe_dump({
-        "term": "intake-seat",
-        "name": "Intake seat",
-        "definition": ("A human position that answers for a decomposition "
-                       "unit at intake."),
-        "kind": "value-set",
-        "values": list(values),
-        "status": status,
-        "since": "2026-08-26",
-    }, sort_keys=False), encoding="utf-8")
+    path.write_text(
+        yaml.safe_dump(
+            {
+                "term": "intake-seat",
+                "name": "Intake seat",
+                "definition": (
+                    "A human position that answers for a decomposition unit at intake."
+                ),
+                "kind": "value-set",
+                "values": list(values),
+                "status": status,
+                "since": "2026-08-26",
+            },
+            sort_keys=False,
+        ),
+        encoding="utf-8",
+    )
     return path
 
 
@@ -56,14 +65,15 @@ def usage_text(index):
     index = Path(index)
     text = index.read_text(encoding="utf-8")
     pages = dict.fromkeys(re.findall(r"\]\((docs/usage/[\w-]+\.md)\)", text))
-    return "\n".join([text, *((index.parent / page).read_text(encoding="utf-8")
-                              for page in pages)])
+    return "\n".join(
+        [text, *((index.parent / page).read_text(encoding="utf-8") for page in pages)]
+    )
 
 
 def cut_lines(lines, width):
     """Each line as the pane cuts it: whole when it fits the width, else its
     prefix ending in `...`, exactly the width long."""
-    return [line if len(line) <= width else line[:width - 3] + "..." for line in lines]
+    return [line if len(line) <= width else line[: width - 3] + "..." for line in lines]
 
 
 def short_line(line):
@@ -73,11 +83,13 @@ def short_line(line):
     match = ROW.match(line)
     assert match, f"not an item line: {line!r}"
     indent, full = match["indent"], match["id"]
-    return indent + full.rsplit("/", 1)[-1] + line[len(indent) + len(full):]
+    return indent + full.rsplit("/", 1)[-1] + line[len(indent) + len(full) :]
 
 
 def _load(stem: str):
-    spec = importlib.util.spec_from_file_location(f"sdlc_skill_{stem}", SKILL_DIR / f"{stem}.py")
+    spec = importlib.util.spec_from_file_location(
+        f"sdlc_skill_{stem}", SKILL_DIR / f"{stem}.py"
+    )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

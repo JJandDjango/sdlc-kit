@@ -43,7 +43,9 @@ from taskcontract.__main__ import main
 from taskcontract.scaffold import scaffold
 
 ROOT = Path(__file__).resolve().parent.parent
-if not (ROOT / "skills").is_dir():  # run from a scratch folder: read the tree at the cwd
+if not (
+    ROOT / "skills"
+).is_dir():  # run from a scratch folder: read the tree at the cwd
     ROOT = Path.cwd()
 INTAKE = ROOT / "skills" / "sdlc" / "flows" / "intake.md"
 
@@ -64,40 +66,79 @@ TO_DO, DONE, FAILED = "to do", "done", "failed"
 ERROR, WARNING = 0, 1  # Spectral's severities
 ABSENT = object()
 
-NAMES = ["Testable", "Unambiguous", "Traceable", "Complete over units",
-         "Covers the sketch", "Consistent", "Respects non-goals",
-         "Boundary + error paths", "Property-spec applicability",
-         "Schema presence", "Oracle designation answered"]
+NAMES = [
+    "Testable",
+    "Unambiguous",
+    "Traceable",
+    "Complete over units",
+    "Covers the sketch",
+    "Consistent",
+    "Respects non-goals",
+    "Boundary + error paths",
+    "Property-spec applicability",
+    "Schema presence",
+    "Oracle designation answered",
+]
 ALL = "1,2,3,4,5,6,7,8,9,10,11"
 
 SPECTRAL = {"paths": ["api/*.yaml"], "linter": "spectral", "pin": ".spectral.yaml"}
-LEDGER = {"id": "ledger", "paths": ["src/ledger/"], "hard_core": True,
-          "oracle": "concurrency", "model": "specs/models/ledger.tla",
-          "model_config": "specs/models/ledger.cfg", "checker": "tlc"}
-API = {"id": "api", "paths": ["src/api/"], "hard_core": False, "oracle": "none",
-       "oracle_reason": "read-only pass-through, covered by its acceptance tests"}
-WALLET = {"id": "wallet", "paths": ["src/wallet/"], "hard_core": True,
-          "oracle": "property-only", "model": "specs/p/wallet.pproj",
-          "model_config": "specs/p/wallet.check", "checker": "p"}
+LEDGER = {
+    "id": "ledger",
+    "paths": ["src/ledger/"],
+    "hard_core": True,
+    "oracle": "concurrency",
+    "model": "specs/models/ledger.tla",
+    "model_config": "specs/models/ledger.cfg",
+    "checker": "tlc",
+}
+API = {
+    "id": "api",
+    "paths": ["src/api/"],
+    "hard_core": False,
+    "oracle": "none",
+    "oracle_reason": "read-only pass-through, covered by its acceptance tests",
+}
+WALLET = {
+    "id": "wallet",
+    "paths": ["src/wallet/"],
+    "hard_core": True,
+    "oracle": "property-only",
+    "model": "specs/p/wallet.pproj",
+    "model_config": "specs/p/wallet.check",
+    "checker": "p",
+}
 
-SEAT_TERM = {"term": "intake-seat", "name": "Intake seat",
-             "definition": "A human position that answers for a unit at intake.",
-             "kind": "value-set", "values": ["po", "engineer"], "status": "ratified",
-             "since": "2026-08-26"}
+SEAT_TERM = {
+    "term": "intake-seat",
+    "name": "Intake seat",
+    "definition": "A human position that answers for a unit at intake.",
+    "kind": "value-set",
+    "values": ["po", "engineer"],
+    "status": "ratified",
+    "since": "2026-08-26",
+}
 
-INTENT = ("A contract with a scope of its own, enough words to pass the door "
-          "as a fixture for the suite of the honest reads.")
+INTENT = (
+    "A contract with a scope of its own, enough words to pass the door "
+    "as a fixture for the suite of the honest reads."
+)
 TITLE = "# {id} - A fixture feature\n\n"
 HEAD = "| Date | Revised By | Changes |\n| :-- | :-- | :-- |\n"
-ITEM = re.compile(r"^(?P<indent>(?:  )*)(?P<id>\S+)(?: (?P<name>.*?))? \[(?P<tag>[^\]]*)\]"
-                  r"(?P<rest>.*)$")
-SUMMARY = re.compile(rf"^{ID}: G1\.1 (?P<g1_1>[a-z ]+), G1\.2 (?P<g1_2>[a-z ]+), "
-                     r"G1\.3 (?P<g1_3>[a-z ]+)$")
+ITEM = re.compile(
+    r"^(?P<indent>(?:  )*)(?P<id>\S+)(?: (?P<name>.*?))? \[(?P<tag>[^\]]*)\]"
+    r"(?P<rest>.*)$"
+)
+SUMMARY = re.compile(
+    rf"^{ID}: G1\.1 (?P<g1_1>[a-z ]+), G1\.2 (?P<g1_2>[a-z ]+), "
+    r"G1\.3 (?P<g1_3>[a-z ]+)$"
+)
 
 
 def message_8(feature: str) -> str:
-    return (f"taskcontract new: no feature document for {feature}, and G1 is active for "
-            f"it; write docs/features/{feature}.md, or add {feature} to g1.exempt")
+    return (
+        f"taskcontract new: no feature document for {feature}, and G1 is active for "
+        f"it; write docs/features/{feature}.md, or add {feature} to g1.exempt"
+    )
 
 
 def row(text: str, by: str = "Ann Lee") -> str:
@@ -108,25 +149,39 @@ def document(revision: int, feature: str = ID) -> str:
     """A feature document with text rows r1 to r<revision>, then the `Ready:`
     row that names r<revision> as the one the contract is derived from."""
     rows = "".join(row(f"r{n}: the text at r{n}") for n in range(1, revision + 1))
-    ready = row(f"r{revision + 1}: Ready: contract `{feature}` validates ready-green, "
-                f"derived from r{revision}", by="intake")
+    ready = row(
+        f"r{revision + 1}: Ready: contract `{feature}` validates ready-green, "
+        f"derived from r{revision}",
+        by="intake",
+    )
     return TITLE.format(id=feature) + HEAD + rows + ready + "\n## Statement\n\nWords.\n"
 
 
 def unit(uid: str) -> dict:
-    return {"unit": "work for " + uid, "id": uid, "confirmed_by": ["po"],
-            "done_means": "the work for " + uid + " is done",
-            "acceptance_sketch": ["verify the work holds (SC1.1)"]}
+    return {
+        "unit": "work for " + uid,
+        "id": uid,
+        "confirmed_by": ["po"],
+        "done_means": "the work for " + uid + " is done",
+        "acceptance_sketch": ["verify the work holds (SC1.1)"],
+    }
 
 
 def contract_doc(cid: str, origin: str = "human-request", units=(U, "u2-cap")) -> dict:
     provenance = {"origin": origin}
     if origin != "human-request":
         provenance["ref"] = "ticket-1"
-    return {"id": cid, "title": "A fixture feature", "intent": INTENT,
-            "scope": ["api/", "src/"], "non_goals": ["nothing beyond the scope"],
-            "decomposition": [unit(uid) for uid in units], "dependencies": [],
-            "entities": [], "provenance": provenance}
+    return {
+        "id": cid,
+        "title": "A fixture feature",
+        "intent": INTENT,
+        "scope": ["api/", "src/"],
+        "non_goals": ["nothing beyond the scope"],
+        "decomposition": [unit(uid) for uid in units],
+        "dependencies": [],
+        "entities": [],
+        "provenance": provenance,
+    }
 
 
 def sha(path: Path) -> str:
@@ -142,7 +197,7 @@ def sha(path: Path) -> str:
 # for the model; with `trace` set it writes a `<model>_TTrace_<n>.tla` beside the
 # model, as TLC does on a violation). As P it takes `compile --pproj <file>`, then
 # `check` with any words, and ends on the code planned for the compiled project.
-STAND_IN = r'''
+STAND_IN = r"""
 import json
 import os
 import sys
@@ -301,7 +356,7 @@ def main():
 
 
 sys.exit(main())
-'''
+"""
 
 
 class Repo:
@@ -312,8 +367,14 @@ class Repo:
     Spectral pin, one schema file, and a component declaration with the ledger
     (a TLC hard core in the contract's scope) and its model."""
 
-    def __init__(self, tmp: Path, name: str = "repo", feature: bool = True, docs: bool = True,
-                 origin: str = "human-request"):
+    def __init__(
+        self,
+        tmp: Path,
+        name: str = "repo",
+        feature: bool = True,
+        docs: bool = True,
+        origin: str = "human-request",
+    ):
         self.tmp = tmp
         self.root = tmp / name
         self.bin = tmp / f"{name}-bin"
@@ -352,26 +413,36 @@ class Repo:
             path.unlink()
 
     def contract(self, cid: str, origin: str = "human-request") -> None:
-        self.write(f"specs/{cid}/contract.yaml", yaml.safe_dump(
-            contract_doc(cid, origin), sort_keys=False))
+        self.write(
+            f"specs/{cid}/contract.yaml",
+            yaml.safe_dump(contract_doc(cid, origin), sort_keys=False),
+        )
 
     def config(self, active=("G0", "G1"), exempt=(), schemas=(SPECTRAL,)) -> None:
         """.sdlc/config.yaml as a person writes it; ABSENT leaves `schemas` out."""
         g1 = {"exempt": list(exempt)}
         if schemas is not ABSENT:
             g1["schemas"] = list(schemas)
-        self.write(CONFIG, yaml.safe_dump({"active_gates": list(active), "g1": g1},
-                                          sort_keys=False))
+        self.write(
+            CONFIG,
+            yaml.safe_dump({"active_gates": list(active), "g1": g1}, sort_keys=False),
+        )
 
     def components(self, *entries) -> None:
-        self.write(COMPONENTS, yaml.safe_dump(
-            {"version": 1, "components": list(entries)}, sort_keys=False))
+        self.write(
+            COMPONENTS,
+            yaml.safe_dump(
+                {"version": 1, "components": list(entries)}, sort_keys=False
+            ),
+        )
 
     def core(self, entry: dict, config: str | None = None) -> None:
         """A hard core's model and configuration: a TLA+ module and a TLC
         configuration, or a P project and the words of `p check`."""
         if entry["checker"] == "p":
-            self.write(entry["model"], "<Project><ProjectName>Wallet</ProjectName></Project>\n")
+            self.write(
+                entry["model"], "<Project><ProjectName>Wallet</ProjectName></Project>\n"
+            )
             words = "-tc tcTransfer\n  -s 100\n" if config is None else config
         else:
             name = Path(entry["model"]).stem
@@ -388,36 +459,60 @@ class Repo:
         if os.name == "nt":
             (self.bin / f"{tool}.cmd").write_text(
                 f'@echo off\r\n"{sys.executable}" "{script}" {tool} %*\r\n'
-                "exit /b %ERRORLEVEL%\r\n", encoding="utf-8", newline="")
+                "exit /b %ERRORLEVEL%\r\n",
+                encoding="utf-8",
+                newline="",
+            )
         else:
             shim = self.bin / tool
-            shim.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{script}" {tool} "$@"\n',
-                            encoding="utf-8", newline="")
+            shim.write_text(
+                f'#!/bin/sh\nexec "{sys.executable}" "{script}" {tool} "$@"\n',
+                encoding="utf-8",
+                newline="",
+            )
             shim.chmod(shim.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 
     def plan(self, rows=None, tlc=None, p=None, trace=False, version="6.17.0") -> None:
         self.bin.mkdir(parents=True, exist_ok=True)
-        (self.bin / "plan.json").write_text(json.dumps({
-            "root": str(self.root), "rows": rows or {}, "version": version,
-            "tlc": tlc or {}, "p": p or {}, "trace": trace}), encoding="utf-8")
+        (self.bin / "plan.json").write_text(
+            json.dumps(
+                {
+                    "root": str(self.root),
+                    "rows": rows or {},
+                    "version": version,
+                    "tlc": tlc or {},
+                    "p": p or {},
+                    "trace": trace,
+                }
+            ),
+            encoding="utf-8",
+        )
 
     def calls(self) -> list[dict]:
         log = self.bin / "calls.jsonl"
         if not log.exists():
             return []
-        return [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
+        return [
+            json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()
+        ]
 
     def files(self) -> dict[str, bytes]:
         """Every file under the root with its bytes: what a call wrote shows."""
-        return {path.relative_to(self.root).as_posix(): path.read_bytes()
-                for path in sorted(self.root.rglob("*")) if path.is_file()}
+        return {
+            path.relative_to(self.root).as_posix(): path.read_bytes()
+            for path in sorted(self.root.rglob("*"))
+            if path.is_file()
+        }
 
     def snapshot(self) -> dict:
         """Every path under the root, a folder as None: a refused call leaves no
         file and no empty folder either."""
-        return {path.relative_to(self.root).as_posix():
-                (path.read_bytes() if path.is_file() else None)
-                for path in sorted(self.root.rglob("*"))}
+        return {
+            path.relative_to(self.root).as_posix(): (
+                path.read_bytes() if path.is_file() else None
+            )
+            for path in sorted(self.root.rglob("*"))
+        }
 
 
 @pytest.fixture(autouse=True)
@@ -442,7 +537,8 @@ def cli(capsys, *argv):
     out, err = capsys.readouterr()
     assert code is not None, (
         f"taskcontract does not take `{' '.join(words[:4])}`: "
-        f"{(err.strip().splitlines() or ['no line'])[-1]}")
+        f"{(err.strip().splitlines() or ['no line'])[-1]}"
+    )
     return code, out, err
 
 
@@ -463,8 +559,18 @@ def model(capsys):
 
 
 def review(capsys):
-    return cli(capsys, "g1-record", "review", ID, "--by", "Ann Lee", "--seat", "po",
-               "--checked", ALL)
+    return cli(
+        capsys,
+        "g1-record",
+        "review",
+        ID,
+        "--by",
+        "Ann Lee",
+        "--seat",
+        "po",
+        "--checked",
+        ALL,
+    )
 
 
 def progress(repo: Repo, capsys, action: str, rid: str, *options):
@@ -513,15 +619,20 @@ def block(out: str, fid: str) -> list[str]:
     """The feature's own lines: its line, then every line under it."""
     lines = out.splitlines()
     start = next(n for n, text in enumerate(lines) if text.startswith(f"{fid} "))
-    size = next((n for n, text in enumerate(lines[start + 1:]) if not text.startswith(" ")),
-                len(lines) - start - 1)
-    return lines[start:start + 1 + size]
+    size = next(
+        (n for n, text in enumerate(lines[start + 1 :]) if not text.startswith(" ")),
+        len(lines) - start - 1,
+    )
+    return lines[start : start + 1 + size]
 
 
 def verdicts(out: str, fid: str) -> list[str]:
     """The feature's gate lines, in print order."""
-    return [text for text in block(out, fid)
-            if re.fullmatch(rf"  {re.escape(fid)}/G\d+ .*", text)]
+    return [
+        text
+        for text in block(out, fid)
+        if re.fullmatch(rf"  {re.escape(fid)}/G\d+ .*", text)
+    ]
 
 
 # --- a config that stands and cannot be read is never read as G1 off ---------------------
@@ -544,14 +655,16 @@ UNREADABLE_IDS = [case for case, _ in UNREADABLE]
 @pytest.mark.parametrize("docs", ["a-plain-request", "a-pair"])
 @pytest.mark.parametrize("case, held", UNREADABLE, ids=UNREADABLE_IDS)
 def test_sc4_1_new_refuses_a_config_it_cannot_read_and_an_absent_one_means_no_gate(
-        tmp_path, monkeypatch, capsys, docs, case, held):
+    tmp_path, monkeypatch, capsys, docs, case, held
+):
     repo = Repo(tmp_path, feature=False, docs=docs == "a-pair").enter(monkeypatch)
     repo.write(CONFIG, held)
     before = repo.snapshot()
     code, out, err = new(capsys, repo)
     assert (code, out) == (1, "")
-    assert re.fullmatch(r"taskcontract new: \.sdlc/config\.yaml cannot be read: \S[^\n]*\n",
-                        err), err
+    assert re.fullmatch(
+        r"taskcontract new: \.sdlc/config\.yaml cannot be read: \S[^\n]*\n", err
+    ), err
     assert repo.snapshot() == before, "a refused `new` wrote under the root"
     assert not (repo.root / "specs" / ID).exists()
     # an absent file still means no gate is active
@@ -563,16 +676,23 @@ def test_sc4_1_new_refuses_a_config_it_cannot_read_and_an_absent_one_means_no_ga
 
 @pytest.mark.parametrize("case, held", UNREADABLE, ids=UNREADABLE_IDS)
 def test_sc4_1_progress_refuses_a_config_it_cannot_read_and_the_tree_goes_on(
-        repo, capsys, case, held):
+    repo, capsys, case, held
+):
     repo.write(CONFIG, held)
     before = repo.snapshot()
-    for call, opens in [(("start", TASK), U), (("done", TASK), U), (("done", UNIT), U),
-                        (("done", ID), ID)]:
+    for call, opens in [
+        (("start", TASK), U),
+        (("done", TASK), U),
+        (("done", UNIT), U),
+        (("done", ID), ID),
+    ]:
         code, out, err = progress(repo, capsys, *call)
         assert (code, out) == (2, ""), call
         assert re.fullmatch(
-            re.escape(f"{opens} cannot start: .sdlc/config.yaml cannot be read: ") + r"\S[^\n]*\n",
-            err), (call, err)
+            re.escape(f"{opens} cannot start: .sdlc/config.yaml cannot be read: ")
+            + r"\S[^\n]*\n",
+            err,
+        ), (call, err)
     assert repo.snapshot() == before
     out, _ = tree_print(repo, capsys)  # the print keeps going
     assert ID in rows_of(out)
@@ -581,7 +701,8 @@ def test_sc4_1_progress_refuses_a_config_it_cannot_read_and_the_tree_goes_on(
 @pytest.mark.parametrize("command", ["check", "lint", "model", "review"])
 @pytest.mark.parametrize("case, held", UNREADABLE, ids=UNREADABLE_IDS)
 def test_sc4_1_g1_check_and_g1_record_refuse_a_config_they_cannot_read(
-        repo, capsys, command, case, held):
+    repo, capsys, command, case, held
+):
     repo.install("spectral")
     repo.install("tlc")
     repo.write(CONFIG, held)
@@ -589,10 +710,13 @@ def test_sc4_1_g1_check_and_g1_record_refuse_a_config_they_cannot_read(
     if command == "check":
         code, out, err = check(repo, capsys)
     else:
-        code, out, err = {"lint": lint, "model": model, "review": review}[command](capsys)
+        code, out, err = {"lint": lint, "model": model, "review": review}[command](
+            capsys
+        )
     assert (code, out) == (2, "")
     assert re.fullmatch(
-        re.escape(f"{ID}: .sdlc/config.yaml cannot be read: ") + r"\S[^\n]*\n", err), err
+        re.escape(f"{ID}: .sdlc/config.yaml cannot be read: ") + r"\S[^\n]*\n", err
+    ), err
     assert repo.snapshot() == before
     assert repo.calls() == []
 
@@ -613,42 +737,57 @@ def scaffold_without_origin(tmp_path: Path) -> dict:
 @pytest.mark.parametrize("docs", ["a-plain-request", "a-pair"])
 @pytest.mark.parametrize("origin", ORIGINS)
 def test_sc4_1_new_with_an_origin_g1_does_not_gate_writes_the_contract_with_that_origin(
-        tmp_path, monkeypatch, capsys, origin, docs):
+    tmp_path, monkeypatch, capsys, origin, docs
+):
     repo = Repo(tmp_path, feature=False, docs=docs == "a-pair").enter(monkeypatch)
     code, out, err = new(capsys, repo, ID, "--origin", origin)
     assert (code, err) == (0, ""), (out, err)
-    written = yaml.safe_load((repo.root / "specs" / ID / "contract.yaml")
-                             .read_text(encoding="utf-8"))
+    written = yaml.safe_load(
+        (repo.root / "specs" / ID / "contract.yaml").read_text(encoding="utf-8")
+    )
     assert written["provenance"]["origin"] == origin
-    assert {k: v for k, v in written.items() if k != "provenance"} == scaffold_without_origin(
-        tmp_path)
+    assert {
+        k: v for k, v in written.items() if k != "provenance"
+    } == scaffold_without_origin(tmp_path)
 
 
 def test_sc4_1_new_writes_human_request_when_no_origin_is_given_and_when_it_is(
-        tmp_path, monkeypatch, capsys):
+    tmp_path, monkeypatch, capsys
+):
     repo = Repo(tmp_path, feature=False, docs=True).enter(monkeypatch)
     repo.write(f"docs/features/{OTHER}.md", document(5, OTHER))
     assert new(capsys, repo)[0] == 0
     assert new(capsys, repo, OTHER, "--origin", "human-request")[0] == 0
     for feature in (ID, OTHER):
-        written = yaml.safe_load((repo.root / "specs" / feature / "contract.yaml")
-                                 .read_text(encoding="utf-8"))
+        written = yaml.safe_load(
+            (repo.root / "specs" / feature / "contract.yaml").read_text(
+                encoding="utf-8"
+            )
+        )
         assert written["provenance"]["origin"] == "human-request"
 
 
 def test_sc4_1_new_with_origin_human_request_is_gated_as_with_no_flag(
-        tmp_path, monkeypatch, capsys):
+    tmp_path, monkeypatch, capsys
+):
     repo = Repo(tmp_path, feature=False, docs=False).enter(monkeypatch)
     before = repo.snapshot()
-    assert new(capsys, repo, ID, "--origin", "human-request") == (1, "", message_8(ID) + "\n")
+    assert new(capsys, repo, ID, "--origin", "human-request") == (
+        1,
+        "",
+        message_8(ID) + "\n",
+    )
     assert repo.snapshot() == before
     assert new(capsys, repo) == (1, "", message_8(ID) + "\n")
 
 
 @pytest.mark.parametrize("origin", ORIGINS)
 def test_done_means_g1_is_no_active_gate_for_a_contract_born_of_an_escape_or_maintenance(
-        tmp_path, monkeypatch, capsys, origin):
-    repo = Repo(tmp_path, docs=False, origin=origin).enter(monkeypatch)  # no feature document
+    tmp_path, monkeypatch, capsys, origin
+):
+    repo = Repo(tmp_path, docs=False, origin=origin).enter(
+        monkeypatch
+    )  # no feature document
     repo.install("spectral")
     repo.install("tlc")
     before = repo.snapshot()
@@ -676,14 +815,19 @@ def test_done_means_g1_is_no_active_gate_for_a_contract_born_of_an_escape_or_mai
 
 # --- the tree's second build reads g1.exempt ---------------------------------------------
 
+
 def test_sc5_2_in_the_trees_second_build_an_exempt_feature_prints_as_today_and_is_never_refused(
-        repo, capsys, monkeypatch):
+    repo, capsys, monkeypatch
+):
     repo.contract(OTHER)
     repo.config(exempt=[OTHER], schemas=[])
     repo.components()
     first_out, first_err = tree_print(repo, capsys)
     exempt_lines = block(first_out, OTHER)
-    assert verdicts(first_out, OTHER)[-1] == f"  {OTHER}/G1 Requirements / Spec [to do] inactive"
+    assert (
+        verdicts(first_out, OTHER)[-1]
+        == f"  {OTHER}/G1 Requirements / Spec [to do] inactive"
+    )
     assert f"{ID}/G1/G1.1" in rows_of(first_out)  # the other feature holds G1 active
 
     def boom(*args, **kwargs):
@@ -693,25 +837,36 @@ def test_sc5_2_in_the_trees_second_build_an_exempt_feature_prints_as_today_and_i
     monkeypatch.setattr(tree, "g1_problems", boom)
     out, err = tree_print(repo, capsys)
     assert block(out, OTHER) == exempt_lines
-    assert verdicts(out, OTHER)[-1] == f"  {OTHER}/G1 Requirements / Spec [to do] inactive"
+    assert (
+        verdicts(out, OTHER)[-1] == f"  {OTHER}/G1 Requirements / Spec [to do] inactive"
+    )
     rows = rows_of(out)
     tag, rest = rows[f"{ID}/G1"]
     assert (tag, "inactive" in rest.split()) == (TO_DO, False)
     assert [rows[f"{ID}/G1/{c}"][0] for c in ("G1.1", "G1.2", "G1.3")] == [TO_DO] * 3
     assert "inactive" in rows[f"{ID}/G2"][1].split()  # the next gate stays inactive
-    assert err.splitlines()[-1] == (f"{PROBLEM}unreadable G1 reading: G1 "
-                                    "(RuntimeError: no such reading)")
+    assert err.splitlines()[-1] == (
+        f"{PROBLEM}unreadable G1 reading: G1 (RuntimeError: no such reading)"
+    )
     # the exempt feature is never refused, and the other one is
-    assert progress(repo, capsys, "start", OTHER_TASK) == (0, f"{OTHER_TASK}: doing\n", "")
+    assert progress(repo, capsys, "start", OTHER_TASK) == (
+        0,
+        f"{OTHER_TASK}: doing\n",
+        "",
+    )
     assert progress(repo, capsys, "start", TASK) == (
-        2, "", f"{U} cannot start: G1 has not passed for {ID}\n")
+        2,
+        "",
+        f"{U} cannot start: G1 has not passed for {ID}\n",
+    )
 
 
 # --- intake's text: the two origins ------------------------------------------------------
 
+
 def step(text: str, label: str, following: str) -> str:
     start = text.index(f"\n{label}. ")
-    return text[start:text.index(following, start + 1)]
+    return text[start : text.index(following, start + 1)]
 
 
 def test_sc4_1_i3_passes_origin_for_an_escape_or_maintenance_and_the_prompt_stays_in_its_cap():
@@ -730,10 +885,13 @@ def test_sc4_1_i9_names_both_origins_and_keeps_the_g1_line_and_its_place():
     assert "Next step: G1. Run /sdlc g1 {id}." in i9
     assert i9.index("one-line scope summary") < i9.index("Next step: G1.")
     assert "python -m taskcontract" not in i9  # constraint 11: no fifth command
-    assert "absent from `active_gates`" in i9 and "`g1.exempt`" in i9  # the ways out stay
+    assert (
+        "absent from `active_gates`" in i9 and "`g1.exempt`" in i9
+    )  # the ways out stay
 
 
 # --- SC2.1: what the linter is run on ---------------------------------------------------
+
 
 def test_sc2_1_lint_with_no_g1_schemas_key_refuses_the_call(repo, capsys):
     repo.install("spectral")
@@ -741,7 +899,9 @@ def test_sc2_1_lint_with_no_g1_schemas_key_refuses_the_call(repo, capsys):
         if held is None:
             repo.write(CONFIG, yaml.safe_dump({"active_gates": ["G0", "G1"]}))
         else:
-            repo.write(CONFIG, yaml.safe_dump({"active_gates": ["G0", "G1"], "g1": held}))
+            repo.write(
+                CONFIG, yaml.safe_dump({"active_gates": ["G0", "G1"], "g1": held})
+            )
         before = repo.files()
         assert lint(capsys) == (2, "", f"{ID}: no g1.schemas in .sdlc/config.yaml\n")
         assert repo.files() == before
@@ -762,9 +922,12 @@ UNMATCHED = [
 ]
 
 
-@pytest.mark.parametrize("case, make, extra", UNMATCHED, ids=[row[0] for row in UNMATCHED])
+@pytest.mark.parametrize(
+    "case, make, extra", UNMATCHED, ids=[row[0] for row in UNMATCHED]
+)
 def test_sc2_1_a_pattern_that_matches_no_file_makes_the_declaration_unreadable(
-        repo, capsys, case, make, extra):
+    repo, capsys, case, make, extra
+):
     pattern = make(repo)
     repo.config(schemas=[{**SPECTRAL, "paths": [pattern]}])
     for name in extra:
@@ -783,26 +946,40 @@ def test_sc2_1_a_pattern_that_matches_no_file_makes_the_declaration_unreadable(
     assert "RS1" not in out
     # the tree names the declaration's problem once
     _, tree_err = tree_print(repo, capsys)
-    assert any(line.startswith(f"{PROBLEM}unreadable g1.schemas: {CONFIG} (")
-               and pattern in line for line in tree_err.splitlines()), tree_err
+    assert any(
+        line.startswith(f"{PROBLEM}unreadable g1.schemas: {CONFIG} (")
+        and pattern in line
+        for line in tree_err.splitlines()
+    ), tree_err
 
 
 @pytest.mark.parametrize("pattern", ["./api/*.yaml", "./api/openapi.yaml"])
 def test_sc2_1_a_pattern_that_opens_with_dot_slash_lints_its_file_under_the_pin(
-        repo, capsys, pattern):
+    repo, capsys, pattern
+):
     repo.config(schemas=[{**SPECTRAL, "paths": [pattern]}])
     repo.install("spectral")
     code, out, _ = lint(capsys)
     assert (code, out.splitlines()) == (0, [clean("api/openapi.yaml"), RECORDED])
     (call,) = [c for c in repo.calls() if c["argv"][:1] == ["lint"]]
-    assert call["argv"] == ["lint", "api/openapi.yaml", "--ruleset", ".spectral.yaml",
-                            "--format", "json", "--quiet", "--fail-severity", "warn"]
+    assert call["argv"] == [
+        "lint",
+        "api/openapi.yaml",
+        "--ruleset",
+        ".spectral.yaml",
+        "--format",
+        "json",
+        "--quiet",
+        "--fail-severity",
+        "warn",
+    ]
     code, out, _ = check(repo, capsys)
     assert statuses(out)[0] == DONE
 
 
 def test_sc2_1_a_warning_on_a_file_a_dot_slash_pattern_names_fails_g1_1_as_an_error_does(
-        repo, capsys):
+    repo, capsys
+):
     repo.config(schemas=[{**SPECTRAL, "paths": ["./api/*.yaml"]}])
     repo.install("spectral")
     repo.plan(rows={"api/openapi.yaml": [["schema-has-a-title", WARNING]]})
@@ -816,9 +993,13 @@ def test_sc2_1_a_warning_on_a_file_a_dot_slash_pattern_names_fails_g1_1_as_an_er
 
 # --- SC2.1 and SC3.1: a tool inside the repository is refused ----------------------------
 
-@pytest.mark.parametrize("tool, command", [("spectral", "lint"), ("tlc", "model"), ("p", "model")])
+
+@pytest.mark.parametrize(
+    "tool, command", [("spectral", "lint"), ("tlc", "model"), ("p", "model")]
+)
 def test_sc2_1_sc3_1_a_linter_or_a_checker_that_resolves_inside_the_repository_is_refused(
-        repo, capsys, monkeypatch, tool, command):
+    repo, capsys, monkeypatch, tool, command
+):
     repo.bin = repo.root / "tools"  # the only folder on PATH stands inside the root
     monkeypatch.setenv("PATH", str(repo.bin))
     if tool == "p":
@@ -832,36 +1013,61 @@ def test_sc2_1_sc3_1_a_linter_or_a_checker_that_resolves_inside_the_repository_i
     assert (code, out) == (2, "")
     assert len(err.splitlines()) == 1, err
     # the path is the file's, from the root, with forward slashes
-    assert err.replace("\\", "/").lower() == (
-        f"{ID}: {tool} resolves inside the repository: tools/{shim}\n").lower()
+    assert (
+        err.replace("\\", "/").lower()
+        == (f"{ID}: {tool} resolves inside the repository: tools/{shim}\n").lower()
+    )
     assert repo.calls() == []  # the file never started, not even for its version
     assert repo.files() == before
 
 
 # --- SC3.1: a G1.2 record binds the model's folder ---------------------------------------
 
+
 def helper(repo: Repo) -> None:
     repo.write("specs/models/helper.tla", "---- MODULE helper ----\n====\n")
 
 
 TLC_CHANGES = [
-    ("a-module-added", lambda r: None,
-     lambda r: helper(r)),
-    ("a-module-edited", helper,
-     lambda r: r.write("specs/models/helper.tla", "---- MODULE helper ----\nX == 1\n====\n")),
-    ("a-module-removed", helper,
-     lambda r: (r.root / "specs/models/helper.tla").unlink()),
-    ("a-module-renamed", helper,
-     lambda r: (r.root / "specs/models/helper.tla").rename(r.root / "specs/models/helper2.tla")),
-    ("another-configuration-added", lambda r: None,
-     lambda r: r.write("specs/models/strict.cfg", "SPECIFICATION Spec\n")),
-    ("a-module-in-a-subfolder", lambda r: None,
-     lambda r: r.write("specs/models/lib/deep.tla", "---- MODULE deep ----\n====\n")),
+    ("a-module-added", lambda r: None, lambda r: helper(r)),
+    (
+        "a-module-edited",
+        helper,
+        lambda r: r.write(
+            "specs/models/helper.tla", "---- MODULE helper ----\nX == 1\n====\n"
+        ),
+    ),
+    (
+        "a-module-removed",
+        helper,
+        lambda r: (r.root / "specs/models/helper.tla").unlink(),
+    ),
+    (
+        "a-module-renamed",
+        helper,
+        lambda r: (r.root / "specs/models/helper.tla").rename(
+            r.root / "specs/models/helper2.tla"
+        ),
+    ),
+    (
+        "another-configuration-added",
+        lambda r: None,
+        lambda r: r.write("specs/models/strict.cfg", "SPECIFICATION Spec\n"),
+    ),
+    (
+        "a-module-in-a-subfolder",
+        lambda r: None,
+        lambda r: r.write("specs/models/lib/deep.tla", "---- MODULE deep ----\n====\n"),
+    ),
 ]
 
 
-@pytest.mark.parametrize("case, setup, change", TLC_CHANGES, ids=[row[0] for row in TLC_CHANGES])
-def test_sc3_1_a_record_binds_the_models_folder_under_tlc(repo, capsys, case, setup, change):
+@pytest.mark.parametrize(
+    "case, setup, change", TLC_CHANGES, ids=[row[0] for row in TLC_CHANGES]
+)
+def test_sc3_1_a_record_binds_the_models_folder_under_tlc(
+    repo, capsys, case, setup, change
+):
     setup(repo)
     repo.install("tlc")
     repo.plan(trace=True)  # TLC writes a trace module beside the model on each run
@@ -871,7 +1077,9 @@ def test_sc3_1_a_record_binds_the_models_folder_under_tlc(repo, capsys, case, se
     assert statuses(check(repo, capsys)[1])[1] == DONE
     # a file whose extension is no TLC's, and a trace module TLC wrote: no change
     repo.write("specs/models/notes.txt", "x\n")
-    repo.write("specs/models/ledger_TTrace_1800000000.tla", "---- MODULE trace ----\n====\n")
+    repo.write(
+        "specs/models/ledger_TTrace_1800000000.tla", "---- MODULE trace ----\n====\n"
+    )
     repo.write("specs/models/ledger_TTrace_1800000000.bin", "x")
     assert statuses(check(repo, capsys)[1])[1] == DONE
     # a change among the files TLC reads: the record no longer matches, and G1.2 lists nothing
@@ -885,8 +1093,10 @@ def test_sc3_1_a_record_binds_the_models_folder_under_tlc(repo, capsys, case, se
 
 
 P_CHANGES = [
-    ("a-source-added-under-the-folder",
-     lambda r: r.write("specs/p/PSrc/main.p", "machine Main {}\n")),
+    (
+        "a-source-added-under-the-folder",
+        lambda r: r.write("specs/p/PSrc/main.p", "machine Main {}\n"),
+    ),
     ("a-project-added", lambda r: r.write("specs/p/other.pproj", "<Project/>\n")),
 ]
 
@@ -910,14 +1120,33 @@ def test_sc3_1_a_record_binds_the_models_folder_under_p(repo, capsys, case, chan
 
 
 def test_sc3_1_a_g1_2_record_of_the_two_file_form_counts_as_absent(repo, capsys):
-    old = {"component": "ledger", "tool": "tlc", "installed": True,
-           "model": {"path": LEDGER["model"], "sha256": sha(repo.root / LEDGER["model"])},
-           "config": {"path": LEDGER["model_config"],
-                      "sha256": sha(repo.root / LEDGER["model_config"])},
-           "result": "pass"}
-    repo.write(RECORD, yaml.safe_dump({"records": [{
-        "condition": "G1.2", "at": "2026-10-07T14:02:11Z", "head": "8635064",
-        "cores": [old]}]}, sort_keys=False))
+    old = {
+        "component": "ledger",
+        "tool": "tlc",
+        "installed": True,
+        "model": {"path": LEDGER["model"], "sha256": sha(repo.root / LEDGER["model"])},
+        "config": {
+            "path": LEDGER["model_config"],
+            "sha256": sha(repo.root / LEDGER["model_config"]),
+        },
+        "result": "pass",
+    }
+    repo.write(
+        RECORD,
+        yaml.safe_dump(
+            {
+                "records": [
+                    {
+                        "condition": "G1.2",
+                        "at": "2026-10-07T14:02:11Z",
+                        "head": "8635064",
+                        "cores": [old],
+                    }
+                ]
+            },
+            sort_keys=False,
+        ),
+    )
     code, out, _ = check(repo, capsys)
     assert code == 1
     assert out.splitlines()[-1].split(", ")[1] == "G1.2 to do"
@@ -926,21 +1155,32 @@ def test_sc3_1_a_g1_2_record_of_the_two_file_form_counts_as_absent(repo, capsys)
 
 # --- SC3.1: a P configuration that names no test case ----------------------------------
 
-@pytest.mark.parametrize("words", ["-s 100\n", "-s 100 -v\n"], ids=["a-seed", "two-flags"])
-def test_sc3_1_a_p_configuration_that_names_no_test_case_is_refused(repo, capsys, words):
+
+@pytest.mark.parametrize(
+    "words", ["-s 100\n", "-s 100 -v\n"], ids=["a-seed", "two-flags"]
+)
+def test_sc3_1_a_p_configuration_that_names_no_test_case_is_refused(
+    repo, capsys, words
+):
     repo.components(WALLET)
     repo.core(WALLET, config=words)
     repo.install("p")
     before = repo.files()
     code, out, err = model(capsys)
     assert (code, out) == (2, "")
-    assert err == f"{ID}: the configuration of wallet names no test case: specs/p/wallet.check\n"
+    assert (
+        err
+        == f"{ID}: the configuration of wallet names no test case: specs/p/wallet.check\n"
+    )
     assert repo.files() == before
-    assert [c for c in repo.calls() if c["argv"][:1] == ["check"]] == []  # P never checked
+    assert [
+        c for c in repo.calls() if c["argv"][:1] == ["check"]
+    ] == []  # P never checked
     assert statuses(check(repo, capsys)[1])[1] == TO_DO
 
 
 # --- SC3.1: a declaration that cannot be read -------------------------------------------
+
 
 def outside(repo: Repo, name: str) -> str:
     """A file beside the root, in the folder above it: outside the repository."""
@@ -951,31 +1191,53 @@ def outside(repo: Repo, name: str) -> str:
 
 
 BAD_DECLARATIONS = [
-    ("two-components-with-one-id",
-     lambda r: r.components(LEDGER, {**LEDGER, "paths": ["lib/ledger/"]})),
-    ("a-model-above-the-root",
-     lambda r: (outside(r, "ledger.tla"),
-                r.components({**LEDGER, "model": "../outside/ledger.tla"}, API))),
-    ("a-model-at-an-absolute-path",
-     lambda r: r.components({**LEDGER, "model": outside(r, "ledger.tla")}, API)),
-    ("a-configuration-above-the-root",
-     lambda r: (outside(r, "ledger.cfg"),
-                r.components({**LEDGER, "model_config": "../outside/ledger.cfg"}, API))),
-    ("a-configuration-at-an-absolute-path",
-     lambda r: r.components({**LEDGER, "model_config": outside(r, "ledger.cfg")}, API)),
+    (
+        "two-components-with-one-id",
+        lambda r: r.components(LEDGER, {**LEDGER, "paths": ["lib/ledger/"]}),
+    ),
+    (
+        "a-model-above-the-root",
+        lambda r: (
+            outside(r, "ledger.tla"),
+            r.components({**LEDGER, "model": "../outside/ledger.tla"}, API),
+        ),
+    ),
+    (
+        "a-model-at-an-absolute-path",
+        lambda r: r.components({**LEDGER, "model": outside(r, "ledger.tla")}, API),
+    ),
+    (
+        "a-configuration-above-the-root",
+        lambda r: (
+            outside(r, "ledger.cfg"),
+            r.components({**LEDGER, "model_config": "../outside/ledger.cfg"}, API),
+        ),
+    ),
+    (
+        "a-configuration-at-an-absolute-path",
+        lambda r: r.components(
+            {**LEDGER, "model_config": outside(r, "ledger.cfg")}, API
+        ),
+    ),
 ]
 
 
-@pytest.mark.parametrize("case, make", BAD_DECLARATIONS, ids=[row[0] for row in BAD_DECLARATIONS])
+@pytest.mark.parametrize(
+    "case, make", BAD_DECLARATIONS, ids=[row[0] for row in BAD_DECLARATIONS]
+)
 def test_sc3_1_a_component_declaration_with_a_duplicate_id_or_a_path_outside_the_repository_is_unreadable(
-        repo, capsys, case, make):
+    repo, capsys, case, make
+):
     make(repo)
     repo.install("tlc")
     before = repo.files()
     code, out, err = model(capsys)
     assert (code, out) == (2, "")
-    match = re.fullmatch(re.escape(f"{ID}: specs/components.yaml cannot be read: ")
-                         + r"(?P<reason>[^\n]*ledger[^\n]*)\n", err)
+    match = re.fullmatch(
+        re.escape(f"{ID}: specs/components.yaml cannot be read: ")
+        + r"(?P<reason>[^\n]*ledger[^\n]*)\n",
+        err,
+    )
     assert match, err  # the component is named in the reason
     assert repo.files() == before
     assert repo.calls() == []
@@ -985,13 +1247,18 @@ def test_sc3_1_a_component_declaration_with_a_duplicate_id_or_a_path_outside_the
     assert statuses(out)[1] == TO_DO
     # the tree names the same reason, once
     _, tree_err = tree_print(repo, capsys)
-    assert (f"{PROBLEM}unreadable component declaration: {COMPONENTS} ({match['reason']})"
-            in tree_err.splitlines()), tree_err
+    assert (
+        f"{PROBLEM}unreadable component declaration: {COMPONENTS} ({match['reason']})"
+        in tree_err.splitlines()
+    ), tree_err
 
 
 # --- done_means: G1 reads done only for what a tool or a review checked -------------------
 
-def test_done_means_g1_reads_done_only_for_what_a_tool_or_a_review_checked(repo, capsys):
+
+def test_done_means_g1_reads_done_only_for_what_a_tool_or_a_review_checked(
+    repo, capsys
+):
     repo.install("spectral")
     repo.install("tlc")
     assert lint(capsys)[0] == 0
@@ -1009,4 +1276,3 @@ def test_done_means_g1_reads_done_only_for_what_a_tool_or_a_review_checked(repo,
     code, out, err = check(repo, capsys)
     assert (code, out) == (2, "")
     assert err.startswith(f"{ID}: .sdlc/config.yaml cannot be read: ")
-

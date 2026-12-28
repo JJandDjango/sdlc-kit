@@ -61,10 +61,16 @@ G2_CHECK = "python -m taskcontract g2-check {id}"
 # The three ends of G1's R7 and the two ends of G2's R6, word for word.
 G1_TO_G2 = "G1 has passed for {id}. Next step: /sdlc g2 {id}."
 G1_TO_UNIT = "G1 has passed for {id}. Next step: the first unit's approve-tests."
-G1_NOT_PASSED = "G1 has not passed for {id}. Fix each line above, then run /sdlc g1 {id} again."
-G2_PASSED = "The design of {id} has passed G2. Next step: the first unit's approve-tests."
-G2_NOT_PASSED = ("The design of {id} has not passed G2. Fix each line above, then run "
-                 "/sdlc g2 {id} again.")
+G1_NOT_PASSED = (
+    "G1 has not passed for {id}. Fix each line above, then run /sdlc g1 {id} again."
+)
+G2_PASSED = (
+    "The design of {id} has passed G2. Next step: the first unit's approve-tests."
+)
+G2_NOT_PASSED = (
+    "The design of {id} has not passed G2. Fix each line above, then run "
+    "/sdlc g2 {id} again."
+)
 
 # What ties an exit code to a report line, word for word in the plain text.
 R7_FIRST = "the first on exit 0 or 1 of g2-check"
@@ -76,26 +82,50 @@ SKILL_DESCRIPTION = (
     "description: Lay a spec-first SDLC gate spine into a repository (greenfield or "
     "brownfield, no-clobber), then operate it - `intake` (the G0 venue), `new`, `audit`, "
     "`update`, and the `vocab` and `lang` families. Pairs with /cairn. Use when starting, "
-    "adopting, or operating gated agent-driven development.")
+    "adopting, or operating gated agent-driven development."
+)
 
 G1_EXEMPT = (
-    "controlled-language", "distribution-reconciliation", "document-split",
-    "dotnet-profile-g0", "dotnet-profile-g3", "dotnet-profile-g4", "feature-document",
-    "g0-declaration", "g1-requirements-spec", "intake-seats", "operator-layer",
-    "pane-view", "playbook-guardrails", "project-tree", "spec-interview",
-    "tree-first-level", "tree-view", "unit-dag", "vocabulary-layer",
+    "controlled-language",
+    "distribution-reconciliation",
+    "document-split",
+    "dotnet-profile-g0",
+    "dotnet-profile-g3",
+    "dotnet-profile-g4",
+    "feature-document",
+    "g0-declaration",
+    "g1-requirements-spec",
+    "intake-seats",
+    "operator-layer",
+    "pane-view",
+    "playbook-guardrails",
+    "project-tree",
+    "spec-interview",
+    "tree-first-level",
+    "tree-view",
+    "unit-dag",
+    "vocabulary-layer",
 )
 # The other features with a G1 record, and this one.
 G2_EXEMPT = G1_EXEMPT + (
-    "execution-team", "launcher-finds-pane", "loop-edges", "planned-wrap", "resume-session",
-    "run-restart", "self-pin", "session-loop", "session-loop-sidebar",
-    "small-session-flow", "g2-design-architecture",
+    "execution-team",
+    "launcher-finds-pane",
+    "loop-edges",
+    "planned-wrap",
+    "resume-session",
+    "run-restart",
+    "self-pin",
+    "session-loop",
+    "session-loop-sidebar",
+    "small-session-flow",
+    "g2-design-architecture",
 )
 NOT_EXEMPT = "glossary-alias-disjointness"
 OWN = "g2-design-architecture"
 
 
 # --- reading text --------------------------------------------------------------------
+
 
 def read(path: Path) -> str:
     assert path.is_file(), f"{path.relative_to(ROOT).as_posix()} does not stand"
@@ -116,8 +146,11 @@ def alone(text: str) -> list[str]:
 
 def blocks(text: str) -> list[str]:
     """The paragraphs, each table row and each list item on its own."""
-    return [plain(part) for part in
-            re.split(r"\n[ \t]*\n|\n(?=\||- |\d+\. )", text) if part.strip()]
+    return [
+        plain(part)
+        for part in re.split(r"\n[ \t]*\n|\n(?=\||- |\d+\. )", text)
+        if part.strip()
+    ]
 
 
 def rows(text: str, opening: str) -> list[str]:
@@ -132,21 +165,24 @@ def instructions(path: Path) -> str:
 
 def step(path: Path, label: str) -> str:
     text = instructions(path)
-    found = re.search(rf"^{label}\. .*?(?=^[A-Z]\d+\. |\Z)", text, re.MULTILINE | re.DOTALL)
+    found = re.search(
+        rf"^{label}\. .*?(?=^[A-Z]\d+\. |\Z)", text, re.MULTILINE | re.DOTALL
+    )
     assert found, f"{path.name} holds no step {label}"
     return found[0]
 
 
 def args_of(text: str, member: str) -> str:
-    found = re.search(r"args `([^`]*)`", text[text.index("{plugin}:" + member + "`"):])
+    found = re.search(r"args `([^`]*)`", text[text.index("{plugin}:" + member + "`") :])
     assert found, f"no args span for {member}"
     return found[1]
 
 
 def yaml_fences(text: str) -> list:
     docs = []
-    for body in re.findall(r"^[ \t]*```ya?ml[^\n]*\n(.*?)^[ \t]*```", text,
-                           re.MULTILINE | re.DOTALL):
+    for body in re.findall(
+        r"^[ \t]*```ya?ml[^\n]*\n(.*?)^[ \t]*```", text, re.MULTILINE | re.DOTALL
+    ):
         docs.append(yaml.safe_load(textwrap.dedent(body)))
     return [doc for doc in docs if isinstance(doc, dict)]
 
@@ -158,14 +194,21 @@ def boundary_forms(text: str) -> list[dict]:
     lines = text.splitlines()
     docs, at = [], 0
     while at < len(lines):
-        if lines[at].strip() not in ("version: 1", "trust_boundaries:", "public_contracts:"):
+        if lines[at].strip() not in (
+            "version: 1",
+            "trust_boundaries:",
+            "public_contracts:",
+        ):
             at += 1
             continue
         indent = len(lines[at]) - len(lines[at].lstrip())
         end = at
-        while (end < len(lines) and lines[end].strip()
-               and not lines[end].strip().startswith("```")
-               and len(lines[end]) - len(lines[end].lstrip()) >= indent):
+        while (
+            end < len(lines)
+            and lines[end].strip()
+            and not lines[end].strip().startswith("```")
+            and len(lines[end]) - len(lines[end].lstrip()) >= indent
+        ):
             end += 1
         doc = yaml.safe_load(textwrap.dedent("\n".join(lines[at:end])))
         if isinstance(doc, dict) and "trust_boundaries" in doc:
@@ -177,22 +220,30 @@ def boundary_forms(text: str) -> list[dict]:
 def declares_one_of_each(doc: dict) -> None:
     schema = json.loads(BOUNDARY_SCHEMA.read_text(encoding="utf-8"))
     assert list(Draft202012Validator(schema).iter_errors(doc)) == [], doc
-    boundary, = doc["trust_boundaries"]
-    contract, = doc["public_contracts"]
+    (boundary,) = doc["trust_boundaries"]
+    (contract,) = doc["public_contracts"]
     assert {"id", "paths", "threat_model"} <= set(boundary), boundary
     assert {"id", "paths", "baseline"} <= set(contract), contract
 
 
 # --- driving the CLI -----------------------------------------------------------------
 
+
 def cli(*argv, **env) -> subprocess.CompletedProcess:
     """`python -m taskcontract` with the kit's root as its working directory, so
     the code that runs is this tree's."""
     held = {key: value for key, value in os.environ.items() if key != "PYTHONPATH"}
     held.update(COLUMNS="500", PYTHONIOENCODING="utf-8", PYTHONUTF8="1", **env)
-    return subprocess.run([sys.executable, "-m", "taskcontract", *map(str, argv)],
-                          cwd=ROOT, env=held, capture_output=True, encoding="utf-8",
-                          errors="replace", timeout=300, creationflags=NO_WINDOW)
+    return subprocess.run(
+        [sys.executable, "-m", "taskcontract", *map(str, argv)],
+        cwd=ROOT,
+        env=held,
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=300,
+        creationflags=NO_WINDOW,
+    )
 
 
 def put(root: Path, rel: str, doc) -> None:
@@ -203,38 +254,73 @@ def put(root: Path, rel: str, doc) -> None:
 
 
 def contract(name: str) -> dict:
-    return {"id": name, "title": "A fixture feature",
-            "intent": "A contract with a scope of its own and enough words to pass the door.",
-            "scope": ["greeter/"], "non_goals": ["nothing beyond the scope"],
-            "decomposition": [{"unit": "u1-greet", "id": "u1-greet", "confirmed_by": ["po"],
-                               "done_means": "greet names the person",
-                               "acceptance_sketch": ["verify that greet names them (SC1.1)"]}],
-            "dependencies": [], "entities": [],
-            "provenance": {"origin": "human-request", "ref": f"docs/features/{name}.md"}}
+    return {
+        "id": name,
+        "title": "A fixture feature",
+        "intent": "A contract with a scope of its own and enough words to pass the door.",
+        "scope": ["greeter/"],
+        "non_goals": ["nothing beyond the scope"],
+        "decomposition": [
+            {
+                "unit": "u1-greet",
+                "id": "u1-greet",
+                "confirmed_by": ["po"],
+                "done_means": "greet names the person",
+                "acceptance_sketch": ["verify that greet names them (SC1.1)"],
+            }
+        ],
+        "dependencies": [],
+        "entities": [],
+        "provenance": {"origin": "human-request", "ref": f"docs/features/{name}.md"},
+    }
 
 
 def feature_document(name: str, revision: int) -> str:
-    held = "".join(f"| 2026-10-07 | Ann Lee | r{n}: the text at r{n} |\n"
-                   for n in range(1, revision + 1))
-    ready = (f"| 2026-10-07 | intake | r{revision + 1}: Ready: contract `{name}` validates "
-             f"ready-green, derived from r{revision} |\n")
-    return (f"# {name} - A fixture feature\n\n| Date | Revised By | Changes |\n"
-            f"| :-- | :-- | :-- |\n{held}{ready}\n## Statement\n\nWords.\n")
+    held = "".join(
+        f"| 2026-10-07 | Ann Lee | r{n}: the text at r{n} |\n"
+        for n in range(1, revision + 1)
+    )
+    ready = (
+        f"| 2026-10-07 | intake | r{revision + 1}: Ready: contract `{name}` validates "
+        f"ready-green, derived from r{revision} |\n"
+    )
+    return (
+        f"# {name} - A fixture feature\n\n| Date | Revised By | Changes |\n"
+        f"| :-- | :-- | :-- |\n{held}{ready}\n## Statement\n\nWords.\n"
+    )
 
 
 def design_review() -> dict:
-    names = ["Why articulated", "Alternatives recorded",
-             "Consequences name the enforcing artifact", "No conflict", "Trigger coverage",
-             "Structural rules have teeth", "Typestate applicability"]
-    return {"condition": "G2.3", "at": "2026-12-26T09:00:00Z", "head": "3f2a1b0",
-            "by": "Ann Lee", "seat": "engineer", "requirements": "r5", "design": "r4",
-            "items": [{"n": n, "name": name, "checked": True}
-                      for n, name in enumerate(names, start=1)]}
+    names = [
+        "Why articulated",
+        "Alternatives recorded",
+        "Consequences name the enforcing artifact",
+        "No conflict",
+        "Trigger coverage",
+        "Structural rules have teeth",
+        "Typestate applicability",
+    ]
+    return {
+        "condition": "G2.3",
+        "at": "2026-12-26T09:00:00Z",
+        "head": "3f2a1b0",
+        "by": "Ann Lee",
+        "seat": "engineer",
+        "requirements": "r5",
+        "design": "r4",
+        "items": [
+            {"n": n, "name": name, "checked": True}
+            for n, name in enumerate(names, start=1)
+        ],
+    }
 
 
 def declared(root: Path, trust=()) -> None:
-    put(root, "specs/boundaries.yaml",
-        {"version": 1, "trust_boundaries": list(trust), "public_contracts": []})
+    put(
+        root,
+        "specs/boundaries.yaml",
+        {"version": 1, "trust_boundaries": list(trust), "public_contracts": []},
+    )
 
 
 @pytest.fixture(scope="module")
@@ -243,8 +329,11 @@ def small(tmp_path_factory):
     `refund-order` has none, and `old-feature` is exempt. No unit is red."""
     root = tmp_path_factory.mktemp("g2-release") / "repo"
     write_seat_roster(root, values=("po", "engineer"))
-    put(root, ".sdlc/config.yaml",
-        {"active_gates": ["G0", "G2"], "g2": {"exempt": ["old-feature"]}})
+    put(
+        root,
+        ".sdlc/config.yaml",
+        {"active_gates": ["G0", "G2"], "g2": {"exempt": ["old-feature"]}},
+    )
     put(root, "specs/components.yaml", {"version": 1, "components": []})
     declared(root)
     for name in ("apply-discount", "refund-order", "old-feature"):
@@ -256,8 +345,9 @@ def small(tmp_path_factory):
 
 
 def g2_check(root: Path, feature: str) -> subprocess.CompletedProcess:
-    return cli("g2-check", feature, "--root", root,
-               GIT_CEILING_DIRECTORIES=str(root.parent))
+    return cli(
+        "g2-check", feature, "--root", root, GIT_CEILING_DIRECTORIES=str(root.parent)
+    )
 
 
 @pytest.fixture(scope="module")
@@ -269,6 +359,7 @@ def kit_tree():
 
 
 # === SC5.1: /sdlc g1 leads to /sdlc g2 ================================================
+
 
 def test_sc5_1_r7_holds_three_ends_and_names_sdlc_g2_as_the_next_step_first():
     lines = alone(step(G1_FLOW, "R7"))
@@ -286,12 +377,16 @@ def test_sc5_1_r7_reads_g2_check_only_after_g1_passes_and_keeps_its_lines_back()
     for phrase in (R7_FIRST, R7_SECOND, R7_THIRD):
         assert phrase in words, phrase
     assert "{id}: g2 is not active" in words
-    for phrase in ("do not run g2-check", "on exit 0 or 1 show none of its lines",
-                   "on another exit 2 show its line first"):
+    for phrase in (
+        "do not run g2-check",
+        "on exit 0 or 1 show none of its lines",
+        "on another exit 2 show its line first",
+    ):
         assert phrase in words, phrase
 
 
 # === SC5.1: the G2 flow's ends ========================================================
+
 
 def test_sc5_1_once_g2_is_active_every_end_of_the_g2_flow_goes_through_r6():
     for label in ("R1", "R2"):
@@ -321,15 +416,21 @@ def test_sc5_1_r6_shows_g2_checks_lines_and_ends_the_report_on_one_of_two_lines(
 def test_sc5_1_r2_shows_the_form_of_boundaries_yaml_when_a_list_is_not_declared():
     r2 = step(G2_FLOW, "R2")
     words = plain(r2)
-    for phrase in ("G2.4: no trust boundary is declared",
-                   "G2.2: no public contract is declared", "specs/boundaries.yaml"):
+    for phrase in (
+        "G2.4: no trust boundary is declared",
+        "G2.2: no public contract is declared",
+        "specs/boundaries.yaml",
+    ):
         assert phrase in words, phrase
     shown = "when they hold either, show the form of specs/boundaries.yaml before any item is asked"
     assert shown in words.lower(), "R2 does not say when it shows the form"
-    before = words[:words.lower().index(shown)]
+    before = words[: words.lower().index(shown)]
     assert "G2.4: no trust boundary is declared" in before, "`either` names message 10"
     assert "G2.2: no public contract is declared" in before, "`either` names message 11"
-    for phrase in ("an empty list declares none", "a person writes the file, never the flow"):
+    for phrase in (
+        "an empty list declares none",
+        "a person writes the file, never the flow",
+    ):
         assert phrase in words.lower(), phrase
     forms = boundary_forms(r2)
     assert len(forms) == 1, "R2 holds one YAML form of specs/boundaries.yaml"
@@ -339,13 +440,15 @@ def test_sc5_1_r2_shows_the_form_of_boundaries_yaml_when_a_list_is_not_declared(
 
 # === done_means: one command takes a feature through G2 ===============================
 
+
 def test_done_means_skill_md_dispatches_sdlc_g2_and_lists_its_flow_file():
     assert "does not dispatch" not in plain(read(G2_FLOW))
     lines = read(SKILL).splitlines()
     g2 = [line for line in lines if line.startswith("   - `g2` - ")]
     assert len(g2) == 1, "SKILL.md dispatches no `g2`"
     assert g2[0].startswith(
-        "   - `g2` - LOAD {skill-dir}/flows/g2.md and EXECUTE the G2 flow (R1-R6)")
+        "   - `g2` - LOAD {skill-dir}/flows/g2.md and EXECUTE the G2 flow (R1-R6)"
+    )
     assert "the second argument is the feature's id" in g2[0]
     g1 = next(n for n, line in enumerate(lines) if line.startswith("   - `g1` - "))
     assert lines.index(g2[0]) == g1 + 1
@@ -357,21 +460,31 @@ def test_done_means_skill_md_holds_g2s_constraint_and_criterion_under_the_same_d
     lines = read(SKILL).splitlines()
     rule = [line for line in lines if line.startswith("- No agent signs a G2.3 review")]
     assert len(rule) == 1, "no constraint that no agent signs a G2.3 review"
-    for phrase in ("`g2-record review` only on the person's word", "all 7 items",
-                   "never answers one"):
+    for phrase in (
+        "`g2-record review` only on the person's word",
+        "all 7 items",
+        "never answers one",
+    ):
         assert phrase in rule[0], phrase
     criterion = [line for line in lines if line.startswith("- [ ] G2 flow:")]
     assert len(criterion) == 1, "no criterion for the G2 flow"
     for phrase in ("7 items", "person", "word to sign", "`g2-check`"):
         assert phrase in criterion[0], phrase
-    g1_rule = next(n for n, line in enumerate(lines) if line.startswith("- No agent signs a G1.3"))
-    g1_crit = next(n for n, line in enumerate(lines) if line.startswith("- [ ] G1 flow:"))
-    assert lines.index(rule[0]) == g1_rule + 1 and lines.index(criterion[0]) == g1_crit + 1
+    g1_rule = next(
+        n for n, line in enumerate(lines) if line.startswith("- No agent signs a G1.3")
+    )
+    g1_crit = next(
+        n for n, line in enumerate(lines) if line.startswith("- [ ] G1 flow:")
+    )
+    assert (
+        lines.index(rule[0]) == g1_rule + 1 and lines.index(criterion[0]) == g1_crit + 1
+    )
     assert lines[2] == SKILL_DESCRIPTION
     assert len(read(SKILL)) < 12_000
 
 
 # === SC5.1: g2-check's exit code picks the line =======================================
+
 
 def test_sc5_1_exit_0_with_g2_5_not_done_ends_on_the_passed_line(small):
     r6 = step(G2_FLOW, "R6")
@@ -386,7 +499,9 @@ def test_sc5_1_exit_0_with_g2_5_not_done_ends_on_the_passed_line(small):
     assert "G2.5 to do" in done.stdout
 
 
-def test_sc5_1_exit_1_with_one_of_g2_1_to_g2_4_not_done_ends_on_the_not_passed_line(small):
+def test_sc5_1_exit_1_with_one_of_g2_1_to_g2_4_not_done_ends_on_the_not_passed_line(
+    small,
+):
     r6 = step(G2_FLOW, "R6")
     assert G2_NOT_PASSED in alone(r6), "R6 holds no not-passed line"
     assert R6_ENDS in plain(r6).lower(), "R6 does not end exit 1 on the not-passed line"
@@ -409,6 +524,7 @@ def test_sc5_1_exit_2_not_active_keeps_g1s_end_on_the_first_units_approve_tests(
 
 
 # === done_means: the team's flow and workflows under an active G2 =====================
+
 
 def test_done_means_e2_holds_g2_by_the_exit_code_and_says_what_scratch_is():
     e2 = plain(step(EXECUTE, "E2"))
@@ -440,22 +556,51 @@ run(args, agent, () => {}, () => {})
   .catch(err => console.log(JSON.stringify({ thrown: String((err && err.stack) || err) })))
 """
 
-BASE = {"model": "m-from-args", "effort": "e-from-args", "agentType": "t-from-args", "unit": "u1",
-        "contract": "contract-1", "repo": "/r", "scratch": "/s", "pluginRoot": "/p"}
-QA = {**BASE, "test": {"command": ["run-all.bat"], "file": ["run-one.bat", "{file}"]},
-      "wall": {"functional": ["tests/"]}, "sources": ["specs/contract-1/contract.yaml"]}
+BASE = {
+    "model": "m-from-args",
+    "effort": "e-from-args",
+    "agentType": "t-from-args",
+    "unit": "u1",
+    "contract": "contract-1",
+    "repo": "/r",
+    "scratch": "/s",
+    "pluginRoot": "/p",
+}
+QA = {
+    **BASE,
+    "test": {"command": ["run-all.bat"], "file": ["run-one.bat", "{file}"]},
+    "wall": {"functional": ["tests/"]},
+    "sources": ["specs/contract-1/contract.yaml"],
+}
 TEST_FILE = "tests/run_x.bat"
-DRAFT = {"test_file": TEST_FILE, "interface": "NOTE-TEXT",
-         "tests": [{"name": "t1", "proves": "SC1.1", "intent": "x", "checks": ["SC1.1"]}],
-         "receipts": [{"check": "SC3.1", "receipt": "a live run"}],
-         "red_proof": {"command": "prove", "summary": "red",
-                       "every_failure_on_the_missing_behavior": True},
-         "details_fixed": [], "questions": []}
-APPROVE = {**BASE, "testFile": TEST_FILE, "task": "approve-tests",
-           "contractPath": "specs/c1/contract.yaml", "requestPath": "docs/features/c1.md",
-           "draft": DRAFT}
-APPROVE_REPLY = {"sketches": [{"sketch": "S1", "pinned": True, "tests": ["t"]}],
-                 "done_means_held": True, "defects": [], "summary": "s", "questions": []}
+DRAFT = {
+    "test_file": TEST_FILE,
+    "interface": "NOTE-TEXT",
+    "tests": [{"name": "t1", "proves": "SC1.1", "intent": "x", "checks": ["SC1.1"]}],
+    "receipts": [{"check": "SC3.1", "receipt": "a live run"}],
+    "red_proof": {
+        "command": "prove",
+        "summary": "red",
+        "every_failure_on_the_missing_behavior": True,
+    },
+    "details_fixed": [],
+    "questions": [],
+}
+APPROVE = {
+    **BASE,
+    "testFile": TEST_FILE,
+    "task": "approve-tests",
+    "contractPath": "specs/c1/contract.yaml",
+    "requestPath": "docs/features/c1.md",
+    "draft": DRAFT,
+}
+APPROVE_REPLY = {
+    "sketches": [{"sketch": "S1", "pinned": True, "tests": ["t"]}],
+    "done_means_held": True,
+    "defects": [],
+    "summary": "s",
+    "questions": [],
+}
 AT = "9f8e7d6"
 
 # sha256 of each prompt for these args as it stood before this unit (commit 6d9bc82).
@@ -471,13 +616,22 @@ def digest(prompt: str) -> str:
 def prompt_of(tmp_path: Path, name: str, args: dict, reply) -> str:
     """The one prompt of workflows/NAME.js, run under node with a mock agent."""
     (tmp_path / "harness.js").write_text(HARNESS, encoding="utf-8")
-    (tmp_path / "cfg.json").write_text(json.dumps({"args": args, "responses": [reply]}),
-                                       encoding="utf-8")
+    (tmp_path / "cfg.json").write_text(
+        json.dumps({"args": args, "responses": [reply]}), encoding="utf-8"
+    )
     done = subprocess.run(
-        [NODE, str(tmp_path / "harness.js"), str(ROOT / "workflows" / f"{name}.js"),
-         str(tmp_path / "cfg.json")],
-        capture_output=True, encoding="utf-8", errors="replace", timeout=60,
-        creationflags=NO_WINDOW)
+        [
+            NODE,
+            str(tmp_path / "harness.js"),
+            str(ROOT / "workflows" / f"{name}.js"),
+            str(tmp_path / "cfg.json"),
+        ],
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=60,
+        creationflags=NO_WINDOW,
+    )
     assert done.returncode == 0, done.stderr
     out = json.loads(done.stdout.strip().splitlines()[-1])
     assert "thrown" not in out, out["thrown"]
@@ -491,12 +645,16 @@ def test_done_means_qa_proves_red_at_the_commit_it_is_given(tmp_path):
         without = prompt_of(tmp_path, "qa", {**QA, "g2": g2}, DRAFT)
         given = prompt_of(tmp_path, "qa", {**QA, "g2": g2, "at": AT}, DRAFT)
         assert "--at" not in without and "exports HEAD" in without
-        assert re.search(rf"prove\.py[^\n]*--at {AT}", given), "the red run takes no --at"
+        assert re.search(rf"prove\.py[^\n]*--at {AT}", given), (
+            "the red run takes no --at"
+        )
         assert f"exports {AT}" in given
         # Nothing else changes: undo the swap of the commit.
         assert given.replace(f" --at {AT}", "").replace(AT, "HEAD") == without
     off = prompt_of(tmp_path, "qa", {**QA, "g2": False}, DRAFT)
-    assert digest(off) == QA_BEFORE, "with no `at` and no G2 the prompt is not as before"
+    assert digest(off) == QA_BEFORE, (
+        "with no `at` and no G2 the prompt is not as before"
+    )
 
 
 @needs_node
@@ -511,7 +669,9 @@ def test_done_means_qa_is_told_a_methods_bare_name_under_g2(tmp_path):
 
 @needs_node
 def test_done_means_the_qa_verifier_counts_a_manual_receipt_as_a_pin_under_g2(tmp_path):
-    active = plain(prompt_of(tmp_path, "qa-verifier", {**APPROVE, "g2": True}, APPROVE_REPLY))
+    active = plain(
+        prompt_of(tmp_path, "qa-verifier", {**APPROVE, "g2": True}, APPROVE_REPLY)
+    )
     assert "pinned by that manual receipt" in active
     assert "name the receipt" in active
     off = prompt_of(tmp_path, "qa-verifier", {**APPROVE, "g2": False}, APPROVE_REPLY)
@@ -522,36 +682,63 @@ def test_done_means_the_qa_verifier_counts_a_manual_receipt_as_a_pin_under_g2(tm
 
 # === done_means: g2-check says each threat model line once ============================
 
+
 def test_done_means_g2_check_prints_a_repeated_threat_model_line_once(tmp_path):
     root = tmp_path / "repo"
     put(root, ".sdlc/config.yaml", {"active_gates": ["G0", "G2"]})
     put(root, "specs/apply-discount/contract.yaml", contract("apply-discount"))
 
     def boundary(name: str, model: str) -> dict:
-        return {"id": name, "paths": ["greeter/"], "threat_model": f"specs/threats/{model}.yaml"}
+        return {
+            "id": name,
+            "paths": ["greeter/"],
+            "threat_model": f"specs/threats/{model}.yaml",
+        }
 
     for model in ("shared", "other"):
         put(root, f"specs/threats/{model}.yaml", "threats: [unclosed\n")
-    declared(root, [boundary("alpha", "shared"), boundary("beta", "other"),
-                    boundary("gamma", "shared")])
+    declared(
+        root,
+        [
+            boundary("alpha", "shared"),
+            boundary("beta", "other"),
+            boundary("gamma", "shared"),
+        ],
+    )
     done = g2_check(root, "apply-discount")
-    assert done.stdout.count("DA401") == 3, done.stdout  # each boundary keeps its finding
+    assert done.stdout.count("DA401") == 3, (
+        done.stdout
+    )  # each boundary keeps its finding
     said = done.stderr.splitlines()
     assert [line.split(" (")[0] for line in said] == [
         "unreadable threat model: specs/threats/shared.yaml",
-        "unreadable threat model: specs/threats/other.yaml"], done.stderr
+        "unreadable threat model: specs/threats/other.yaml",
+    ], done.stderr
     # One file, two reasons: it names another boundary than each of the two.
-    kinds = ["spoofing", "tampering", "repudiation", "information disclosure",
-             "denial of service", "elevation of privilege"]
-    put(root, "specs/threats/shared.yaml",
-        {"version": 1, "boundary": "third",
-         "threats": [{"kind": kind, "none": "no case"} for kind in kinds]})
+    kinds = [
+        "spoofing",
+        "tampering",
+        "repudiation",
+        "information disclosure",
+        "denial of service",
+        "elevation of privilege",
+    ]
+    put(
+        root,
+        "specs/threats/shared.yaml",
+        {
+            "version": 1,
+            "boundary": "third",
+            "threats": [{"kind": kind, "none": "no case"} for kind in kinds],
+        },
+    )
     declared(root, [boundary("alpha", "shared"), boundary("beta", "shared")])
     said = g2_check(root, "apply-discount").stderr.splitlines()
     assert len(said) == 2 and len(set(said)) == 2, said
 
 
 # === done_means: this repository runs the gate ========================================
+
 
 def test_done_means_the_kits_config_runs_g2_and_exempts_its_30_started_features():
     config = yaml.safe_load(read(CONFIG))
@@ -567,26 +754,35 @@ def test_done_means_the_kits_config_runs_g2_and_exempts_its_30_started_features(
 def test_done_means_g2_check_reads_the_kit_on_each_side_of_the_exempt_list():
     done = cli("g2-check", NOT_EXEMPT)
     # Exit 0 or 1 is a reading; which one is not pinned, since a review changes it.
-    assert done.returncode in (0, 1) and done.stderr == "", (done.returncode, done.stderr)
+    assert done.returncode in (0, 1) and done.stderr == "", (
+        done.returncode,
+        done.stderr,
+    )
     done = cli("g2-check", OWN)
     assert (done.returncode, done.stdout) == (2, "")
     assert done.stderr.splitlines() == [f"{OWN}: G2 is not active"]
 
 
 def test_done_means_the_kits_tree_shows_g2_active_for_one_feature_and_inactive_for_an_exempt_one(
-        kit_tree):
+    kit_tree,
+):
     opening = f"  {NOT_EXEMPT}/G2 Design / Architecture ["
     held = [line for line in kit_tree["lines"] if line.startswith(opening)]
     assert len(held) == 1, held
     assert not held[0].endswith(" inactive"), held[0]
     assert f"  {OWN}/G2 Design / Architecture [to do] inactive" in kit_tree["lines"]
-    for form in ("unreadable g2.exempt", "g2.exempt names no feature",
-                 "unreadable boundary declaration", "unreadable threat model",
-                 "unreadable record: .sdlc/g2/"):
+    for form in (
+        "unreadable g2.exempt",
+        "g2.exempt names no feature",
+        "unreadable boundary declaration",
+        "unreadable threat model",
+        "unreadable record: .sdlc/g2/",
+    ):
         assert not [line for line in kit_tree["problems"] if form in line], form
 
 
 # === done_means: kit 0.28.0 ships the gate ============================================
+
 
 def version(path: Path, pattern: str) -> str:
     found = re.search(pattern, read(path), re.MULTILINE)
@@ -596,7 +792,9 @@ def version(path: Path, pattern: str) -> str:
 
 def test_done_means_the_kit_version_reads_0_28_0_or_later_in_each_place():
     project = version(ROOT / "pyproject.toml", r'^version\s*=\s*"(\d+\.\d+\.\d+)"')
-    kit = version(ROOT / "skills" / "sdlc" / "init.py", r'^KIT_VERSION\s*=\s*"(\d+\.\d+\.\d+)"')
+    kit = version(
+        ROOT / "skills" / "sdlc" / "init.py", r'^KIT_VERSION\s*=\s*"(\d+\.\d+\.\d+)"'
+    )
     assert tuple(map(int, project.split("."))) >= (0, 28, 0), project
     assert kit == project
 
@@ -604,9 +802,13 @@ def test_done_means_the_kit_version_reads_0_28_0_or_later_in_each_place():
 def test_done_means_the_two_pins_that_the_app_moves_name_one_version():
     """After a tag the self-pin App moves both, and it moves neither once one of them
     names the tag. So a release commit that moves one leaves the other behind."""
-    pins = {path: set(re.findall(r"sdlc-kit\.git@v(\d+\.\d+\.\d+)", read(ROOT / path)))
-            for path in (".github/workflows/sdlc.yml",
-                         "docs/usage/restricted-environments.md")}
+    pins = {
+        path: set(re.findall(r"sdlc-kit\.git@v(\d+\.\d+\.\d+)", read(ROOT / path)))
+        for path in (
+            ".github/workflows/sdlc.yml",
+            "docs/usage/restricted-environments.md",
+        )
+    }
     assert all(len(found) == 1 for found in pins.values()), pins
     assert len(set.union(*pins.values())) == 1, pins
 
@@ -617,31 +819,47 @@ def test_done_means_the_changelog_holds_one_dated_0_28_0_entry_above_0_27_1():
     found = [n for n, line in enumerate(headings) if line.startswith("## 0.28.0 ")]
     assert len(found) == 1, "one entry heads 0.28.0"
     heading = headings[found[0]]
-    dated = re.fullmatch(r"## 0\.28\.0 - (\d{4}-\d{2}-\d{2}) \(tag `v0\.28\.0`\)", heading)
+    dated = re.fullmatch(
+        r"## 0\.28\.0 - (\d{4}-\d{2}-\d{2}) \(tag `v0\.28\.0`\)", heading
+    )
     assert dated, heading
     datetime.date.fromisoformat(dated[1])
     assert headings[found[0] + 1].startswith("## 0.27.1 ")
     entry = plain(text.split(heading, 1)[1].split("\n## ", 1)[0])
-    for fact in ("g2-design-architecture", "/sdlc g2", "g2.exempt", "1.5.0", "Delta note"):
+    for fact in (
+        "g2-design-architecture",
+        "/sdlc g2",
+        "g2.exempt",
+        "1.5.0",
+        "Delta note",
+    ):
         assert fact in entry, fact
 
 
 def test_done_means_sdlc_md_reads_g2_live_here_and_starts_its_rest_row_at_g3():
     lines = read(ROOT / "SDLC.md").splitlines()
-    g1 = next(n for n, line in enumerate(lines) if line.startswith("| G1 requirements/spec |"))
+    g1 = next(
+        n for n, line in enumerate(lines) if line.startswith("| G1 requirements/spec |")
+    )
     assert lines[g1 + 1].startswith("| G2 design/architecture |"), lines[g1 + 1]
     assert f"| {GREEN} live here since kit 0.28.0" in lines[g1 + 1]
     assert "/sdlc g2" in lines[g1 + 1]
-    assert lines[g1 + 2] == (f"| G3-G10 + PL-DOC + PL-PIPE | see the kit registry | {RED} "
-                             "aspirational - enforcement lands via the kit's activation program |")
+    assert lines[g1 + 2] == (
+        f"| G3-G10 + PL-DOC + PL-PIPE | see the kit registry | {RED} "
+        "aspirational - enforcement lands via the kit's activation program |"
+    )
     template = read(ROOT / "skills" / "sdlc" / "templates" / "SDLC.md.template")
     assert "0.28.0" not in template and "| G2-G10 + " in template
 
 
 def test_done_means_the_readme_has_a_shipped_sdlc_g2_row():
-    held = [line for line in rows(read(ROOT / "README.md"), "|") if "`/sdlc g2`" in line]
+    held = [
+        line for line in rows(read(ROOT / "README.md"), "|") if "`/sdlc g2`" in line
+    ]
     assert held, "README.md has no /sdlc g2 row"
-    assert any("0.28.0" in line and line.endswith(f"| {GREEN} |") for line in held), held
+    assert any("0.28.0" in line and line.endswith(f"| {GREEN} |") for line in held), (
+        held
+    )
 
 
 def test_done_means_the_usage_index_has_a_row_for_the_g2_page():
@@ -654,12 +872,19 @@ def test_done_means_the_usage_index_has_a_row_for_the_g2_page():
 def test_done_means_the_g1_page_ends_on_sdlc_g2_where_g2_is_active_and_as_today_where_not():
     text = read(ROOT / "docs" / "usage" / "g1.md")
     lines = alone(text)
-    led = [line for line in lines if re.fullmatch(
-        r"G1 has passed for (\S+)\. Next step: /sdlc g2 \1\.", line)]
+    led = [
+        line
+        for line in lines
+        if re.fullmatch(r"G1 has passed for (\S+)\. Next step: /sdlc g2 \1\.", line)
+    ]
     assert led, "docs/usage/g1.md does not show the end that leads to /sdlc g2"
-    assert [line for line in lines if re.fullmatch(
-        r"G1 has passed for \S+\. Next step: the first unit's approve-tests\.", line)], \
-        "today's end stays"
+    assert [
+        line
+        for line in lines
+        if re.fullmatch(
+            r"G1 has passed for \S+\. Next step: the first unit's approve-tests\.", line
+        )
+    ], "today's end stays"
     words = plain(text)
     for fact in ("G2 is active", "G2 is not active"):
         assert fact in words, fact
@@ -676,52 +901,98 @@ def test_done_means_the_g2_page_shows_how_to_turn_g2_on_and_declare():
     for fact in ("specs/boundaries.yaml", "specs/threats/"):
         assert fact in words, fact
     # The threat model: its six STRIDE kinds, each with abuse cases or a reason.
-    for fact in ("spoofing", "tampering", "repudiation", "information disclosure",
-                 "denial of service", "elevation of privilege", "abuse_cases"):
+    for fact in (
+        "spoofing",
+        "tampering",
+        "repudiation",
+        "information disclosure",
+        "denial of service",
+        "elevation of privilege",
+        "abuse_cases",
+    ):
         assert fact in words.lower(), fact
-    assert re.search(r"\{contract\}/\{check\}|[a-z0-9-]+/SC\d+\.\d+", words), "a check's name"
+    assert re.search(r"\{contract\}/\{check\}|[a-z0-9-]+/SC\d+\.\d+", words), (
+        "a check's name"
+    )
 
 
 def test_done_means_the_g2_page_holds_the_review_the_red_record_the_refusals_and_both_ends():
     text = read(G2_PAGE)
     words = plain(text)
-    for fact in ("python -m taskcontract g2-record review",
-                 "python -m taskcontract g2-check", ".sdlc/g2/"):
+    for fact in (
+        "python -m taskcontract g2-record review",
+        "python -m taskcontract g2-check",
+        ".sdlc/g2/",
+    ):
         assert fact in words, fact
     # The red record: the run that writes it, and what it holds beside the red tests.
-    for fact in ("prove.py", "--list", "--unit", "--record", "behavior pin", "manual receipt"):
+    for fact in (
+        "prove.py",
+        "--list",
+        "--unit",
+        "--record",
+        "behavior pin",
+        "manual receipt",
+    ):
         assert fact in words, fact
-    for refusal in (r"cannot start: \S+ has not passed for \S+",
-                    r"cannot start green: it has no red record; prove its tests red first",
-                    r"cannot start green: \S+ changed after its red record; prove its tests "
-                    r"red again"):
+    for refusal in (
+        r"cannot start: \S+ has not passed for \S+",
+        r"cannot start green: it has no red record; prove its tests red first",
+        r"cannot start green: \S+ changed after its red record; prove its tests "
+        r"red again",
+    ):
         assert re.search(refusal, words), refusal
     lines = alone(text)
-    passed = [line for line in lines if re.fullmatch(
-        r"The design of \S+ has passed G2\. Next step: the first unit's approve-tests\.", line)]
-    failed = [line for line in lines if re.fullmatch(
-        r"The design of (\S+) has not passed G2\. Fix each line above, then run /sdlc g2 \1 "
-        r"again\.", line)]
+    passed = [
+        line
+        for line in lines
+        if re.fullmatch(
+            r"The design of \S+ has passed G2\. Next step: the first unit's approve-tests\.",
+            line,
+        )
+    ]
+    failed = [
+        line
+        for line in lines
+        if re.fullmatch(
+            r"The design of (\S+) has not passed G2\. Fix each line above, then run /sdlc g2 \1 "
+            r"again\.",
+            line,
+        )
+    ]
     assert passed and failed, "the two ends of /sdlc g2 stand alone on their lines"
 
 
 def test_done_means_the_g2_page_says_the_baseline_the_pins_mutation_and_the_free_path():
     held = blocks(read(G2_PAGE))
-    for facts in (("specs/baselines/", "before the first task", "only looks"),
-                  ("mutation", "question", "{file, old, new}", "Orchestrator"),
-                  ("scope_check.free_paths", ".sdlc/", "out of scope")):
+    for facts in (
+        ("specs/baselines/", "before the first task", "only looks"),
+        ("mutation", "question", "{file, old, new}", "Orchestrator"),
+        ("scope_check.free_paths", ".sdlc/", "out of scope"),
+    ):
         assert any(all(fact in block for fact in facts) for block in held), facts
 
 
 def test_done_means_the_g2_page_reads_each_condition_enforced_here_since_kit_0_28_0():
     text = read(GATE_PAGE)
-    for opening in ("### G2.1 Design-level", "### G2.2 Breaking-change", "### G2.3 ADR review",
-                    "### G2.4 Threat-model", "### G2.5 Spec-suite"):
-        section = opening + re.split(r"^##+ ", text.split(opening, 1)[1],
-                                     flags=re.MULTILINE)[0]
-        assert re.search(r"Lifecycle: .*enforced here since kit 0\.28\.0", plain(section)), opening
+    for opening in (
+        "### G2.1 Design-level",
+        "### G2.2 Breaking-change",
+        "### G2.3 ADR review",
+        "### G2.4 Threat-model",
+        "### G2.5 Spec-suite",
+    ):
+        section = (
+            opening
+            + re.split(r"^##+ ", text.split(opening, 1)[1], flags=re.MULTILINE)[0]
+        )
+        assert re.search(
+            r"Lifecycle: .*enforced here since kit 0\.28\.0", plain(section)
+        ), opening
         if opening.startswith("### G2.1"):
-            assert "to do" in plain(section), "G2.1 does not say a hard core reads to do"
+            assert "to do" in plain(section), (
+                "G2.1 does not say a hard core reads to do"
+            )
 
 
 def test_done_means_the_g2_gate_page_takes_the_changes_with_adr_0045_as_their_reason():
@@ -733,18 +1004,25 @@ def test_done_means_the_g2_gate_page_takes_the_changes_with_adr_0045_as_their_re
     red = plain(text.split("### G2.5 Spec-suite", 1)[1].split("\n## ", 1)[0])
     for fact in ("unit", "behavior pin", "manual receipt", "SC{n}.{m}"):
         assert fact in red, fact
-    for gone in ("fail or error - both count", "zero criterion tests pass", "fail-or-error"):
+    for gone in (
+        "fail or error - both count",
+        "zero criterion tests pass",
+        "fail-or-error",
+    ):
         assert gone not in red, gone
 
 
 def test_done_means_gates_md_says_g2s_enforcement_shipped_as_it_says_for_g1():
-    held = [block for block in
-            (plain(part) for part in re.split(r"\n[ \t]*\n", read(GATES)))
-            if "Deep page: gates/G2-design-architecture.md" in block]
+    held = [
+        block
+        for block in (plain(part) for part in re.split(r"\n[ \t]*\n", read(GATES)))
+        if "Deep page: gates/G2-design-architecture.md" in block
+    ]
     assert len(held) == 1
     assert held[0].endswith(
         "Enforcement shipped in kit 0.28.0 (0045): the venue is /sdlc g2, and enforced flips "
-        "per target at first live use, here with the 0.28.0 release."), held[0][-300:]
+        "per target at first live use, here with the 0.28.0 release."
+    ), held[0][-300:]
 
 
 def test_done_means_adr_0045_amends_0011_0031_and_0038():
@@ -762,19 +1040,25 @@ def test_done_means_adr_0045_amends_0011_0031_and_0038():
 
 
 def test_done_means_three_pages_say_that_g2_5_reads_whether_a_unit_is_done():
-    held = [block for block in blocks(read(ROOT / "docs" / "usage" / "the-tree.md"))
-            if ".sdlc/progress/<contract>.yaml" in block]
+    held = [
+        block
+        for block in blocks(read(ROOT / "docs" / "usage" / "the-tree.md"))
+        if ".sdlc/progress/<contract>.yaml" in block
+    ]
     assert held and "G2.5" in held[0], "the-tree.md"
     tree = rows(read(ROOT / "docs" / "components.md"), "| work tree |")
     assert len(tree) == 1 and "G2.5" in tree[0], "components.md"
-    assert any("G2.5" in block and "progress" in block for block in blocks(read(OPERATORS))), \
-        "operators.md"
+    assert any(
+        "G2.5" in block and "progress" in block for block in blocks(read(OPERATORS))
+    ), "operators.md"
 
 
 def test_done_means_the_pane_page_no_longer_says_the_kit_computes_nothing_at_g2():
     words = plain(read(ROOT / "docs" / "usage" / "the-pane.md"))
-    assert ("A feature's conditions at G3 to G10 read to do: the kit computes none of them "
-            "yet.") in words
+    assert (
+        "A feature's conditions at G3 to G10 read to do: the kit computes none of them "
+        "yet."
+    ) in words
     assert "G2's conditions" in words
 
 
@@ -783,12 +1067,13 @@ def test_done_means_operators_md_reads_g2s_venue_live_and_the_qa_verifier_writin
     assert rows(text, "| G2 design |") == [
         "| G2 design | `sdlc-spec` authors; G2.3 human | conversation flow + human sign-off | "
         f"{GREEN} venue live (/sdlc g2, kit 0.28.0, [0045](../decisions/{ADR_NAME})); "
-        "def registered |"]
-    verifier, = rows(text, "| QA verifier |")
+        "def registered |"
+    ]
+    (verifier,) = rows(text, "| QA verifier |")
     assert "red record" in verifier and "G2" in verifier, verifier
     assert "writes nothing" not in verifier
     # The definition still waits: each row and list entry on it names the third live flow.
-    spec, = rows(text, "| `sdlc-spec` |")
+    (spec,) = rows(text, "| `sdlc-spec` |")
     assert "first bound G2 authoring surface" in spec and "/sdlc g2" in spec, spec
     waiting = [block for block in blocks(text) if block.startswith("- sdlc-spec def")]
     assert len(waiting) == 1 and "/sdlc g2" in waiting[0], waiting

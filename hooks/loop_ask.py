@@ -49,8 +49,12 @@ def git_folder(cwd: str | None) -> Path | None:
     try:
         result = subprocess.run(
             ["git", "rev-parse", "--absolute-git-dir"],
-            cwd=cwd, capture_output=True, encoding="utf-8", errors="replace",
-            creationflags=NO_WINDOW)
+            cwd=cwd,
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+            creationflags=NO_WINDOW,
+        )
     except (OSError, ValueError):
         return None
     out = (result.stdout or "").strip()
@@ -65,7 +69,10 @@ def main() -> int:
             return 0
         folder = git_folder(event_cwd(data))
         if folder is not None and (folder / "sdlc-loop" / "loop.json").exists():
-            print(f"A session loop is on in this repo: this question is a stop. Run the stop rule (L3) in {PLUGIN}/skills/sdlc/flows/loop.md, then ask in a plain message that ends on the question.", file=sys.stderr)
+            print(
+                f"A session loop is on in this repo: this question is a stop. Run the stop rule (L3) in {PLUGIN}/skills/sdlc/flows/loop.md, then ask in a plain message that ends on the question.",
+                file=sys.stderr,
+            )
             return 2
     except Exception:
         return 0

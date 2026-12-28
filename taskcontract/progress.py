@@ -117,8 +117,9 @@ def parse(text: str) -> list[Record]:
         doc = yaml.safe_load(text)
     except yaml.YAMLError as exc:
         mark = getattr(exc, "problem_mark", None)
-        raise Malformed(f"YAML error at line {mark.line + 1}" if mark is not None
-                        else "YAML error") from None
+        raise Malformed(
+            f"YAML error at line {mark.line + 1}" if mark is not None else "YAML error"
+        ) from None
     if not isinstance(doc, dict):
         raise Malformed("not a mapping")
     records = doc.get("records")
@@ -152,12 +153,18 @@ def _record(n: int, raw) -> Record:
         raise Malformed(f"record {n} has no usable at")
     command, head, dirty = raw.get("command"), raw.get("head"), raw.get("dirty")
     by, reason = raw.get("by"), raw.get("reason")
-    return Record(item=item, at=at, state=state, run=run, expect=expect,
-                  command=command if isinstance(command, str) else None,
-                  head=head if isinstance(head, str) else None,
-                  dirty=dirty if isinstance(dirty, bool) else None,
-                  by=by if isinstance(by, str) else None,
-                  reason=reason if isinstance(reason, str) else None)
+    return Record(
+        item=item,
+        at=at,
+        state=state,
+        run=run,
+        expect=expect,
+        command=command if isinstance(command, str) else None,
+        head=head if isinstance(head, str) else None,
+        dirty=dirty if isinstance(dirty, bool) else None,
+        by=by if isinstance(by, str) else None,
+        reason=reason if isinstance(reason, str) else None,
+    )
 
 
 def instant(value) -> datetime | None:
@@ -185,8 +192,13 @@ def main_progress(args) -> int:
     `block` for a task step."""
     if args.action == "run":
         return run_check(Path(args.root), args.check, args.expect, args.argv)
-    return record_state(Path(args.root), args.action, args.item,
-                        by=getattr(args, "by", None), reason=getattr(args, "reason", None))
+    return record_state(
+        Path(args.root),
+        args.action,
+        args.item,
+        by=getattr(args, "by", None),
+        reason=getattr(args, "reason", None),
+    )
 
 
 def run_check(root: Path, check: str, expect: str, argv: list[str]) -> int:
@@ -200,8 +212,10 @@ def run_check(root: Path, check: str, expect: str, argv: list[str]) -> int:
     if target is None:
         return _refuse(_no_node(check))
     if target.level != "check":
-        return _refuse(f"{PROG}: '{check}' is a {_kind(target)}, not a check - "
-                       "run takes a check id")
+        return _refuse(
+            f"{PROG}: '{check}' is a {_kind(target)}, not a check - "
+            "run takes a check id"
+        )
     path = _path(root, check)
     try:
         doc = _existing(path)
@@ -215,8 +229,13 @@ def run_check(root: Path, check: str, expect: str, argv: list[str]) -> int:
         return _refuse(f"{PROG}: cannot start {command} ({exc.strerror or exc})")
     ended = _now()
     result = "green" if code == 0 else "red"
-    record = {"item": check, "run": result, "expect": expect,
-              "command": command, "head": head}
+    record = {
+        "item": check,
+        "run": result,
+        "expect": expect,
+        "command": command,
+        "head": head,
+    }
     if dirty is not None:
         record["dirty"] = dirty
     record["at"] = ended
@@ -226,8 +245,13 @@ def run_check(root: Path, check: str, expect: str, argv: list[str]) -> int:
     return 0 if result == expect else 1
 
 
-def record_state(root: Path, action: str, item_id: str,
-                 by: str | None = None, reason: str | None = None) -> int:
+def record_state(
+    root: Path,
+    action: str,
+    item_id: str,
+    by: str | None = None,
+    reason: str | None = None,
+) -> int:
     """Append one record for `start`, `done` or `block`: exit 0 when written,
     2 when refused.
 
@@ -248,11 +272,15 @@ def record_state(root: Path, action: str, item_id: str,
     if target is None:
         return _refuse(_no_node(item_id))
     if action == "done" and target.level not in ("task", *CLOSES):
-        return _refuse(f"{PROG}: '{item_id}' is a {_kind(target)}, not a task, unit or "
-                       "contract - done takes a task, unit or contract id")
+        return _refuse(
+            f"{PROG}: '{item_id}' is a {_kind(target)}, not a task, unit or "
+            "contract - done takes a task, unit or contract id"
+        )
     if action != "done" and target.level != "task":
-        return _refuse(f"{PROG}: '{item_id}' is a {_kind(target)}, not a task - "
-                       f"{action} takes a task id")
+        return _refuse(
+            f"{PROG}: '{item_id}' is a {_kind(target)}, not a task - "
+            f"{action} takes a task id"
+        )
     if action != "block":
         from . import g2  # g2 imports this module
 
@@ -261,12 +289,16 @@ def record_state(root: Path, action: str, item_id: str,
         unit = rest.split("/", 1)[0] or feature
         fault = g2.config_fault(root)
         if fault is not None:
-            return _refuse(f"{unit} cannot start: .sdlc/config.yaml cannot be read: {fault}")
+            return _refuse(
+                f"{unit} cannot start: .sdlc/config.yaml cannot be read: {fault}"
+            )
         if _g1_holds(items, item_id):
             return _refuse(f"{unit} cannot start: {G1} has not passed for {feature}")
         condition = _g2_holds(items, item_id)
         if condition is not None:
-            return _refuse(f"{unit} cannot start: {condition} has not passed for {feature}")
+            return _refuse(
+                f"{unit} cannot start: {condition} has not passed for {feature}"
+            )
         if target.level == "task" and item_id.rsplit("/", 1)[-1] == GREEN:
             line = g2.green_refusal(root, feature, unit)
             if line is not None:
@@ -275,10 +307,14 @@ def record_state(root: Path, action: str, item_id: str,
     if action == "done" and approval and not (by or "").strip():
         return _refuse(f"{PROG}: '{item_id}' is an approval - done needs --by <seat>")
     if action == "done" and not approval and by is not None:
-        return _refuse(f"{PROG}: '{item_id}' is not an approval - "
-                       "only approve-tests and approve-commit take --by")
+        return _refuse(
+            f"{PROG}: '{item_id}' is not an approval - "
+            "only approve-tests and approve-commit take --by"
+        )
     if action == "block" and not (reason or "").strip():
-        return _refuse(f"{PROG}: block needs --reason <text> - say why '{item_id}' is blocked")
+        return _refuse(
+            f"{PROG}: block needs --reason <text> - say why '{item_id}' is blocked"
+        )
     path = _path(root, item_id)
     try:
         doc = _existing(path)
@@ -319,10 +355,16 @@ def _verdict(items, item_id: str, gate: str):
     looked up under the feature's contract, since the verdicts of a feature
     named `gates` share their ids with the gate items."""
     feature = item_id.split("/", 1)[0]
-    return next((child for item in items
-                 if item.level == "contract" and item.id == feature
-                 for child in item.children
-                 if child.level == "verdict" and child.id == f"{feature}/{gate}"), None)
+    return next(
+        (
+            child
+            for item in items
+            if item.level == "contract" and item.id == feature
+            for child in item.children
+            if child.level == "verdict" and child.id == f"{feature}/{gate}"
+        ),
+        None,
+    )
 
 
 def _g1_holds(items, item_id: str) -> bool:
@@ -332,7 +374,9 @@ def _g1_holds(items, item_id: str) -> bool:
     from .tree import DONE, INACTIVE  # tree imports this module
 
     verdict = _verdict(items, item_id, G1)
-    return verdict is not None and INACTIVE not in verdict.marks and verdict.status != DONE
+    return (
+        verdict is not None and INACTIVE not in verdict.marks and verdict.status != DONE
+    )
 
 
 def _g2_holds(items, item_id: str) -> str | None:
@@ -347,8 +391,14 @@ def _g2_holds(items, item_id: str) -> str | None:
     if verdict is None or INACTIVE in verdict.marks:
         return None
     readings = {child.id.rsplit("/", 1)[-1]: child.status for child in verdict.children}
-    return next((condition for condition in g2.CONDITIONS
-                 if condition != g2.RED and readings.get(condition) != DONE), None)
+    return next(
+        (
+            condition
+            for condition in g2.CONDITIONS
+            if condition != g2.RED and readings.get(condition) != DONE
+        ),
+        None,
+    )
 
 
 def _kind(item) -> str:
@@ -419,8 +469,9 @@ def head_id(root: Path) -> str:
 def dirty_mark(root: Path) -> bool | None:
     """Whether a tracked file differs from `HEAD`, staged or not; untracked
     files never count. None outside git."""
-    result = run_git(root, "--no-optional-locks", "status", "--porcelain",
-                     "--untracked-files=no")
+    result = run_git(
+        root, "--no-optional-locks", "status", "--porcelain", "--untracked-files=no"
+    )
     if result is None or result.returncode != 0:
         return None
     return bool(result.stdout.strip())
@@ -429,8 +480,13 @@ def dirty_mark(root: Path) -> bool | None:
 def run_git(root: Path, *args: str) -> subprocess.CompletedProcess | None:
     """One git call at the root, its output captured; None when git cannot start."""
     try:
-        return subprocess.run(["git", *args], cwd=root, capture_output=True,
-                              encoding="utf-8", errors="replace")
+        return subprocess.run(
+            ["git", *args],
+            cwd=root,
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+        )
     except OSError:
         return None
 

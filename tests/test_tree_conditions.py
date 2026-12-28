@@ -56,20 +56,43 @@ KIT = Path(taskcontract.__file__).resolve().parent.parent
 GATES = KIT / "taskcontract" / "data" / "gates.yaml"
 USAGE = KIT / "USAGE.md"
 
-GREEN = "\U0001F7E2"
-TASK_KEYS = ["approve-tests", "write-tests", "prove-red", "green",
-             "approve-commit", "commit", "two-key"]
+GREEN = "\U0001f7e2"
+TASK_KEYS = [
+    "approve-tests",
+    "write-tests",
+    "prove-red",
+    "green",
+    "approve-commit",
+    "commit",
+    "two-key",
+]
 G0_CONDITIONS = ["G0.1", "G0.2", "G0.3"]
 G0_NAMES = ["Definition-of-ready", "Vocabulary coverage", "Unit confirmation"]
 G0_PAGE = "docs/gates/G0-planning-intake.md"
 G0_RULES = {
-    "G0.1": ["TC000", "TC001", "TC002", "TC003", "TC004", "TC005", "TC006", "TC007",
-             "TC008", "TC009", "TC013", "TC014", "TC015"],
+    "G0.1": [
+        "TC000",
+        "TC001",
+        "TC002",
+        "TC003",
+        "TC004",
+        "TC005",
+        "TC006",
+        "TC007",
+        "TC008",
+        "TC009",
+        "TC013",
+        "TC014",
+        "TC015",
+    ],
     "G0.2": ["TC010", "TC011", "TC012", "TC017", "W001"],
     "G0.3": ["TC016", "TC018"],
 }
-G1_LINES = [("G1.1", "Spec/schema linting"), ("G1.2", "Model checking"),
-            ("G1.3", "Criteria completeness + ambiguity review")]
+G1_LINES = [
+    ("G1.1", "Spec/schema linting"),
+    ("G1.2", "Model checking"),
+    ("G1.3", "Criteria completeness + ambiguity review"),
+]
 G2_RULES = {
     "G2.1": [],
     "G2.2": ["DA201", "DA202"],
@@ -79,28 +102,39 @@ G2_RULES = {
 }
 RULED = ("G0", "G1", "G2")  # the gates whose conditions list the codes each owns
 
-INTENT = ("A fixture contract for the conditions suite; its one unit carries "
-          "one sketch line.")
+INTENT = (
+    "A fixture contract for the conditions suite; its one unit carries one sketch line."
+)
 STATEMENT = "A fixture finding for the conditions suite."
 
 # The validator's messages the fixtures below provoke, as the tree prints them.
 MSG_BLOCKED = "dependency 'vendor-feed' unresolved (blocked-by: the vendor feed)"
-MSG_DRAFT_TERM = ("entity 'discount-code' is not ratified (status: draft) - draft does "
-                  "not resolve; ratify the term or fork the vocabulary task")
-MSG_UNCONFIRMED = ("unit 'u1-work' has no confirmed_by - the seat term 'intake-seat' is "
-                   "ratified here (seats: user); take the intake answer for this unit")
+MSG_DRAFT_TERM = (
+    "entity 'discount-code' is not ratified (status: draft) - draft does "
+    "not resolve; ratify the term or fork the vocabulary task"
+)
+MSG_UNCONFIRMED = (
+    "unit 'u1-work' has no confirmed_by - the seat term 'intake-seat' is "
+    "ratified here (seats: user); take the intake answer for this unit"
+)
 MSG_SHORT = "intent must be 40-1200 chars (got 10)"
 MSG_GHOST = "depends_on 'ghost' names no unit in this contract"
-MSG_ZZ = ("entity 'zz-draft' is not ratified (status: draft) - draft does not "
-          "resolve; ratify the term or fork the vocabulary task")
-MSG_AA = ("entity 'aa-missing' names no vocabulary term - fork a vocabulary task "
-          "(specs/vocabulary/aa-missing.yaml)")
+MSG_ZZ = (
+    "entity 'zz-draft' is not ratified (status: draft) - draft does not "
+    "resolve; ratify the term or fork the vocabulary task"
+)
+MSG_AA = (
+    "entity 'aa-missing' names no vocabulary term - fork a vocabulary task "
+    "(specs/vocabulary/aa-missing.yaml)"
+)
 
 # An item line: its indent, its id, its plain name when it has one
 # (project-tree o2), its status (a finding: its kind) in brackets, then the
 # rest. A diagnostic line: its indent, `- `, its text.
-ITEM = re.compile(r"^(?P<indent>(?:  )*)(?P<id>\S+)(?: (?P<name>.*?))? \[(?P<tag>[^\]]*)\]"
-                  r"(?P<rest>.*)$")
+ITEM = re.compile(
+    r"^(?P<indent>(?:  )*)(?P<id>\S+)(?: (?P<name>.*?))? \[(?P<tag>[^\]]*)\]"
+    r"(?P<rest>.*)$"
+)
 DIAGNOSTIC = re.compile(r"^(?P<indent>(?:  )*)- (?P<text>.*)$")
 CODE = re.compile(r"\b(?:TC\d{3}|W\d{3})\b")
 
@@ -118,10 +152,14 @@ def _isolated(tmp_path, monkeypatch):
 
 # --- the fixture repositories -------------------------------------------------
 
+
 def _unit(uid="u1-work", confirmed=True, depends_on=None):
-    unit = {"unit": "work for " + uid, "id": uid,
-            "done_means": "the work for " + uid + " is done",
-            "acceptance_sketch": ["verify the work holds (SC1.1)"]}
+    unit = {
+        "unit": "work for " + uid,
+        "id": uid,
+        "done_means": "the work for " + uid + " is done",
+        "acceptance_sketch": ["verify the work holds (SC1.1)"],
+    }
     if confirmed:
         unit["confirmed_by"] = ["user"]
     if depends_on is not None:
@@ -131,10 +169,16 @@ def _unit(uid="u1-work", confirmed=True, depends_on=None):
 
 def _contract(cid, units=None, **fields):
     """A contract that reads ready-green; a field given as None is dropped."""
-    doc = {"id": cid, "intent": INTENT, "scope": ["src/"], "non_goals": ["No other work"],
-           "decomposition": units if units is not None else [_unit()],
-           "dependencies": [], "entities": [],
-           "provenance": {"origin": "human-request"}}
+    doc = {
+        "id": cid,
+        "intent": INTENT,
+        "scope": ["src/"],
+        "non_goals": ["No other work"],
+        "decomposition": units if units is not None else [_unit()],
+        "dependencies": [],
+        "entities": [],
+        "provenance": {"origin": "human-request"},
+    }
     for key, value in fields.items():
         if value is None:
             doc.pop(key)
@@ -143,8 +187,9 @@ def _contract(cid, units=None, **fields):
     return doc
 
 
-BLOCKED_DEPENDENCY = [{"ref": "vendor-feed", "status": "blocked",
-                       "blocked_by": "the vendor\nfeed"}]  # a line break inside
+BLOCKED_DEPENDENCY = [
+    {"ref": "vendor-feed", "status": "blocked", "blocked_by": "the vendor\nfeed"}
+]  # a line break inside
 
 
 def _dump(path, doc):
@@ -153,22 +198,44 @@ def _dump(path, doc):
 
 
 def _config(root, gates, **more):
-    _dump(root / ".sdlc" / "config.yaml", {
-        "kit": "fixture", "adoption": "greenfield", "stack": "python",
-        "active_gates": list(gates), **more})
+    _dump(
+        root / ".sdlc" / "config.yaml",
+        {
+            "kit": "fixture",
+            "adoption": "greenfield",
+            "stack": "python",
+            "active_gates": list(gates),
+            **more,
+        },
+    )
 
 
 def _term(root, slug, status, **more):
-    _dump(root / "specs" / "vocabulary" / f"{slug}.yaml", {
-        "term": slug, "name": slug.replace("-", " ").capitalize(),
-        "definition": "A fixture term for the conditions suite.",
-        "kind": "entity", "status": status, "since": "2026-01-01", **more})
+    _dump(
+        root / "specs" / "vocabulary" / f"{slug}.yaml",
+        {
+            "term": slug,
+            "name": slug.replace("-", " ").capitalize(),
+            "definition": "A fixture term for the conditions suite.",
+            "kind": "entity",
+            "status": status,
+            "since": "2026-01-01",
+            **more,
+        },
+    )
 
 
 def _finding(root, slug, gate):
-    doc = {"finding": slug, "date": "2026-09-25", "kit_pinned": "v0.15.0",
-           "diagnostic": "none", "kind": "gap", "count": 1,
-           "statement": STATEMENT, "proposal": "none"}
+    doc = {
+        "finding": slug,
+        "date": "2026-09-25",
+        "kit_pinned": "v0.15.0",
+        "diagnostic": "none",
+        "kind": "gap",
+        "count": 1,
+        "statement": STATEMENT,
+        "proposal": "none",
+    }
     if gate is not None:
         doc["gate"] = gate
     _dump(root / ".sdlc" / "findings" / f"{slug}.yaml", doc)
@@ -189,11 +256,11 @@ def _repo(tmp_path, gates=("G0",)):
 
 # Each contract of the verdict repo: its G0 verdict and its conditions' statuses.
 READINGS = {
-    "drafted": ("to do", ["done", "to do", "done"]),        # draft-green, a G0.2 error
-    "parked": ("blocked", ["blocked", "done", "done"]),     # draft-green with TC003
-    "ready": ("done", ["done", "done", "done"]),            # ready-green
-    "short": ("failed", ["failed", "done", "done"]),        # draft-red
-    "unconfirmed": ("to do", ["done", "done", "to do"]),    # draft-green, a G0.3 error
+    "drafted": ("to do", ["done", "to do", "done"]),  # draft-green, a G0.2 error
+    "parked": ("blocked", ["blocked", "done", "done"]),  # draft-green with TC003
+    "ready": ("done", ["done", "done", "done"]),  # ready-green
+    "short": ("failed", ["failed", "done", "done"]),  # draft-red
+    "unconfirmed": ("to do", ["done", "done", "to do"]),  # draft-green, a G0.3 error
 }
 # The diagnostics each condition that is not done lists.
 DIAGNOSTICS = {
@@ -219,6 +286,7 @@ def _verdict_repo(tmp_path, gates=("G0",)):
 
 
 # --- driving the CLI and reading its print --------------------------------------
+
 
 def _call(argv, capsys):
     try:
@@ -246,9 +314,17 @@ def _print(root, capsys):
             continue
         item = ITEM.match(text)
         assert item, f"neither an item line nor a diagnostic line: {text!r}"
-        rows.append({"depth": len(item["indent"]) // 2, "id": item["id"], "tag": item["tag"],
-                     "name": item["name"], "rest": item["rest"], "line": text,
-                     "diagnostics": []})
+        rows.append(
+            {
+                "depth": len(item["indent"]) // 2,
+                "id": item["id"],
+                "tag": item["tag"],
+                "name": item["name"],
+                "rest": item["rest"],
+                "line": text,
+                "diagnostics": [],
+            }
+        )
     return rows, out, err
 
 
@@ -276,7 +352,7 @@ def _children(rows, parent):
     for i, row in enumerate(rows):
         if row["id"] == parent:
             found = []
-            for child in rows[i + 1:]:
+            for child in rows[i + 1 :]:
                 if child["depth"] <= row["depth"]:
                     break
                 if child["depth"] == row["depth"] + 1:
@@ -322,12 +398,15 @@ def _pages():
 
 # --- done_means: the gate list holds the 57 conditions ---------------------------
 
+
 def test_the_gate_list_gives_each_gate_its_conditions_in_its_pages_order():
     total = 0
     for gate in _gate_list():
         listed = gate.get("conditions")
         assert isinstance(listed, list), f"{gate['id']} lists no conditions"
-        assert [(c["id"], c["name"]) for c in listed] == _page_conditions(gate["page"]), gate["id"]
+        assert [(c["id"], c["name"]) for c in listed] == _page_conditions(
+            gate["page"]
+        ), gate["id"]
         for condition in listed:
             keys = {"id", "name", "rules"} if gate["id"] in RULED else {"id", "name"}
             assert set(condition) == keys, condition
@@ -375,21 +454,39 @@ def _built_with(module):
     of the module whose every return gives a literal at that place; a code
     built at runtime (an f-string, a join, a lookup) counts as unspelled."""
     tree = ast.parse(Path(module.__file__).read_text(encoding="utf-8"))
-    constants = {target.id: node.value.value for node in tree.body
-                 if isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant)
-                 and isinstance(node.value.value, str)
-                 for target in node.targets if isinstance(target, ast.Name)}
-    functions = {node.name: node for node in ast.walk(tree)
-                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
-    calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call)
-             and isinstance(node.func, ast.Name) and node.func.id == "Violation"]
+    constants = {
+        target.id: node.value.value
+        for node in tree.body
+        if isinstance(node, ast.Assign)
+        and isinstance(node.value, ast.Constant)
+        and isinstance(node.value.value, str)
+        for target in node.targets
+        if isinstance(target, ast.Name)
+    }
+    functions = {
+        node.name: node
+        for node in ast.walk(tree)
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+    }
+    calls = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Name)
+        and node.func.id == "Violation"
+    ]
     codes, unspelled = set(), []
     for func in functions.values():
         for call in ast.walk(func):
             if call not in calls:
                 continue
-            rule = call.args[2] if len(call.args) > 2 else next(
-                (word.value for word in call.keywords if word.arg == "rule"), None)
+            rule = (
+                call.args[2]
+                if len(call.args) > 2
+                else next(
+                    (word.value for word in call.keywords if word.arg == "rule"), None
+                )
+            )
             spelled = [_literal(rule, constants)]
             if spelled[0] is None:
                 spelled = _assigned(func, rule, constants, functions)
@@ -397,10 +494,17 @@ def _built_with(module):
                 unspelled.append(f"{Path(module.__file__).name}:{call.lineno}")
             else:
                 codes |= set(spelled)
-    placed = {call.lineno for func in functions.values() for call in ast.walk(func)
-              if call in calls}
-    unspelled += [f"{Path(module.__file__).name}:{call.lineno} (outside a function)"
-                  for call in calls if call.lineno not in placed]
+    placed = {
+        call.lineno
+        for func in functions.values()
+        for call in ast.walk(func)
+        if call in calls
+    }
+    unspelled += [
+        f"{Path(module.__file__).name}:{call.lineno} (outside a function)"
+        for call in calls
+        if call.lineno not in placed
+    ]
     return codes, unspelled
 
 
@@ -417,19 +521,28 @@ def _assigned(func, rule, constants, functions):
             if isinstance(target, ast.Name) and target.id == rule.id:
                 found.append(_literal(node.value, constants))
                 continue
-            places = [i for i, element in enumerate(getattr(target, "elts", []))
-                      if isinstance(element, ast.Name) and element.id == rule.id]
+            places = [
+                i
+                for i, element in enumerate(getattr(target, "elts", []))
+                if isinstance(element, ast.Name) and element.id == rule.id
+            ]
             for i in places:
                 value = node.value
-                callee = (functions.get(value.func.id) if isinstance(value, ast.Call)
-                          and isinstance(value.func, ast.Name) else None)
+                callee = (
+                    functions.get(value.func.id)
+                    if isinstance(value, ast.Call) and isinstance(value.func, ast.Name)
+                    else None
+                )
                 if callee is None:
                     found.append(None)
                     continue
-                found += [_literal(ret.value.elts[i], constants)
-                          if isinstance(ret.value, ast.Tuple) and len(ret.value.elts) > i
-                          else None
-                          for ret in ast.walk(callee) if isinstance(ret, ast.Return)]
+                found += [
+                    _literal(ret.value.elts[i], constants)
+                    if isinstance(ret.value, ast.Tuple) and len(ret.value.elts) > i
+                    else None
+                    for ret in ast.walk(callee)
+                    if isinstance(ret, ast.Return)
+                ]
     return found
 
 
@@ -450,38 +563,72 @@ def test_each_code_the_validator_emits_belongs_to_exactly_one_condition():
     emitted = _emitted()
     assert {"TC000", "TC003", "TC018", "W001"} <= emitted  # the reading works
     assert emitted == _named()  # each code the sources name is one a Violation carries
-    owners = Counter(code for gate in _gate_list() for condition in gate.get("conditions", [])
-                     for code in condition.get("rules", []))
+    owners = Counter(
+        code
+        for gate in _gate_list()
+        for condition in gate.get("conditions", [])
+        for code in condition.get("rules", [])
+    )
     assert all(count == 1 for count in owners.values()), owners
-    owned = {gate["id"]: {code for condition in gate.get("conditions", [])
-                          for code in condition.get("rules", [])} for gate in _gate_list()}
+    owned = {
+        gate["id"]: {
+            code
+            for condition in gate.get("conditions", [])
+            for code in condition.get("rules", [])
+        }
+        for gate in _gate_list()
+    }
     assert owned["G0"] == emitted  # a new code with no condition fails here
     # G1's codes are its own command's, RSnnn: none is a code the validator emits.
     assert owned["G1"] and all(re.fullmatch(r"RS\d{3}", code) for code in owned["G1"])
     # G2's are its own command's too, DAnnn.
     assert owned["G2"] and all(re.fullmatch(r"DA\d{3}", code) for code in owned["G2"])
     assert set(owners) == owned["G0"] | owned["G1"] | owned["G2"]
-    carriers = [c["id"] for gate in _gate_list() for c in gate.get("conditions", [])
-                if "rules" in c]
+    carriers = [
+        c["id"]
+        for gate in _gate_list()
+        for c in gate.get("conditions", [])
+        if "rules" in c
+    ]
     assert carriers == G0_CONDITIONS + [cid for cid, _ in G1_LINES] + list(G2_RULES)
 
 
 # --- SC2.1 the gates under a feature, and each gate's conditions ------------------
 
-def test_sc2_1_a_contract_shows_its_active_gates_then_the_next_gate_inactive(tmp_path, capsys):
+
+def test_sc2_1_a_contract_shows_its_active_gates_then_the_next_gate_inactive(
+    tmp_path, capsys
+):
     root = _repo(tmp_path)
     rows = _tree(root, capsys)
     assert _children(rows, "ready") == ["ready/G0", "ready/G1", "ready/u1-work"]
-    assert _row(rows, "ready/G1")["line"] == "  ready/G1 Requirements / Spec [to do] inactive"
-    assert _row(rows, "ready/G0")["rest"].startswith(" via ")  # active: no inactive mark
+    assert (
+        _row(rows, "ready/G1")["line"]
+        == "  ready/G1 Requirements / Spec [to do] inactive"
+    )
+    assert _row(rows, "ready/G0")["rest"].startswith(
+        " via "
+    )  # active: no inactive mark
     assert [row["id"] for row in rows if row["depth"] == 0] == ["gates/G0", "ready"]
     _config(root, ["G4", "G0"])
     rows = _tree(root, capsys)
-    assert _children(rows, "ready") == ["ready/G0", "ready/G4", "ready/G5", "ready/u1-work"]
+    assert _children(rows, "ready") == [
+        "ready/G0",
+        "ready/G4",
+        "ready/G5",
+        "ready/u1-work",
+    ]
     assert _row(rows, "ready/G4")["line"] == "  ready/G4 Pre-merge CI [to do]"
-    assert _row(rows, "ready/G5")["line"] == "  ready/G5 Integration / System [to do] inactive"
+    assert (
+        _row(rows, "ready/G5")["line"]
+        == "  ready/G5 Integration / System [to do] inactive"
+    )
     # the repository level shows the gates it showed before: the active ones
-    assert [row["id"] for row in rows if row["depth"] == 0] == ["gates/G0", "gates/G4", "ready"]
+    assert [row["id"] for row in rows if row["depth"] == 0] == [
+        "gates/G0",
+        "gates/G4",
+        "ready",
+    ]
 
 
 def test_sc2_1_with_no_active_gate_a_contract_shows_g0_inactive(tmp_path, capsys):
@@ -491,11 +638,14 @@ def test_sc2_1_with_no_active_gate_a_contract_shows_g0_inactive(tmp_path, capsys
         assert _children(rows, cid) == [f"{cid}/G0", f"{cid}/u1-work"], cid
         # inactive: to do, no validator run, and its conditions to do with nothing listed
         assert _row(rows, f"{cid}/G0")["line"] == (
-            f"  {cid}/G0 Planning / Intake [to do] inactive"), cid
-        for condition, name in zip(G0_CONDITIONS, G0_NAMES):
+            f"  {cid}/G0 Planning / Intake [to do] inactive"
+        ), cid
+        for condition, name in zip(G0_CONDITIONS, G0_NAMES, strict=True):
             row = _row(rows, f"{cid}/G0/{condition}")
             assert (row["line"], row["diagnostics"]) == (
-                f"    {cid}/G0/{condition} {name} [to do]", []), cid
+                f"    {cid}/G0/{condition} {name} [to do]",
+                [],
+            ), cid
     assert not any(row["id"].startswith("gates/") for row in rows)
 
 
@@ -504,7 +654,10 @@ def test_sc2_1_with_the_last_gate_active_no_inactive_gate_shows(tmp_path, capsys
     rows = _tree(root, capsys)
     assert _children(rows, "ready") == ["ready/G0", "ready/PL-PIPE", "ready/u1-work"]
     assert _children(rows, "ready/PL-PIPE") == [
-        "ready/PL-PIPE/PL-PIPE.1", "ready/PL-PIPE/PL-PIPE.2", "ready/PL-PIPE/PL-PIPE.3"]
+        "ready/PL-PIPE/PL-PIPE.1",
+        "ready/PL-PIPE/PL-PIPE.2",
+        "ready/PL-PIPE/PL-PIPE.3",
+    ]
     assert not any("inactive" in row["rest"].split() for row in rows)
 
 
@@ -520,13 +673,17 @@ def test_sc2_1_every_gate_opens_into_its_conditions_in_the_kit_order(tmp_path, c
         conditions = _page_conditions(page)
         total += len(conditions)
         for base in (f"gates/{gate}", f"ready/{gate}"):
-            assert _children(rows, base) == [f"{base}/{cid}" for cid, _ in conditions], base
+            assert _children(rows, base) == [
+                f"{base}/{cid}" for cid, _ in conditions
+            ], base
             for cid, name in conditions:
                 row = _row(rows, f"{base}/{cid}")
                 # a condition line carries its name and its status, no evidence
                 assert (row["name"], row["rest"]) == (name, ""), row["line"]
                 # the fixture declares nothing, so G2.2, G2.4 and G2.5 may fail
-                read = ("done", "to do", "failed") if gate == "G2" else ("done", "to do")
+                read = (
+                    ("done", "to do", "failed") if gate == "G2" else ("done", "to do")
+                )
                 assert row["tag"] in read, row["line"]
     assert total == 57
 
@@ -534,16 +691,22 @@ def test_sc2_1_every_gate_opens_into_its_conditions_in_the_kit_order(tmp_path, c
 def test_sc2_1_each_g0_condition_reads_its_status_from_its_own_rules(tmp_path, capsys):
     rows = _tree(_verdict_repo(tmp_path), capsys)
     for cid, (_, statuses) in READINGS.items():
-        assert _children(rows, f"{cid}/G0") == [f"{cid}/G0/{c}" for c in G0_CONDITIONS], cid
+        assert _children(rows, f"{cid}/G0") == [
+            f"{cid}/G0/{c}" for c in G0_CONDITIONS
+        ], cid
         assert [_tag(rows, f"{cid}/G0/{c}") for c in G0_CONDITIONS] == statuses, cid
 
 
 def test_sc2_1_a_warning_never_changes_a_status_and_never_shows(tmp_path, capsys):
     root = _repo(tmp_path)
-    _term(root, "old-term", "deprecated", sunset="2099-01-01")  # W001: inside its window
+    _term(
+        root, "old-term", "deprecated", sunset="2099-01-01"
+    )  # W001: inside its window
     _put(root, "warned", _contract("warned", entities=["old-term"]))
-    assert [v.rule for v in checker.validate_path(root / "specs" / "warned" / "contract.yaml")
-            ] == ["W001"]  # the fixture provokes the warning alone
+    assert [
+        v.rule
+        for v in checker.validate_path(root / "specs" / "warned" / "contract.yaml")
+    ] == ["W001"]  # the fixture provokes the warning alone
     rows, out, _ = _print(root, capsys)
     assert [_tag(rows, f"warned/G0/{c}") for c in G0_CONDITIONS] == ["done"] * 3
     assert _tag(rows, "warned/G0") == "done"
@@ -551,23 +714,51 @@ def test_sc2_1_a_warning_never_changes_a_status_and_never_shows(tmp_path, capsys
     assert "deprecated" not in out
 
 
-def test_sc2_1_an_inactive_gate_never_counts_toward_its_contracts_status(tmp_path, capsys):
+def test_sc2_1_an_inactive_gate_never_counts_toward_its_contracts_status(
+    tmp_path, capsys
+):
     root = _repo(tmp_path)
-    _dump(root / ".sdlc" / "progress" / "ready.yaml", {"records": [
-        {"item": "ready", "state": "done", "at": "2026-09-25T10:00:00Z", "head": "1a2b3c4"}]})
+    _dump(
+        root / ".sdlc" / "progress" / "ready.yaml",
+        {
+            "records": [
+                {
+                    "item": "ready",
+                    "state": "done",
+                    "at": "2026-09-25T10:00:00Z",
+                    "head": "1a2b3c4",
+                }
+            ]
+        },
+    )
     rows = _tree(root, capsys)
     assert _tag(rows, "ready/G0") == "done"
-    assert _row(rows, "ready/G1")["line"] == "  ready/G1 Requirements / Spec [to do] inactive"
+    assert (
+        _row(rows, "ready/G1")["line"]
+        == "  ready/G1 Requirements / Spec [to do] inactive"
+    )
     assert [_tag(rows, f"ready/G1/{c}") for c, _ in G1_LINES] == ["to do"] * 3
     # a closed contract; its drift mark (project-tree o3) before its evidence
     assert _row(rows, "ready")["line"].startswith(
-        "ready (no title) [done] no feature document at 1a2b3c4 | ")
+        "ready (no title) [done] no feature document at 1a2b3c4 | "
+    )
 
 
 def test_sc2_1_the_conditions_of_every_gate_but_g0_read_to_do(tmp_path, capsys):
     root = _repo(tmp_path, gates=("G0", "G3"))
-    _dump(root / ".sdlc" / "progress" / "ready.yaml", {"records": [
-        {"item": "ready", "state": "done", "at": "2026-09-25T10:00:00Z", "head": "1a2b3c4"}]})
+    _dump(
+        root / ".sdlc" / "progress" / "ready.yaml",
+        {
+            "records": [
+                {
+                    "item": "ready",
+                    "state": "done",
+                    "at": "2026-09-25T10:00:00Z",
+                    "head": "1a2b3c4",
+                }
+            ]
+        },
+    )
     rows = _tree(root, capsys)
     assert [_tag(rows, f"ready/G0/{c}") for c in G0_CONDITIONS] == ["done"] * 3
     for base, gate in (("ready/G3", "G3"), ("ready/G4", "G4"), ("gates/G3", "G3")):
@@ -581,15 +772,19 @@ def test_sc2_1_the_conditions_of_every_gate_but_g0_read_to_do(tmp_path, capsys):
 
 # --- SC2.2 what the rules report, and the findings under a condition --------------
 
+
 def test_sc2_2_a_condition_not_done_lists_each_diagnostic_on_its_own_line_without_its_code(
-        tmp_path, capsys):
+    tmp_path, capsys
+):
     rows, out, _ = _print(_verdict_repo(tmp_path), capsys)
     lines = out.splitlines()
     for rid, messages in DIAGNOSTICS.items():
         row = _row(rows, rid)
         assert row["diagnostics"] == messages, rid
         at = lines.index(row["line"])
-        assert lines[at + 1:at + 1 + len(messages)] == [f"      - {m}" for m in messages], rid
+        assert lines[at + 1 : at + 1 + len(messages)] == [
+            f"      - {m}" for m in messages
+        ], rid
     assert CODE.findall(out) == []  # no code on any line
 
 
@@ -597,35 +792,50 @@ def test_sc2_2_a_done_condition_lists_no_diagnostic(tmp_path, capsys):
     rows, out, _ = _print(_verdict_repo(tmp_path), capsys)
     lines = out.splitlines()
     at = lines.index(_row(rows, "ready/G0")["line"])
-    assert lines[at + 1:at + 5] == [
+    assert lines[at + 1 : at + 5] == [
         "    ready/G0/G0.1 Definition-of-ready [done]",
         "    ready/G0/G0.2 Vocabulary coverage [done]",
         "    ready/G0/G0.3 Unit confirmation [done]",
-        "  ready/G1 Requirements / Spec [to do] inactive"]
+        "  ready/G1 Requirements / Spec [to do] inactive",
+    ]
     done = [row for row in rows if "/G0/G0." in row["id"] and row["tag"] == "done"]
     assert len(done) == 11 and all(row["diagnostics"] == [] for row in done)
 
 
 def test_sc2_2_a_failed_condition_lists_the_draft_profiles_messages_and_any_other_the_ready(
-        tmp_path, capsys):
+    tmp_path, capsys
+):
     root = _repo(tmp_path)
     _term(root, "discount-code", "draft")
     # draft: TC007; ready: TC003 and TC007 (G0.1), TC011 (G0.2)
-    _put(root, "mixed", _contract("mixed", intent="Too short.",
-                                  dependencies=BLOCKED_DEPENDENCY,
-                                  entities=["discount-code"]))
+    _put(
+        root,
+        "mixed",
+        _contract(
+            "mixed",
+            intent="Too short.",
+            dependencies=BLOCKED_DEPENDENCY,
+            entities=["discount-code"],
+        ),
+    )
     rows = _tree(root, capsys)
     assert _tag(rows, "mixed/G0") == "failed"
-    assert [(_tag(rows, f"mixed/G0/{c}"), _row(rows, f"mixed/G0/{c}")["diagnostics"])
-            for c in G0_CONDITIONS] == [
-        ("failed", [MSG_SHORT]),        # the draft profile's messages: no TC003
-        ("to do", [MSG_DRAFT_TERM]),    # the ready profile's
-        ("done", [])]
+    assert [
+        (_tag(rows, f"mixed/G0/{c}"), _row(rows, f"mixed/G0/{c}")["diagnostics"])
+        for c in G0_CONDITIONS
+    ] == [
+        ("failed", [MSG_SHORT]),  # the draft profile's messages: no TC003
+        ("to do", [MSG_DRAFT_TERM]),  # the ready profile's
+        ("done", []),
+    ]
 
 
 def test_sc2_2_a_message_holding_a_line_break_prints_on_one_line(tmp_path, capsys):
     root = _verdict_repo(tmp_path)
-    raw = [v.message for v in checker.validate_path(root / "specs" / "parked" / "contract.yaml")]
+    raw = [
+        v.message
+        for v in checker.validate_path(root / "specs" / "parked" / "contract.yaml")
+    ]
     assert raw == ["dependency 'vendor-feed' unresolved (blocked-by: the vendor\nfeed)"]
     rows, out, _ = _print(root, capsys)
     assert _row(rows, "parked/G0/G0.1")["diagnostics"] == [MSG_BLOCKED]
@@ -633,14 +843,26 @@ def test_sc2_2_a_message_holding_a_line_break_prints_on_one_line(tmp_path, capsy
 
 
 def test_sc2_2_diagnostics_keep_the_validators_order_and_a_repeated_message_prints_once(
-        tmp_path, capsys):
+    tmp_path, capsys
+):
     root = _repo(tmp_path)
     _term(root, "zz-draft", "draft")
     # two units name the same missing unit: TC014 twice, in the same words
-    _put(root, "ordered", _contract(
-        "ordered", [_unit("u1-work", depends_on=["ghost"]), _unit("u2-more", depends_on=["ghost"])],
-        entities=["zz-draft", "aa-missing"]))
-    draft = checker.validate_path(root / "specs" / "ordered" / "contract.yaml", profile="draft")
+    _put(
+        root,
+        "ordered",
+        _contract(
+            "ordered",
+            [
+                _unit("u1-work", depends_on=["ghost"]),
+                _unit("u2-more", depends_on=["ghost"]),
+            ],
+            entities=["zz-draft", "aa-missing"],
+        ),
+    )
+    draft = checker.validate_path(
+        root / "specs" / "ordered" / "contract.yaml", profile="draft"
+    )
     assert [v.message for v in draft] == [MSG_GHOST, MSG_GHOST]
     rows = _tree(root, capsys)
     assert _row(rows, "ordered/G0/G0.1")["diagnostics"] == [MSG_GHOST]
@@ -649,20 +871,29 @@ def test_sc2_2_diagnostics_keep_the_validators_order_and_a_repeated_message_prin
 
 
 def test_sc2_2_a_finding_that_names_a_condition_stands_once_under_it_for_the_repository(
-        tmp_path, capsys):
+    tmp_path, capsys
+):
     root = _verdict_repo(tmp_path)
-    _finding(root, "slow-loop", "G3.1")   # a condition of G3, a gate not active
+    _finding(root, "slow-loop", "G3.1")  # a condition of G3, a gate not active
     _finding(root, "tidy-terms", "G0.2")  # a condition of G0, the active gate
     rows = _tree(root, capsys)
     assert _row(rows, "gates/G3")["line"] == "gates/G3 Implementation [to do] inactive"
-    assert _children(rows, "gates/G3") == ["gates/G3/G3.1", "gates/G3/G3.2", "gates/G3/G3.3"]
+    assert _children(rows, "gates/G3") == [
+        "gates/G3/G3.1",
+        "gates/G3/G3.2",
+        "gates/G3/G3.3",
+    ]
     assert _children(rows, "gates/G3/G3.1") == ["gates/G3/G3.1/slow-loop"]
     assert _children(rows, "gates/G0/G0.2") == ["gates/G0/G0.2/tidy-terms"]
     assert _row(rows, "gates/G3/G3.1")["line"] == "  gates/G3/G3.1 Formatter [to do]"
     # the roll-up of G0.2 across the verdicts (tree-first-level t1), never the finding
-    assert _row(rows, "gates/G0/G0.2")["line"] == "  gates/G0/G0.2 Vocabulary coverage [doing]"
+    assert (
+        _row(rows, "gates/G0/G0.2")["line"]
+        == "  gates/G0/G0.2 Vocabulary coverage [doing]"
+    )
     assert _row(rows, "gates/G3/G3.1/slow-loop")["line"] == (
-        f"    gates/G3/G3.1/slow-loop {STATEMENT} [kind: gap] gate: G3.1")
+        f"    gates/G3/G3.1/slow-loop {STATEMENT} [kind: gap] gate: G3.1"
+    )
     for slug in ("slow-loop", "tidy-terms"):
         printed = [rid for rid in _ids(rows) if rid.endswith("/" + slug)]
         assert len(printed) == 1, printed  # once, and never under a feature
@@ -670,43 +901,63 @@ def test_sc2_2_a_finding_that_names_a_condition_stands_once_under_it_for_the_rep
 
 
 def test_sc2_2_a_finding_that_names_its_gate_or_an_unlisted_condition_stands_after_the_conditions(
-        tmp_path, capsys):
+    tmp_path, capsys
+):
     root = _repo(tmp_path)
-    _finding(root, "stale-pin", "G0")    # the gate itself
-    _finding(root, "odd-one", "G3.9")    # a condition G3 does not list
-    _finding(root, "strange", "X1.1")    # a gate the kit's list lacks
+    _finding(root, "stale-pin", "G0")  # the gate itself
+    _finding(root, "odd-one", "G3.9")  # a condition G3 does not list
+    _finding(root, "strange", "X1.1")  # a gate the kit's list lacks
     _finding(root, "idea", "none")
     rows = _tree(root, capsys)
     assert _children(rows, "gates/G0") == [
-        "gates/G0/G0.1", "gates/G0/G0.2", "gates/G0/G0.3", "gates/G0/stale-pin"]
+        "gates/G0/G0.1",
+        "gates/G0/G0.2",
+        "gates/G0/G0.3",
+        "gates/G0/stale-pin",
+    ]
     assert _children(rows, "gates/G3") == [
-        "gates/G3/G3.1", "gates/G3/G3.2", "gates/G3/G3.3", "gates/G3/odd-one"]
+        "gates/G3/G3.1",
+        "gates/G3/G3.2",
+        "gates/G3/G3.3",
+        "gates/G3/odd-one",
+    ]
     assert _children(rows, "gates/X1") == ["gates/X1/strange"]
     assert _children(rows, "gates/none") == ["gates/none/idea"]
     assert _row(rows, "gates/G3/odd-one")["line"] == (
-        f"  gates/G3/odd-one {STATEMENT} [kind: gap] gate: G3.9")
+        f"  gates/G3/odd-one {STATEMENT} [kind: gap] gate: G3.9"
+    )
 
 
 def test_sc2_2_the_query_prints_a_condition_as_it_prints_a_gate_without_diagnostics(
-        tmp_path, capsys):
+    tmp_path, capsys
+):
     root = _verdict_repo(tmp_path)
     _finding(root, "slow-loop", "G3.1")
     expected = {
         # the name on the first line, after the id; no summary line (project-tree o2)
-        "drafted/G0/G0.2": ("drafted/G0/G0.2 Vocabulary coverage [to do]\n"
-                            f"page: {G0_PAGE}\n"),
-        "short/G0/G0.1": ("short/G0/G0.1 Definition-of-ready [failed]\n"
-                          f"page: {G0_PAGE}\n"),
-        "ready/G1/G1.1": ("ready/G1/G1.1 Spec/schema linting [to do]\n"
-                          "page: docs/gates/G1-requirements-spec.md\n"),
-        "gates/G3/G3.1": ("gates/G3/G3.1 Formatter [to do]\n"
-                          "page: docs/gates/G3-implementation.md\n"),
-        "ready/G1": ("ready/G1 Requirements / Spec [to do] inactive\n"
-                     "file: specs/ready/contract.yaml:1\n"
-                     "page: docs/gates/G1-requirements-spec.md\n"),
-        "gates/G3/G3.1/slow-loop": (f"gates/G3/G3.1/slow-loop {STATEMENT} [kind: gap]\n"
-                                    "gate: G3.1\n"
-                                    "file: .sdlc/findings/slow-loop.yaml:1\n"),
+        "drafted/G0/G0.2": (
+            f"drafted/G0/G0.2 Vocabulary coverage [to do]\npage: {G0_PAGE}\n"
+        ),
+        "short/G0/G0.1": (
+            f"short/G0/G0.1 Definition-of-ready [failed]\npage: {G0_PAGE}\n"
+        ),
+        "ready/G1/G1.1": (
+            "ready/G1/G1.1 Spec/schema linting [to do]\n"
+            "page: docs/gates/G1-requirements-spec.md\n"
+        ),
+        "gates/G3/G3.1": (
+            "gates/G3/G3.1 Formatter [to do]\npage: docs/gates/G3-implementation.md\n"
+        ),
+        "ready/G1": (
+            "ready/G1 Requirements / Spec [to do] inactive\n"
+            "file: specs/ready/contract.yaml:1\n"
+            "page: docs/gates/G1-requirements-spec.md\n"
+        ),
+        "gates/G3/G3.1/slow-loop": (
+            f"gates/G3/G3.1/slow-loop {STATEMENT} [kind: gap]\n"
+            "gate: G3.1\n"
+            "file: .sdlc/findings/slow-loop.yaml:1\n"
+        ),
     }
     for node, block in expected.items():
         assert _query(root, capsys, node) == (0, block, ""), node
@@ -714,18 +965,26 @@ def test_sc2_2_the_query_prints_a_condition_as_it_prints_a_gate_without_diagnost
 
 # --- SC2.3 the G0 verdict still reads from the validator ---------------------------
 
+
 def _verdict_line(cid, status):
-    return (f"  {cid}/G0 Planning / Intake [{status}] via python -m taskcontract validate "
-            f"specs/{cid}/contract.yaml --profile ready at no commit")
+    return (
+        f"  {cid}/G0 Planning / Intake [{status}] via python -m taskcontract validate "
+        f"specs/{cid}/contract.yaml --profile ready at no commit"
+    )
 
 
 def test_sc2_3_the_g0_verdict_still_reads_from_the_validator_above_its_conditions(
-        tmp_path, capsys):
+    tmp_path, capsys
+):
     rows = _tree(_verdict_repo(tmp_path), capsys)
     for cid, (verdict, _) in READINGS.items():
         assert _row(rows, f"{cid}/G0")["line"] == _verdict_line(cid, verdict), cid
-        assert _row(rows, f"{cid}/G0")["diagnostics"] == []  # the verdict lists none itself
-        assert _children(rows, f"{cid}/G0") == [f"{cid}/G0/{c}" for c in G0_CONDITIONS], cid
+        assert (
+            _row(rows, f"{cid}/G0")["diagnostics"] == []
+        )  # the verdict lists none itself
+        assert _children(rows, f"{cid}/G0") == [
+            f"{cid}/G0/{c}" for c in G0_CONDITIONS
+        ], cid
 
 
 def _agreement(statuses):
@@ -739,9 +998,16 @@ def _agreement(statuses):
 
 def test_sc2_3_the_g0_verdict_agrees_with_its_conditions(tmp_path, capsys):
     root = _verdict_repo(tmp_path)
-    _put(root, "mixed", _contract("mixed", intent="Too short.",
-                                  dependencies=BLOCKED_DEPENDENCY,
-                                  entities=["discount-code"]))
+    _put(
+        root,
+        "mixed",
+        _contract(
+            "mixed",
+            intent="Too short.",
+            dependencies=BLOCKED_DEPENDENCY,
+            entities=["discount-code"],
+        ),
+    )
     _put(root, "undeclared", _contract("undeclared", entities=None))  # TC017 at ready
     rows = _tree(root, capsys)
     seen = set()
@@ -756,42 +1022,59 @@ def test_sc2_3_the_g0_verdict_agrees_with_its_conditions(tmp_path, capsys):
 
 # --- the USAGE section -------------------------------------------------------------
 
+
 def _section_nine():
     text = usage_text(USAGE)
     start = text.index("\n## 9. ")
-    return text[start:text.index("\n## 10. ", start)]
+    return text[start : text.index("\n## 10. ", start)]
 
 
 def test_usage_marks_its_project_tree_subsections_green_and_its_example_is_the_tree(
-        tmp_path, capsys):
+    tmp_path, capsys
+):
     section = _section_nine()
     headings = [text for text in section.splitlines() if text.startswith("### ")]
     first = headings.index(f"### Gates and their conditions {GREEN}")
-    assert headings[first:first + 5] == [
-        f"### {name} {GREEN}" for name in (
-            "Gates and their conditions", "Plain names and titles",
-            "Drift from the feature document", "Blocked and waiting, named",
-            "The interactive pane")]
+    assert headings[first : first + 5] == [
+        f"### {name} {GREEN}"
+        for name in (
+            "Gates and their conditions",
+            "Plain names and titles",
+            "Drift from the feature document",
+            "Blocked and waiting, named",
+            "The interactive pane",
+        )
+    ]
     # every mark green at the release (project-tree o7), up to the first subsection
     # a later contract appends red (tree-first-level's, at pass zero)
-    reds = [text for text in section.splitlines()
-            if text.startswith("### ") and "\U0001F534" in text]
+    reds = [
+        text
+        for text in section.splitlines()
+        if text.startswith("### ") and "\U0001f534" in text
+    ]
     start = section.index(f"### Gates and their conditions {GREEN}")
     end = section.index(reds[0]) if reds else len(section)
-    assert "\U0001F534" not in section[start:end]
-    part = section[section.index(f"### Gates and their conditions {GREEN}"):]
+    assert "\U0001f534" not in section[start:end]
+    part = section[section.index(f"### Gates and their conditions {GREEN}") :]
     example = part.split("```\n", 2)[1].splitlines()
     # the contract line opens on its id and its title, then its status (project-tree
     # o2), then its drift mark before intake writes the Ready row (project-tree o3)
     assert example[0] == (
         'apply-discount Apply one discount code per order [to do] no "Ready:" row '
-        "doc: docs/features/apply-discount.md | Checkout applies one discount code per order.")
+        "doc: docs/features/apply-discount.md | Checkout applies one discount code per order."
+    )
     root = _repo(tmp_path)
     _term(root, "discount-code", "draft")
-    _put(root, "apply-discount", _contract(
-        "apply-discount", title="Apply one discount code per order",
-        intent="Checkout applies one discount code per order.",
-        entities=["discount-code"]))
+    _put(
+        root,
+        "apply-discount",
+        _contract(
+            "apply-discount",
+            title="Apply one discount code per order",
+            intent="Checkout applies one discount code per order.",
+            entities=["discount-code"],
+        ),
+    )
     # the feature document, its revision table signed but not yet read by intake
     document = root / "docs" / "features" / "apply-discount.md"
     document.parent.mkdir(parents=True)
@@ -799,7 +1082,9 @@ def test_usage_marks_its_project_tree_subsections_green_and_its_example_is_the_t
         "| Revision Date | Revised By | Changes Made |\n| :-: | :-: | :-- |\n"
         "| 2026-09-24 | user | r1: Created through an interview |\n"
         "| 2026-09-24 | user | r2: The request half finished; signed by the PO seat |\n"
-        "\n# apply-discount - Apply one discount code per order\n", encoding="utf-8")
+        "\n# apply-discount - Apply one discount code per order\n",
+        encoding="utf-8",
+    )
     _, out, _ = _print(root, capsys)
     lines = out.splitlines()
     tops = [text for text in lines if text.startswith("apply-discount ")]
@@ -807,30 +1092,53 @@ def test_usage_marks_its_project_tree_subsections_green_and_its_example_is_the_t
     at = lines.index(tops[0])
     # the whole example, the contract line included, line for line
     wanted = [re.sub(r" at 1a2b3c4$", " at no commit", text) for text in example]
-    assert lines[at:at + len(example)] == wanted
+    assert lines[at : at + len(example)] == wanted
 
 
 # --- ruling: progress refuses a condition ----------------------------------------------
 
+
 def _snapshot(root):
-    return {str(p.relative_to(root)): (p.is_dir(), p.stat().st_size, p.stat().st_mtime_ns)
-            for p in root.rglob("*")}
+    return {
+        str(p.relative_to(root)): (p.is_dir(), p.stat().st_size, p.stat().st_mtime_ns)
+        for p in root.rglob("*")
+    }
 
 
-def test_progress_refuses_a_condition_id_naming_its_kind_and_writes_nothing(tmp_path, capsys):
+def test_progress_refuses_a_condition_id_naming_its_kind_and_writes_nothing(
+    tmp_path, capsys
+):
     root = _repo(tmp_path)
     before = _snapshot(root)
     for node in ("ready/G0/G0.1", "ready/G1/G1.2", "gates/G0/G0.3"):
         calls = [
-            (["progress", "done", node, "--root", str(root)],
-             f"taskcontract progress: '{node}' is a condition, not a task, unit or contract"
-             " - done takes a task, unit or contract id\n"),
-            (["progress", "start", node, "--root", str(root)],
-             f"taskcontract progress: '{node}' is a condition, not a task - start takes a task id\n"),
-            (["progress", "block", node, "--reason", "waiting", "--root", str(root)],
-             f"taskcontract progress: '{node}' is a condition, not a task - block takes a task id\n"),
-            (["progress", "run", node, "--root", str(root), "--", "python", "-c", "pass"],
-             f"taskcontract progress: '{node}' is a condition, not a check - run takes a check id\n"),
+            (
+                ["progress", "done", node, "--root", str(root)],
+                f"taskcontract progress: '{node}' is a condition, not a task, unit or contract"
+                " - done takes a task, unit or contract id\n",
+            ),
+            (
+                ["progress", "start", node, "--root", str(root)],
+                f"taskcontract progress: '{node}' is a condition, not a task - start takes a task id\n",
+            ),
+            (
+                ["progress", "block", node, "--reason", "waiting", "--root", str(root)],
+                f"taskcontract progress: '{node}' is a condition, not a task - block takes a task id\n",
+            ),
+            (
+                [
+                    "progress",
+                    "run",
+                    node,
+                    "--root",
+                    str(root),
+                    "--",
+                    "python",
+                    "-c",
+                    "pass",
+                ],
+                f"taskcontract progress: '{node}' is a condition, not a check - run takes a check id\n",
+            ),
         ]
         for argv, refusal in calls:
             assert _call(argv, capsys) == (2, "", refusal), argv
@@ -839,8 +1147,10 @@ def test_progress_refuses_a_condition_id_naming_its_kind_and_writes_nothing(tmp_
 
 # --- existing behavior holds with the new items ----------------------------------------
 
+
 def test_the_whole_tree_prints_every_item_and_exits_0_beside_an_unreadable_source(
-        tmp_path, capsys):
+    tmp_path, capsys
+):
     root = _verdict_repo(tmp_path)
     broken = root / "specs" / "broken" / "contract.yaml"
     broken.parent.mkdir(parents=True)
@@ -849,19 +1159,27 @@ def test_the_whole_tree_prints_every_item_and_exits_0_beside_an_unreadable_sourc
     listed.parent.mkdir(parents=True)
     listed.write_text("- one\n- two\n", encoding="utf-8")  # parses, but not a mapping
     (root / ".sdlc" / "findings").mkdir(parents=True)
-    (root / ".sdlc" / "findings" / "garbled.yaml").write_text("gate: [unclosed\n", encoding="utf-8")
+    (root / ".sdlc" / "findings" / "garbled.yaml").write_text(
+        "gate: [unclosed\n", encoding="utf-8"
+    )
     rows, out, err = _print(root, capsys)  # every line an item or a diagnostic line
     assert err.splitlines() == [  # one line per source, as before
         "taskcontract tree: unreadable finding: .sdlc/findings/garbled.yaml (YAML error at line 2)",
         "taskcontract tree: unreadable contract: specs/broken/contract.yaml (YAML error at line 2)",
-        "taskcontract tree: unreadable contract: specs/listed/contract.yaml (not a mapping)"]
+        "taskcontract tree: unreadable contract: specs/listed/contract.yaml (not a mapping)",
+    ]
     # G0.1 fails from the validator; the joins behind G0.2 and G0.3 never ran on
     # a contract the tree cannot read as a mapping, so those read to do, never done
     for cid in ("broken", "listed"):
         assert [_tag(rows, f"{cid}/G0/{c}") for c in G0_CONDITIONS] == [
-            "failed", "to do", "to do"], cid
+            "failed",
+            "to do",
+            "to do",
+        ], cid
         assert _tag(rows, f"{cid}/G0") == "failed", cid
-        assert [_row(rows, f"{cid}/G0/{c}")["diagnostics"] for c in ("G0.2", "G0.3")] == [[], []]
+        assert [
+            _row(rows, f"{cid}/G0/{c}")["diagnostics"] for c in ("G0.2", "G0.3")
+        ] == [[], []]
     # the validator's multi-line YAML message prints on one line
     (message,) = _row(rows, "broken/G0/G0.1")["diagnostics"]
     assert message.startswith("unreadable contract: ")
@@ -876,11 +1194,17 @@ def _first(row):
     """The query's first line for a row of the whole tree: its line cut
     after the evidence, so its id, its plain name, its tag, its marks and its
     evidence, without its links, doc and summary."""
-    return (row["id"] + (f" {row['name']}" if row["name"] else "") + f" [{row['tag']}]"
-            + _LINKED.sub("", row["rest"].partition(" | ")[0]))
+    return (
+        row["id"]
+        + (f" {row['name']}" if row["name"] else "")
+        + f" [{row['tag']}]"
+        + _LINKED.sub("", row["rest"].partition(" | ")[0])
+    )
 
 
-def test_every_id_the_tree_prints_answers_as_a_query_in_at_most_seven_lines(tmp_path, capsys):
+def test_every_id_the_tree_prints_answers_as_a_query_in_at_most_seven_lines(
+    tmp_path, capsys
+):
     root = _repo(tmp_path)
     _term(root, "discount-code", "draft")
     _put(root, "drafted", _contract("drafted", entities=["discount-code"]))
@@ -890,8 +1214,13 @@ def test_every_id_the_tree_prints_answers_as_a_query_in_at_most_seven_lines(tmp_
     rows, _, _ = _print(root, capsys)
     ids = _ids(rows)
     assert len(ids) == len(set(ids))
-    for rid in ("gates/G0/G0.1", "gates/G3/G3.1/slow-loop", "gates/G0/stale-pin",
-                "drafted/G0/G0.2", "short/G1/G1.3"):
+    for rid in (
+        "gates/G0/G0.1",
+        "gates/G3/G3.1/slow-loop",
+        "gates/G0/stale-pin",
+        "drafted/G0/G0.2",
+        "short/G1/G1.3",
+    ):
         assert rid in ids, rid
     for row in rows:
         code, out, err = _query(root, capsys, row["id"])

@@ -90,9 +90,14 @@ def run_command(argv, cwd=None):
     if "report-metadata" in argv:
         return run_report(argv, cwd)
     try:
-        done = subprocess.run(argv, stdin=subprocess.DEVNULL,
-                              stdout=subprocess.PIPE, encoding="utf-8",
-                              errors="replace", cwd=cwd)
+        done = subprocess.run(
+            argv,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            encoding="utf-8",
+            errors="replace",
+            cwd=cwd,
+        )
     except OSError:
         return 127, ""
     return done.returncode, done.stdout or ""
@@ -108,8 +113,9 @@ def run_report(argv, cwd=None):
     try:
         try:
             with os.fdopen(handle, "wb") as out:
-                child = subprocess.Popen(argv, stdin=subprocess.DEVNULL,
-                                         stdout=out, cwd=cwd)
+                child = subprocess.Popen(
+                    argv, stdin=subprocess.DEVNULL, stdout=out, cwd=cwd
+                )
         except OSError:
             return 127, ""
         try:
@@ -193,9 +199,10 @@ def claude_gone(run, herdr, pane, unread=False):
         return unread
     try:
         info = json.loads(output)["result"]["process_info"]["foreground_processes"]
-        return not any(isinstance(entry, dict)
-                       and entry.get("name") in ("claude.exe", "claude")
-                       for entry in info)
+        return not any(
+            isinstance(entry, dict) and entry.get("name") in ("claude.exe", "claude")
+            for entry in info
+        )
     except (ValueError, KeyError, TypeError):
         return unread
 
@@ -229,10 +236,32 @@ def stop(run, herdr, pane, cwd, loop, message, position, sentinel):
     Nothing is typed into the pane.
     """
     body = f"pane {pane}; last position {position}; last sentinel {sentinel}"
-    run(["gh", "issue", "create", "--title", message, "--body", body,
-         "--label", "needs-ruling"], cwd=cwd)
-    run([herdr, "notification", "show", "session-loop stopped",
-         "--body", message, "--sound", "request"])
+    run(
+        [
+            "gh",
+            "issue",
+            "create",
+            "--title",
+            message,
+            "--body",
+            body,
+            "--label",
+            "needs-ruling",
+        ],
+        cwd=cwd,
+    )
+    run(
+        [
+            herdr,
+            "notification",
+            "show",
+            "session-loop stopped",
+            "--body",
+            message,
+            "--sound",
+            "request",
+        ]
+    )
     try:
         loop.unlink()
     except OSError:
@@ -243,8 +272,9 @@ def stop(run, herdr, pane, cwd, loop, message, position, sentinel):
 
 def same_folder(left, right):
     """True when two git folders are the same one, as git and herdr print them."""
-    return os.path.normcase(os.path.normpath(left)) \
-        == os.path.normcase(os.path.normpath(right))
+    return os.path.normcase(os.path.normpath(left)) == os.path.normcase(
+        os.path.normpath(right)
+    )
 
 
 def repo_panes(run, entries, own_git, folders=None):
@@ -260,8 +290,11 @@ def repo_panes(run, entries, own_git, folders=None):
         if not isinstance(entry, dict) or entry.get("agent") != "claude":
             continue
         pane, cwd = entry.get("pane_id"), entry.get("cwd")
-        if not isinstance(pane, str) or not isinstance(cwd, str) \
-                or (mine and pane == mine):
+        if (
+            not isinstance(pane, str)
+            or not isinstance(cwd, str)
+            or (mine and pane == mine)
+        ):
             continue
         if folders is not None and cwd in folders:
             git = folders[cwd]
@@ -281,8 +314,11 @@ def find_pane(run, herdr, own_git):
     A refusal is printed here.
     """
     toplevel_code, toplevel = run(["git", "rev-parse", "--show-toplevel"])
-    repo = os.path.normpath(toplevel.strip()) \
-        if toplevel_code == 0 and toplevel.strip() else os.getcwd()
+    repo = (
+        os.path.normpath(toplevel.strip())
+        if toplevel_code == 0 and toplevel.strip()
+        else os.getcwd()
+    )
     if not (Path(own_git) / "sdlc-loop" / "loop.json").exists():
         say(f"herdr-loop: no session loop is on in {repo}; run /sdlc loop on there")
         return None, 2
@@ -292,12 +328,16 @@ def find_pane(run, herdr, own_git):
     except (ValueError, KeyError, TypeError):
         entries = None
     if not isinstance(entries, list):
-        print(f"herdr-loop: cannot list herdr's panes (herdr exit {code})",
-              file=sys.stderr)
+        print(
+            f"herdr-loop: cannot list herdr's panes (herdr exit {code})",
+            file=sys.stderr,
+        )
         return None, 2
     found = repo_panes(run, entries, own_git)
     if not found:
-        say(f"herdr-loop: no Claude pane in {repo}; start Claude there or name its pane")
+        say(
+            f"herdr-loop: no Claude pane in {repo}; start Claude there or name its pane"
+        )
         return None, 2
     if len(found) > 1:
         names = ", ".join(entry["pane_id"] for entry in found)
@@ -329,14 +369,18 @@ def watch(argv, run, sleep, clock, marks):
         return 2
     own = os.environ.get("HERDR_PANE_ID")
     if argv and own and argv[0] == own:
-        say(f"herdr-loop: pane {argv[0]} is this launcher's own; "
-            "name the Claude pane, or give no argument")
+        say(
+            f"herdr-loop: pane {argv[0]} is this launcher's own; "
+            "name the Claude pane, or give no argument"
+        )
         return 2
     herdr = os.environ.get("HERDR_BIN_PATH") or "herdr"
 
     if argv:
         pane = argv[0]
-        no_loop = f"herdr-loop: no session loop is on in pane {pane}; run /sdlc loop on there"
+        no_loop = (
+            f"herdr-loop: no session loop is on in pane {pane}; run /sdlc loop on there"
+        )
         info = pane_info(run, herdr, pane)
         if info is None or not isinstance(info.get("cwd"), str):
             print(f"herdr-loop: cannot read pane {pane}", file=sys.stderr)
@@ -350,15 +394,19 @@ def watch(argv, run, sleep, clock, marks):
     else:
         code, output = run(["git", "rev-parse", "--absolute-git-dir"])
         if code != 0 or not output.strip():
-            say(f"herdr-loop: no session loop is on in {os.getcwd()}; "
-                "run /sdlc loop on there")
+            say(
+                f"herdr-loop: no session loop is on in {os.getcwd()}; "
+                "run /sdlc loop on there"
+            )
             return 2
         git_dir = output.strip()
         info, refused = find_pane(run, herdr, git_dir)
         if info is None:
             return refused
         pane, cwd = info["pane_id"], info["cwd"]
-        no_loop = f"herdr-loop: no session loop is on in pane {pane}; run /sdlc loop on there"
+        no_loop = (
+            f"herdr-loop: no session loop is on in pane {pane}; run /sdlc loop on there"
+        )
     folder = Path(git_dir) / "sdlc-loop"
     loop = folder / "loop.json"
     sentinel = folder / "sentinel.json"
@@ -371,8 +419,10 @@ def watch(argv, run, sleep, clock, marks):
     say(f"herdr-loop: watching pane {pane} ({cwd})")
     mark = folder / "launcher.json"
     try:
-        mark.write_text(json.dumps({"pane": own, "pid": os.getpid(),
-                                    "watching": pane}), encoding="utf-8")
+        mark.write_text(
+            json.dumps({"pane": own, "pid": os.getpid(), "watching": pane}),
+            encoding="utf-8",
+        )
         marks.append(mark)
         (folder / "start.lock").unlink()
     except OSError:
@@ -413,24 +463,32 @@ def watch(argv, run, sleep, clock, marks):
 
         A value of None clears the token. One call carries them all.
         """
-        todo = [(name, value) for name, value in tokens
-                if force or sent.get(name) != (value, True)]
+        todo = [
+            (name, value)
+            for name, value in tokens
+            if force or sent.get(name) != (value, True)
+        ]
         if not todo:
             return
         call = [herdr, "pane", "report-metadata", pane, "--source", "sdlc-loop"]
         for name, value in todo:
-            call += ["--clear-token", name] if value is None \
+            call += (
+                ["--clear-token", name]
+                if value is None
                 else ["--token", f"{name}={value}"]
+            )
         ok = send(call)
         for name, value in todo:
             sent[name] = (value, ok)
 
     def report_space(value):
         """Set the space's `sdlc_loop` token, or clear it when None; return ok."""
-        call = [herdr, "workspace", "report-metadata", space, "--source",
-                "sdlc-loop"]
-        call += ["--clear-token", "sdlc_loop"] if value is None \
+        call = [herdr, "workspace", "report-metadata", space, "--source", "sdlc-loop"]
+        call += (
+            ["--clear-token", "sdlc_loop"]
+            if value is None
             else ["--token", f"sdlc_loop={value}"]
+        )
         return send(call)
 
     def waiting_status():
@@ -456,16 +514,29 @@ def watch(argv, run, sleep, clock, marks):
         """Send what the sidebar still lacks: the clears at start, the held tokens."""
         nonlocal space_clear
         waiting_status()
-        report([(name, None) for name in TOKENS
-                if name not in want and name != "sdlc_status"]
-               + [("sdlc_status", status)] + list(want.items()))
+        report(
+            [
+                (name, None)
+                for name in TOKENS
+                if name not in want and name != "sdlc_status"
+            ]
+            + [("sdlc_status", status)]
+            + list(want.items())
+        )
         if space_clear:
             space_clear = not report_space(None)
 
     def halt(message, reason, exited=False):
-        code = stop(run, herdr, pane, cwd, loop, message,
-                    "none" if last is None else last,
-                    str(seen) if filed else "none")
+        code = stop(
+            run,
+            herdr,
+            pane,
+            cwd,
+            loop,
+            message,
+            "none" if last is None else last,
+            str(seen) if filed else "none",
+        )
         shut(reason)
         if exited and space:
             report_space(reason)
@@ -473,8 +544,10 @@ def watch(argv, run, sleep, clock, marks):
 
     def shut(reason):
         """Report a stop's reason once; it takes the position and the strikes."""
-        report([("sdlc_status", reason), ("sdlc_position", None),
-                ("sdlc_strikes", None)], force=True)
+        report(
+            [("sdlc_status", reason), ("sdlc_position", None), ("sdlc_strikes", None)],
+            force=True,
+        )
 
     def set_aside():
         """Move an old `self-wrap` or `pick` sentinel aside; True to try again."""
@@ -516,8 +589,11 @@ def watch(argv, run, sleep, clock, marks):
             entries = None
         if not isinstance(entries, list):
             return None
-        found = [entry for entry in repo_panes(run, entries, git_dir, folders)
-                 if entry["pane_id"] != pane]
+        found = [
+            entry
+            for entry in repo_panes(run, entries, git_dir, folders)
+            if entry["pane_id"] != pane
+        ]
         return found[0] if len(found) == 1 else None
 
     def move(entry):
@@ -548,14 +624,16 @@ def watch(argv, run, sleep, clock, marks):
                 previous = last = position
                 filed = True
                 if strikes == 2:
-                    return halt("session-loop stopped: two sessions in a row "
-                                f"ended at {position}", "stopped: two strikes")
+                    return halt(
+                        "session-loop stopped: two sessions in a row "
+                        f"ended at {position}",
+                        "stopped: two strikes",
+                    )
                 if not wait_idle(run, sleep, herdr, pane, between):
                     continue
                 restart(run, sleep, herdr, pane)
                 began = clock()
-                want = {"sdlc_position": position,
-                        "sdlc_strikes": f"strikes {strikes}"}
+                want = {"sdlc_position": position, "sdlc_strikes": f"strikes {strikes}"}
                 say(f"herdr-loop: restarted pane {pane} at {position}")
                 continue
             if kind in REASONS:
@@ -567,8 +645,14 @@ def watch(argv, run, sleep, clock, marks):
                 gone = True
                 sleep(POLL)
                 continue
-            report([("sdlc_position", None), ("sdlc_strikes", None),
-                    ("sdlc_status", None)], force=True)
+            report(
+                [
+                    ("sdlc_position", None),
+                    ("sdlc_strikes", None),
+                    ("sdlc_status", None),
+                ],
+                force=True,
+            )
             say("herdr-loop: the session loop is off")
             return 0
         gone = False
@@ -582,9 +666,12 @@ def watch(argv, run, sleep, clock, marks):
                 left = None
                 move(entry)
             elif clock() - left >= WINDOW:
-                return halt(f"session-loop stopped: the session in pane {pane} "
-                            f"exited without a wrap; last position {where}",
-                            "stopped: session exited", exited=True)
+                return halt(
+                    f"session-loop stopped: the session in pane {pane} "
+                    f"exited without a wrap; last position {where}",
+                    "stopped: session exited",
+                    exited=True,
+                )
             else:
                 refresh()
             sleep(POLL)
@@ -596,9 +683,11 @@ def watch(argv, run, sleep, clock, marks):
             continue
         written = transcript_time(run, herdr, pane)
         if clock() - max(began, written or began) >= HANG:
-            return halt(f"session-loop stopped: the session in pane {pane} "
-                        f"showed no change for 60 minutes; last position {where}",
-                        "stopped: no change 60m")
+            return halt(
+                f"session-loop stopped: the session in pane {pane} "
+                f"showed no change for 60 minutes; last position {where}",
+                "stopped: no change 60m",
+            )
         refresh()
         sleep(POLL)
 

@@ -81,7 +81,7 @@ ERROR, WARNING, INFO, HINT = 0, 1, 2, 3  # Spectral's severities
 # is no JSON; it exits 1 when a row stands at `--fail-severity` or above,
 # which is an error unless the flag says `warn`, so 0 on a warning alone
 # without the flag; and 2 with lines on stderr for an error of its own.
-STAND_IN = r'''
+STAND_IN = r"""
 import json
 import os
 import sys
@@ -221,7 +221,7 @@ def main():
 
 
 sys.exit(main())
-'''
+"""
 
 
 def sha(path: Path) -> str:
@@ -257,11 +257,14 @@ class Repo:
 
     def contract(self, contract_id: str, *scope: str) -> None:
         entries = "\n".join(f"  - {s}" for s in scope)
-        self.write(f"specs/{contract_id}/contract.yaml",
-                   CONTRACT.format(id=contract_id, scope=entries))
+        self.write(
+            f"specs/{contract_id}/contract.yaml",
+            CONTRACT.format(id=contract_id, scope=entries),
+        )
 
-    def config(self, schemas=(SPECTRAL,), active=("G0", "G1"),
-               exempt=("controlled-language",)) -> None:
+    def config(
+        self, schemas=(SPECTRAL,), active=("G0", "G1"), exempt=("controlled-language",)
+    ) -> None:
         """.sdlc/config.yaml as a person writes it; ABSENT leaves a key out."""
         g1 = {}
         if exempt is not ABSENT:
@@ -281,40 +284,64 @@ class Repo:
         if os.name == "nt":
             (self.bin / f"{tool}.cmd").write_text(
                 f'@echo off\r\n"{sys.executable}" "{script}" {tool} %*\r\n'
-                "exit /b %ERRORLEVEL%\r\n", encoding="utf-8", newline="")
+                "exit /b %ERRORLEVEL%\r\n",
+                encoding="utf-8",
+                newline="",
+            )
         else:
             shim = self.bin / tool
-            shim.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{script}" {tool} "$@"\n',
-                            encoding="utf-8", newline="")
+            shim.write_text(
+                f'#!/bin/sh\nexec "{sys.executable}" "{script}" {tool} "$@"\n',
+                encoding="utf-8",
+                newline="",
+            )
             shim.chmod(shim.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 
-    def plan(self, rows=None, version="6.17.0", own_error=None, raw=False,
-             exit_code=None) -> None:
+    def plan(
+        self, rows=None, version="6.17.0", own_error=None, raw=False, exit_code=None
+    ) -> None:
         """What the stand-in answers: `rows` maps a schema's path to a list
         of [code, severity]; a path it does not name lints clean. `exit_code`
         sets Spectral's exit code whatever its rows say."""
-        (self.bin / "plan.json").write_text(json.dumps({
-            "root": str(self.root), "rows": rows or {}, "version": version,
-            "own_error": own_error, "raw": raw, "exit": exit_code}), encoding="utf-8")
+        (self.bin / "plan.json").write_text(
+            json.dumps(
+                {
+                    "root": str(self.root),
+                    "rows": rows or {},
+                    "version": version,
+                    "own_error": own_error,
+                    "raw": raw,
+                    "exit": exit_code,
+                }
+            ),
+            encoding="utf-8",
+        )
 
     def calls(self) -> list[dict]:
         """Each start of a stand-in, in order: the mark it leaves."""
         log = self.bin / "calls.jsonl"
         if not log.exists():
             return []
-        return [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
+        return [
+            json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()
+        ]
 
     def lints(self) -> list[dict]:
         return [call for call in self.calls() if call["argv"][:1] == ["lint"]]
 
     def records(self) -> list[dict]:
-        return yaml.safe_load((self.root / RECORD).read_text(encoding="utf-8"))["records"]
+        return yaml.safe_load((self.root / RECORD).read_text(encoding="utf-8"))[
+            "records"
+        ]
 
     def files(self) -> dict[str, bytes]:
         """Every file under the root with its bytes: what a call wrote shows
         as a difference."""
-        return {path.relative_to(self.root).as_posix(): path.read_bytes()
-                for path in sorted(self.root.rglob("*")) if path.is_file()}
+        return {
+            path.relative_to(self.root).as_posix(): path.read_bytes()
+            for path in sorted(self.root.rglob("*"))
+            if path.is_file()
+        }
 
 
 @pytest.fixture
@@ -334,7 +361,8 @@ def cli(capsys, *argv):
     out, err = capsys.readouterr()
     assert code is not None, (
         f"taskcontract does not take `{' '.join(words[:2])}`: "
-        f"{(err.strip().splitlines() or ['no line'])[-1]}")
+        f"{(err.strip().splitlines() or ['no line'])[-1]}"
+    )
     return code, out, err
 
 
@@ -376,6 +404,7 @@ def g1_rules() -> dict[str, list[str]]:
 
 # --- SC2.1: the linter runs under its pin on each boundary schema in scope ---
 
+
 def test_sc2_1_a_clean_file_is_recorded_and_g1_1_reads_done(repo, capsys):
     repo.write("api/openapi.yaml", "openapi: 3.1.0\n")
     repo.install("spectral")
@@ -402,10 +431,13 @@ def test_sc2_1_the_record_holds_the_drawings_keys_and_the_whole_hashes(repo, cap
     assert run["tool"] == "spectral"
     assert run["tool_version"] == "6.99.1"  # read from the tool's own --version
     assert run["installed"] is True
-    assert run["pin"] == {"path": ".spectral.yaml",
-                          "sha256": sha(repo.root / ".spectral.yaml")}
-    assert run["files"] == [{"path": "api/openapi.yaml", "sha256": sha(schema),
-                             "reported": 0}]
+    assert run["pin"] == {
+        "path": ".spectral.yaml",
+        "sha256": sha(repo.root / ".spectral.yaml"),
+    }
+    assert run["files"] == [
+        {"path": "api/openapi.yaml", "sha256": sha(schema), "reported": 0}
+    ]
     assert len(run["pin"]["sha256"]) == 64
     assert re.search(r"\bat: ['\"]?\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z['\"]?\s", text)
     assert record["head"] == "no commit"  # no git on this PATH, as progress records it
@@ -419,8 +451,14 @@ def test_sc2_1_the_record_names_the_short_head_of_the_repository(repo, capsys):
     repo.install("spectral")
 
     def git(*args: str) -> str:
-        return subprocess.run([GIT, *args], cwd=repo.root, check=True, env=ENVIRON,
-                              capture_output=True, encoding="utf-8").stdout
+        return subprocess.run(
+            [GIT, *args],
+            cwd=repo.root,
+            check=True,
+            env=ENVIRON,
+            capture_output=True,
+            encoding="utf-8",
+        ).stdout
 
     git("init", "-q")
     git("config", "user.email", "t@example.com")
@@ -429,7 +467,9 @@ def test_sc2_1_the_record_names_the_short_head_of_the_repository(repo, capsys):
     git("add", "-A")
     git("commit", "-q", "-m", "seed")
     head = git("rev-parse", "--short", "HEAD").strip()
-    repo.monkeypatch.setenv("PATH", os.pathsep.join([str(repo.bin), str(Path(GIT).parent)]))
+    repo.monkeypatch.setenv(
+        "PATH", os.pathsep.join([str(repo.bin), str(Path(GIT).parent)])
+    )
     code, _, _ = lint(capsys)
     assert code == 0
     assert repo.records()[-1]["head"] == head
@@ -443,13 +483,32 @@ def test_sc2_1_the_linter_starts_once_for_each_file_under_the_pin(repo, capsys):
     # `--fail-severity warn`: the linter's exit code then reads 0 for a clean
     # file alone, since it exits 0 on a warning without it.
     assert [call["argv"] for call in repo.lints()] == [
-        ["lint", "api/a.yaml", "--ruleset", ".spectral.yaml", "--format", "json", "--quiet",
-         "--fail-severity", "warn"],
-        ["lint", "api/b.yaml", "--ruleset", ".spectral.yaml", "--format", "json", "--quiet",
-         "--fail-severity", "warn"],
+        [
+            "lint",
+            "api/a.yaml",
+            "--ruleset",
+            ".spectral.yaml",
+            "--format",
+            "json",
+            "--quiet",
+            "--fail-severity",
+            "warn",
+        ],
+        [
+            "lint",
+            "api/b.yaml",
+            "--ruleset",
+            ".spectral.yaml",
+            "--format",
+            "json",
+            "--quiet",
+            "--fail-severity",
+            "warn",
+        ],
     ]
     assert {os.path.realpath(call["cwd"]) for call in repo.calls()} == {
-        os.path.realpath(repo.root)}
+        os.path.realpath(repo.root)
+    }
     assert {call["tool"] for call in repo.calls()} == {"spectral"}
 
 
@@ -458,34 +517,53 @@ def test_sc2_1_only_a_file_that_matches_a_pattern_and_the_scope_is_linted(repo, 
     scope entry that ends in a slash is a folder; another is the path itself."""
     repo.contract(ID, "api/openapi.yaml", "src/", "docs/")
     repo.write("api/openapi.yaml", "openapi: 3.1.0\n")  # pattern and scope: linted
-    repo.write("api/other.yaml", "x: 1\n")              # pattern, outside the scope
-    repo.write("src/openapi.yaml", "x: 1\n")            # scope, no pattern
-    repo.write("docs/api/x.yaml", "x: 1\n")             # the pattern reads from the root
+    repo.write("api/other.yaml", "x: 1\n")  # pattern, outside the scope
+    repo.write("src/openapi.yaml", "x: 1\n")  # scope, no pattern
+    repo.write("docs/api/x.yaml", "x: 1\n")  # the pattern reads from the root
     repo.write("api/readme.md", "x\n")
     repo.install("spectral")
     code, out, _ = lint(capsys)
     assert out.splitlines() == [clean("api/openapi.yaml"), RECORDED]
     assert code == 0
-    assert [f["path"] for f in repo.records()[-1]["runs"][0]["files"]] == ["api/openapi.yaml"]
+    assert [f["path"] for f in repo.records()[-1]["runs"][0]["files"]] == [
+        "api/openapi.yaml"
+    ]
     assert [call["argv"][1] for call in repo.lints()] == ["api/openapi.yaml"]
     assert check(repo, capsys)[1].splitlines() == [summary("done")]
 
 
 def test_sc2_1_one_entry_with_two_patterns_lints_a_json_schema_and_an_openapi_file(
-        repo, capsys):
+    repo, capsys
+):
     repo.contract(ID, "api/", "schemas/")
-    repo.config(schemas=[{"paths": ["api/*.yaml", "schemas/*.schema.json"],
-                          "linter": "spectral", "pin": ".spectral.yaml"}])
+    repo.config(
+        schemas=[
+            {
+                "paths": ["api/*.yaml", "schemas/*.schema.json"],
+                "linter": "spectral",
+                "pin": ".spectral.yaml",
+            }
+        ]
+    )
     repo.write("api/openapi.yaml", "openapi: 3.1.0\n")
-    repo.write("schemas/discount.schema.json", '{"title": "Discount", "type": "object"}\n')
+    repo.write(
+        "schemas/discount.schema.json", '{"title": "Discount", "type": "object"}\n'
+    )
     repo.install("spectral")
-    repo.plan(rows={"schemas/discount.schema.json": [["schema-names-its-dialect", ERROR]]})
+    repo.plan(
+        rows={"schemas/discount.schema.json": [["schema-names-its-dialect", ERROR]]}
+    )
     code, out, _ = lint(capsys)
-    assert out.splitlines() == [clean("api/openapi.yaml"),
-                                rs102("schemas/discount.schema.json", 1), RECORDED]
+    assert out.splitlines() == [
+        clean("api/openapi.yaml"),
+        rs102("schemas/discount.schema.json", 1),
+        RECORDED,
+    ]
     assert code == 1
     assert [call["argv"][1] for call in repo.lints()] == [
-        "api/openapi.yaml", "schemas/discount.schema.json"]
+        "api/openapi.yaml",
+        "schemas/discount.schema.json",
+    ]
     assert len(repo.records()) == 1
 
 
@@ -497,26 +575,38 @@ def test_sc2_1_a_warning_alone_fails_g1_1_as_an_error_does(repo, capsys):
     assert out.splitlines() == [rs102("api/openapi.yaml", 1), RECORDED]
     assert code == 1
     assert repo.records()[-1]["runs"][0]["files"] == [
-        {"path": "api/openapi.yaml", "sha256": sha(schema), "reported": 1}]
+        {"path": "api/openapi.yaml", "sha256": sha(schema), "reported": 1}
+    ]
     code, out, _ = check(repo, capsys)
-    assert out.splitlines() == [f"{ID}: RS102 {rs102('api/openapi.yaml', 1)}",
-                                summary("failed")]
+    assert out.splitlines() == [
+        f"{ID}: RS102 {rs102('api/openapi.yaml', 1)}",
+        summary("failed"),
+    ]
     assert code == 1
 
 
 def test_sc2_1_an_error_fails_g1_1_and_n_counts_errors_and_warnings_alike(repo, capsys):
     repo.write("api/openapi.yaml", "openapi: 3.1.0\n")
     repo.install("spectral")
-    repo.plan(rows={"api/openapi.yaml": [
-        ["schema-names-its-dialect", ERROR], ["schema-has-a-title", WARNING],
-        ["a-note", INFO], ["a-hint", HINT]]})
+    repo.plan(
+        rows={
+            "api/openapi.yaml": [
+                ["schema-names-its-dialect", ERROR],
+                ["schema-has-a-title", WARNING],
+                ["a-note", INFO],
+                ["a-hint", HINT],
+            ]
+        }
+    )
     code, out, _ = lint(capsys)
     assert out.splitlines() == [rs102("api/openapi.yaml", 2), RECORDED]
     assert code == 1
     assert repo.records()[-1]["runs"][0]["files"][0]["reported"] == 2
     code, out, _ = check(repo, capsys)
-    assert out.splitlines() == [f"{ID}: RS102 {rs102('api/openapi.yaml', 2)}",
-                                summary("failed")]
+    assert out.splitlines() == [
+        f"{ID}: RS102 {rs102('api/openapi.yaml', 2)}",
+        summary("failed"),
+    ]
     assert code == 1
 
 
@@ -536,20 +626,30 @@ def test_sc2_1_several_files_print_and_record_by_path_each_with_its_count(repo, 
     repo.write("api/a.yaml", "a: 1\n")
     repo.write("api/b.yaml", "b: 1\n")
     repo.install("spectral")
-    repo.plan(rows={"api/b.yaml": [["r1", ERROR], ["r2", WARNING]],
-                    "api/c.yaml": [["r2", WARNING]]})
+    repo.plan(
+        rows={
+            "api/b.yaml": [["r1", ERROR], ["r2", WARNING]],
+            "api/c.yaml": [["r2", WARNING]],
+        }
+    )
     code, out, _ = lint(capsys)
-    assert out.splitlines() == [clean("api/a.yaml"), rs102("api/b.yaml", 2),
-                                rs102("api/c.yaml", 1), RECORDED]
+    assert out.splitlines() == [
+        clean("api/a.yaml"),
+        rs102("api/b.yaml", 2),
+        rs102("api/c.yaml", 1),
+        RECORDED,
+    ]
     assert code == 1
     assert len(repo.records()) == 1  # one call, one record
-    assert [(f["path"], f["reported"])
-            for f in repo.records()[0]["runs"][0]["files"]] == [
-        ("api/a.yaml", 0), ("api/b.yaml", 2), ("api/c.yaml", 1)]
+    assert [
+        (f["path"], f["reported"]) for f in repo.records()[0]["runs"][0]["files"]
+    ] == [("api/a.yaml", 0), ("api/b.yaml", 2), ("api/c.yaml", 1)]
     code, out, _ = check(repo, capsys)
-    assert out.splitlines() == [f"{ID}: RS102 {rs102('api/b.yaml', 2)}",
-                                f"{ID}: RS102 {rs102('api/c.yaml', 1)}",
-                                summary("failed")]
+    assert out.splitlines() == [
+        f"{ID}: RS102 {rs102('api/b.yaml', 2)}",
+        f"{ID}: RS102 {rs102('api/c.yaml', 1)}",
+        summary("failed"),
+    ]
     assert code == 1
 
 
@@ -557,15 +657,25 @@ def test_sc2_1_g1_check_json_is_the_envelope_of_note_and_findings(repo, capsys):
     repo.write("api/openapi.yaml", "openapi: 3.1.0\n")
     repo.install("spectral")
     code, out, _ = check(repo, capsys, "--json")
-    assert json.loads(out) == {"note": "G1.1 to do, G1.2 to do, G1.3 to do", "findings": []}
+    assert json.loads(out) == {
+        "note": "G1.1 to do, G1.2 to do, G1.3 to do",
+        "findings": [],
+    }
     assert code == 1
     repo.plan(rows={"api/openapi.yaml": [["schema-has-a-title", WARNING]]})
     lint(capsys)
     code, out, _ = check(repo, capsys, "--json")
     assert json.loads(out) == {
         "note": "G1.1 failed, G1.2 to do, G1.3 to do",
-        "findings": [{"feature": ID, "condition": "G1.1", "rule": "RS102",
-                      "message": rs102("api/openapi.yaml", 1)}]}
+        "findings": [
+            {
+                "feature": ID,
+                "condition": "G1.1",
+                "rule": "RS102",
+                "message": rs102("api/openapi.yaml", 1),
+            }
+        ],
+    }
     assert code == 1
 
 
@@ -616,7 +726,9 @@ def test_sc2_1_exit_1_with_no_row_at_a_warning_or_above_gives_no_result(repo, ca
     assert check(repo, capsys)[1].splitlines() == [summary("to do")]
 
 
-def test_sc2_1_a_byte_that_is_not_utf8_in_the_report_does_not_break_the_call(repo, capsys):
+def test_sc2_1_a_byte_that_is_not_utf8_in_the_report_does_not_break_the_call(
+    repo, capsys
+):
     repo.write("api/openapi.yaml", "openapi: 3.1.0\n")
     repo.install("spectral")
     repo.plan(rows={"api/openapi.yaml": [["schema-has-a-title", WARNING]]}, raw=True)
@@ -627,10 +739,13 @@ def test_sc2_1_a_byte_that_is_not_utf8_in_the_report_does_not_break_the_call(rep
 
 
 def test_sc2_1_a_byte_that_is_not_utf8_in_the_tools_own_error_does_not_break_the_call(
-        repo, capsys):
+    repo, capsys
+):
     repo.write("api/openapi.yaml", "openapi: 3.1.0\n")
     repo.install("spectral")
-    repo.plan(own_error="Error running Spectral!\nError #1: cannot read @@RAW@@", raw=True)
+    repo.plan(
+        own_error="Error running Spectral!\nError #1: cannot read @@RAW@@", raw=True
+    )
     code, out, err = lint(capsys)
     assert code == 2
     assert "Error running Spectral!" in err.splitlines()
@@ -651,8 +766,9 @@ def test_sc2_1_buf_lints_a_protobuf_file_and_the_lines_name_buf(repo, capsys):
     (run,) = repo.records()[-1]["runs"]
     assert (run["tool"], run["installed"]) == ("buf", True)
     assert run["pin"] == {"path": "buf.yaml", "sha256": sha(pin)}
-    assert run["files"] == [{"path": "proto/discount.proto", "sha256": sha(schema),
-                             "reported": 0}]
+    assert run["files"] == [
+        {"path": "proto/discount.proto", "sha256": sha(schema), "reported": 0}
+    ]
     assert {call["tool"] for call in repo.calls()} == {"buf"}
     assert check(repo, capsys)[1].splitlines() == [summary("done")]
 
@@ -663,22 +779,33 @@ def test_sc2_1_buf_reporting_on_a_protobuf_file_fails_g1_1_with_its_count(repo, 
     repo.write("proto/discount.proto", 'syntax = "proto3";\n')
     repo.write("buf.yaml", "version: v2\n")
     repo.install("buf")
-    repo.plan(version="1.47.2", rows={"proto/discount.proto": [
-        ["PACKAGE_DEFINED", ERROR], ["ENUM_ZERO_VALUE_SUFFIX", ERROR]]})
+    repo.plan(
+        version="1.47.2",
+        rows={
+            "proto/discount.proto": [
+                ["PACKAGE_DEFINED", ERROR],
+                ["ENUM_ZERO_VALUE_SUFFIX", ERROR],
+            ]
+        },
+    )
     code, out, _ = lint(capsys)
     assert out.splitlines() == [rs102("proto/discount.proto", 2, "buf"), RECORDED]
     assert code == 1
     assert repo.records()[-1]["runs"][0]["files"][0]["reported"] == 2
     code, out, _ = check(repo, capsys)
-    assert out.splitlines() == [f"{ID}: RS102 {rs102('proto/discount.proto', 2, 'buf')}",
-                                summary("failed")]
+    assert out.splitlines() == [
+        f"{ID}: RS102 {rs102('proto/discount.proto', 2, 'buf')}",
+        summary("failed"),
+    ]
     assert code == 1
 
 
 # --- done_means: G1.1 reads done only when the record shows the schema clean ---
 
+
 def test_done_means_a_schema_in_scope_with_no_record_reads_to_do_and_lists_nothing(
-        repo, capsys):
+    repo, capsys
+):
     repo.write("api/openapi.yaml", "openapi: 3.1.0\n")
     code, out, _ = check(repo, capsys)
     assert out.splitlines() == [summary("to do")]  # a to do lists nothing
@@ -696,7 +823,9 @@ def test_done_means_g1_1_reads_to_do_while_the_schemas_key_is_absent(repo, capsy
     assert code == 1
 
 
-def test_done_means_a_schema_changed_after_a_clean_run_returns_g1_1_to_to_do(repo, capsys):
+def test_done_means_a_schema_changed_after_a_clean_run_returns_g1_1_to_to_do(
+    repo, capsys
+):
     schema = repo.write("api/openapi.yaml", "openapi: 3.1.0\n")
     repo.install("spectral")
     lint(capsys)
@@ -717,7 +846,8 @@ def test_done_means_a_pin_changed_after_a_clean_run_returns_g1_1_to_to_do(repo, 
 
 
 def test_done_means_a_schema_added_after_the_run_has_no_record_so_g1_1_reads_to_do(
-        repo, capsys):
+    repo, capsys
+):
     repo.write("api/a.yaml", "a: 1\n")
     repo.install("spectral")
     lint(capsys)
@@ -768,21 +898,38 @@ def test_done_means_a_record_file_that_cannot_be_read_counts_as_absent(repo, cap
 NO_LIST = object()  # g1.schemas written as one string, where a list stands
 
 
-@pytest.mark.parametrize("entry", [
-    {"paths": "api/*.yaml", "linter": "spectral", "pin": ".spectral.yaml"},
-    {"linter": "spectral", "pin": ".spectral.yaml"},
-    {"paths": ["api/*.yaml"], "linter": "spectral"},
-    {"paths": ["api/*.yaml"], "pin": ".spectral.yaml"},
-    "api/*.yaml",
-    NO_LIST,
-], ids=["paths is no list", "no paths", "no pin", "no linter", "an entry is no mapping",
-        "schemas is no list"])
-def test_done_means_a_declaration_that_cannot_be_read_never_reads_done(repo, capsys, entry):
+@pytest.mark.parametrize(
+    "entry",
+    [
+        {"paths": "api/*.yaml", "linter": "spectral", "pin": ".spectral.yaml"},
+        {"linter": "spectral", "pin": ".spectral.yaml"},
+        {"paths": ["api/*.yaml"], "linter": "spectral"},
+        {"paths": ["api/*.yaml"], "pin": ".spectral.yaml"},
+        "api/*.yaml",
+        NO_LIST,
+    ],
+    ids=[
+        "paths is no list",
+        "no paths",
+        "no pin",
+        "no linter",
+        "an entry is no mapping",
+        "schemas is no list",
+    ],
+)
+def test_done_means_a_declaration_that_cannot_be_read_never_reads_done(
+    repo, capsys, entry
+):
     """A declaration that cannot be read counts as absent: G1.1 reads to do
     with the schema on disk, and lint refuses the call."""
     if entry is NO_LIST:
-        repo.write(".sdlc/config.yaml", yaml.safe_dump(
-            {"active_gates": ["G0", "G1"], "g1": {"schemas": "api/*.yaml"}}, sort_keys=False))
+        repo.write(
+            ".sdlc/config.yaml",
+            yaml.safe_dump(
+                {"active_gates": ["G0", "G1"], "g1": {"schemas": "api/*.yaml"}},
+                sort_keys=False,
+            ),
+        )
     else:
         repo.config(schemas=[entry])
     repo.write("api/openapi.yaml", "openapi: 3.1.0\n")
@@ -803,10 +950,16 @@ def test_done_means_one_entry_that_cannot_be_read_holds_g1_1_at_to_do(repo, caps
     repo.install("spectral")
     assert lint(capsys)[0] == 0
     assert check(repo, capsys)[1].splitlines() == [summary("done")]
-    repo.config(schemas=[SPECTRAL,
-                         {"paths": "proto/*.proto", "linter": "buf", "pin": "buf.yaml"}])
+    repo.config(
+        schemas=[
+            SPECTRAL,
+            {"paths": "proto/*.proto", "linter": "buf", "pin": "buf.yaml"},
+        ]
+    )
     code, out, _ = check(repo, capsys)
-    assert out.splitlines() == [summary("to do")]  # the clean record does not stand in for it
+    assert out.splitlines() == [
+        summary("to do")
+    ]  # the clean record does not stand in for it
     assert code == 1
 
 
@@ -833,7 +986,8 @@ def test_done_means_g1_check_runs_no_tool_and_writes_nothing(repo, capsys, tmp_p
 
 @pytest.mark.parametrize("case", ["not listed", "exempt", "no config"])
 def test_done_means_a_feature_that_does_not_hold_g1_is_refused_with_exit_2(
-        repo, capsys, case):
+    repo, capsys, case
+):
     repo.write("api/openapi.yaml", "openapi: 3.1.0\n")
     repo.install("spectral")
     if case == "not listed":
@@ -854,7 +1008,9 @@ def test_done_means_a_feature_that_does_not_hold_g1_is_refused_with_exit_2(
     assert repo.files() == before  # and nothing was written
 
 
-def test_done_means_an_id_with_no_contract_is_a_call_neither_command_can_use(repo, capsys):
+def test_done_means_an_id_with_no_contract_is_a_call_neither_command_can_use(
+    repo, capsys
+):
     repo.write("api/openapi.yaml", "openapi: 3.1.0\n")
     repo.install("spectral")
     before = repo.files()
@@ -868,11 +1024,14 @@ def test_done_means_an_id_with_no_contract_is_a_call_neither_command_can_use(rep
     assert repo.files() == before
 
 
-@pytest.mark.parametrize("condition, codes", [
-    ("G1.1", ["RS101", "RS102"]),
-    ("G1.2", ["RS201", "RS202", "RS203"]),
-    ("G1.3", ["RS301", "RS302"]),
-])
+@pytest.mark.parametrize(
+    "condition, codes",
+    [
+        ("G1.1", ["RS101", "RS102"]),
+        ("G1.2", ["RS201", "RS202", "RS203"]),
+        ("G1.3", ["RS301", "RS302"]),
+    ],
+)
 def test_done_means_gates_yaml_lists_the_rules_each_g1_condition_owns(condition, codes):
     assert g1_rules()[condition] == codes
 
@@ -895,8 +1054,10 @@ def test_done_means_each_code_reported_under_g1_1_is_one_g1_1_owns(repo, capsys)
 
 # --- SC2.2: no boundary schema in scope passes G1.1, and no linter runs ---
 
+
 def test_sc2_2_a_feature_with_no_schema_in_scope_passes_g1_1_and_no_linter_runs(
-        repo, capsys):
+    repo, capsys
+):
     repo.contract(ID, "src/")
     repo.write("api/openapi.yaml", "openapi: 3.1.0\n")  # a schema, outside the scope
     repo.write("src/discount.py", "RATE = 0.1\n")
@@ -935,17 +1096,24 @@ def test_sc2_2_no_schema_in_scope_passes_with_no_linter_on_the_machine(repo, cap
     assert code == 0
     assert not (repo.root / ".sdlc" / "g1").exists()
     code, out, _ = check(repo, capsys, "--json")
-    assert json.loads(out) == {"note": "G1.1 done, G1.2 to do, G1.3 to do", "findings": []}
+    assert json.loads(out) == {
+        "note": "G1.1 done, G1.2 to do, G1.3 to do",
+        "findings": [],
+    }
     assert code == 1
 
 
 # --- SC2.3: a linter that is not installed fails G1.1 with its message ---
 
+
 def test_sc2_3_a_linter_that_is_not_installed_is_recorded_and_fails_g1_1(repo, capsys):
     a = repo.write("api/a.yaml", "a: 1\n")
     b = repo.write("api/b.yaml", "b: 1\n")
     code, out, _ = lint(capsys)  # PATH holds no spectral
-    assert out.splitlines() == [rs101(), RECORDED]  # one line for the tool, not one a file
+    assert out.splitlines() == [
+        rs101(),
+        RECORDED,
+    ]  # one line for the tool, not one a file
     assert code == 1
     (record,) = repo.records()
     assert list(record) == ["condition", "at", "head", "runs"]
@@ -954,24 +1122,30 @@ def test_sc2_3_a_linter_that_is_not_installed_is_recorded_and_fails_g1_1(repo, c
     assert (record["condition"], run["tool"]) == ("G1.1", "spectral")
     assert run["installed"] is False
     assert run["tool_version"] is None
-    assert run["pin"] == {"path": ".spectral.yaml",
-                          "sha256": sha(repo.root / ".spectral.yaml")}
+    assert run["pin"] == {
+        "path": ".spectral.yaml",
+        "sha256": sha(repo.root / ".spectral.yaml"),
+    }
     assert run["files"] == [
         {"path": "api/a.yaml", "sha256": sha(a), "reported": None},
-        {"path": "api/b.yaml", "sha256": sha(b), "reported": None}]
+        {"path": "api/b.yaml", "sha256": sha(b), "reported": None},
+    ]
     code, out, _ = check(repo, capsys)
     assert out.splitlines() == [f"{ID}: RS101 {rs101()}", summary("failed")]
     assert code == 1  # G1.1 does not pass
     code, out, _ = check(repo, capsys, "--json")
     assert json.loads(out) == {
         "note": "G1.1 failed, G1.2 to do, G1.3 to do",
-        "findings": [{"feature": ID, "condition": "G1.1", "rule": "RS101",
-                      "message": rs101()}]}
+        "findings": [
+            {"feature": ID, "condition": "G1.1", "rule": "RS101", "message": rs101()}
+        ],
+    }
     assert code == 1
 
 
 def test_sc2_3_a_linter_that_is_not_installed_fails_g1_1_with_the_pin_absent_too(
-        repo, capsys):
+    repo, capsys
+):
     """Neither installed nor pinned: the record of a tool that is not
     installed still counts, so G1.1 reads failed, never to do."""
     schema = repo.write("api/openapi.yaml", "openapi: 3.1.0\n")
@@ -984,7 +1158,8 @@ def test_sc2_3_a_linter_that_is_not_installed_fails_g1_1_with_the_pin_absent_too
     assert run["installed"] is False
     assert run["pin"] == {"path": ".spectral.yaml", "sha256": None}
     assert run["files"] == [
-        {"path": "api/openapi.yaml", "sha256": sha(schema), "reported": None}]
+        {"path": "api/openapi.yaml", "sha256": sha(schema), "reported": None}
+    ]
     code, out, _ = check(repo, capsys)
     assert out.splitlines() == [f"{ID}: RS101 {rs101()}", summary("failed")]
     assert code == 1

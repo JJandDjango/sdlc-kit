@@ -64,8 +64,7 @@ from pathlib import Path
 
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 HERE = os.path.dirname(os.path.abspath(__file__))
-LOOP_TOOL = os.path.normpath(os.path.join(HERE, "..", "workflows", "tools",
-                                          "loop.py"))
+LOOP_TOOL = os.path.normpath(os.path.join(HERE, "..", "workflows", "tools", "loop.py"))
 LAUNCHER = os.path.join(HERE, "herdr_loop.py")
 LABEL = "sdlc-loop"
 STALE = 60
@@ -79,9 +78,16 @@ def real_run(argv, cwd=None, **kwargs):
     """
     extra = {"creationflags": NO_WINDOW} if NO_WINDOW else {}
     try:
-        done = subprocess.run(argv, stdin=subprocess.DEVNULL,
-                              stdout=subprocess.PIPE, encoding="utf-8",
-                              errors="replace", cwd=cwd, **extra, **kwargs)
+        done = subprocess.run(
+            argv,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            encoding="utf-8",
+            errors="replace",
+            cwd=cwd,
+            **extra,
+            **kwargs,
+        )
     except OSError:
         return 127, ""
     return done.returncode, done.stdout or ""
@@ -123,15 +129,24 @@ def python_running(pid):
         if os.name == "nt":
             import ctypes
             from ctypes import wintypes
+
             kernel = ctypes.WinDLL("kernel32", use_last_error=True)
             kernel.OpenProcess.restype = wintypes.HANDLE
-            kernel.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL,
-                                           wintypes.DWORD]
+            kernel.OpenProcess.argtypes = [
+                wintypes.DWORD,
+                wintypes.BOOL,
+                wintypes.DWORD,
+            ]
             kernel.GetExitCodeProcess.argtypes = [
-                wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+                wintypes.HANDLE,
+                ctypes.POINTER(wintypes.DWORD),
+            ]
             kernel.QueryFullProcessImageNameW.argtypes = [
-                wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR,
-                ctypes.POINTER(wintypes.DWORD)]
+                wintypes.HANDLE,
+                wintypes.DWORD,
+                wintypes.LPWSTR,
+                ctypes.POINTER(wintypes.DWORD),
+            ]
             kernel.CloseHandle.argtypes = [wintypes.HANDLE]
             handle = kernel.OpenProcess(0x1000, False, pid)
             if not handle:
@@ -145,7 +160,8 @@ def python_running(pid):
                 size = wintypes.DWORD(32768)
                 buffer = ctypes.create_unicode_buffer(size.value)
                 if not kernel.QueryFullProcessImageNameW(
-                        handle, 0, buffer, ctypes.byref(size)):
+                    handle, 0, buffer, ctypes.byref(size)
+                ):
                     return False
                 name = os.path.basename(buffer.value)
             finally:
@@ -155,8 +171,7 @@ def python_running(pid):
             try:
                 name = os.path.basename(os.readlink(f"/proc/{pid}/exe"))
             except OSError:
-                name = Path(f"/proc/{pid}/comm").read_text(
-                    encoding="utf-8").strip()
+                name = Path(f"/proc/{pid}/comm").read_text(encoding="utf-8").strip()
     except (OSError, ValueError, AttributeError, ImportError):
         return False
     return name.lower().startswith("python")
@@ -172,8 +187,12 @@ def launcher_alive(run, herdr, folder):
     """
     data = read_json(folder / "launcher.json")
     pid = data.get("pid") if data else None
-    if (isinstance(pid, int) and not isinstance(pid, bool) and pid > 0
-            and python_running(pid)):
+    if (
+        isinstance(pid, int)
+        and not isinstance(pid, bool)
+        and pid > 0
+        and python_running(pid)
+    ):
         return True
     pane = data.get("pane") if data else None
     if not isinstance(pane, str) or not pane:
@@ -184,16 +203,21 @@ def launcher_alive(run, herdr, folder):
     processes = reply(output, "process_info", "foreground_processes")
     if not isinstance(processes, list):
         return False
-    return any(isinstance(entry, dict) and isinstance(entry.get("argv"), list)
-               and any(isinstance(part, str) and "herdr_loop.py" in part
-                       for part in entry["argv"])
-               for entry in processes)
+    return any(
+        isinstance(entry, dict)
+        and isinstance(entry.get("argv"), list)
+        and any(
+            isinstance(part, str) and "herdr_loop.py" in part for part in entry["argv"]
+        )
+        for entry in processes
+    )
 
 
 def same_folder(left, right):
     """True when the two paths name one folder, by their text."""
-    return (os.path.normcase(os.path.normpath(left))
-            == os.path.normcase(os.path.normpath(right)))
+    return os.path.normcase(os.path.normpath(left)) == os.path.normcase(
+        os.path.normpath(right)
+    )
 
 
 def own_tab(run, herdr, space, repo, record):
@@ -219,8 +243,7 @@ def own_tab(run, herdr, space, repo, record):
             return None
         found.append([entry for entry in entries if isinstance(entry, dict)])
     tabs, panes = found
-    if not any(tab.get("tab_id") == name and tab.get("label") == LABEL
-               for tab in tabs):
+    if not any(tab.get("tab_id") == name and tab.get("label") == LABEL for tab in tabs):
         return None
     held = [entry for entry in panes if entry.get("tab_id") == name]
     if len(held) != 1 or held[0].get("pane_id") != pane or held[0].get("agent"):
@@ -330,8 +353,11 @@ def main(argv, run):
 
     if resume:
         code, output = run(["git", "rev-parse", "--show-toplevel"])
-        if code != 0 or not output.strip() or not (
-                Path(output.strip()) / ".sdlc" / "config.yaml").is_file():
+        if (
+            code != 0
+            or not output.strip()
+            or not (Path(output.strip()) / ".sdlc" / "config.yaml").is_file()
+        ):
             return 0
     code, output = run(["git", "rev-parse", "--absolute-git-dir"])
     if code != 0 or not output.strip():
@@ -345,8 +371,10 @@ def main(argv, run):
         if not folder.is_dir():
             return 0
         if (folder / "off.json").exists():
-            say("herdr-loop: the loop was turned off by /sdlc loop off; "
-                "no launcher started")
+            say(
+                "herdr-loop: the loop was turned off by /sdlc loop off; "
+                "no launcher started"
+            )
             return 0
     alive = launcher_alive(run, herdr, folder)
     if alive and not resume:
@@ -386,13 +414,28 @@ def main(argv, run):
     if code != 0 or not isinstance(space, str) or not space:
         return cannot_start(code)
     code, output = run(["git", "rev-parse", "--show-toplevel"])
-    repo = os.path.normpath(output.strip()) \
-        if code == 0 and output.strip() else os.getcwd()
+    repo = (
+        os.path.normpath(output.strip())
+        if code == 0 and output.strip()
+        else os.getcwd()
+    )
     record = folder / "tab.json"
     tab, root = own_tab(run, herdr, space, repo, record) or (None, None)
     if tab is None:
-        code, output = run([herdr, "tab", "create", "--workspace", space,
-                            "--cwd", repo, "--label", LABEL, "--no-focus"])
+        code, output = run(
+            [
+                herdr,
+                "tab",
+                "create",
+                "--workspace",
+                space,
+                "--cwd",
+                repo,
+                "--label",
+                LABEL,
+                "--no-focus",
+            ]
+        )
         tab = reply(output, "tab", "tab_id") if code == 0 else None
         root = reply(output, "root_pane", "pane_id") if code == 0 else None
         if code != 0 or not isinstance(tab, str) or not isinstance(root, str):

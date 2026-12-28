@@ -38,9 +38,13 @@ DRAFT_TERM = RATIFIED_TERM.replace("status: ratified", "status: draft")
 @pytest.fixture(scope="module")
 def hook_source(skill_init) -> str:
     text = TEMPLATE.read_text(encoding="utf-8")
-    return skill_init.substitute(text, skill_init.build_var_dict(
-        {"project_name": "demo", "adoption": "greenfield", "stack": "python"},
-        "2026-09-18"))
+    return skill_init.substitute(
+        text,
+        skill_init.build_var_dict(
+            {"project_name": "demo", "adoption": "greenfield", "stack": "python"},
+            "2026-09-18",
+        ),
+    )
 
 
 @pytest.fixture
@@ -53,16 +57,22 @@ def repo(tmp_path, hook_source) -> Path:
     ready.parent.mkdir(parents=True)
     # Inside a specs tree a ready contract now needs the seat answer too
     # (ADR 0030 makes the roster below required, which arms TC016).
-    ready.write_text(READY_CONTRACT.read_text(encoding="utf-8").replace(
-        "    id: guard-empty-cart\n",
-        "    id: guard-empty-cart\n    confirmed_by: [user]\n"),
-        encoding="utf-8")
+    ready.write_text(
+        READY_CONTRACT.read_text(encoding="utf-8").replace(
+            "    id: guard-empty-cart\n",
+            "    id: guard-empty-cart\n    confirmed_by: [user]\n",
+        ),
+        encoding="utf-8",
+    )
     draft = tmp_path / "specs" / "parked-task" / "contract.yaml"
     draft.parent.mkdir(parents=True)
-    draft.write_text(READY_CONTRACT.read_text(encoding="utf-8").replace(
-        "dependencies: []",
-        "dependencies:\n  - ref: other-task\n    status: blocked\n    blocked_by: the other task\n"),
-        encoding="utf-8")
+    draft.write_text(
+        READY_CONTRACT.read_text(encoding="utf-8").replace(
+            "dependencies: []",
+            "dependencies:\n  - ref: other-task\n    status: blocked\n    blocked_by: the other task\n",
+        ),
+        encoding="utf-8",
+    )
     vocab = tmp_path / "specs" / "vocabulary"
     vocab.mkdir()
     (vocab / "checkout.yaml").write_text(RATIFIED_TERM, encoding="utf-8")
@@ -73,8 +83,14 @@ def repo(tmp_path, hook_source) -> Path:
     return tmp_path
 
 
-def _run(repo: Path, rel: str, tool: str = "Edit", *, kit: bool = True,
-         env_extra: dict | None = None) -> subprocess.CompletedProcess:
+def _run(
+    repo: Path,
+    rel: str,
+    tool: str = "Edit",
+    *,
+    kit: bool = True,
+    env_extra: dict | None = None,
+) -> subprocess.CompletedProcess:
     env = {k: v for k, v in os.environ.items() if k != "SDLC_CONTRACT"}
     if kit:
         env["PYTHONPATH"] = str(ROOT)  # the checkout's validator, not a stale install
@@ -86,19 +102,26 @@ def _run(repo: Path, rel: str, tool: str = "Edit", *, kit: bool = True,
         fake.mkdir(parents=True, exist_ok=True)
         (fake / "__init__.py").write_text("", encoding="utf-8")
         (fake / "checker.py").write_text(
-            'raise ImportError("no kit present")\n', encoding="utf-8")
+            'raise ImportError("no kit present")\n', encoding="utf-8"
+        )
         env["PYTHONPATH"] = str(repo / "fake-site")
     env.update(env_extra or {})
     key = "notebook_path" if tool == "NotebookEdit" else "file_path"
-    event = {"tool_name": tool, "cwd": str(repo),
-             "tool_input": {key: str(repo / rel)}}
+    event = {"tool_name": tool, "cwd": str(repo), "tool_input": {key: str(repo / rel)}}
     return subprocess.run(
         [sys.executable, str(repo / ".sdlc" / "hooks" / "protect_specs.py")],
-        input=json.dumps(event), capture_output=True, encoding="utf-8",
-        errors="replace", cwd=repo, env=env, timeout=60)
+        input=json.dumps(event),
+        capture_output=True,
+        encoding="utf-8",
+        errors="replace",
+        cwd=repo,
+        env=env,
+        timeout=60,
+    )
 
 
 # --- the spec channel: denials ---
+
 
 def test_ready_contract_is_denied_with_the_reintake_rationale(repo):
     result = _run(repo, "specs/ready-task/contract.yaml")
@@ -117,8 +140,10 @@ def test_ratified_term_is_denied_as_a_class_s_edit(repo):
     assert "is ratified" in result.stderr and "class-S" in result.stderr
 
 
-@pytest.mark.parametrize("rel", ["specs/README.md", "specs/vocabulary/dictionary.yaml",
-                                 "specs/new-task/notes.md"])
+@pytest.mark.parametrize(
+    "rel",
+    ["specs/README.md", "specs/vocabulary/dictionary.yaml", "specs/new-task/notes.md"],
+)
 def test_every_other_file_under_specs_is_the_spec_channel(repo, rel):
     result = _run(repo, rel)
     assert result.returncode == 2
@@ -134,6 +159,7 @@ def test_without_the_kit_every_write_under_specs_is_denied(repo):
 
 # --- drafts pass ---
 
+
 def test_draft_contract_and_draft_term_pass(repo):
     for rel in ("specs/parked-task/contract.yaml", "specs/vocabulary/cart.yaml"):
         result = _run(repo, rel)
@@ -147,6 +173,7 @@ def test_a_new_contract_file_is_a_draft(repo):
 
 
 # --- outside specs/: warn or stay silent ---
+
 
 def test_bound_by_environment_warns_outside_scope_and_allows(repo):
     result = _run(repo, "docs/guide.md", env_extra={"SDLC_CONTRACT": "ready-task"})
@@ -163,7 +190,8 @@ def test_bound_and_inside_scope_is_silent(repo):
 def test_scope_match_is_exact_or_glob_never_right_anchored(repo):
     contract = repo / "specs" / "ready-task" / "contract.yaml"
     text = contract.read_text(encoding="utf-8").replace(
-        "scope:\n  - checkout/\n", "scope: [checkout/, USAGE.md, 'docs/*.md']\n")
+        "scope:\n  - checkout/\n", "scope: [checkout/, USAGE.md, 'docs/*.md']\n"
+    )
     contract.write_text(text, encoding="utf-8")  # flow-style list parses too
     env = {"SDLC_CONTRACT": "ready-task"}
     assert _run(repo, "USAGE.md", env_extra=env).stdout.strip() == ""
@@ -185,55 +213,95 @@ def test_a_binding_that_names_no_contract_is_ignored(repo):
 def test_branch_name_binds_the_session(repo):
     def git(*args):
         subprocess.run(["git", *args], cwd=repo, check=True, capture_output=True)
+
     git("init", "-q")
     git("checkout", "-q", "-b", "ready-task")
     result = _run(repo, "docs/guide.md")
     assert result.returncode == 0
-    assert "outside the scope of ready-task" in json.loads(result.stdout)["systemMessage"]
+    assert (
+        "outside the scope of ready-task" in json.loads(result.stdout)["systemMessage"]
+    )
 
 
 # --- shape ---
 
+
 def test_uncovered_tools_and_paths_outside_the_repo_pass(repo):
     assert _run(repo, "specs/ready-task/contract.yaml", "Bash").returncode == 0
-    event = {"tool_name": "Edit", "cwd": str(repo),
-             "tool_input": {"file_path": str(repo.parent / "elsewhere.txt")}}
+    event = {
+        "tool_name": "Edit",
+        "cwd": str(repo),
+        "tool_input": {"file_path": str(repo.parent / "elsewhere.txt")},
+    }
     result = subprocess.run(
         [sys.executable, str(repo / ".sdlc" / "hooks" / "protect_specs.py")],
-        input=json.dumps(event), capture_output=True, encoding="utf-8",
-        cwd=repo, env={**os.environ, "PYTHONPATH": str(ROOT)}, timeout=60)
+        input=json.dumps(event),
+        capture_output=True,
+        encoding="utf-8",
+        cwd=repo,
+        env={**os.environ, "PYTHONPATH": str(ROOT)},
+        timeout=60,
+    )
     assert result.returncode == 0
 
 
 def test_managed_profile_command_runs_the_hook_only_where_it_exists(repo):
     """Unit u3-managed-settings: the org profile's guarded command."""
-    profile = json.loads((ROOT / "skills" / "sdlc" / "templates" / "reference"
-                          / "managed-settings.json").read_text(encoding="utf-8"))
+    profile = json.loads(
+        (
+            ROOT
+            / "skills"
+            / "sdlc"
+            / "templates"
+            / "reference"
+            / "managed-settings.json"
+        ).read_text(encoding="utf-8")
+    )
     entry = profile["hooks"]["PreToolUse"][0]
     assert entry["matcher"] == "Edit|Write|MultiEdit|NotebookEdit"
     command = entry["hooks"][0]["command"]
     assert "protect_specs.py" in command
     assert not any(ch in command for ch in ";|&>")  # no shell chain
-    event = {"tool_name": "Edit", "cwd": str(repo),
-             "tool_input": {"file_path": str(repo / "specs/ready-task/contract.yaml")}}
+    event = {
+        "tool_name": "Edit",
+        "cwd": str(repo),
+        "tool_input": {"file_path": str(repo / "specs/ready-task/contract.yaml")},
+    }
     env = {**os.environ, "PYTHONPATH": str(ROOT)}
-    denied = subprocess.run(command, shell=True, input=json.dumps(event),
-                            capture_output=True, encoding="utf-8", cwd=repo,
-                            env=env, timeout=60)
+    denied = subprocess.run(
+        command,
+        shell=True,
+        input=json.dumps(event),
+        capture_output=True,
+        encoding="utf-8",
+        cwd=repo,
+        env=env,
+        timeout=60,
+    )
     assert denied.returncode == 2 and "validates ready" in denied.stderr
     bare = repo.parent / "no-kit-repo"
     bare.mkdir(exist_ok=True)
-    allowed = subprocess.run(command, shell=True, input=json.dumps(event),
-                             capture_output=True, encoding="utf-8", cwd=bare,
-                             env=env, timeout=60)
+    allowed = subprocess.run(
+        command,
+        shell=True,
+        input=json.dumps(event),
+        capture_output=True,
+        encoding="utf-8",
+        cwd=bare,
+        env=env,
+        timeout=60,
+    )
     assert allowed.returncode == 0 and allowed.stderr.strip() == ""
 
 
 def test_template_is_stdlib_only_and_substituted(hook_source):
     assert "{{" not in hook_source
     compile(hook_source, "protect_specs.py", "exec")  # a rendered hook that parses
-    imports = [line for line in hook_source.splitlines()
-               if line.startswith(("import ", "from "))]
+    imports = [
+        line
+        for line in hook_source.splitlines()
+        if line.startswith(("import ", "from "))
+    ]
     assert all("taskcontract" not in line for line in imports)  # imported lazily
     assert "from taskcontract.checker import validate_path" in hook_source
 
@@ -267,8 +335,9 @@ def test_ratifying_the_roster_unlocks_until_the_answers_are_stamped(repo):
     """SC5.1 and SC5.2 for G0.3: TC018, then TC016, open it; the answers shut it."""
     contract = repo / READY_TASK
     stamped = contract.read_text(encoding="utf-8")
-    contract.write_text(stamped.replace("    confirmed_by: [user]\n", ""),
-                        encoding="utf-8")
+    contract.write_text(
+        stamped.replace("    confirmed_by: [user]\n", ""), encoding="utf-8"
+    )
     (repo / "specs" / "vocabulary" / "intake-seat.yaml").unlink()
     # Ready as a repo held it before ADR 0030: the roster is all it lacks, so
     # declaring entities alone leaves it open.

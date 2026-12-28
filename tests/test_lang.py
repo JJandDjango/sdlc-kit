@@ -47,10 +47,16 @@ BASE_DOC = {
     ],
     "fields": [
         {"artifact": "task-contract", "path": "intent", "text_type": "descriptive"},
-        {"artifact": "task-contract", "path": "decomposition[].done_means",
-         "text_type": "procedural"},
-        {"artifact": "task-contract", "path": "decomposition[].acceptance_sketch[]",
-         "text_type": "procedural"},
+        {
+            "artifact": "task-contract",
+            "path": "decomposition[].done_means",
+            "text_type": "procedural",
+        },
+        {
+            "artifact": "task-contract",
+            "path": "decomposition[].acceptance_sketch[]",
+            "text_type": "procedural",
+        },
     ],
 }
 
@@ -85,7 +91,8 @@ def _repo(tmp_path, dictionary=None, contract=None, terms=()):
     vocab.mkdir(parents=True)
     if dictionary is not None:
         (vocab / "dictionary.yaml").write_text(
-            yaml.safe_dump(dictionary, sort_keys=False), encoding="utf-8")
+            yaml.safe_dump(dictionary, sort_keys=False), encoding="utf-8"
+        )
     for slug, text in terms:
         (vocab / f"{slug}.yaml").write_text(text, encoding="utf-8")
     if contract is not None:
@@ -145,10 +152,12 @@ def test_use_instead_unresolved_red():
 
 
 def test_use_instead_banned_target_red():
-    doc = _doc(banned=[
-        {"word": "ensure", "use_instead": ["confirm"]},
-        {"word": "confirm", "use_instead": ["verify"]},
-    ])
+    doc = _doc(
+        banned=[
+            {"word": "ensure", "use_instead": ["confirm"]},
+            {"word": "confirm", "use_instead": ["verify"]},
+        ]
+    )
     rules = {v.rule for v in validate_dictionary_doc(doc, "d", {}, SCHEMA)}
     assert "CL005" in rules
 
@@ -196,8 +205,10 @@ def test_sentence_caps_by_text_type(tmp_path):
 
 
 def test_modal_polices_procedural_only(tmp_path):
-    contract = ("intent: The parser should verify the input.\n"
-                "decomposition:\n  - done_means: The parser should verify the input.\n")
+    contract = (
+        "intent: The parser should verify the input.\n"
+        "decomposition:\n  - done_means: The parser should verify the input.\n"
+    )
     root = _repo(tmp_path, dictionary=_doc(), contract=contract)
     modals = [v for v in _errors(lang_check(root)[0]) if v.rule == "CL009"]
     assert len(modals) == 1
@@ -213,7 +224,9 @@ def test_pronoun_subject_red(tmp_path):
 
 def test_comparative_needs_number(tmp_path):
     red = "decomposition:\n  - done_means: The parser rejects input faster.\n"
-    green = "decomposition:\n  - done_means: The parser rejects input faster by 3 runs.\n"
+    green = (
+        "decomposition:\n  - done_means: The parser rejects input faster by 3 runs.\n"
+    )
     root = _repo(tmp_path, dictionary=_doc(), contract=red)
     assert {v.rule for v in _errors(lang_check(root)[0])} == {"CL011"}
     (root / "specs" / "demo" / "contract.yaml").write_text(green, encoding="utf-8")
@@ -221,9 +234,11 @@ def test_comparative_needs_number(tmp_path):
 
 
 def test_sketch_verb_first(tmp_path):
-    contract = ("decomposition:\n  - acceptance_sketch:\n"
-                "      - The parser rejects bad input.\n"
-                "      - Verify the parser rejects bad input.\n")
+    contract = (
+        "decomposition:\n  - acceptance_sketch:\n"
+        "      - The parser rejects bad input.\n"
+        "      - Verify the parser rejects bad input.\n"
+    )
     root = _repo(tmp_path, dictionary=_doc(), contract=contract)
     twelves = [v for v in _errors(lang_check(root)[0]) if v.rule == "CL012"]
     assert len(twelves) == 1
@@ -231,16 +246,22 @@ def test_sketch_verb_first(tmp_path):
 
 
 def test_skip_classes_never_word_checked(tmp_path):
-    contract = ("intent: Verify `frobnicate()` under specs/demo.py at G4 with "
-                "TC007 in 100ms via YAML.\n")
+    contract = (
+        "intent: Verify `frobnicate()` under specs/demo.py at G4 with "
+        "TC007 in 100ms via YAML.\n"
+    )
     root = _repo(tmp_path, dictionary=_doc(), contract=contract)
     assert not _errors(lang_check(root)[0])
 
 
 def test_glossary_phrase_consumed(tmp_path):
     contract = "intent: Verify the task contract rejects bad input.\n"
-    root = _repo(tmp_path, dictionary=_doc(),
-                 contract=contract, terms=[("task-contract", TERM_TASK_CONTRACT)])
+    root = _repo(
+        tmp_path,
+        dictionary=_doc(),
+        contract=contract,
+        terms=[("task-contract", TERM_TASK_CONTRACT)],
+    )
     assert not _errors(lang_check(root)[0])
 
 
@@ -268,9 +289,10 @@ def test_cli_json_envelope_carries_form_note(tmp_path, capsys):
 
 def _tree_digest(root: Path) -> list[tuple[str, str]]:
     return sorted(
-        (p.relative_to(root).as_posix(),
-         hashlib.sha256(p.read_bytes()).hexdigest())
-        for p in root.rglob("*") if p.is_file())
+        (p.relative_to(root).as_posix(), hashlib.sha256(p.read_bytes()).hexdigest())
+        for p in root.rglob("*")
+        if p.is_file()
+    )
 
 
 def test_extract_reports_candidates_and_census(tmp_path, capsys):
@@ -293,8 +315,10 @@ def test_extract_writes_nothing(tmp_path, capsys):
 
 
 def test_extract_skip_classes_absent(tmp_path, capsys):
-    contract = ("intent: Verify `frobnicate()` under specs/demo.py at G4 with "
-                "TC007 in 100ms via YAML.\n")
+    contract = (
+        "intent: Verify `frobnicate()` under specs/demo.py at G4 with "
+        "TC007 in 100ms via YAML.\n"
+    )
     root = _repo(tmp_path, dictionary=_doc(), contract=contract)
     assert main(["lang-extract", "--root", str(root)]) == 0
     out = capsys.readouterr().out
@@ -315,9 +339,12 @@ def test_extract_banned_hits_counted(tmp_path, capsys):
 
 
 def test_workflow_template_carries_single_segment_step():
-    template = (REPO / "skills" / "sdlc" / "templates" /
-                "workflow.yml.template").read_text(encoding="utf-8")
-    lines = [l for l in template.splitlines() if "taskcontract lang-check" in l]
+    template = (
+        REPO / "skills" / "sdlc" / "templates" / "workflow.yml.template"
+    ).read_text(encoding="utf-8")
+    lines = [
+        line for line in template.splitlines() if "taskcontract lang-check" in line
+    ]
     assert len(lines) == 1
     step = lines[0]
     for token in (";", "&&", "|", ">"):
@@ -328,7 +355,8 @@ def test_audit_reports_lang_invalid(tmp_path, skill_audit):
     root = _repo(tmp_path, dictionary=_doc())
     (root / ".sdlc").mkdir()
     (root / "specs" / "vocabulary" / "dictionary.yaml").write_text(
-        "words: [\n", encoding="utf-8")
+        "words: [\n", encoding="utf-8"
+    )
     findings, is_spine = skill_audit.audit(root)
     assert is_spine
     assert any(f.code == "LANG-INVALID" and f.severity == "ERROR" for f in findings)
@@ -351,16 +379,19 @@ def test_repo_dictionary_validates_clean():
     doc, load_errors = load_repo_dictionary(REPO)
     assert doc is not None and not load_errors
     from taskcontract.vocabulary import load_terms
-    assert not _errors(validate_dictionary_doc(
-        doc, "dictionary.yaml", load_terms(REPO), SCHEMA))
+
+    assert not _errors(
+        validate_dictionary_doc(doc, "dictionary.yaml", load_terms(REPO), SCHEMA)
+    )
 
 
 def test_repo_lang_check_green_with_exempt_warnings_only():
     violations, armed = lang_check(REPO)
     assert armed
     assert not _errors(violations)
-    assert any(v.severity == "warning" for v in violations), \
+    assert any(v.severity == "warning" for v in violations), (
         "the six pre-arc contracts ride the exempt ratchet"
+    )
 
 
 def test_repo_lang_check_cli_exit_zero():

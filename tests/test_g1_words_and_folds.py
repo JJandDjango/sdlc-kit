@@ -33,7 +33,9 @@ from taskcontract import g1, tree
 from taskcontract.__main__ import main
 
 ROOT = Path(__file__).resolve().parent.parent
-if not (ROOT / "skills").is_dir():  # run from a scratch folder: read the tree at the cwd
+if not (
+    ROOT / "skills"
+).is_dir():  # run from a scratch folder: read the tree at the cwd
     ROOT = Path.cwd()
 PACKAGE = Path(taskcontract.__file__).resolve().parent
 FLOW = ROOT / "skills" / "sdlc" / "flows" / "g1.md"
@@ -47,12 +49,19 @@ RECORDED = f"recorded: {RECORD}"
 PASSED = "G1.3: the review checks all 11 items"
 ALL = "1,2,3,4,5,6,7,8,9,10,11"
 
-SEAT_TERM = {"term": "intake-seat", "name": "Intake seat",
-             "definition": "A human position that answers for a unit at intake.",
-             "kind": "value-set", "values": ["po", "engineer"], "status": "ratified",
-             "since": "2026-08-26"}
-INTENT = ("A contract with a scope of its own, enough words to pass the door "
-          "as a fixture for the suite of the words and the folds.")
+SEAT_TERM = {
+    "term": "intake-seat",
+    "name": "Intake seat",
+    "definition": "A human position that answers for a unit at intake.",
+    "kind": "value-set",
+    "values": ["po", "engineer"],
+    "status": "ratified",
+    "since": "2026-08-26",
+}
+INTENT = (
+    "A contract with a scope of its own, enough words to pass the door "
+    "as a fixture for the suite of the words and the folds."
+)
 TITLE = "# {id} - A fixture feature\n\n"
 HEAD = "| Date | Revised By | Changes |\n| :-- | :-- | :-- |\n"
 
@@ -65,20 +74,36 @@ def document(revision: int, feature: str = ID) -> str:
     """A feature document with text rows r1 to r<revision>, then the `Ready:`
     row that names r<revision> as the one the contract is derived from."""
     rows = "".join(row(f"r{n}: the text at r{n}") for n in range(1, revision + 1))
-    ready = row(f"r{revision + 1}: Ready: contract `{feature}` validates ready-green, "
-                f"derived from r{revision}", by="intake")
+    ready = row(
+        f"r{revision + 1}: Ready: contract `{feature}` validates ready-green, "
+        f"derived from r{revision}",
+        by="intake",
+    )
     return TITLE.format(id=feature) + HEAD + rows + ready + "\n## Statement\n\nWords.\n"
 
 
 def contract_text(feature: str = ID) -> str:
-    unit = {"unit": "the unit", "id": "the-unit", "confirmed_by": ["po"],
-            "done_means": "the unit is done",
-            "acceptance_sketch": ["verify the unit is done (SC1.1)"]}
-    return yaml.safe_dump({
-        "id": feature, "title": "A fixture feature", "intent": INTENT,
-        "scope": ["api/", "src/"], "non_goals": ["nothing beyond the scope"],
-        "decomposition": [unit], "dependencies": [], "entities": [],
-        "provenance": {"origin": "human-request"}}, sort_keys=False)
+    unit = {
+        "unit": "the unit",
+        "id": "the-unit",
+        "confirmed_by": ["po"],
+        "done_means": "the unit is done",
+        "acceptance_sketch": ["verify the unit is done (SC1.1)"],
+    }
+    return yaml.safe_dump(
+        {
+            "id": feature,
+            "title": "A fixture feature",
+            "intent": INTENT,
+            "scope": ["api/", "src/"],
+            "non_goals": ["nothing beyond the scope"],
+            "decomposition": [unit],
+            "dependencies": [],
+            "entities": [],
+            "provenance": {"origin": "human-request"},
+        },
+        sort_keys=False,
+    )
 
 
 class Repo:
@@ -89,14 +114,24 @@ class Repo:
     def __init__(self, tmp: Path, monkeypatch):
         self.root = tmp / "repo"
         self.root.mkdir()
-        self.write("specs/vocabulary/intake-seat.yaml", yaml.safe_dump(SEAT_TERM, sort_keys=False))
+        self.write(
+            "specs/vocabulary/intake-seat.yaml",
+            yaml.safe_dump(SEAT_TERM, sort_keys=False),
+        )
         self.write(f"specs/{ID}/contract.yaml", contract_text())
         self.write(f"docs/features/{ID}.md", document(5))
         self.write(f"docs/features/{ID}.design.md", document(4))
-        self.write(".sdlc/config.yaml", yaml.safe_dump(
-            {"active_gates": ["G0", "G1"], "g1": {"exempt": [], "schemas": []}}, sort_keys=False))
-        self.write("specs/components.yaml", yaml.safe_dump(
-            {"version": 1, "components": []}, sort_keys=False))
+        self.write(
+            ".sdlc/config.yaml",
+            yaml.safe_dump(
+                {"active_gates": ["G0", "G1"], "g1": {"exempt": [], "schemas": []}},
+                sort_keys=False,
+            ),
+        )
+        self.write(
+            "specs/components.yaml",
+            yaml.safe_dump({"version": 1, "components": []}, sort_keys=False),
+        )
         monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp))
         monkeypatch.chdir(self.root)
 
@@ -107,7 +142,9 @@ class Repo:
         return path
 
     def records(self) -> list[dict]:
-        return yaml.safe_load((self.root / RECORD).read_text(encoding="utf-8"))["records"]
+        return yaml.safe_load((self.root / RECORD).read_text(encoding="utf-8"))[
+            "records"
+        ]
 
 
 @pytest.fixture
@@ -117,14 +154,26 @@ def repo(tmp_path, monkeypatch) -> Repo:
 
 def passing(capsys):
     """`g1-record review` that checks all 11 items: (exit code, stdout, stderr)."""
-    words = ["g1-record", "review", ID, "--by", "Ann Lee", "--seat", "po", "--checked", ALL]
+    words = [
+        "g1-record",
+        "review",
+        ID,
+        "--by",
+        "Ann Lee",
+        "--seat",
+        "po",
+        "--checked",
+        ALL,
+    ]
     capsys.readouterr()
     try:
         code = main(words)
     except SystemExit:
         code = None
     out, err = capsys.readouterr()
-    assert code is not None, f"taskcontract does not take the review call: {err.strip()}"
+    assert code is not None, (
+        f"taskcontract does not take the review call: {err.strip()}"
+    )
     return code, out, err
 
 
@@ -133,9 +182,9 @@ def step(text: str, label: str) -> str:
     label or the close of the instructions block."""
     found = re.search(rf"^{label}\. ", text, re.MULTILINE)
     assert found, f"the flow holds no {label}"
-    rest = text[found.start():]
+    rest = text[found.start() :]
     end = re.search(r"\n\n[A-Z]+\d+\. |\n</instructions>", rest)
-    return rest[:end.start()] if end else rest
+    return rest[: end.start()] if end else rest
 
 
 # --- SC1.1: R5's ask -------------------------------------------------------------------
@@ -149,7 +198,9 @@ def test_sc1_1_r5_asks_checked_or_unchecked_and_says_checked_covers_an_item_that
     assert r5.count(APPLIES) == 1 and text.count(APPLIES) == 1
     ask = r5.index("ASK one question: checked or unchecked")
     take = r5.index("Take one answer")
-    assert ask < r5.index(APPLIES) < take, "the sentence stands inside R5's ask, not after it"
+    assert ask < r5.index(APPLIES) < take, (
+        "the sentence stands inside R5's ask, not after it"
+    )
     assert APPLIES not in step(text, "R6")
     # the venue still asks the 11 items one at a time, and holds its cap
     assert "one at a time" in r5 and "11 items" in r5
@@ -157,6 +208,7 @@ def test_sc1_1_r5_asks_checked_or_unchecked_and_says_checked_covers_an_item_that
 
 
 # --- done_means: one reader reads a `Ready:` row ---------------------------------------
+
 
 def ready_row_modules() -> list[str]:
     """The modules under the package whose code (a docstring left out) holds a
@@ -166,13 +218,21 @@ def ready_row_modules() -> list[str]:
         module = ast.parse(path.read_text(encoding="utf-8"))
         docstrings = set()
         for node in ast.walk(module):
-            if isinstance(node, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            if isinstance(
+                node, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+            ):
                 first = node.body[0] if node.body else None
-                if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant):
+                if isinstance(first, ast.Expr) and isinstance(
+                    first.value, ast.Constant
+                ):
                     docstrings.add(id(first.value))
-        if any(isinstance(node, ast.Constant) and isinstance(node.value, str)
-               and id(node) not in docstrings and "Ready" in node.value
-               for node in ast.walk(module)):
+        if any(
+            isinstance(node, ast.Constant)
+            and isinstance(node.value, str)
+            and id(node) not in docstrings
+            and "Ready" in node.value
+            for node in ast.walk(module)
+        ):
             found.append(path.relative_to(PACKAGE).as_posix())
     return found
 
@@ -185,28 +245,57 @@ LATER = row("r99: a later text")  # the document moved on; the contract did not
 # when no row names one.
 TABLES = [
     pytest.param(TITLE + HEAD + TEXT_5 + READY_5, "r5", id="one-ready-row"),
-    pytest.param(TITLE + HEAD + TEXT_5 + READY_5 + row("r7: more text")
-                 + row("r8: Ready: validates again, derived from r7"), "r7",
-                 id="the-newest-ready-row-wins"),
-    pytest.param(TITLE + HEAD + row("r8: Ready: validates again, derived from r7")
-                 + TEXT_5 + READY_5, "r7", id="the-newest-by-its-number-not-its-place"),
-    pytest.param(TITLE + HEAD + row("r6: Ready: derived from r05"), "r5",
-                 id="a-leading-zero-in-the-table"),
+    pytest.param(
+        TITLE
+        + HEAD
+        + TEXT_5
+        + READY_5
+        + row("r7: more text")
+        + row("r8: Ready: validates again, derived from r7"),
+        "r7",
+        id="the-newest-ready-row-wins",
+    ),
+    pytest.param(
+        TITLE
+        + HEAD
+        + row("r8: Ready: validates again, derived from r7")
+        + TEXT_5
+        + READY_5,
+        "r7",
+        id="the-newest-by-its-number-not-its-place",
+    ),
+    pytest.param(
+        TITLE + HEAD + row("r6: Ready: derived from r05"),
+        "r5",
+        id="a-leading-zero-in-the-table",
+    ),
     pytest.param("﻿" + TITLE + HEAD + TEXT_5 + READY_5, "r5", id="a-byte-order-mark"),
-    pytest.param((TITLE + HEAD + TEXT_5 + READY_5).replace("\n", "\r\n"), "r5", id="crlf"),
+    pytest.param(
+        (TITLE + HEAD + TEXT_5 + READY_5).replace("\n", "\r\n"), "r5", id="crlf"
+    ),
     pytest.param(TITLE + HEAD + TEXT_5, None, id="no-ready-row"),
-    pytest.param(TITLE + HEAD + row("r6: Ready: derived from r5x"), None,
-                 id="a-word-after-the-digits"),
-    pytest.param(TITLE + HEAD + row("r6: ready: derived from r5"), None,
-                 id="ready-in-another-case"),
-    pytest.param(TITLE + HEAD + TEXT_5 + "\nWords.\n\n" + HEAD + READY_5, None,
-                 id="a-ready-row-in-a-second-table"),
+    pytest.param(
+        TITLE + HEAD + row("r6: Ready: derived from r5x"),
+        None,
+        id="a-word-after-the-digits",
+    ),
+    pytest.param(
+        TITLE + HEAD + row("r6: ready: derived from r5"),
+        None,
+        id="ready-in-another-case",
+    ),
+    pytest.param(
+        TITLE + HEAD + TEXT_5 + "\nWords.\n\n" + HEAD + READY_5,
+        None,
+        id="a-ready-row-in-a-second-table",
+    ),
 ]
 
 
 @pytest.mark.parametrize("text, revision", TABLES)
 def test_done_means_one_reader_reads_a_ready_row_for_g1_and_for_the_trees_drift(
-        repo, capsys, text, revision):
+    repo, capsys, text, revision
+):
     # one module holds the reader of a `Ready:` row: neither g1.py nor tree.py keeps a copy
     assert len(ready_row_modules()) == 1, ready_row_modules()
     # and both entry points give the one reading
@@ -214,17 +303,23 @@ def test_done_means_one_reader_reads_a_ready_row_for_g1_and_for_the_trees_drift(
     path = repo.write(f"docs/features/{ID}.md", text + later)
     if revision is None:
         assert tree.drift(path) == tree.NO_READY
-        with pytest.raises(g1.Unreadable, match=re.escape('"Ready:" row that names a revision')):
+        with pytest.raises(
+            g1.Unreadable, match=re.escape('"Ready:" row that names a revision')
+        ):
             g1.derived_from(repo.root, ID)
         assert passing(capsys)[0] == 2
     else:
         assert tree.drift(path) == f"stale: document r99, contract from {revision}"
-        assert g1.derived_from(repo.root, ID) == {"requirements": revision, "design": "r4"}
+        assert g1.derived_from(repo.root, ID) == {
+            "requirements": revision,
+            "design": "r4",
+        }
         assert passing(capsys) == (0, f"{PASSED}\n{RECORDED}\n", "")
         assert repo.records()[-1]["requirements"] == revision
 
 
 # --- done_means: kit 0.22.2 ships the three units --------------------------------------
+
 
 def version_of(path: Path, pattern: str) -> tuple[int, ...]:
     found = re.search(pattern, path.read_text(encoding="utf-8"), re.MULTILINE)
@@ -247,15 +342,20 @@ def entry_of_0_22_2() -> str:
     headings = [line.rstrip() for line in text.splitlines() if line.startswith("## ")]
     mine = [h for h in headings if h.startswith("## 0.22.2 - ")]
     assert len(mine) == 1, "no entry heads 0.22.2, or two do"
-    assert re.fullmatch(r"## 0\.22\.2 - \d{4}-\d{2}-\d{2} \(tag `v0\.22\.2`\)", mine[0]), mine[0]
+    assert re.fullmatch(
+        r"## 0\.22\.2 - \d{4}-\d{2}-\d{2} \(tag `v0\.22\.2`\)", mine[0]
+    ), mine[0]
     after = text.split(mine[0], 1)[1]
     return " ".join(after.split("\n## ", 1)[0].split())
 
 
 def test_done_means_the_changelog_holds_a_dated_0_22_2_entry_above_0_22_1():
     entry_of_0_22_2()
-    headings = [line.rstrip() for line in CHANGELOG.read_text(encoding="utf-8").splitlines()
-                if line.startswith("## ")]
+    headings = [
+        line.rstrip()
+        for line in CHANGELOG.read_text(encoding="utf-8").splitlines()
+        if line.startswith("## ")
+    ]
     new = [n for n, h in enumerate(headings) if h.startswith("## 0.22.2 - ")]
     old = [n for n, h in enumerate(headings) if h.startswith("## 0.22.1 - ")]
     assert new and old and new[0] < old[0]

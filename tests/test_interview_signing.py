@@ -36,58 +36,105 @@ FLOWS = SKILL_DIR / "flows"
 TEMPLATE = SKILL_DIR / "templates" / "requirements-document.md.template"
 DESIGN_TEMPLATE = SKILL_DIR / "templates" / "design-document.md.template"
 
-PROMPTLANG_TAGS = {"purpose", "instructions", "variables", "context",
-                   "constraints", "examples", "output", "criteria",
-                   "routing", "directives"}
+PROMPTLANG_TAGS = {
+    "purpose",
+    "instructions",
+    "variables",
+    "context",
+    "constraints",
+    "examples",
+    "output",
+    "criteria",
+    "routing",
+    "directives",
+}
 CHAIN_CHARS = ";|&>"
 CHAR_CEILING = 12_000  # tests/test_skill_interview.py CHAR_CEILING
 
 # The signing flow replaces the readiness flow.
 FLOW_FILES = {"opening.md", "request.md", "solution.md", "signing.md", "output.md"}
-PO_STEPS = (("P1", "DRAFT CHECK"), ("P2", "EXISTING BEHAVIOR"), ("P3", "READY CHECKS"),
-            ("P4", "STALE BLOCKS"), ("P5", "MEASURED ROW"), ("P6", "SIGN OR GO BACK"),
-            ("P7", "SIGNATURE"))
-ENGINEER_STEPS = (("E1", "DRAFT CHECK"), ("E2", "SCOPE"), ("E3", "READY CHECKS"),
-                  ("E4", "STALE BLOCKS"), ("E5", "MEASURED ROW"), ("E6", "SIGN OR GO BACK"),
-                  ("E7", "SIGNATURE"))
+PO_STEPS = (
+    ("P1", "DRAFT CHECK"),
+    ("P2", "EXISTING BEHAVIOR"),
+    ("P3", "READY CHECKS"),
+    ("P4", "STALE BLOCKS"),
+    ("P5", "MEASURED ROW"),
+    ("P6", "SIGN OR GO BACK"),
+    ("P7", "SIGNATURE"),
+)
+ENGINEER_STEPS = (
+    ("E1", "DRAFT CHECK"),
+    ("E2", "SCOPE"),
+    ("E3", "READY CHECKS"),
+    ("E4", "STALE BLOCKS"),
+    ("E5", "MEASURED ROW"),
+    ("E6", "SIGN OR GO BACK"),
+    ("E7", "SIGNATURE"),
+)
 
-DRAFT_COMMAND = "python -m taskcontract lang-check --draft docs/features/{id}.state.yaml"
-DESIGN_DRAFT_COMMAND = ("python -m taskcontract lang-check --draft"
-                        " docs/features/{id}.design.state.yaml")
+DRAFT_COMMAND = (
+    "python -m taskcontract lang-check --draft docs/features/{id}.state.yaml"
+)
+DESIGN_DRAFT_COMMAND = (
+    "python -m taskcontract lang-check --draft docs/features/{id}.design.state.yaml"
+)
 FINDINGS_EXAMPLE = "4 findings (CL003 1, CL008 1, CL012 1, CL014 1)"
 
 # The six revision rows the flow writes, as it draws them.
-MEASURED_REQUEST = ("r{n}: Measured: the checks before signing, on the request half:"
-                    " {findings}; ready checks 1 to 8: {count} OPEN")
-FINISHED_REQUEST = "r{n}: The request half finished: {sections} sections written, {open} OPEN"
+MEASURED_REQUEST = (
+    "r{n}: Measured: the checks before signing, on the request half:"
+    " {findings}; ready checks 1 to 8: {count} OPEN"
+)
+FINISHED_REQUEST = (
+    "r{n}: The request half finished: {sections} sections written, {open} OPEN"
+)
 SIGNED_REQUEST = "r{n}: Signed: request half. The PO seat signs r{m}"
-MEASURED_SOLUTION = ("r{n}: Measured: the checks before signing, on the solution half:"
-                     " {findings}; Scope against the release unit's paths: {scope};"
-                     " ready checks 11 to 15: {count} OPEN")
-FINISHED_SOLUTION = "r{n}: The solution half finished: {sections} sections written, {open} OPEN"
+MEASURED_SOLUTION = (
+    "r{n}: Measured: the checks before signing, on the solution half:"
+    " {findings}; Scope against the release unit's paths: {scope};"
+    " ready checks 11 to 15: {count} OPEN"
+)
+FINISHED_SOLUTION = (
+    "r{n}: The solution half finished: {sections} sections written, {open} OPEN"
+)
 SIGNED_SOLUTION = "r{n}: Signed: solution half. The engineer seat signs r{m}"
-ROW_FORMS = {MEASURED_REQUEST, FINISHED_REQUEST, SIGNED_REQUEST,
-             MEASURED_SOLUTION, FINISHED_SOLUTION, SIGNED_SOLUTION}
+ROW_FORMS = {
+    MEASURED_REQUEST,
+    FINISHED_REQUEST,
+    SIGNED_REQUEST,
+    MEASURED_SOLUTION,
+    FINISHED_SOLUTION,
+    SIGNED_SOLUTION,
+}
 SIGNED_AGAIN_TEXT_ROW = "r{n}: {what changed}"
 NO_RELEASE_UNIT = "no release unit, check skipped"
 
 OPEN_MARK = "`OPEN: Ready check {n}: {gap}.`"
 OPEN_REPORT = "`Ready check {n}: {gap}. Marked OPEN.`"
 STALE_MESSAGE = "`{block} is stamped r{n}; the newest revision is r{m}. Stale.`"
-NEWEST_REVISION = ("the highest `rN` of a row that opens on none of `Ready:`, `Measured:`,"
-                   " `Signed:` or `Parked:`")
-FALSE_ENTRY_OPEN = ("`OPEN: Ready check 6: {entry} no longer holds:"
-                    " {what the source says}.`")
+NEWEST_REVISION = (
+    "the highest `rN` of a row that opens on none of `Ready:`, `Measured:`,"
+    " `Signed:` or `Parked:`"
+)
+FALSE_ENTRY_OPEN = (
+    "`OPEN: Ready check 6: {entry} no longer holds: {what the source says}.`"
+)
 UNCONFIRMED_OPEN = "`OPEN: Ready check 3: {id} has no confirmed scenario.`"
 SIGN_REQUEST_QUESTION = '"Sign the request half now, or go back to a section?"'
 SIGN_SOLUTION_QUESTION = '"Sign the solution half now, or go back to a section?"'
-NEVER_BLOCKS = ("The checks advise and never block: the seat's word to sign, or to write,"
-                " stands whatever the count of findings and OPEN marks")
-STAMP_MOVES = ("Each text row the interview writes moves the Gherkin block's stamp to that"
-               " row, once every check changed since the last stamp has a confirmed"
-               " scenario again.")
-HAND_ROW = ("A row written by hand moves no stamp, so the checks before signing report the"
-            " block stale.")
+NEVER_BLOCKS = (
+    "The checks advise and never block: the seat's word to sign, or to write,"
+    " stands whatever the count of findings and OPEN marks"
+)
+STAMP_MOVES = (
+    "Each text row the interview writes moves the Gherkin block's stamp to that"
+    " row, once every check changed since the last stamp has a confirmed"
+    " scenario again."
+)
+HAND_ROW = (
+    "A row written by hand moves no stamp, so the checks before signing report the"
+    " block stale."
+)
 
 # Each ready check the interview asks, with the words its question holds.
 # Ready checks 9 and 10 are intake's.
@@ -95,11 +142,19 @@ READY_CHECKS = {
     1: ("statement", "state of the world"),
     2: ("three to five success criteria", "a test can decide"),
     3: ("two or three checks", "an id", "thin"),
-    4: ("standing line", "when it does not hold", "bounds each new authorization",
-        "specific to this feature"),
+    4: (
+        "standing line",
+        "when it does not hold",
+        "bounds each new authorization",
+        "specific to this feature",
+    ),
     5: ("prerequisite", "exists or missing", "ticket or owner"),
-    6: ("Existing behavior touched", '"none"', "file or step it was measured from",
-        "regression check"),
+    6: (
+        "Existing behavior touched",
+        '"none"',
+        "file or step it was measured from",
+        "regression check",
+    ),
     7: ("error message", "verbatim"),
     8: ("Is the PO seat named", "bug fix", "`Measured:` row"),
     11: ("Sources row", "winner"),
@@ -186,6 +241,7 @@ def _row_forms() -> list[str]:
 
 # --- SC1.3: the flow, its steps, and the dispatch that routes to it ---
 
+
 def test_sc1_3_signing_flow_holds_the_steps_of_each_half_in_order():
     text = _flow("signing.md")
     assert "name: spec-interview-flow-signing\n" in text.split("---", 2)[1]
@@ -200,31 +256,42 @@ def test_sc1_3_signing_flow_holds_the_steps_of_each_half_in_order():
 
 def test_sc1_3_dispatch_sends_a_signing_step_to_the_signing_flow():
     skill = _flat(_text(SKILL_DIR / "SKILL.md"))
-    assert ("`request` - LOAD {skill-dir}/flows/request.md, or {skill-dir}/flows/signing.md"
-            " when `next` names a P step") in skill
-    assert ("`solution` - LOAD {skill-dir}/flows/solution.md, or"
-            " {skill-dir}/flows/signing.md when `next` names an E step") in skill
+    assert (
+        "`request` - LOAD {skill-dir}/flows/request.md, or {skill-dir}/flows/signing.md"
+        " when `next` names a P step"
+    ) in skill
+    assert (
+        "`solution` - LOAD {skill-dir}/flows/solution.md, or"
+        " {skill-dir}/flows/signing.md when `next` names an E step"
+    ) in skill
     assert "P1-P7, E1-E7" in skill  # the flow's steps, in the file list
     for name in FLOW_FILES:
         assert f"{{skill-dir}}/flows/{name}" in skill, name
     for phase in ("opening", "request", "solution", "output", "complete"):
-        assert f"`{phase}`" in skill, phase  # no new phase: a half's checks run in its phase
+        assert f"`{phase}`" in skill, (
+            phase
+        )  # no new phase: a half's checks run in its phase
 
 
 def test_sc1_3_each_half_hands_over_to_its_checks_and_each_signature_hands_on():
     gherkin = _step("request.md", "Q", "Q15")
     assert "`phase: request`" in gherkin and "`next: P1`" in gherkin
-    assert "`next: S1`" not in gherkin  # the PO seat signs before the solution half opens
+    assert (
+        "`next: S1`" not in gherkin
+    )  # the PO seat signs before the solution half opens
     notes = _step("solution.md", "S", "S12")
     assert "`phase: solution`" in notes and "`next: E1`" in notes
     signed = _signing_step("P7")
     assert "`phase: output`" in signed and "`next: W1`" in signed
     signed = _signing_step("E7")
     assert "`phase: output`" in signed and "`next: W1`" in signed
-    assert re.search(r"^W1\. ", _flow("output.md"), flags=re.M)  # the output flow's first step
+    assert re.search(
+        r"^W1\. ", _flow("output.md"), flags=re.M
+    )  # the output flow's first step
 
 
 # --- SC1.3: the `Signed:` row ---
+
 
 def test_sc1_3_a_signature_is_a_row_that_opens_signed_and_names_its_half():
     request, solution = _signing_step("P7"), _signing_step("E7")
@@ -233,12 +300,16 @@ def test_sc1_3_a_signature_is_a_row_that_opens_signed_and_names_its_half():
     assert "Signed: solution half" not in request  # each seat signs its own half
     assert "Signed: request half" not in solution
     for step, _ in PO_STEPS[:-1] + ENGINEER_STEPS[:-1]:
-        assert "`r{n}: Signed:" not in _signing_step(step), step  # only the signature step signs
+        assert "`r{n}: Signed:" not in _signing_step(step), (
+            step
+        )  # only the signature step signs
 
 
 def test_sc1_3_the_signed_row_stands_right_after_the_text_row_it_signs():
-    for step, finished, signed in (("P7", FINISHED_REQUEST, SIGNED_REQUEST),
-                                   ("E7", FINISHED_SOLUTION, SIGNED_SOLUTION)):
+    for step, finished, signed in (
+        ("P7", FINISHED_REQUEST, SIGNED_REQUEST),
+        ("E7", FINISHED_SOLUTION, SIGNED_SOLUTION),
+    ):
         body = _signing_step(step)
         assert f"`{finished}`" in body, step  # the text row the signature covers
         assert body.index(f"`{finished}`") < body.index(f"`{signed}`"), step
@@ -254,8 +325,10 @@ def test_sc1_3_revised_by_names_the_seat_that_signs_the_half():
     assert "Revised By" in solution and "`seats.engineer`" in solution
     assert "`seats.po`" not in solution
     # Every row of a half, its `Measured:` row too, carries that half's seat.
-    assert ("`seats.po` for the request half, `seats.engineer` for the solution half"
-            in _signing())
+    assert (
+        "`seats.po` for the request half, `seats.engineer` for the solution half"
+        in _signing()
+    )
 
 
 def test_sc1_3_the_flow_writes_six_row_forms_and_never_a_ready_or_parked_row():
@@ -263,18 +336,26 @@ def test_sc1_3_the_flow_writes_six_row_forms_and_never_a_ready_or_parked_row():
     assert "never writes a `Ready:` or `Parked:` row" in _signing()
     for path in _prompt_files():
         for form in re.findall(r"`(r\{n\}: [^`]*)`", _flat(_text(path))):
-            assert not form.startswith(("r{n}: Ready:", "r{n}: Parked:")), (path.name, form)
+            assert not form.startswith(("r{n}: Ready:", "r{n}: Parked:")), (
+                path.name,
+                form,
+            )
 
 
 # --- SC1.3: a write into a signed document, and a seat that declines ---
 
+
 def test_sc1_3_a_write_into_a_signed_document_adds_a_text_row_and_the_seat_is_asked_to_sign_again():
     constraints = _block(_text(SKILL_DIR / "SKILL.md"), "constraints")
-    assert "a write into a document after its seat signed adds a text row" in constraints
+    assert (
+        "a write into a document after its seat signed adds a text row" in constraints
+    )
     assert f"`{SIGNED_AGAIN_TEXT_ROW}`" in constraints
     assert "the interview asks that seat to sign again" in constraints
     assert "a new `Signed:` row right after it" in constraints
-    assert f"`{SIGNED_REQUEST}`" in constraints and f"`{SIGNED_SOLUTION}`" in constraints
+    assert (
+        f"`{SIGNED_REQUEST}`" in constraints and f"`{SIGNED_SOLUTION}`" in constraints
+    )
     # The rule that a step adds no row keeps its one exception, in each half's flow.
     for name in ("request.md", "solution.md"):
         context = _block(_flow(name), "context")
@@ -296,35 +377,53 @@ def test_sc1_3_a_seat_that_declines_keeps_its_older_signature_and_gets_no_new_si
 
 # --- SC1.3: Constraints 1 and 3 of the feature document ---
 
+
 def test_sc1_3_skill_folder_holds_the_signing_flow_markdown_and_the_template_and_no_code():
     assert {p.name for p in FLOWS.glob("*.md")} == FLOW_FILES
-    held = {p.relative_to(SKILL_DIR).as_posix() for p in SKILL_DIR.rglob("*") if p.is_file()}
-    assert held == ({"SKILL.md", "templates/requirements-document.md.template",
-                     "templates/design-document.md.template"}
-                    | {f"flows/{name}" for name in FLOW_FILES})
+    held = {
+        p.relative_to(SKILL_DIR).as_posix() for p in SKILL_DIR.rglob("*") if p.is_file()
+    }
+    assert held == (
+        {
+            "SKILL.md",
+            "templates/requirements-document.md.template",
+            "templates/design-document.md.template",
+        }
+        | {f"flows/{name}" for name in FLOW_FILES}
+    )
     for path in SKILL_DIR.rglob("*"):
         if path.is_file():
             assert path.suffix == ".md" or path in (TEMPLATE, DESIGN_TEMPLATE), path
 
 
 def test_sc1_3_touched_prompt_files_keep_the_promptlang_tags_and_the_ceiling():
-    touched = {SKILL_DIR / "SKILL.md": "{skill-dir}/flows/signing.md",
-               FLOWS / "request.md": "`next: P1`",
-               FLOWS / "solution.md": "`next: E1`",
-               FLOWS / "signing.md": "P7. SIGNATURE"}
+    touched = {
+        SKILL_DIR / "SKILL.md": "{skill-dir}/flows/signing.md",
+        FLOWS / "request.md": "`next: P1`",
+        FLOWS / "solution.md": "`next: E1`",
+        FLOWS / "signing.md": "P7. SIGNATURE",
+    }
     for path, marker in touched.items():
         assert path.is_file(), f"{path.name} is not written"
         text = _text(path)
         assert marker in _flat(text), (path.name, "the unit's text is missing")
-        assert text.startswith("---\n") and "name:" in text.split("---", 2)[1], path.name
-        description = next(line for line in text.split("---", 2)[1].splitlines()
-                           if line.startswith("description:"))
-        value = description[len("description:"):].strip()
+        assert text.startswith("---\n") and "name:" in text.split("---", 2)[1], (
+            path.name
+        )
+        description = next(
+            line
+            for line in text.split("---", 2)[1].splitlines()
+            if line.startswith("description:")
+        )
+        value = description[len("description:") :].strip()
         assert value and not value.startswith(('"', "'", ">", "|")), path.name
         assert ": " not in value and " #" not in value, path.name
         opened = re.findall(r"<([a-z][a-z0-9-]*)>", text)
         assert {"purpose", "instructions"} <= set(opened), path.name
-        assert set(opened) <= PROMPTLANG_TAGS, (path.name, set(opened) - PROMPTLANG_TAGS)
+        assert set(opened) <= PROMPTLANG_TAGS, (
+            path.name,
+            set(opened) - PROMPTLANG_TAGS,
+        )
         for tag in opened:
             assert f"</{tag}>" in text, (path.name, tag)
     for path in _prompt_files():
@@ -332,6 +431,7 @@ def test_sc1_3_touched_prompt_files_keep_the_promptlang_tags_and_the_ceiling():
 
 
 # --- SC2.1: the draft check, run as one command before each signature ---
+
 
 def test_sc2_1_the_draft_check_runs_as_one_shell_segment_before_the_po_seat_signs():
     check = _signing_step("P1")
@@ -359,7 +459,7 @@ def test_sc2_1_the_draft_check_runs_before_the_engineer_seat_signs_and_reads_eac
 def test_sc2_1_every_shell_command_the_signing_flow_authors_is_one_segment():
     lines = [line for line in _flow("signing.md").splitlines() if "Bash" in line]
     assert len(lines) == 2, lines  # the draft check, once per seat
-    for line, draft in zip(lines, (DRAFT_COMMAND, DESIGN_DRAFT_COMMAND)):
+    for line, draft in zip(lines, (DRAFT_COMMAND, DESIGN_DRAFT_COMMAND), strict=True):
         assert "one Bash call" in line, line
         commands = re.findall(r"`([^`]+)`", line)
         assert draft in commands, line
@@ -384,25 +484,36 @@ def test_sc2_1_scope_is_checked_against_the_paths_of_the_release_unit():
     scope = _signing_step("E2")
     assert "Scope against the paths of the release unit's row under Units" in scope
     assert "`answers.scope`" in scope
-    assert ("A document with no release unit skips this check and says so in its"
-            " `Measured:` row") in scope
+    assert (
+        "A document with no release unit skips this check and says so in its"
+        " `Measured:` row"
+    ) in scope
     assert f"`{NO_RELEASE_UNIT}`" in _signing_step("E5")  # the words that row holds
     assert "release unit" not in "".join(_signing_step(step) for step, _ in PO_STEPS)
 
 
 def test_sc2_1_each_run_is_recorded_as_a_measured_row_that_copies_the_findings():
-    for check, row, form in (("P1", "P5", MEASURED_REQUEST), ("E1", "E5", MEASURED_SOLUTION)):
-        assert "the findings part of the command's last line" in _signing_step(check), check
+    for check, row, form in (
+        ("P1", "P5", MEASURED_REQUEST),
+        ("E1", "E5", MEASURED_SOLUTION),
+    ):
+        assert "the findings part of the command's last line" in _signing_step(check), (
+            check
+        )
         body = _signing_step(row)
         assert f"`{form}`" in body, row
         assert "Each run of the checks writes one row" in body, row
     measured = _signing_step("P5")
-    assert "`{findings}` copies the findings part of the command's last line" in measured
+    assert (
+        "`{findings}` copies the findings part of the command's last line" in measured
+    )
     assert f"`{FINDINGS_EXAMPLE}`" in measured
     assert "`{count}` is the number of OPEN marks that stand" in measured
     # One row per run, written once the command has run and the ready checks are read.
     order = list(_steps(_flow("signing.md"), "[PE]"))
-    assert order.index("P3") < order.index("P5") and order.index("E3") < order.index("E5")
+    assert order.index("P3") < order.index("P5") and order.index("E3") < order.index(
+        "E5"
+    )
 
 
 def test_sc2_1_the_signing_flow_writes_the_document_and_its_state_file_and_nothing_under_specs():
@@ -420,13 +531,18 @@ def test_sc2_1_the_signing_flow_writes_the_document_and_its_state_file_and_nothi
 
 
 def test_sc2_1_the_checks_before_the_po_seat_signs_read_the_terms_the_request_flow_records():
-    assert "the checks before signing read the terms" in _block(_flow("request.md"), "purpose")
+    assert "the checks before signing read the terms" in _block(
+        _flow("request.md"), "purpose"
+    )
     assert "Record `answers.terms" in _step("request.md", "Q", "Q14")
-    assert "`next: P1`" in _step("request.md", "Q", "Q15")  # the checks follow the Gherkin step
+    assert "`next: P1`" in _step(
+        "request.md", "Q", "Q15"
+    )  # the checks follow the Gherkin step
     assert "`answers.terms`" in _signing_step("P1")
 
 
 # --- SC2.2: the ready checks, each a question; a gap is marked OPEN ---
+
 
 def _assert_ready_checks(step: str, numbers: list[int], span: str) -> None:
     checks = _ready_checks(step)
@@ -437,7 +553,9 @@ def _assert_ready_checks(step: str, numbers: list[int], span: str) -> None:
         for words in READY_CHECKS[number]:
             assert words in question, (number, words)
     body = _signing_step(step)
-    assert f"READ the document against ready checks {span}, each a question" in body, step
+    assert f"READ the document against ready checks {span}, each a question" in body, (
+        step
+    )
     assert "mark each gap" in body, step
 
 
@@ -454,15 +572,21 @@ def test_sc2_2_ready_checks_11_to_15_stand_as_questions_before_the_engineer_seat
 
 
 def test_sc2_2_ready_checks_9_and_10_are_intakes_and_appear_in_no_flow():
-    asked = [number for step in _raw_steps(_flow("signing.md"), "[PE]")
-             for number in _ready_checks(step)]
+    asked = [
+        number
+        for step in _raw_steps(_flow("signing.md"), "[PE]")
+        for number in _ready_checks(step)
+    ]
     assert asked == REQUEST_CHECKS + SOLUTION_CHECKS
     for path in _prompt_files():
-        for first, last in re.findall(r"[Rr]eady checks? (\d+)(?: (?:to|and) (\d+))?",
-                                      _flat(_text(path))):
+        for first, last in re.findall(
+            r"[Rr]eady checks? (\d+)(?: (?:to|and) (\d+))?", _flat(_text(path))
+        ):
             named = (int(first), int(last)) if last else int(first)
             assert named in [(1, 8), (11, 15)] + REQUEST_CHECKS + SOLUTION_CHECKS, (
-                path.name, named)
+                path.name,
+                named,
+            )
 
 
 def test_sc2_2_each_gap_is_written_inline_added_to_open_and_reported():
@@ -471,8 +595,11 @@ def test_sc2_2_each_gap_is_written_inline_added_to_open_and_reported():
     assert "inline in its section" in context
     assert OPEN_MARK in context and OPEN_REPORT in context
     assert "the state file's `open`" in context
-    assert context.index(OPEN_MARK) < context.index("the state file's `open`") < context.index(
-        OPEN_REPORT)
+    assert (
+        context.index(OPEN_MARK)
+        < context.index("the state file's `open`")
+        < context.index(OPEN_REPORT)
+    )
     # A gap already marked is counted once: the mark a thin check carries from Q15.
     assert "never marked twice" in context
 
@@ -487,6 +614,7 @@ def test_sc2_2_a_check_with_no_confirmed_scenario_carries_its_open_into_the_requ
 
 # --- SC2.2: the stale message ---
 
+
 def test_sc2_2_a_block_stamped_below_the_newest_revision_gets_the_stale_message():
     context = _block(_flow("signing.md"), "context")
     assert STALE_MESSAGE in context
@@ -495,8 +623,10 @@ def test_sc2_2_a_block_stamped_below_the_newest_revision_gets_the_stale_message(
     assert "The newest revision is " + NEWEST_REVISION in context
     for block in ("`Gherkin`", "`Contract`", "`Record`"):
         assert block in context, block
-    assert ("Before intake the Contract and the Record carry no stamp and are never stale"
-            in context)
+    assert (
+        "Before intake the Contract and the Record carry no stamp and are never stale"
+        in context
+    )
     for step in ("P4", "E4"):  # reported in each half's checks, before its row
         body = _signing_step(step)
         assert "REPORT each stale block with its message" in body, step
@@ -514,24 +644,33 @@ def test_sc2_2_each_text_row_the_interview_writes_moves_the_gherkin_stamp():
 
 # --- SC2.2: the checks advise ---
 
+
 def test_sc2_2_the_checks_advise_and_the_seats_word_to_sign_stands_at_any_count():
     assert NEVER_BLOCKS in _block(_flow("signing.md"), "context")
-    for step, seat, question in (("P6", "the PO seat", SIGN_REQUEST_QUESTION),
-                                 ("E6", "the engineer seat", SIGN_SOLUTION_QUESTION)):
+    for step, seat, question in (
+        ("P6", "the PO seat", SIGN_REQUEST_QUESTION),
+        ("E6", "the engineer seat", SIGN_SOLUTION_QUESTION),
+    ):
         body = _signing_step(step)
         assert f"ASK {seat} {question}" in body, step
         assert "The seat's word to sign stands, whatever the count" in body, step
     constraints = _block(_text(SKILL_DIR / "SKILL.md"), "constraints")
     assert "The checks before signing advise and never block" in constraints
-    assert "the seat's word to sign, or to write, stands whatever the count" in constraints
+    assert (
+        "the seat's word to sign, or to write, stands whatever the count" in constraints
+    )
 
 
 def test_sc2_2_going_back_to_a_section_runs_the_checks_again_from_their_first_step():
     for step, first, flow in (("P6", "P1", "request.md"), ("E6", "E1", "solution.md")):
         body = _signing_step(step)
-        assert f"EXECUTE that section's step from {{skill-dir}}/flows/{flow}" in body, step
+        assert f"EXECUTE that section's step from {{skill-dir}}/flows/{flow}" in body, (
+            step
+        )
         assert f"WRITE the state file with `next: {first}`" in body, step
-        assert f"go to {first}, so the command and the ready checks run again" in body, step
+        assert (
+            f"go to {first}, so the command and the ready checks run again" in body
+        ), step
     # No step only says to return to a step: `next` is written, so a pause keeps the place.
     for step, body in _steps(_flow("signing.md"), "[PE]").items():
         assert not re.search(r"\breturn to [A-Z]\d", body), step
@@ -543,6 +682,7 @@ def test_sc2_2_going_back_to_a_section_runs_the_checks_again_from_their_first_st
 
 # --- SC2.2: what retires ---
 
+
 def test_sc2_2_readiness_flow_retires_with_every_line_that_names_it():
     assert not (FLOWS / "readiness.md").exists()
     assert (FLOWS / "signing.md").is_file()
@@ -550,8 +690,11 @@ def test_sc2_2_readiness_flow_retires_with_every_line_that_names_it():
         assert "readiness" not in _text(path).lower(), path.name
         assert "R1" not in re.findall(r"\b[A-Z]\d+\b", _text(path)), path.name
     skill = _text(SKILL_DIR / "SKILL.md")
-    description = next(line for line in skill.split("---", 2)[1].splitlines()
-                       if line.startswith("description:"))
+    description = next(
+        line
+        for line in skill.split("---", 2)[1].splitlines()
+        if line.startswith("description:")
+    )
     assert "advisory checks before each seat signs its half" in description
     assert "the checks before each seat signs its half" in _block(skill, "purpose")
 
@@ -561,10 +704,13 @@ def test_sc2_2_probe_mark_is_probed_true_so_thin_marks_only_a_thin_check():
         assert "record it with `probed: true`" in _block(_flow(name), "context"), name
     for path in _prompt_files():
         assert "thin: true" not in _text(path), path.name
-    assert "`thin: {reason}`" in _step("request.md", "Q", "Q15")  # a thin check's mark stays
+    assert "`thin: {reason}`" in _step(
+        "request.md", "Q", "Q15"
+    )  # a thin check's mark stays
 
 
 # --- SC2.3: each entry of Existing behavior touched, read against its source ---
+
 
 def test_sc2_3_each_entry_of_existing_behavior_touched_names_the_file_or_step_of_its_source():
     asked = _step("request.md", "Q", "Q5")
@@ -573,13 +719,18 @@ def test_sc2_3_each_entry_of_existing_behavior_touched_names_the_file_or_step_of
     read = _signing_step("P2")
     assert "An entry with no `source` cannot be read" in read
     assert "a gap under ready check 6" in read
-    assert "does every entry name the file or step it was measured from" in _ready_checks("P3")[6]
+    assert (
+        "does every entry name the file or step it was measured from"
+        in _ready_checks("P3")[6]
+    )
 
 
 def test_sc2_3_the_checks_before_the_po_seat_signs_read_each_entry_against_its_source():
     read = _signing_step("P2")
-    assert ("READ each entry of `answers.existing_behavior` against the file or step its"
-            " `source` names") in read
+    assert (
+        "READ each entry of `answers.existing_behavior` against the file or step its"
+        " `source` names"
+    ) in read
     assert "The source wins" in read
     order = list(_steps(_flow("signing.md"), "[PE]"))
     assert order.index("P2") < order.index("P3") < order.index("P6")

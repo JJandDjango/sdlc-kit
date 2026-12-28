@@ -96,21 +96,50 @@ components:
     oracle_reason: read-only pass-through, covered by its acceptance tests
 """
 
-LEDGER = {"id": "ledger", "paths": ["src/ledger/"], "hard_core": True,
-          "oracle": "concurrency", "model": "specs/models/ledger.tla",
-          "model_config": "specs/models/ledger.cfg", "checker": "tlc"}
-API = {"id": "api", "paths": ["src/api/"], "hard_core": False, "oracle": "none",
-       "oracle_reason": "read-only pass-through, covered by its acceptance tests"}
-WALLET = {"id": "wallet", "paths": ["src/wallet/"], "hard_core": True,
-          "oracle": "property-only", "model": "specs/p/wallet.pproj",
-          "model_config": "specs/p/wallet.check", "checker": "p"}
-QUEUE = {"id": "queue", "paths": ["src/queue/"], "hard_core": True,
-         "oracle": "concurrency", "model": "specs/models/queue.tla",
-         "model_config": "specs/models/queue.cfg", "checker": "tlc"}
+LEDGER = {
+    "id": "ledger",
+    "paths": ["src/ledger/"],
+    "hard_core": True,
+    "oracle": "concurrency",
+    "model": "specs/models/ledger.tla",
+    "model_config": "specs/models/ledger.cfg",
+    "checker": "tlc",
+}
+API = {
+    "id": "api",
+    "paths": ["src/api/"],
+    "hard_core": False,
+    "oracle": "none",
+    "oracle_reason": "read-only pass-through, covered by its acceptance tests",
+}
+WALLET = {
+    "id": "wallet",
+    "paths": ["src/wallet/"],
+    "hard_core": True,
+    "oracle": "property-only",
+    "model": "specs/p/wallet.pproj",
+    "model_config": "specs/p/wallet.check",
+    "checker": "p",
+}
+QUEUE = {
+    "id": "queue",
+    "paths": ["src/queue/"],
+    "hard_core": True,
+    "oracle": "concurrency",
+    "model": "specs/models/queue.tla",
+    "model_config": "specs/models/queue.cfg",
+    "checker": "tlc",
+}
 # A hard core outside the fixture's scope.
-VAULT = {"id": "vault", "paths": ["lib/vault/"], "hard_core": True, "oracle": "soak",
-         "model": "specs/models/vault.tla", "model_config": "specs/models/vault.cfg",
-         "checker": "tlc"}
+VAULT = {
+    "id": "vault",
+    "paths": ["lib/vault/"],
+    "hard_core": True,
+    "oracle": "soak",
+    "model": "specs/models/vault.tla",
+    "model_config": "specs/models/vault.cfg",
+    "checker": "tlc",
+}
 
 # The stand-in checker. It runs as `python stand_in.py <tool> <the tool's
 # arguments>` behind a file named for the tool, logs each start beside
@@ -127,7 +156,7 @@ VAULT = {"id": "vault", "paths": ["lib/vault/"], "hard_core": True, "oracle": "s
 # As P it takes two calls: `compile --pproj <file>`, then `check` with any
 # words. `check` ends on the code planned for the project that was last
 # compiled, and on 2 when none was.
-STAND_IN = r'''
+STAND_IN = r"""
 import json
 import os
 import sys
@@ -240,7 +269,7 @@ def main():
 
 
 sys.exit(main())
-'''
+"""
 
 
 def sha(path: Path) -> str:
@@ -255,9 +284,11 @@ def folder_sha(repo, model: str, tool: str) -> str:
     it that the checker reads, by its path from the folder and its bytes, in
     path order."""
     folder = repo.root / model.rpartition("/")[0]
-    held = sorted((path.relative_to(folder).as_posix(), sha(path))
-                  for path in folder.rglob("*")
-                  if path.is_file() and path.suffix.lower() in SUFFIXES[tool])
+    held = sorted(
+        (path.relative_to(folder).as_posix(), sha(path))
+        for path in folder.rglob("*")
+        if path.is_file() and path.suffix.lower() in SUFFIXES[tool]
+    )
     digest = hashlib.sha256()
     for name, text in held:
         digest.update(f"{name}\0{text}\n".encode("utf-8"))
@@ -298,26 +329,40 @@ class Repo:
 
     def contract(self, contract_id: str, *scope: str) -> None:
         entries = "\n".join(f"  - {s}" for s in scope)
-        self.write(f"specs/{contract_id}/contract.yaml",
-                   CONTRACT.format(id=contract_id, scope=entries))
+        self.write(
+            f"specs/{contract_id}/contract.yaml",
+            CONTRACT.format(id=contract_id, scope=entries),
+        )
 
     def config(self, active=("G0", "G1"), exempt=("controlled-language",)) -> None:
         """.sdlc/config.yaml as a person writes it."""
-        self.write(".sdlc/config.yaml", yaml.safe_dump({
-            "active_gates": list(active),
-            "g1": {"exempt": list(exempt), "schemas": [SPECTRAL]}}, sort_keys=False))
+        self.write(
+            ".sdlc/config.yaml",
+            yaml.safe_dump(
+                {
+                    "active_gates": list(active),
+                    "g1": {"exempt": list(exempt), "schemas": [SPECTRAL]},
+                },
+                sort_keys=False,
+            ),
+        )
 
     def components(self, *entries) -> None:
         """specs/components.yaml as a person writes it."""
-        self.write(DECLARATION, yaml.safe_dump(
-            {"version": 1, "components": list(entries)}, sort_keys=False))
+        self.write(
+            DECLARATION,
+            yaml.safe_dump(
+                {"version": 1, "components": list(entries)}, sort_keys=False
+            ),
+        )
 
     def core(self, entry: dict, config: str | None = None) -> tuple[Path, Path]:
         """Write a hard core's model and configuration: a TLA+ module and a
         TLC configuration, or a P project and the words of `p check`."""
         if entry["checker"] == "p":
-            model = self.write(entry["model"], "<Project><ProjectName>Wallet</ProjectName>"
-                                               "</Project>\n")
+            model = self.write(
+                entry["model"], "<Project><ProjectName>Wallet</ProjectName></Project>\n"
+            )
             words = "-tc tcTransfer\n  -s 100\n" if config is None else config
         else:
             name = Path(entry["model"]).stem
@@ -333,11 +378,17 @@ class Repo:
         if os.name == "nt":
             (self.bin / f"{tool}.cmd").write_text(
                 f'@echo off\r\n"{sys.executable}" "{script}" {tool} %*\r\n'
-                "exit /b %ERRORLEVEL%\r\n", encoding="utf-8", newline="")
+                "exit /b %ERRORLEVEL%\r\n",
+                encoding="utf-8",
+                newline="",
+            )
         else:
             shim = self.bin / tool
-            shim.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{script}" {tool} "$@"\n',
-                            encoding="utf-8", newline="")
+            shim.write_text(
+                f'#!/bin/sh\nexec "{sys.executable}" "{script}" {tool} "$@"\n',
+                encoding="utf-8",
+                newline="",
+            )
             shim.chmod(shim.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 
     def plan(self, tlc=None, p=None, raw=False) -> None:
@@ -346,18 +397,23 @@ class Repo:
         `compile` and `check`, each call's exit code. A name the plan does
         not hold, and a call it does not hold, ends on 0. `raw` puts bytes
         that are no UTF-8 at the end of each line the stand-in prints."""
-        (self.bin / "plan.json").write_text(json.dumps({
-            "tlc": tlc or {}, "p": p or {}, "raw": raw}), encoding="utf-8")
+        (self.bin / "plan.json").write_text(
+            json.dumps({"tlc": tlc or {}, "p": p or {}, "raw": raw}), encoding="utf-8"
+        )
 
     def calls(self) -> list[dict]:
         """Each start of a stand-in, in order: the mark it leaves."""
         log = self.bin / "calls.jsonl"
         if not log.exists():
             return []
-        return [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
+        return [
+            json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()
+        ]
 
     def records(self) -> list[dict]:
-        return yaml.safe_load((self.root / RECORD).read_text(encoding="utf-8"))["records"]
+        return yaml.safe_load((self.root / RECORD).read_text(encoding="utf-8"))[
+            "records"
+        ]
 
     def cores(self) -> list[dict]:
         """The entries of the last G1.2 record."""
@@ -366,12 +422,18 @@ class Repo:
     def files(self) -> dict[str, bytes]:
         """Every file under the root with its bytes: what a call wrote shows
         as a difference."""
-        return {path.relative_to(self.root).as_posix(): path.read_bytes()
-                for path in sorted(self.root.rglob("*")) if path.is_file()}
+        return {
+            path.relative_to(self.root).as_posix(): path.read_bytes()
+            for path in sorted(self.root.rglob("*"))
+            if path.is_file()
+        }
 
     def folders(self) -> set[str]:
-        return {path.relative_to(self.root).as_posix()
-                for path in self.root.rglob("*") if path.is_dir()}
+        return {
+            path.relative_to(self.root).as_posix()
+            for path in self.root.rglob("*")
+            if path.is_dir()
+        }
 
 
 @pytest.fixture
@@ -391,7 +453,8 @@ def cli(capsys, *argv):
     out, err = capsys.readouterr()
     assert code is not None, (
         f"taskcontract does not take `{' '.join(words[:2])}`: "
-        f"{(err.strip().splitlines() or ['no line'])[-1]}")
+        f"{(err.strip().splitlines() or ['no line'])[-1]}"
+    )
     return code, out, err
 
 
@@ -427,12 +490,20 @@ def rs203(component: str, tool: str = "tlc") -> str:
 def entry_of(repo: Repo, core: dict, installed: bool, result) -> dict:
     """The record entry of one hard core as the files stand now."""
     config = repo.root / core["model_config"]
-    return {"component": core["id"], "tool": core["checker"], "installed": installed,
-            "model_folder": {"path": core["model"].rpartition("/")[0] + "/",
-                             "sha256": folder_sha(repo, core["model"], core["checker"])},
-            "config": {"path": core["model_config"],
-                       "sha256": sha(config) if config.exists() else None},
-            "result": result}
+    return {
+        "component": core["id"],
+        "tool": core["checker"],
+        "installed": installed,
+        "model_folder": {
+            "path": core["model"].rpartition("/")[0] + "/",
+            "sha256": folder_sha(repo, core["model"], core["checker"]),
+        },
+        "config": {
+            "path": core["model_config"],
+            "sha256": sha(config) if config.exists() else None,
+        },
+        "result": result,
+    }
 
 
 def schema() -> dict:
@@ -461,6 +532,7 @@ def same(path: str, other: Path) -> bool:
 
 # --- SC3.1: each hard core in scope has a model, and TLC or P passes it ---
 
+
 def test_sc3_1_a_passing_model_is_recorded_and_g1_2_reads_done(repo, capsys):
     repo.install("tlc")
     code, out, _ = model(capsys)
@@ -472,7 +544,8 @@ def test_sc3_1_a_passing_model_is_recorded_and_g1_2_reads_done(repo, capsys):
 
 
 def test_sc3_1_the_record_holds_one_entry_for_the_hard_core_with_the_whole_hashes(
-        repo, capsys):
+    repo, capsys
+):
     repo.install("tlc")
     model(capsys)
     text = (repo.root / RECORD).read_text(encoding="utf-8")
@@ -484,21 +557,36 @@ def test_sc3_1_the_record_holds_one_entry_for_the_hard_core_with_the_whole_hashe
     assert record["head"] == "no commit"  # no git on this PATH, as progress records it
     (entry,) = record["cores"]  # the component that is no hard core gets no entry
     # No tool version: a checker has no version call.
-    assert list(entry) == ["component", "tool", "installed", "model_folder", "config",
-                           "result"]
+    assert list(entry) == [
+        "component",
+        "tool",
+        "installed",
+        "model_folder",
+        "config",
+        "result",
+    ]
     assert entry == {
-        "component": "ledger", "tool": "tlc", "installed": True,
-        "model_folder": {"path": "specs/models/",
-                         "sha256": folder_sha(repo, "specs/models/ledger.tla", "tlc")},
-        "config": {"path": "specs/models/ledger.cfg",
-                   "sha256": sha(repo.root / "specs/models/ledger.cfg")},
-        "result": "pass"}
+        "component": "ledger",
+        "tool": "tlc",
+        "installed": True,
+        "model_folder": {
+            "path": "specs/models/",
+            "sha256": folder_sha(repo, "specs/models/ledger.tla", "tlc"),
+        },
+        "config": {
+            "path": "specs/models/ledger.cfg",
+            "sha256": sha(repo.root / "specs/models/ledger.cfg"),
+        },
+        "result": "pass",
+    }
     assert len(entry["model_folder"]["sha256"]) == 64
     assert len(entry["config"]["sha256"]) == 64
     assert [p.name for p in (repo.root / ".sdlc" / "g1").iterdir()] == [f"{ID}.yaml"]
 
 
-def test_sc3_1_tlc_starts_once_inside_the_models_folder_with_a_fresh_metadir(repo, capsys):
+def test_sc3_1_tlc_starts_once_inside_the_models_folder_with_a_fresh_metadir(
+    repo, capsys
+):
     repo.install("tlc")
     assert model(capsys)[0] == 0
     assert model(capsys)[0] == 0
@@ -513,9 +601,12 @@ def test_sc3_1_tlc_starts_once_inside_the_models_folder_with_a_fresh_metadir(rep
         assert same(call["cwd"], repo.root / "specs/models")
         metadir = Path(call["metadir"]["path"])
         assert os.path.realpath(repo.root) not in [
-            os.path.realpath(parent) for parent in (metadir, *metadir.parents)]
+            os.path.realpath(parent) for parent in (metadir, *metadir.parents)
+        ]
         assert call["metadir"]["held"] == []  # fresh: nothing stood in it
-        assert not metadir.exists()  # and the call removed it, with what TLC wrote there
+        assert (
+            not metadir.exists()
+        )  # and the call removed it, with what TLC wrote there
     assert first["metadir"]["path"] != second["metadir"]["path"]
 
 
@@ -536,13 +627,16 @@ def test_sc3_1_a_run_leaves_no_file_under_the_root_but_the_record(repo, capsys):
     assert repo.folders() - folders == {".sdlc/g1"}
     (call,) = repo.calls()
     assert same(call["argv"][3], repo.root / "cfgs/strict.cfg")
-    assert repo.cores()[0]["config"] == {"path": "cfgs/strict.cfg",
-                                         "sha256": sha(repo.root / "cfgs/strict.cfg")}
+    assert repo.cores()[0]["config"] == {
+        "path": "cfgs/strict.cfg",
+        "sha256": sha(repo.root / "cfgs/strict.cfg"),
+    }
 
 
 @pytest.mark.parametrize("exit_code", [10, 11, 12, 13, 14])
 def test_sc3_1_a_violation_tlc_finds_is_recorded_as_fail_and_g1_2_reads_failed(
-        repo, capsys, exit_code):
+    repo, capsys, exit_code
+):
     repo.install("tlc")
     repo.plan(tlc={"ledger.tla": exit_code})
     code, out, _ = model(capsys)
@@ -554,16 +648,20 @@ def test_sc3_1_a_violation_tlc_finds_is_recorded_as_fail_and_g1_2_reads_failed(
     assert code == 1
 
 
-@pytest.mark.parametrize("exit_code, line", [
-    (1, "Error: the stand-in ends on exit 1."),
-    (9, "Error: the stand-in ends on exit 9."),
-    (15, "Error: the stand-in ends on exit 15."),
-    (75, "Error: TLC threw an unexpected exception."),
-    (150, "Error: Parsing or semantic analysis failed."),
-    (255, "The exception was a tlc2.tool.ConfigFileException"),
-])
+@pytest.mark.parametrize(
+    "exit_code, line",
+    [
+        (1, "Error: the stand-in ends on exit 1."),
+        (9, "Error: the stand-in ends on exit 9."),
+        (15, "Error: the stand-in ends on exit 15."),
+        (75, "Error: TLC threw an unexpected exception."),
+        (150, "Error: Parsing or semantic analysis failed."),
+        (255, "The exception was a tlc2.tool.ConfigFileException"),
+    ],
+)
 def test_sc3_1_tlc_ending_on_an_error_of_its_own_gives_no_result(
-        repo, capsys, exit_code, line):
+    repo, capsys, exit_code, line
+):
     """An exit code that is neither 0 nor a violation is no result: the
     tool's lines are shown, nothing is written, and the last record stands."""
     repo.install("tlc")
@@ -578,7 +676,9 @@ def test_sc3_1_tlc_ending_on_an_error_of_its_own_gives_no_result(
     assert check(repo, capsys)[1].splitlines() == [summary("done")]
 
 
-def test_sc3_1_a_configuration_whose_file_is_absent_gives_no_result_under_tlc(repo, capsys):
+def test_sc3_1_a_configuration_whose_file_is_absent_gives_no_result_under_tlc(
+    repo, capsys
+):
     (repo.root / LEDGER["model_config"]).unlink()
     repo.install("tlc")
     before = repo.files()
@@ -591,7 +691,8 @@ def test_sc3_1_a_configuration_whose_file_is_absent_gives_no_result_under_tlc(re
 
 
 def test_sc3_1_p_compiles_the_project_then_checks_it_with_the_configurations_words(
-        repo, capsys):
+    repo, capsys
+):
     repo.components(WALLET)
     repo.core(WALLET, config="-tc tcTransfer\n  -s 100\n")
     repo.install("p")
@@ -601,7 +702,8 @@ def test_sc3_1_p_compiles_the_project_then_checks_it_with_the_configurations_wor
     assert code == 0
     assert [call["argv"] for call in repo.calls()] == [
         ["compile", "--pproj", "wallet.pproj"],
-        ["check", "-tc", "tcTransfer", "-s", "100"]]
+        ["check", "-tc", "tcTransfer", "-s", "100"],
+    ]
     assert {call["tool"] for call in repo.calls()} == {"p"}
     for call in repo.calls():
         assert same(call["cwd"], repo.root / "specs/p")
@@ -610,7 +712,9 @@ def test_sc3_1_p_compiles_the_project_then_checks_it_with_the_configurations_wor
     assert check(repo, capsys)[1].splitlines() == [summary("done")]
 
 
-def test_sc3_1_a_bug_p_check_finds_is_recorded_as_fail_and_g1_2_reads_failed(repo, capsys):
+def test_sc3_1_a_bug_p_check_finds_is_recorded_as_fail_and_g1_2_reads_failed(
+    repo, capsys
+):
     repo.components(WALLET)
     repo.core(WALLET)
     repo.install("p")
@@ -620,12 +724,17 @@ def test_sc3_1_a_bug_p_check_finds_is_recorded_as_fail_and_g1_2_reads_failed(rep
     assert code == 1
     assert repo.cores() == [entry_of(repo, WALLET, True, "fail")]
     code, out, _ = check(repo, capsys)
-    assert out.splitlines() == [f"{ID}: RS203 {rs203('wallet', 'p')}", summary("failed")]
+    assert out.splitlines() == [
+        f"{ID}: RS203 {rs203('wallet', 'p')}",
+        summary("failed"),
+    ]
     assert code == 1
 
 
 @pytest.mark.parametrize("exit_code", [1, 2])
-def test_sc3_1_a_p_compile_that_does_not_exit_0_gives_no_result(repo, capsys, exit_code):
+def test_sc3_1_a_p_compile_that_does_not_exit_0_gives_no_result(
+    repo, capsys, exit_code
+):
     """Exit 1 from `p compile` is no bug found: only `p check` says that."""
     repo.components(WALLET)
     repo.core(WALLET)
@@ -655,7 +764,9 @@ def test_sc3_1_p_check_ending_on_an_error_of_its_own_gives_no_result(repo, capsy
     assert check(repo, capsys)[1].splitlines() == [summary("done")]
 
 
-def test_sc3_1_a_configuration_whose_file_is_absent_gives_no_result_under_p(repo, capsys):
+def test_sc3_1_a_configuration_whose_file_is_absent_gives_no_result_under_p(
+    repo, capsys
+):
     repo.components(WALLET)
     repo.core(WALLET)
     (repo.root / WALLET["model_config"]).unlink()
@@ -670,7 +781,8 @@ def test_sc3_1_a_configuration_whose_file_is_absent_gives_no_result_under_p(repo
 
 
 def test_sc3_1_a_working_folder_that_cannot_be_made_is_a_call_the_writer_cannot_use(
-        repo, capsys, monkeypatch):
+    repo, capsys, monkeypatch
+):
     """TLC needs a working folder of its own. When none can be made, no tool
     starts and nothing is written, and the call exits 2: exit 1 would say
     the model does not pass."""
@@ -698,13 +810,17 @@ def test_sc3_1_two_hard_cores_under_two_checkers_stand_in_one_record(repo, capsy
     assert out.splitlines() == [passes("ledger"), passes("wallet", "p"), RECORDED]
     assert code == 0
     (record,) = repo.records()  # one call, one record
-    assert record["cores"] == [entry_of(repo, LEDGER, True, "pass"),
-                               entry_of(repo, WALLET, True, "pass")]
+    assert record["cores"] == [
+        entry_of(repo, LEDGER, True, "pass"),
+        entry_of(repo, WALLET, True, "pass"),
+    ]
     assert [call["tool"] for call in repo.calls()] == ["tlc", "p", "p"]
     assert check(repo, capsys)[1].splitlines() == [summary("done")]
 
 
-def test_sc3_1_each_hard_core_has_its_own_result_in_the_declarations_order(repo, capsys):
+def test_sc3_1_each_hard_core_has_its_own_result_in_the_declarations_order(
+    repo, capsys
+):
     repo.components(WALLET, QUEUE, API, LEDGER)
     repo.core(WALLET)
     repo.core(QUEUE)
@@ -712,14 +828,22 @@ def test_sc3_1_each_hard_core_has_its_own_result_in_the_declarations_order(repo,
     repo.install("p")
     repo.plan(tlc={"queue.tla": 12}, p={"wallet.pproj": {"compile": 0, "check": 0}})
     code, out, _ = model(capsys)
-    assert out.splitlines() == [passes("wallet", "p"), rs203("queue"), passes("ledger"),
-                                RECORDED]
+    assert out.splitlines() == [
+        passes("wallet", "p"),
+        rs203("queue"),
+        passes("ledger"),
+        RECORDED,
+    ]
     assert code == 1
-    assert repo.cores() == [entry_of(repo, WALLET, True, "pass"),
-                            entry_of(repo, QUEUE, True, "fail"),
-                            entry_of(repo, LEDGER, True, "pass")]
+    assert repo.cores() == [
+        entry_of(repo, WALLET, True, "pass"),
+        entry_of(repo, QUEUE, True, "fail"),
+        entry_of(repo, LEDGER, True, "pass"),
+    ]
     assert [call["argv"][-1] for call in repo.calls() if call["tool"] == "tlc"] == [
-        "queue.tla", "ledger.tla"]
+        "queue.tla",
+        "ledger.tla",
+    ]
     code, out, _ = check(repo, capsys)
     assert out.splitlines() == [f"{ID}: RS203 {rs203('queue')}", summary("failed")]
     assert code == 1
@@ -754,59 +878,80 @@ def test_sc3_1_only_a_hard_core_whose_paths_overlap_the_scope_is_checked(repo, c
     assert check(repo, capsys)[1].splitlines() == [summary("done")]
 
 
-@pytest.mark.parametrize("scope, path, overlap", [
-    ("src/", "src/ledger/", True),
-    ("src/ledger/core/", "src/ledger/", True),
-    ("src/ledger/core.py", "src/ledger/", True),
-    ("src/ledger/*.py", "src/ledger/", True),
-    ("src/*/core.py", "src/ledger/", True),
-    ("src/", "src/ledger/*.py", True),
-    ("src/ledger/core.py", "src/ledger/*.py", True),
-    ("src/ledger/c*.py", "src/ledger/*.py", True),
-    ("src/ledger/core.py", "src/ledger/core.py", True),
-    ("src/ledger/core.py", "src/ledger", True),
-    ("src/ledger/*.py", "src/ledger", True),
-    ("src/ledger", "src/ledger/core.py", True),
-    ("src/ledger/core.py", "./src/ledger/", True),
-    ("./src/ledger/", "src/ledger/core.py", True),
-    ("src/ledger/core.py", "/src/ledger/", True),
-    ("src/a/gen/x.py", "src/*/gen/", True),
-    ("src/ledger/core.py", "src\\ledger\\", True),
-    ("src/ledger/core.py", "lib/../src/ledger/", True),
-    ("src/ledger/core.py", "./", True),
-    ("src/ledger/core.tla", "src/ledger/*.py", True),
-    ("src/ledger/core.py", "src/./ledger/", True),
-    ("src/ledger/core.py", "src//ledger/", True),
-    ("src/ledger/core.py", "Src/Ledger/", True),
-    ("src/ledger/core.py", "C:/work/repo/src/ledger/", True),
-    ("src/ledger/core.py", "src/ledger /", True),
-    ("src/api/", "src/ledger/", False),
-    ("src/ledger2/", "src/ledger/", False),
-    ("src/ledger.py", "src/ledger/", False),
-    ("docs/*.md", "src/ledger/", False),
-    ("src/ledger/core.py", "src/ledger/other.py", False),
-    ("src/ledger2", "src/ledger", False),
-    ("docs/", "src/*/gen/", False),
-], ids=["a folder under the scope's folder", "the scope's folder under the folder",
-        "the scope's file under the folder", "the scope's pattern under the folder",
-        "a wildcard before the folder's name", "a pattern under the scope's folder",
-        "a pattern that matches the scope's file", "two patterns under one folder",
-        "the same file", "a folder written with no slash over the scope's file",
+@pytest.mark.parametrize(
+    "scope, path, overlap",
+    [
+        ("src/", "src/ledger/", True),
+        ("src/ledger/core/", "src/ledger/", True),
+        ("src/ledger/core.py", "src/ledger/", True),
+        ("src/ledger/*.py", "src/ledger/", True),
+        ("src/*/core.py", "src/ledger/", True),
+        ("src/", "src/ledger/*.py", True),
+        ("src/ledger/core.py", "src/ledger/*.py", True),
+        ("src/ledger/c*.py", "src/ledger/*.py", True),
+        ("src/ledger/core.py", "src/ledger/core.py", True),
+        ("src/ledger/core.py", "src/ledger", True),
+        ("src/ledger/*.py", "src/ledger", True),
+        ("src/ledger", "src/ledger/core.py", True),
+        ("src/ledger/core.py", "./src/ledger/", True),
+        ("./src/ledger/", "src/ledger/core.py", True),
+        ("src/ledger/core.py", "/src/ledger/", True),
+        ("src/a/gen/x.py", "src/*/gen/", True),
+        ("src/ledger/core.py", "src\\ledger\\", True),
+        ("src/ledger/core.py", "lib/../src/ledger/", True),
+        ("src/ledger/core.py", "./", True),
+        ("src/ledger/core.tla", "src/ledger/*.py", True),
+        ("src/ledger/core.py", "src/./ledger/", True),
+        ("src/ledger/core.py", "src//ledger/", True),
+        ("src/ledger/core.py", "Src/Ledger/", True),
+        ("src/ledger/core.py", "C:/work/repo/src/ledger/", True),
+        ("src/ledger/core.py", "src/ledger /", True),
+        ("src/api/", "src/ledger/", False),
+        ("src/ledger2/", "src/ledger/", False),
+        ("src/ledger.py", "src/ledger/", False),
+        ("docs/*.md", "src/ledger/", False),
+        ("src/ledger/core.py", "src/ledger/other.py", False),
+        ("src/ledger2", "src/ledger", False),
+        ("docs/", "src/*/gen/", False),
+    ],
+    ids=[
+        "a folder under the scope's folder",
+        "the scope's folder under the folder",
+        "the scope's file under the folder",
+        "the scope's pattern under the folder",
+        "a wildcard before the folder's name",
+        "a pattern under the scope's folder",
+        "a pattern that matches the scope's file",
+        "two patterns under one folder",
+        "the same file",
+        "a folder written with no slash over the scope's file",
         "a folder written with no slash over the scope's pattern",
-        "the scope's folder written with no slash", "a path that opens with ./",
-        "a scope entry that opens with ./", "a path that opens with a slash",
-        "a folder pattern over the scope's file", "a path with backslashes",
-        "a path that holds ..", "the repository's root",
+        "the scope's folder written with no slash",
+        "a path that opens with ./",
+        "a scope entry that opens with ./",
+        "a path that opens with a slash",
+        "a folder pattern over the scope's file",
+        "a path with backslashes",
+        "a path that holds ..",
+        "the repository's root",
         "a pattern beside a name that may be a folder",
-        "a path with a . inside it", "a path with a doubled slash",
-        "a path that differs in letter case alone", "a path with a drive",
+        "a path with a . inside it",
+        "a path with a doubled slash",
+        "a path that differs in letter case alone",
+        "a path with a drive",
         "a path with a space before a slash",
-        "two folders apart", "a folder whose name only starts the same",
-        "a file beside the folder", "a pattern in another folder", "two files",
+        "two folders apart",
+        "a folder whose name only starts the same",
+        "a file beside the folder",
+        "a pattern in another folder",
+        "two files",
         "two names that only start the same, with no slash",
-        "a folder pattern in another folder"])
+        "a folder pattern in another folder",
+    ],
+)
 def test_sc3_1_a_hard_core_is_in_scope_when_a_path_and_a_scope_entry_overlap(
-        repo, capsys, scope, path, overlap):
+    repo, capsys, scope, path, overlap
+):
     """A hard core is out of scope only when no path could fall under both
     entries. The texts cannot tell a file from a folder, and a wildcard
     crosses a slash, so each doubt counts the hard core in. Neither side
@@ -827,7 +972,8 @@ def test_sc3_1_a_hard_core_is_in_scope_when_a_path_and_a_scope_entry_overlap(
 
 
 def test_sc3_1_the_checker_is_found_by_its_bare_name_and_no_other_program_starts(
-        repo, capsys):
+    repo, capsys
+):
     """The kit starts `tlc`, never `java`, and makes no call for a version."""
     repo.install("java")
     repo.install("p")
@@ -837,7 +983,8 @@ def test_sc3_1_the_checker_is_found_by_its_bare_name_and_no_other_program_starts
 
 
 def test_sc3_1_a_byte_that_is_not_utf8_in_the_checkers_lines_does_not_break_the_call(
-        repo, capsys):
+    repo, capsys
+):
     repo.install("tlc")
     repo.plan(tlc={"ledger.tla": 12}, raw=True)
     code, out, _ = model(capsys)
@@ -847,15 +994,19 @@ def test_sc3_1_a_byte_that_is_not_utf8_in_the_checkers_lines_does_not_break_the_
     code, out, err = model(capsys)
     assert code == 2
     assert out == ""
-    assert any(line.startswith("Error: Parsing or semantic analysis failed.")
-               for line in err.splitlines())
+    assert any(
+        line.startswith("Error: Parsing or semantic analysis failed.")
+        for line in err.splitlines()
+    )
     assert len(repo.records()) == 1
 
 
 # --- done_means: G1.2 reads done only when the record shows the model passing ---
 
+
 def test_done_means_a_hard_core_in_scope_with_no_record_reads_to_do_and_lists_nothing(
-        repo, capsys):
+    repo, capsys
+):
     repo.components()
     assert check(repo, capsys)[1].splitlines() == [summary("done")]
     repo.components(LEDGER, API)
@@ -864,18 +1015,23 @@ def test_done_means_a_hard_core_in_scope_with_no_record_reads_to_do_and_lists_no
     assert code == 1
 
 
-def test_done_means_a_model_changed_after_a_passing_run_returns_g1_2_to_to_do(repo, capsys):
+def test_done_means_a_model_changed_after_a_passing_run_returns_g1_2_to_to_do(
+    repo, capsys
+):
     repo.install("tlc")
     model(capsys)
     assert check(repo, capsys)[1].splitlines() == [summary("done")]
-    (repo.root / LEDGER["model"]).write_bytes(b"---- MODULE ledger ----\nVARIABLE x\n====\n")
+    (repo.root / LEDGER["model"]).write_bytes(
+        b"---- MODULE ledger ----\nVARIABLE x\n====\n"
+    )
     assert check(repo, capsys)[1].splitlines() == [summary("to do")]
     assert model(capsys)[0] == 0
     assert check(repo, capsys)[1].splitlines() == [summary("done")]
 
 
 def test_done_means_a_configuration_changed_after_a_passing_run_returns_g1_2_to_to_do(
-        repo, capsys):
+    repo, capsys
+):
     repo.install("tlc")
     model(capsys)
     assert check(repo, capsys)[1].splitlines() == [summary("done")]
@@ -888,12 +1044,15 @@ def test_done_means_a_failed_entry_whose_model_changed_counts_as_absent(repo, ca
     repo.plan(tlc={"ledger.tla": 12})
     assert model(capsys)[0] == 1
     assert check(repo, capsys)[1].splitlines()[-1] == summary("failed")
-    (repo.root / LEDGER["model"]).write_bytes(b"---- MODULE ledger ----\nVARIABLE x\n====\n")
+    (repo.root / LEDGER["model"]).write_bytes(
+        b"---- MODULE ledger ----\nVARIABLE x\n====\n"
+    )
     assert check(repo, capsys)[1].splitlines() == [summary("to do")]
 
 
 def test_done_means_a_passing_entry_does_not_stand_for_another_configuration_or_checker(
-        repo, capsys):
+    repo, capsys
+):
     """The entry names the configuration's path and the tool: a declaration
     that now names another of either has no record."""
     repo.install("tlc")
@@ -906,12 +1065,15 @@ def test_done_means_a_passing_entry_does_not_stand_for_another_configuration_or_
     repo.components({**LEDGER, "checker": "p"}, API)
     assert check(repo, capsys)[1].splitlines() == [summary("to do")]
     repo.components(LEDGER, API)
-    (repo.root / other["model_config"]).unlink()  # the model's folder binds the copy too
+    (
+        repo.root / other["model_config"]
+    ).unlink()  # the model's folder binds the copy too
     assert check(repo, capsys)[1].splitlines() == [summary("done")]
 
 
 def test_done_means_a_passing_entry_with_no_configuration_hash_never_reads_done(
-        repo, capsys):
+    repo, capsys
+):
     """A result whose configuration's file is absent is no pinned result,
     also when the entry holds a null hash to match it."""
     repo.install("tlc")
@@ -928,7 +1090,8 @@ def test_done_means_a_passing_entry_with_no_configuration_hash_never_reads_done(
 
 
 def test_done_means_a_hard_core_added_after_the_run_has_no_entry_so_g1_2_reads_to_do(
-        repo, capsys):
+    repo, capsys
+):
     repo.install("tlc")
     model(capsys)
     assert check(repo, capsys)[1].splitlines() == [summary("done")]
@@ -968,7 +1131,8 @@ def test_done_means_a_lint_record_and_a_model_record_stand_in_one_file(repo, cap
     assert out.splitlines() == [
         f"{ID}: RS101 G1.1: spectral is not installed; install it and pin it in the "
         "repository",
-        f"{ID}: G1.1 failed, G1.2 done, G1.3 to do"]
+        f"{ID}: G1.1 failed, G1.2 done, G1.3 to do",
+    ]
     assert code == 1
     repo.plan(tlc={"ledger.tla": 13})
     assert model(capsys)[0] == 1
@@ -977,11 +1141,21 @@ def test_done_means_a_lint_record_and_a_model_record_stand_in_one_file(repo, cap
     assert json.loads(out) == {
         "note": "G1.1 failed, G1.2 failed, G1.3 to do",
         "findings": [
-            {"feature": ID, "condition": "G1.1", "rule": "RS101",
-             "message": "G1.1: spectral is not installed; install it and pin it in the "
-                        "repository"},
-            {"feature": ID, "condition": "G1.2", "rule": "RS203",
-             "message": rs203("ledger")}]}
+            {
+                "feature": ID,
+                "condition": "G1.1",
+                "rule": "RS101",
+                "message": "G1.1: spectral is not installed; install it and pin it in the "
+                "repository",
+            },
+            {
+                "feature": ID,
+                "condition": "G1.2",
+                "rule": "RS203",
+                "message": rs203("ledger"),
+            },
+        ],
+    }
     assert code == 1
 
 
@@ -1026,29 +1200,46 @@ ONE_STRING = object()  # `components` written as one string, where a list stands
 NO_YAML = object()  # a file that is no YAML
 
 
-@pytest.mark.parametrize("entry", [
-    {**VAULT, "paths": "lib/vault/"},
-    {**VAULT, "hard_core": "yes"},
-    {**VAULT, "checker": "apalache"},
-    {**VAULT, "oracle": "manual"},
-    {"id": "vault", "paths": ["lib/vault/"], "hard_core": False, "oracle": "none"},
-    {key: value for key, value in VAULT.items() if key != "model_config"},
-    {key: value for key, value in VAULT.items() if key != "checker"},
-    {key: value for key, value in VAULT.items() if key != "id"},
-    {key: value for key, value in VAULT.items() if key != "paths"},
-    {key: value for key, value in VAULT.items() if key != "hard_core"},
-    {key: value for key, value in VAULT.items() if key != "oracle"},
-    {**VAULT, "paths": []},
-    "vault",
-    ONE_STRING,
-    NO_YAML,
-], ids=["paths is no list", "hard_core is no boolean", "a checker the kit does not know",
-        "an oracle outside the ratified values", "none with no oracle_reason",
-        "a model with no model_config", "a model with no checker",
-        "an entry with no id", "an entry with no paths", "an entry with no hard_core",
-        "an entry with no oracle", "paths is an empty list",
-        "an entry is no mapping", "components is no list", "the file is no YAML"])
-def test_done_means_a_declaration_that_cannot_be_read_never_reads_done(repo, capsys, entry):
+@pytest.mark.parametrize(
+    "entry",
+    [
+        {**VAULT, "paths": "lib/vault/"},
+        {**VAULT, "hard_core": "yes"},
+        {**VAULT, "checker": "apalache"},
+        {**VAULT, "oracle": "manual"},
+        {"id": "vault", "paths": ["lib/vault/"], "hard_core": False, "oracle": "none"},
+        {key: value for key, value in VAULT.items() if key != "model_config"},
+        {key: value for key, value in VAULT.items() if key != "checker"},
+        {key: value for key, value in VAULT.items() if key != "id"},
+        {key: value for key, value in VAULT.items() if key != "paths"},
+        {key: value for key, value in VAULT.items() if key != "hard_core"},
+        {key: value for key, value in VAULT.items() if key != "oracle"},
+        {**VAULT, "paths": []},
+        "vault",
+        ONE_STRING,
+        NO_YAML,
+    ],
+    ids=[
+        "paths is no list",
+        "hard_core is no boolean",
+        "a checker the kit does not know",
+        "an oracle outside the ratified values",
+        "none with no oracle_reason",
+        "a model with no model_config",
+        "a model with no checker",
+        "an entry with no id",
+        "an entry with no paths",
+        "an entry with no hard_core",
+        "an entry with no oracle",
+        "paths is an empty list",
+        "an entry is no mapping",
+        "components is no list",
+        "the file is no YAML",
+    ],
+)
+def test_done_means_a_declaration_that_cannot_be_read_never_reads_done(
+    repo, capsys, entry
+):
     """One entry the reader cannot use makes the whole declaration
     unreadable, also when it stands outside the scope beside a hard core
     whose record passes: G1.2 reads to do, and the writer refuses the call."""
@@ -1058,13 +1249,17 @@ def test_done_means_a_declaration_that_cannot_be_read_never_reads_done(repo, cap
     if entry is NO_YAML:
         repo.write(DECLARATION, "components: [not closed\n")
     else:
-        doc = {"version": 1,
-               "components": "ledger" if entry is ONE_STRING else [LEDGER, API, entry]}
+        doc = {
+            "version": 1,
+            "components": "ledger" if entry is ONE_STRING else [LEDGER, API, entry],
+        }
         assert not passes_schema(doc)
         repo.write(DECLARATION, yaml.safe_dump(doc, sort_keys=False))
     before, started = repo.files(), len(repo.calls())
     code, out, _ = check(repo, capsys)
-    assert out.splitlines() == [summary("to do")]  # the passing record does not stand in
+    assert out.splitlines() == [
+        summary("to do")
+    ]  # the passing record does not stand in
     assert code == 1
     code, out, err = model(capsys)
     assert code == 2
@@ -1077,8 +1272,11 @@ def test_done_means_a_declaration_that_cannot_be_read_never_reads_done(repo, cap
 def test_done_means_the_declarations_schema_is_born_at_1_0_0_and_takes_the_drawing():
     doc = schema()
     assert doc["version"] == "1.0.0"
-    contract = json.loads((Path(taskcontract.__file__).parent / "schemas"
-                           / "task-contract.schema.json").read_text(encoding="utf-8"))
+    contract = json.loads(
+        (
+            Path(taskcontract.__file__).parent / "schemas" / "task-contract.schema.json"
+        ).read_text(encoding="utf-8")
+    )
     assert isinstance(doc["$id"], str) and doc["$id"]
     assert doc["$id"] != contract["$id"]  # its own
     assert contract["version"] == "1.5.0"  # the contract's schema does not move
@@ -1088,16 +1286,23 @@ def test_done_means_the_declarations_schema_is_born_at_1_0_0_and_takes_the_drawi
 
 def test_done_means_the_schema_takes_each_ratified_oracle_and_both_checkers():
     for oracle in ORACLES:
-        entry = {"id": "ledger", "paths": ["src/ledger/"], "hard_core": False,
-                 "oracle": oracle}
+        entry = {
+            "id": "ledger",
+            "paths": ["src/ledger/"],
+            "hard_core": False,
+            "oracle": oracle,
+        }
         if oracle == "none":
             entry["oracle_reason"] = "covered by its acceptance tests"
         assert passes_schema({"version": 1, "components": [entry]}), oracle
     for core in (LEDGER, WALLET):
         assert passes_schema({"version": 1, "components": [core]}), core["checker"]
     # A hard core with no model is a declaration the reader can use: RS201 reads it.
-    bare = {key: value for key, value in LEDGER.items()
-            if key not in ("model", "model_config", "checker")}
+    bare = {
+        key: value
+        for key, value in LEDGER.items()
+        if key not in ("model", "model_config", "checker")
+    }
     assert passes_schema({"version": 1, "components": [bare]})
 
 
@@ -1123,7 +1328,8 @@ def test_done_means_g1_check_runs_no_tool_and_writes_nothing(repo, capsys, tmp_p
 
 @pytest.mark.parametrize("case", ["not listed", "exempt", "no config"])
 def test_done_means_a_feature_that_does_not_hold_g1_is_refused_with_exit_2(
-        repo, capsys, case):
+    repo, capsys, case
+):
     repo.install("tlc")
     if case == "not listed":
         repo.config(active=("G0",))
@@ -1140,7 +1346,9 @@ def test_done_means_a_feature_that_does_not_hold_g1_is_refused_with_exit_2(
     assert repo.files() == before  # and nothing was written
 
 
-def test_done_means_an_id_with_no_contract_is_a_call_the_writer_cannot_use(repo, capsys):
+def test_done_means_an_id_with_no_contract_is_a_call_the_writer_cannot_use(
+    repo, capsys
+):
     repo.install("tlc")
     before = repo.files()
     code, out, err = cli(capsys, "g1-record", "model", "no-such-feature")
@@ -1152,8 +1360,11 @@ def test_done_means_an_id_with_no_contract_is_a_call_the_writer_cannot_use(repo,
 
 
 def test_done_means_each_code_reported_under_g1_2_is_one_g1_2_owns(repo, capsys):
-    bare = {key: value for key, value in LEDGER.items()
-            if key not in ("model", "model_config", "checker")}
+    bare = {
+        key: value
+        for key, value in LEDGER.items()
+        if key not in ("model", "model_config", "checker")
+    }
     repo.components(bare)
     no_model = json.loads(check(repo, capsys, "--json")[1])["findings"]  # RS201
     repo.components(LEDGER)
@@ -1174,7 +1385,8 @@ def test_done_means_each_code_reported_under_g1_2_is_one_g1_2_owns(repo, capsys)
 
 @pytest.mark.parametrize("contract", ["a YAML error", "no scope"])
 def test_done_means_a_contract_whose_scope_cannot_be_read_never_reads_g1_2_done(
-        repo, capsys, contract):
+    repo, capsys, contract
+):
     """With no scope to read a hard core against, nothing shows that no hard
     core is in scope: G1.2 reads to do over a passing record, and the
     writer refuses the call."""
@@ -1186,9 +1398,14 @@ def test_done_means_a_contract_whose_scope_cannot_be_read_never_reads_g1_2_done(
     if contract == "a YAML error":
         repo.write(path, text + "entities: [not closed\n")
     else:
-        repo.write(path, "".join(
-            line for line in text.splitlines(keepends=True)
-            if not line.startswith(("scope:", "  - api/", "  - src/"))))
+        repo.write(
+            path,
+            "".join(
+                line
+                for line in text.splitlines(keepends=True)
+                if not line.startswith(("scope:", "  - api/", "  - src/"))
+            ),
+        )
     before, started = repo.files(), len(repo.calls())
     note = json.loads(check(repo, capsys, "--json")[1])["note"]
     assert "G1.2 to do" in note
@@ -1202,8 +1419,10 @@ def test_done_means_a_contract_whose_scope_cannot_be_read_never_reads_g1_2_done(
 
 # --- SC3.2: no hard core in scope passes G1.2, and no checker runs ---
 
+
 def test_sc3_2_a_feature_with_no_hard_core_in_scope_passes_g1_2_and_no_checker_runs(
-        repo, capsys):
+    repo, capsys
+):
     repo.contract(ID, "api/", "src/api/")  # the hard core's folder is outside it
     repo.install("tlc")  # a checker stands ready, and leaves a mark if it starts
     repo.install("p")
@@ -1233,22 +1452,30 @@ def test_sc3_2_an_empty_components_list_says_none_and_g1_2_reads_done(repo, caps
 
 
 def test_sc3_2_components_in_scope_that_are_no_hard_core_pass_with_no_checker_on_the_machine(
-        repo, capsys):
+    repo, capsys
+):
     repo.components(API, {**LEDGER, "hard_core": False})
     code, out, _ = model(capsys)  # PATH holds no checker at all
     assert out.splitlines() == [NO_CORE]
     assert code == 0
     assert not (repo.root / ".sdlc" / "g1").exists()
     code, out, _ = check(repo, capsys, "--json")
-    assert json.loads(out) == {"note": "G1.1 done, G1.2 done, G1.3 to do", "findings": []}
+    assert json.loads(out) == {
+        "note": "G1.1 done, G1.2 done, G1.3 to do",
+        "findings": [],
+    }
     assert code == 1
 
 
 # --- SC3.3: no model, or a checker that is not installed, fails G1.2 ---
 
+
 def test_sc3_3_a_hard_core_with_no_model_fails_g1_2_and_gets_no_record(repo, capsys):
-    bare = {key: value for key, value in LEDGER.items()
-            if key not in ("model", "model_config", "checker")}
+    bare = {
+        key: value
+        for key, value in LEDGER.items()
+        if key not in ("model", "model_config", "checker")
+    }
     repo.components(bare, API)
     repo.install("tlc")
     before = repo.files()
@@ -1263,15 +1490,26 @@ def test_sc3_3_a_hard_core_with_no_model_fails_g1_2_and_gets_no_record(repo, cap
 
 
 def test_sc3_3_g1_check_json_is_the_drawings_envelope_for_a_hard_core_with_no_model(
-        repo, capsys):
-    bare = {key: value for key, value in LEDGER.items()
-            if key not in ("model", "model_config", "checker")}
+    repo, capsys
+):
+    bare = {
+        key: value
+        for key, value in LEDGER.items()
+        if key not in ("model", "model_config", "checker")
+    }
     repo.components(bare, API)
     code, out, _ = check(repo, capsys, "--json")
     assert json.loads(out) == {
         "note": "G1.1 done, G1.2 failed, G1.3 to do",
-        "findings": [{"feature": "apply-discount", "condition": "G1.2", "rule": "RS201",
-                      "message": "G1.2: hard core ledger has no model"}]}
+        "findings": [
+            {
+                "feature": "apply-discount",
+                "condition": "G1.2",
+                "rule": "RS201",
+                "message": "G1.2: hard core ledger has no model",
+            }
+        ],
+    }
     assert code == 1
 
 
@@ -1292,8 +1530,11 @@ def test_sc3_3_a_model_whose_file_is_absent_is_no_model(repo, capsys):
 
 
 def test_sc3_3_one_hard_core_with_no_model_beside_one_that_passes(repo, capsys):
-    bare = {key: value for key, value in LEDGER.items()
-            if key not in ("model", "model_config", "checker")}
+    bare = {
+        key: value
+        for key, value in LEDGER.items()
+        if key not in ("model", "model_config", "checker")
+    }
     repo.components(bare, WALLET)
     repo.core(WALLET)
     repo.install("p")
@@ -1313,8 +1554,14 @@ def test_sc3_3_a_checker_that_is_not_installed_is_recorded_and_fails_g1_2(repo, 
     (record,) = repo.records()
     assert list(record) == ["condition", "at", "head", "cores"]
     (entry,) = record["cores"]
-    assert list(entry) == ["component", "tool", "installed", "model_folder", "config",
-                           "result"]
+    assert list(entry) == [
+        "component",
+        "tool",
+        "installed",
+        "model_folder",
+        "config",
+        "result",
+    ]
     assert entry == entry_of(repo, LEDGER, False, None)
     code, out, _ = check(repo, capsys)
     assert out.splitlines() == [f"{ID}: RS202 {rs202()}", summary("failed")]
@@ -1322,13 +1569,16 @@ def test_sc3_3_a_checker_that_is_not_installed_is_recorded_and_fails_g1_2(repo, 
     code, out, _ = check(repo, capsys, "--json")
     assert json.loads(out) == {
         "note": "G1.1 done, G1.2 failed, G1.3 to do",
-        "findings": [{"feature": ID, "condition": "G1.2", "rule": "RS202",
-                      "message": rs202()}]}
+        "findings": [
+            {"feature": ID, "condition": "G1.2", "rule": "RS202", "message": rs202()}
+        ],
+    }
     assert code == 1
 
 
 def test_sc3_3_a_checker_that_is_not_installed_fails_g1_2_with_the_configuration_absent_too(
-        repo, capsys):
+    repo, capsys
+):
     """Neither installed nor pinned: the record of a tool that is not
     installed still counts, so G1.2 reads failed, never to do."""
     (repo.root / LEDGER["model_config"]).unlink()
@@ -1361,15 +1611,18 @@ def test_sc3_3_the_record_wins_over_the_readers_path_until_the_next_run(repo, ca
 
 
 def test_sc3_3_p_that_is_not_installed_fails_g1_2_with_its_own_name_beside_a_passing_tlc(
-        repo, capsys):
+    repo, capsys
+):
     repo.components(LEDGER, WALLET)
     repo.core(WALLET)
     repo.install("tlc")  # another checker on PATH does not stand in for p
     code, out, _ = model(capsys)
     assert out.splitlines() == [passes("ledger"), rs202("p"), RECORDED]
     assert code == 1
-    assert repo.cores() == [entry_of(repo, LEDGER, True, "pass"),
-                            entry_of(repo, WALLET, False, None)]
+    assert repo.cores() == [
+        entry_of(repo, LEDGER, True, "pass"),
+        entry_of(repo, WALLET, False, None),
+    ]
     assert [call["tool"] for call in repo.calls()] == ["tlc"]
     code, out, _ = check(repo, capsys)
     assert out.splitlines() == [f"{ID}: RS202 {rs202('p')}", summary("failed")]
@@ -1377,14 +1630,17 @@ def test_sc3_3_p_that_is_not_installed_fails_g1_2_with_its_own_name_beside_a_pas
 
 
 def test_sc3_3_two_hard_cores_under_one_checker_that_is_not_installed_get_one_line(
-        repo, capsys):
+    repo, capsys
+):
     repo.components(LEDGER, QUEUE)
     repo.core(QUEUE)
     code, out, _ = model(capsys)  # PATH holds no tlc
     assert out.splitlines() == [rs202(), RECORDED]  # one line for the tool
     assert code == 1
-    assert repo.cores() == [entry_of(repo, LEDGER, False, None),
-                            entry_of(repo, QUEUE, False, None)]
+    assert repo.cores() == [
+        entry_of(repo, LEDGER, False, None),
+        entry_of(repo, QUEUE, False, None),
+    ]
     code, out, _ = check(repo, capsys)
     assert out.splitlines() == [f"{ID}: RS202 {rs202()}", summary("failed")]
     assert code == 1

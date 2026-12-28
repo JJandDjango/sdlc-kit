@@ -1,0 +1,6 @@
+# The commits that git blame skips: each one changed the layout of code alone.
+# GitHub reads this file by itself. Turn it on for a local clone:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# The formatter's layout of every Python file (g3-implementation, gi2-format)
+0076c35648b09f15e6225e2bf045b79fae12d1df

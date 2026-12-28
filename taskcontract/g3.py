@@ -38,8 +38,9 @@ PROFILES_PATH = Path(__file__).resolve().parent / "data" / "g3-profiles.yaml"
 
 COMMAND_FAILED = "{condition}: {command} failed"
 WRONG_VERSION = "{condition}: {tool} is at version {found}, and its pin says {version}"
-NO_COMMAND = ("{condition}: no command is declared; declare one, or declare none "
-              "with a reason")
+NO_COMMAND = (
+    "{condition}: no command is declared; declare one, or declare none with a reason"
+)
 NO_REASON = "{condition}: none is declared with no reason"
 LEFT_OUT = "{condition}: {path} is left out with no reason"
 DECLARED_NONE = "{condition}: declared none: {reason}"
@@ -80,15 +81,21 @@ def _entry_fault(entry) -> str | None:
         return ".version is no command"
     if "verify" in entry:
         pin = entry.get("pin")
-        if not (isinstance(pin, dict) and _named(pin.get("tool"))
-                and g1._text_list(pin.get("files")) and pin["files"]):
+        if not (
+            isinstance(pin, dict)
+            and _named(pin.get("tool"))
+            and g1._text_list(pin.get("files"))
+            and pin["files"]
+        ):
             return " names no pin"
         if "version" in pin and not _named(pin["version"]):
             return ".pin.version is no text"
     if "left_out" in entry:
         paths = entry["left_out"]
-        if not (isinstance(paths, list)
-                and all(isinstance(p, dict) and _named(p.get("path")) for p in paths)):
+        if not (
+            isinstance(paths, list)
+            and all(isinstance(p, dict) and _named(p.get("path")) for p in paths)
+        ):
             return ".left_out is no list of paths"
     return None
 
@@ -134,18 +141,30 @@ def read_declaration(root: Path) -> dict[str, dict]:
         raise g1.Unreadable(fault)
     section = config.get("g3", {})
     profile = _profile(config.get("stack"))
-    return {condition: section[condition] if condition in section
-            else profile.get(condition, {}) for condition in CONDITIONS}
+    return {
+        condition: section[condition]
+        if condition in section
+        else profile.get(condition, {})
+        for condition in CONDITIONS
+    }
 
 
 def _start(argv: list[str], root: Path, stderr: int) -> subprocess.CompletedProcess:
     """One declared command, started in the root with no shell, no input, no
     window and no time limit, its stdout captured as bytes."""
-    return subprocess.run(argv, cwd=root, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                          stderr=stderr, creationflags=g1.NO_WINDOW)
+    return subprocess.run(
+        argv,
+        cwd=root,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=stderr,
+        creationflags=g1.NO_WINDOW,
+    )
 
 
-def _judge(root: Path, condition: str, entry: dict, ran: dict, failures: dict) -> str | None:
+def _judge(
+    root: Path, condition: str, entry: dict, ran: dict, failures: dict
+) -> str | None:
     """Message 1 or 2 of a condition with a verify command; None when the
     command passes. `ran` holds what each verify command ended on, so none
     starts twice. `failures` gains, by its argv, the output of a command that
@@ -158,13 +177,18 @@ def _judge(root: Path, condition: str, entry: dict, ran: dict, failures: dict) -
                 printed = _start(entry["version"], root, subprocess.DEVNULL).stdout
             except (OSError, ValueError) as exc:  # a NUL or an unencodable word
                 failures.setdefault(tuple(entry["version"]), g1._reason(exc))
-                return COMMAND_FAILED.format(condition=condition,
-                                             command=" ".join(entry["version"]))
+                return COMMAND_FAILED.format(
+                    condition=condition, command=" ".join(entry["version"])
+                )
             match = _VERSION.search(printed)
             found = match[0].decode("ascii") if match else None
         if found != pin["version"]:
-            return WRONG_VERSION.format(condition=condition, tool=pin["tool"],
-                                        found=found or "unknown", version=pin["version"])
+            return WRONG_VERSION.format(
+                condition=condition,
+                tool=pin["tool"],
+                found=found or "unknown",
+                version=pin["version"],
+            )
     argv = tuple(entry["verify"])
     if argv not in ran:
         try:
@@ -178,8 +202,9 @@ def _judge(root: Path, condition: str, entry: dict, ran: dict, failures: dict) -
     return COMMAND_FAILED.format(condition=condition, command=" ".join(argv))
 
 
-def run_conditions(root: Path, entries: dict[str, dict]
-                   ) -> tuple[dict[str, str], list[str], list[bytes | str]]:
+def run_conditions(
+    root: Path, entries: dict[str, dict]
+) -> tuple[dict[str, str], list[str], list[bytes | str]]:
     """Each condition's status, the lines of the conditions in their order,
     and each failure to show, once, in the order the commands first failed a
     condition."""
@@ -191,11 +216,17 @@ def run_conditions(root: Path, entries: dict[str, dict]
         if "none" in entry:
             declared = _named(entry["none"])
             statuses[condition] = g1.DONE if declared else g1.FAILED
-            lines.append(DECLARED_NONE.format(condition=condition, reason=entry["none"])
-                         if declared else NO_REASON.format(condition=condition))
+            lines.append(
+                DECLARED_NONE.format(condition=condition, reason=entry["none"])
+                if declared
+                else NO_REASON.format(condition=condition)
+            )
             continue
-        unexplained = [LEFT_OUT.format(condition=condition, path=left["path"])
-                       for left in entry.get("left_out", []) if not _named(left.get("reason"))]
+        unexplained = [
+            LEFT_OUT.format(condition=condition, path=left["path"])
+            for left in entry.get("left_out", [])
+            if not _named(left.get("reason"))
+        ]
         lines += unexplained
         if "verify" not in entry:
             message = NO_COMMAND.format(condition=condition)
@@ -211,10 +242,16 @@ def run_conditions(root: Path, entries: dict[str, dict]
 def _say(text: str, stream) -> None:
     """Print the text as one line: each line break one space, and a character
     the stream's encoding cannot hold as its backslash escape."""
-    line = "".join(bare if bare == part else f"{bare} "
-                   for part in text.splitlines(keepends=True) for bare in part.splitlines())
+    line = "".join(
+        bare if bare == part else f"{bare} "
+        for part in text.splitlines(keepends=True)
+        for bare in part.splitlines()
+    )
     encoding = getattr(stream, "encoding", None) or "utf-8"
-    print(line.encode(encoding, "backslashreplace").decode(encoding, "replace"), file=stream)
+    print(
+        line.encode(encoding, "backslashreplace").decode(encoding, "replace"),
+        file=stream,
+    )
 
 
 def _show(failure: bytes | str) -> None:
@@ -250,5 +287,8 @@ def main_g3_check(args) -> int:
         _say(line, sys.stdout)
     for failure in failures:
         _show(failure)
-    _say(", ".join(f"{condition} {held}" for condition, held in statuses.items()), sys.stdout)
+    _say(
+        ", ".join(f"{condition} {held}" for condition, held in statuses.items()),
+        sys.stdout,
+    )
     return 0 if green else 1

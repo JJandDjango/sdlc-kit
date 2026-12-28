@@ -33,7 +33,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-if not (ROOT / "skills").is_dir():  # run from a scratch folder: read the tree at the cwd
+if not (
+    ROOT / "skills"
+).is_dir():  # run from a scratch folder: read the tree at the cwd
     ROOT = Path.cwd()
 FLOW = ROOT / "skills" / "sdlc" / "flows" / "loop.md"
 ASK_HOOK = ROOT / "hooks" / "loop_ask.py"
@@ -44,21 +46,28 @@ USAGE_PAGE = ROOT / "docs" / "usage" / "session-loop.md"
 COMPONENTS = ROOT / "docs" / "components.md"
 
 LP = "python {plugin}/workflows/tools/loop.py"
-REASON = ("A session loop is on in this repo: this question is a stop. Run the stop rule (L3) "
-          "in {plugin}/skills/sdlc/flows/loop.md, then ask in a plain message that ends on "
-          "the question.")
-LINE = ("A session loop is on in this repo, and the user may be away. Every question to the "
-        "user is a stop: first run the stop rule (L3) in {plugin}/skills/sdlc/flows/loop.md, "
-        "then ask in a plain message, never by AskUserQuestion. Follow the same file at every "
-        "wrap. Run loop.py as python {plugin}/workflows/tools/loop.py.")
-OLD_LINE = ("A session loop is on in this repo: follow {plugin}/skills/sdlc/flows/loop.md at "
-            "every stop and wrap.")
+REASON = (
+    "A session loop is on in this repo: this question is a stop. Run the stop rule (L3) "
+    "in {plugin}/skills/sdlc/flows/loop.md, then ask in a plain message that ends on "
+    "the question."
+)
+LINE = (
+    "A session loop is on in this repo, and the user may be away. Every question to the "
+    "user is a stop: first run the stop rule (L3) in {plugin}/skills/sdlc/flows/loop.md, "
+    "then ask in a plain message, never by AskUserQuestion. Follow the same file at every "
+    "wrap. Run loop.py as python {plugin}/workflows/tools/loop.py."
+)
+OLD_LINE = (
+    "A session loop is on in this repo: follow {plugin}/skills/sdlc/flows/loop.md at "
+    "every stop and wrap."
+)
 ASK_COMMAND = 'python "${CLAUDE_PLUGIN_ROOT}/hooks/loop_ask.py"'
 START_COMMAND = 'python "${CLAUDE_PLUGIN_ROOT}/hooks/loop_on.py"'
 WALL_COMMAND = 'python "${CLAUDE_PLUGIN_ROOT}/hooks/wall.py"'
 
 
 # --- reading the flow -----------------------------------------------------------------
+
 
 def collapsed(text: str) -> str:
     return " ".join(text.split())
@@ -77,7 +86,9 @@ def purpose() -> str:
 
 def instructions() -> str:
     text = flow_text()
-    assert "<instructions>" in text and "</instructions>" in text, "no instructions block"
+    assert "<instructions>" in text and "</instructions>" in text, (
+        "no instructions block"
+    )
     return text.split("<instructions>", 1)[1].split("</instructions>", 1)[0]
 
 
@@ -95,15 +106,25 @@ def code_spans(text: str) -> list[str]:
 
 # --- running the hooks ----------------------------------------------------------------
 
+
 def clean_env() -> dict:
-    return {k: v for k, v in os.environ.items()
-            if not k.startswith("GIT_") and k != "CLAUDE_PLUGIN_ROOT"}
+    return {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith("GIT_") and k != "CLAUDE_PLUGIN_ROOT"
+    }
 
 
 def make_repo(base: Path, name: str = "repo") -> Path:
     repo = base / name
-    done = subprocess.run(["git", "init", "-q", str(repo)], capture_output=True, text=True,
-                          encoding="utf-8", errors="replace", env=clean_env())
+    done = subprocess.run(
+        ["git", "init", "-q", str(repo)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        env=clean_env(),
+    )
     assert done.returncode == 0, done.stderr
     return repo
 
@@ -116,26 +137,58 @@ def turn_on(repo: Path, content: str = '{"on": "2026-11-22T17:44:02"}') -> Path:
 
 
 def ask_event(cwd: Path, tool: str = "AskUserQuestion") -> str:
-    return json.dumps({
-        "session_id": "s-1", "transcript_path": "", "cwd": str(cwd),
-        "permission_mode": "default", "hook_event_name": "PreToolUse", "tool_name": tool,
-        "tool_input": {"questions": [{
-            "question": "Should it be trial-note.md or trial-note.txt?", "header": "File",
-            "multiSelect": False,
-            "options": [{"label": "trial-note.md", "description": "Markdown"},
-                        {"label": "trial-note.txt", "description": "Plain text"}]}]},
-        "tool_use_id": "toolu_1"})
+    return json.dumps(
+        {
+            "session_id": "s-1",
+            "transcript_path": "",
+            "cwd": str(cwd),
+            "permission_mode": "default",
+            "hook_event_name": "PreToolUse",
+            "tool_name": tool,
+            "tool_input": {
+                "questions": [
+                    {
+                        "question": "Should it be trial-note.md or trial-note.txt?",
+                        "header": "File",
+                        "multiSelect": False,
+                        "options": [
+                            {"label": "trial-note.md", "description": "Markdown"},
+                            {"label": "trial-note.txt", "description": "Plain text"},
+                        ],
+                    }
+                ]
+            },
+            "tool_use_id": "toolu_1",
+        }
+    )
 
 
 def start_event(cwd: Path) -> str:
-    return json.dumps({"session_id": "s-1", "transcript_path": "", "cwd": str(cwd),
-                       "hook_event_name": "SessionStart", "source": "startup"})
+    return json.dumps(
+        {
+            "session_id": "s-1",
+            "transcript_path": "",
+            "cwd": str(cwd),
+            "hook_event_name": "SessionStart",
+            "source": "startup",
+        }
+    )
 
 
-def run_script(script: Path, stdin: str, process_cwd: Path) -> subprocess.CompletedProcess:
-    return subprocess.run([sys.executable, str(script)], input=stdin, capture_output=True,
-                          text=True, encoding="utf-8", errors="replace",
-                          cwd=str(process_cwd), env=clean_env(), timeout=60)
+def run_script(
+    script: Path, stdin: str, process_cwd: Path
+) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, str(script)],
+        input=stdin,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        cwd=str(process_cwd),
+        env=clean_env(),
+        timeout=60,
+    )
 
 
 def run_ask(stdin: str, process_cwd: Path) -> subprocess.CompletedProcess:
@@ -161,7 +214,11 @@ def line() -> str:
 
 
 def denied(done: subprocess.CompletedProcess) -> bool:
-    return done.returncode == 2 and done.stdout == "" and done.stderr.splitlines() == [reason()]
+    return (
+        done.returncode == 2
+        and done.stdout == ""
+        and done.stderr.splitlines() == [reason()]
+    )
 
 
 def passed(done: subprocess.CompletedProcess) -> bool:
@@ -169,13 +226,18 @@ def passed(done: subprocess.CompletedProcess) -> bool:
 
 
 def snapshot(base: Path) -> dict:
-    return {p.relative_to(base).as_posix(): (None if p.is_dir() else p.read_bytes())
-            for p in sorted(base.rglob("*"))}
+    return {
+        p.relative_to(base).as_posix(): (None if p.is_dir() else p.read_bytes())
+        for p in sorted(base.rglob("*"))
+    }
 
 
 # --- the deny hook: while the loop is on ------------------------------------------------
 
-def test_done_means_the_deny_hook_exits_2_with_the_reason_on_stderr_while_the_loop_is_on(tmp_path):
+
+def test_done_means_the_deny_hook_exits_2_with_the_reason_on_stderr_while_the_loop_is_on(
+    tmp_path,
+):
     repo = make_repo(tmp_path)
     turn_on(repo)
     done = run_ask(ask_event(repo), repo)
@@ -195,7 +257,9 @@ def test_done_means_the_reason_names_the_kit_folder_in_forward_slashes(tmp_path)
     assert (Path(folder) / "skills" / "sdlc" / "flows" / "loop.md").is_file()
 
 
-def test_done_means_the_deny_hook_reads_the_repo_of_the_events_cwd_not_the_process_cwd(tmp_path):
+def test_done_means_the_deny_hook_reads_the_repo_of_the_events_cwd_not_the_process_cwd(
+    tmp_path,
+):
     on = make_repo(tmp_path, "on")
     turn_on(on)
     off = make_repo(tmp_path, "off")
@@ -206,7 +270,9 @@ def test_done_means_the_deny_hook_reads_the_repo_of_the_events_cwd_not_the_proce
     assert passed(run_ask(ask_event(off), on))
 
 
-def test_done_means_the_deny_hook_finds_the_loop_from_a_folder_below_the_repo_root(tmp_path):
+def test_done_means_the_deny_hook_finds_the_loop_from_a_folder_below_the_repo_root(
+    tmp_path,
+):
     repo = make_repo(tmp_path)
     turn_on(repo)
     below = repo / "src" / "pkg"
@@ -221,6 +287,7 @@ def test_done_means_the_loop_is_on_while_the_file_exists_whatever_it_holds(tmp_p
 
 
 # --- the deny hook: every other case passes the call -----------------------------------
+
 
 def test_done_means_the_deny_hook_prints_nothing_with_no_loop_file(tmp_path):
     repo = make_repo(tmp_path)
@@ -238,7 +305,9 @@ def test_done_means_the_deny_hook_prints_nothing_outside_a_git_repository(tmp_pa
     assert passed(run_ask(ask_event(plain), plain))
 
 
-def test_done_means_the_deny_hook_lets_the_call_go_on_once_the_loop_file_is_gone(tmp_path):
+def test_done_means_the_deny_hook_lets_the_call_go_on_once_the_loop_file_is_gone(
+    tmp_path,
+):
     repo = make_repo(tmp_path)
     path = turn_on(repo)
     assert denied(run_ask(ask_event(repo), repo))
@@ -246,11 +315,20 @@ def test_done_means_the_deny_hook_lets_the_call_go_on_once_the_loop_file_is_gone
     assert passed(run_ask(ask_event(repo), repo))
 
 
-def test_done_means_the_deny_hook_prints_nothing_on_an_unreadable_event_even_in_a_loop(tmp_path):
+def test_done_means_the_deny_hook_prints_nothing_on_an_unreadable_event_even_in_a_loop(
+    tmp_path,
+):
     repo = make_repo(tmp_path)
     turn_on(repo)
     assert denied(run_ask(ask_event(repo), repo))  # the loop is on, the event readable
-    for stdin in ("", "not json", "\x00\x01", "{}", "[1, 2]", "null"):  # A: the user's, session 178
+    for stdin in (
+        "",
+        "not json",
+        "\x00\x01",
+        "{}",
+        "[1, 2]",
+        "null",
+    ):  # A: the user's, session 178
         done = run_ask(stdin, repo)
         assert passed(done), (stdin, done.returncode, done.stdout, done.stderr)
 
@@ -291,23 +369,36 @@ def test_constraint_the_deny_hook_imports_only_the_standard_library():
 
 # --- hooks.json -------------------------------------------------------------------------
 
+
 def test_done_means_hooks_json_runs_the_deny_hook_on_askuserquestion_and_keeps_the_others():
     hooks = json.loads(HOOKS_JSON.read_text(encoding="utf-8"))
     pre = hooks["hooks"].get("PreToolUse")
     assert isinstance(pre, list) and len(pre) == 2, pre
-    assert pre[0]["hooks"] == [{"type": "command", "command": WALL_COMMAND}]  # the wall, first
-    assert pre[1] == {"matcher": "AskUserQuestion",
-                      "hooks": [{"type": "command", "command": ASK_COMMAND}]}
+    assert pre[0]["hooks"] == [
+        {"type": "command", "command": WALL_COMMAND}
+    ]  # the wall, first
+    assert pre[1] == {
+        "matcher": "AskUserQuestion",
+        "hooks": [{"type": "command", "command": ASK_COMMAND}],
+    }
     assert hooks["hooks"].get("SessionStart") == [
-        {"hooks": [{"type": "command", "command": START_COMMAND}]}]
-    assert set(hooks["hooks"]) == {"PreToolUse", "PostToolUse", "UserPromptSubmit",
-                                   "SessionStart"}
+        {"hooks": [{"type": "command", "command": START_COMMAND}]}
+    ]
+    assert set(hooks["hooks"]) == {
+        "PreToolUse",
+        "PostToolUse",
+        "UserPromptSubmit",
+        "SessionStart",
+    }
     assert "permissions" not in hooks  # non-goal: the loop adds no `permissions` entry
 
 
 # --- the SessionStart line --------------------------------------------------------------
 
-def test_done_means_the_sessionstart_line_carries_the_stop_rule_and_the_plugin_path(tmp_path):
+
+def test_done_means_the_sessionstart_line_carries_the_stop_rule_and_the_plugin_path(
+    tmp_path,
+):
     repo = make_repo(tmp_path)
     turn_on(repo)
     done = run_start(start_event(repo), repo)
@@ -315,7 +406,9 @@ def test_done_means_the_sessionstart_line_carries_the_stop_rule_and_the_plugin_p
     assert done.stdout.splitlines() == [line()]
 
 
-def test_done_means_the_sessionstart_line_names_a_loop_py_and_a_flow_that_exist(tmp_path):
+def test_done_means_the_sessionstart_line_names_a_loop_py_and_a_flow_that_exist(
+    tmp_path,
+):
     repo = make_repo(tmp_path)
     turn_on(repo)
     printed = run_start(start_event(repo), repo).stdout
@@ -334,6 +427,7 @@ def test_done_means_the_sessionstart_line_no_longer_says_only_follow_the_flow(tm
 
 
 # --- loop.md: the path ------------------------------------------------------------------
+
 
 def test_done_means_every_loop_py_call_in_loop_md_runs_from_the_plugin_folder():
     spans = [s for s in code_spans(flow_text()) if s.startswith("python ")]
@@ -368,6 +462,7 @@ def test_done_means_the_purpose_copies_the_sessionstart_line_in_full():
 
 # --- loop.md: L3, the stop rule ---------------------------------------------------------
 
+
 def test_done_means_l3_says_every_question_to_the_user_while_the_loop_is_on_is_this_stop():
     text = step("L3")
     assert "Every question to the user while the loop is on is this stop." in text, text
@@ -382,8 +477,10 @@ def test_done_means_l3_runs_loop_py_stop_before_asking():
 
 def test_sc2_3_l3_asks_in_a_plain_message_never_by_askuserquestion():
     text = step("L3")
-    said = ("Ask the question in a plain message, never by AskUserQuestion: a dialog that "
-            "waits is no idle session, so the timer's prompt never lands.")
+    said = (
+        "Ask the question in a plain message, never by AskUserQuestion: a dialog that "
+        "waits is no idle session, so the timer's prompt never lands."
+    )
     assert said in text, text
     assert text.index(said) > text.index(f"{LP} stop")
     assert "END the turn on the question" in text  # the stop still ends on its question
@@ -397,6 +494,7 @@ def test_done_means_l3_outranks_a_flow_step_that_asks_by_askuserquestion():
 
 # --- the docs ---------------------------------------------------------------------------
 
+
 def test_done_means_the_usage_page_shows_the_new_sessionstart_line():
     plain = collapsed(USAGE_PAGE.read_text(encoding="utf-8"))
     assert collapsed(LINE) in plain
@@ -404,8 +502,11 @@ def test_done_means_the_usage_page_shows_the_new_sessionstart_line():
 
 
 def test_done_means_components_md_names_the_deny_hook_in_the_session_loop_row():
-    rows = [r for r in COMPONENTS.read_text(encoding="utf-8").splitlines()
-            if r.startswith("| session loop |")]
+    rows = [
+        r
+        for r in COMPONENTS.read_text(encoding="utf-8").splitlines()
+        if r.startswith("| session loop |")
+    ]
     assert len(rows) == 1, rows
     for piece in ("`hooks/loop_ask.py`", "`hooks/loop_on.py`"):
         assert piece in rows[0], piece

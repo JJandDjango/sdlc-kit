@@ -13,10 +13,10 @@ sentinel fails on an assertion); `os.replace` is replaced by a fake that fails f
 `sentinel.json`. The loop files are real files in a temp git folder. No herdr starts and
 nothing is typed into a real pane.
 """
+
 import json
 import os
 import signal
-import subprocess
 import sys
 import time
 from collections import namedtuple
@@ -74,8 +74,18 @@ def holder_script(pidfile, parent_sleeps):
 
 
 def report_argv(script):
-    return [sys.executable, "-c", script, "pane", "report-metadata", PANE,
-            "--source", SOURCE, "--token", "sdlc_position=plan step 1, task none"]
+    return [
+        sys.executable,
+        "-c",
+        script,
+        "pane",
+        "report-metadata",
+        PANE,
+        "--source",
+        SOURCE,
+        "--token",
+        "sdlc_position=plan step 1, task none",
+    ]
 
 
 def kill_held(pidfile):
@@ -90,12 +100,15 @@ def kill_held(pidfile):
 
 
 def test_sc1_1_a_report_whose_program_keeps_the_output_open_30_seconds_returns_124_within_6_seconds(
-        tmp_path):
+    tmp_path,
+):
     module = load()
     pidfile = tmp_path / "held.pid"
     try:
         started = time.monotonic()
-        code, out = module.run_command(report_argv(holder_script(pidfile, parent_sleeps=True)))
+        code, out = module.run_command(
+            report_argv(holder_script(pidfile, parent_sleeps=True))
+        )
         elapsed = time.monotonic() - started
     finally:
         kill_held(pidfile)
@@ -105,12 +118,15 @@ def test_sc1_1_a_report_whose_program_keeps_the_output_open_30_seconds_returns_1
 
 
 def test_sc1_1_a_report_that_ends_at_once_returns_its_own_exit_and_output_while_a_child_holds_the_output(
-        tmp_path):
+    tmp_path,
+):
     module = load()
     pidfile = tmp_path / "held.pid"
     try:
         started = time.monotonic()
-        code, out = module.run_command(report_argv(holder_script(pidfile, parent_sleeps=False)))
+        code, out = module.run_command(
+            report_argv(holder_script(pidfile, parent_sleeps=False))
+        )
         elapsed = time.monotonic() - started
     finally:
         kill_held(pidfile)
@@ -121,10 +137,15 @@ def test_sc1_1_a_report_that_ends_at_once_returns_its_own_exit_and_output_while_
 
 # The fakes for SC2.1 and SC2.2.
 
+
 def sentinel(kind="continue", position=POSITION, next_="Next 49: loop-edges"):
-    return {"kind": kind, "position": position, "next": next_,
-            "head": "0123456789abcdef0123456789abcdef01234567",
-            "at": "2026-12-20T18:00:00"}
+    return {
+        "kind": kind,
+        "position": position,
+        "next": next_,
+        "head": "0123456789abcdef0123456789abcdef01234567",
+        "at": "2026-12-20T18:00:00",
+    }
 
 
 def watching(pane=PANE, cwd=CWD):
@@ -132,25 +153,45 @@ def watching(pane=PANE, cwd=CWD):
 
 
 def exit_message(pane, position):
-    return (f"session-loop stopped: the session in pane {pane} exited without a wrap; "
-            f"last position {position}")
+    return (
+        f"session-loop stopped: the session in pane {pane} exited without a wrap; "
+        f"last position {position}"
+    )
 
 
 def hung_message(pane, position):
-    return (f"session-loop stopped: the session in pane {pane} showed no change for "
-            f"60 minutes; last position {position}")
+    return (
+        f"session-loop stopped: the session in pane {pane} showed no change for "
+        f"60 minutes; last position {position}"
+    )
 
 
 def process_info_json(pane, names):
-    procs = [{"argv": [f"C:\\Users\\hyden\\.local\\bin\\{name}", "--model", "x"],
-              "argv0": f"C:\\Users\\hyden\\.local\\bin\\{name}", "cmdline": "...",
-              "cwd": "E:\\sdlc_development_kit\\", "name": name, "pid": 23648 + i}
-             for i, name in enumerate(names)]
-    return json.dumps({"id": "cli:pane:process_info",
-                       "result": {"process_info": {"foreground_process_group_id": 23648,
-                                                   "foreground_processes": procs,
-                                                   "pane_id": pane, "shell_pid": 6764},
-                                  "type": "pane_process_info"}})
+    procs = [
+        {
+            "argv": [f"C:\\Users\\hyden\\.local\\bin\\{name}", "--model", "x"],
+            "argv0": f"C:\\Users\\hyden\\.local\\bin\\{name}",
+            "cmdline": "...",
+            "cwd": "E:\\sdlc_development_kit\\",
+            "name": name,
+            "pid": 23648 + i,
+        }
+        for i, name in enumerate(names)
+    ]
+    return json.dumps(
+        {
+            "id": "cli:pane:process_info",
+            "result": {
+                "process_info": {
+                    "foreground_process_group_id": 23648,
+                    "foreground_processes": procs,
+                    "pane_id": pane,
+                    "shell_pid": 6764,
+                },
+                "type": "pane_process_info",
+            },
+        }
+    )
 
 
 class Stuck:
@@ -175,8 +216,14 @@ class Harness:
     `at(seconds, fn)` runs fn when the fake clock passes T0+seconds, inside a sleep.
     """
 
-    def __init__(self, tmp_path, monkeypatch, capsys, timeline=((0, "idle"),),
-                 processes=((0, ["claude.exe"]),)):
+    def __init__(
+        self,
+        tmp_path,
+        monkeypatch,
+        capsys,
+        timeline=((0, "idle"),),
+        processes=((0, ["claude.exe"]),),
+    ):
         self.git_dir = tmp_path / "gitdir"
         self.git_dir.mkdir()
         self.folder = self.git_dir / "sdlc-loop"
@@ -226,8 +273,9 @@ class Harness:
         return value
 
     def run(self, argv, cwd=None):
-        assert isinstance(argv, list) and argv and all(isinstance(a, str) for a in argv), \
-            f"run must get an argument list of strings, got {argv!r}"
+        assert (
+            isinstance(argv, list) and argv and all(isinstance(a, str) for a in argv)
+        ), f"run must get an argument list of strings, got {argv!r}"
         self.calls.append(Call(self.now, list(argv), cwd))
         head = argv[0]
         if head == "git":
@@ -236,18 +284,37 @@ class Harness:
             return (128, "")
         if head == "gh":
             if argv[1:3] == ["issue", "create"]:
-                return (0, "https://github.com/JJandDjango/sdlc_development_kit/issues/190\n")
+                return (
+                    0,
+                    "https://github.com/JJandDjango/sdlc_development_kit/issues/190\n",
+                )
             return (0, "[]")
         if argv[1:3] == ["pane", "get"]:
             if argv[3:] != [PANE]:
                 return (1, "")
-            pane = {"agent_status": self._last_at(self.timeline, self.now),
-                    "cwd": CWD, "pane_id": PANE, "tab_id": "w9:t1", "workspace_id": "w9",
+            pane = {
+                "agent_status": self._last_at(self.timeline, self.now),
+                "cwd": CWD,
+                "pane_id": PANE,
+                "tab_id": "w9:t1",
+                "workspace_id": "w9",
+                "agent": "claude",
+                "agent_session": {
                     "agent": "claude",
-                    "agent_session": {"agent": "claude", "kind": "id",
-                                      "source": "herdr:claude", "value": SESSION_A}}
-            return (0, json.dumps({"id": "cli:pane:get",
-                                   "result": {"pane": pane, "type": "pane_info"}}))
+                    "kind": "id",
+                    "source": "herdr:claude",
+                    "value": SESSION_A,
+                },
+            }
+            return (
+                0,
+                json.dumps(
+                    {
+                        "id": "cli:pane:get",
+                        "result": {"pane": pane, "type": "pane_info"},
+                    }
+                ),
+            )
         if argv[1:3] == ["pane", "process-info"]:
             if argv[3:] != ["--pane", PANE]:
                 return (1, "")
@@ -278,15 +345,28 @@ class Harness:
             return None
 
     def typed(self):
-        return [c for c in self.calls if c.argv[0] not in ("git", "gh")
-                and c.argv[1] == "pane" and c.argv[2] in TYPING_SUBCOMMANDS]
+        return [
+            c
+            for c in self.calls
+            if c.argv[0] not in ("git", "gh")
+            and c.argv[1] == "pane"
+            and c.argv[2] in TYPING_SUBCOMMANDS
+        ]
 
     def creates(self):
-        return [c for c in self.calls if c.argv[0] == "gh" and c.argv[1:3] == ["issue", "create"]]
+        return [
+            c
+            for c in self.calls
+            if c.argv[0] == "gh" and c.argv[1:3] == ["issue", "create"]
+        ]
 
     def toasts(self):
-        return [c for c in self.calls if c.argv[0] not in ("git", "gh")
-                and c.argv[1:3] == ["notification", "show"]]
+        return [
+            c
+            for c in self.calls
+            if c.argv[0] not in ("git", "gh")
+            and c.argv[1:3] == ["notification", "show"]
+        ]
 
 
 def flag(argv, name):
@@ -296,7 +376,9 @@ def flag(argv, name):
 
 def assert_stopped(h, code, message):
     """The launcher stopped the loop: one issue, one toast, loop.json removed, exit 1."""
-    assert code == 1, f"the launcher must stop the loop and exit 1, main returned {code!r}"
+    assert code == 1, (
+        f"the launcher must stop the loop and exit 1, main returned {code!r}"
+    )
     creates = h.creates()
     assert len(creates) == 1, f"one issue per stop, got {len(creates)}"
     assert creates[0].argv[:3] == ["gh", "issue", "create"]
@@ -310,17 +392,26 @@ def assert_stopped(h, code, message):
 
 # SC2.1: loop off past a stuck sentinel.
 
+
 def test_sc2_1_a_stuck_continue_sentinel_still_reads_loop_off_within_4_seconds(
-        tmp_path, monkeypatch, capsys):
+    tmp_path, monkeypatch, capsys
+):
     h = Harness(tmp_path, monkeypatch, capsys)
     h.at(20, lambda: h.write("sentinel.json", sentinel(kind="continue")))
     h.at(60, h.turn_loop_off)
     code = h.run_main()
-    assert h.removed_at is not None, "the launcher never reached the moment loop.json was removed"
-    assert h.stuck.attempts >= 1, "the launcher never tried to move the continue sentinel"
-    assert code == 0, f"loop off must end the launcher with exit 0, main returned {code!r}"
-    assert h.now - h.removed_at <= 4, \
+    assert h.removed_at is not None, (
+        "the launcher never reached the moment loop.json was removed"
+    )
+    assert h.stuck.attempts >= 1, (
+        "the launcher never tried to move the continue sentinel"
+    )
+    assert code == 0, (
+        f"loop off must end the launcher with exit 0, main returned {code!r}"
+    )
+    assert h.now - h.removed_at <= 4, (
         f"the launcher ended {h.now - h.removed_at} seconds after loop.json was removed"
+    )
     lines = h.lines()
     assert lines[-1] == OFF
     assert lines.count(OFF) == 1
@@ -330,47 +421,69 @@ def test_sc2_1_a_stuck_continue_sentinel_still_reads_loop_off_within_4_seconds(
 
 @pytest.mark.parametrize("kind", ["self-wrap", "pick"])
 def test_sc2_1_a_stuck_old_sentinel_at_the_launchers_start_still_reads_loop_off_within_4_seconds(
-        tmp_path, monkeypatch, capsys, kind):
+    tmp_path, monkeypatch, capsys, kind
+):
     h = Harness(tmp_path, monkeypatch, capsys)
     h.write("sentinel.json", sentinel(kind=kind))
     h.at(60, h.turn_loop_off)
     code = h.run_main()
-    assert h.removed_at is not None, "the launcher never reached the moment loop.json was removed"
-    assert h.stuck.attempts >= 1, f"the launcher never tried to set the old {kind} sentinel aside"
-    assert code == 0, f"loop off must end the launcher with exit 0, main returned {code!r}"
-    assert h.now - h.removed_at <= 4, \
+    assert h.removed_at is not None, (
+        "the launcher never reached the moment loop.json was removed"
+    )
+    assert h.stuck.attempts >= 1, (
+        f"the launcher never tried to set the old {kind} sentinel aside"
+    )
+    assert code == 0, (
+        f"loop off must end the launcher with exit 0, main returned {code!r}"
+    )
+    assert h.now - h.removed_at <= 4, (
         f"the launcher ended {h.now - h.removed_at} seconds after loop.json was removed"
+    )
     lines = h.lines()
     assert lines[-1] == OFF
     assert lines.count(OFF) == 1
-    assert not [line for line in lines if "the loop stopped" in line], \
+    assert not [line for line in lines if "the loop stopped" in line], (
         f"an old {kind} sentinel that cannot be set aside is never read as a reason to stop"
+    )
     assert h.typed() == []
     assert h.creates() == []
 
 
 # SC2.2: the two stops past a stuck continue sentinel.
 
+
 def test_sc2_2_a_stuck_continue_sentinel_still_ends_a_hung_session_in_the_stop_for_a_hung_session(
-        tmp_path, monkeypatch, capsys):
+    tmp_path, monkeypatch, capsys
+):
     h = Harness(tmp_path, monkeypatch, capsys, timeline=[(0, "working")])
     h.at(30, lambda: h.write("sentinel.json", sentinel(kind="continue")))
     code = h.run_main()
-    assert h.stuck.attempts >= 1, "the launcher never tried to move the continue sentinel"
+    assert h.stuck.attempts >= 1, (
+        "the launcher never tried to move the continue sentinel"
+    )
     assert_stopped(h, code, hung_message(PANE, "none"))
     stopped = h.creates()[0].time
-    assert T0 + HUNG - 0.5 <= stopped <= T0 + HUNG + SLACK, \
+    assert T0 + HUNG - 0.5 <= stopped <= T0 + HUNG + SLACK, (
         f"stopped at {stopped - T0} s after the start, not at 60 minutes"
+    )
 
 
 def test_sc2_2_a_stuck_continue_sentinel_still_ends_a_session_that_exits_with_no_wrap_in_that_stop(
-        tmp_path, monkeypatch, capsys):
-    h = Harness(tmp_path, monkeypatch, capsys,
-                processes=[(0, ["claude.exe"]), (100, ["pwsh.exe"])])
+    tmp_path, monkeypatch, capsys
+):
+    h = Harness(
+        tmp_path,
+        monkeypatch,
+        capsys,
+        processes=[(0, ["claude.exe"]), (100, ["pwsh.exe"])],
+    )
     h.at(30, lambda: h.write("sentinel.json", sentinel(kind="continue")))
     code = h.run_main()
-    assert h.stuck.attempts >= 1, "the launcher never tried to move the continue sentinel"
+    assert h.stuck.attempts >= 1, (
+        "the launcher never tried to move the continue sentinel"
+    )
     assert_stopped(h, code, exit_message(PANE, "none"))
     stopped = h.creates()[0].time
-    assert T0 + 100 + FOLLOW <= stopped <= T0 + 100 + FOLLOW + SLACK, \
+    assert T0 + 100 + FOLLOW <= stopped <= T0 + 100 + FOLLOW + SLACK, (
         f"stopped at {stopped - T0} s: Claude was gone from the pane from 100 s, for 5 minutes"
+    )
