@@ -2723,3 +2723,139 @@ def test_sc2_1_no_git_call_of_the_read_goes_unchecked(repo):
             assert got == (2, [], [line]), (words, got)
             after = (kept(repo), repo.starts())
             assert after == (before, starts), (words, "it ran or it wrote")
+
+
+# === a path that git names and Python does not find, and a dropped file's listing =====
+
+PASS_ON = """\
+import json, os, subprocess, sys
+words, gone, name, warning = json.loads(sys.argv[1])
+hidden = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+done = subprocess.run(words, capture_output=True, creationflags=hidden)
+if gone and os.path.exists(gone):
+    os.remove(gone)
+added = name + (chr(0) if "-z" in words else chr(10)) if name else ""
+sys.stdout.buffer.write(done.stdout + added.encode())
+sys.stderr.buffer.write(done.stderr + warning.encode())
+sys.exit(done.returncode)
+"""
+
+
+@contextlib.contextmanager
+def answering_git(repo: Repo, answers, gone="", adds="", warning=""):
+    """Each call of git whose words `answers` takes runs as it is, and then:
+    the file `gone` is removed, or the path `adds` joins its answer, so that the
+    answer names a file which is not there; `warning` joins its stderr. Yields
+    the words of those calls."""
+    answered: list[list[str]] = []
+
+    class Popen(subprocess.Popen):
+        def __init__(self, args, *rest, **options):
+            if isinstance(args, (list, tuple)):
+                words = [os.fsdecode(word) for word in args]
+                if Path(words[0]).stem.lower() == "git" and answers(words[1:]):
+                    answered.append(words[1:])
+                    plan = json.dumps([words, str(gone), adds, warning])
+                    args = [sys.executable, "-S", "-c", PASS_ON, plan]
+            super().__init__(args, *rest, **options)
+
+    with repo.monkeypatch.context() as patch:
+        patch.setattr(subprocess, "Popen", Popen)
+        yield answered
+
+
+def lists_the_dropped(words: list[str]) -> bool:
+    """`git ls-files --others -- pkg/mod.py`."""
+    named = any("mod.py" in word for word in words)
+    return named and {"ls-files", "--others"} <= set(words)
+
+
+GONE = {  # the path, and the call of git whose answer names it
+    "an-untracked-name": ("pkg/new.py", lists_untracked),
+    "a-changed-name": ("pkg/mod.py", diffs),
+    "a-dropped-file": ("pkg/mod.py", lists_untracked),
+    "a-dropped-and-ignored-file": ("pkg/mod.py", lists_the_dropped),
+}
+
+
+@pytest.mark.parametrize("case", GONE)
+def test_sc2_1_a_path_that_git_names_and_python_does_not_find_is_not_deleted(
+    repo, case
+):
+    """Git's answer names the path and nothing stands there for Python, as with a
+    path past the system's limit. `null` would hide each later change to it. The
+    ignored file is never there for Python: git's listing of its path says that
+    it stands."""
+    file, names_it = GONE[case]
+    never_there = case == "a-dropped-and-ignored-file"
+    repo.config(g3=asking())  # no version command starts either
+    repo.run_unit()
+    if case.startswith("a-dropped"):
+        repo.git("rm", "-q", "--cached", file)
+    if never_there:
+        pass_over(repo, file)
+        (repo.root / file).unlink()
+
+    for options in (None, (), ("--record",)):  # None: the done of `green`
+        if not never_there:
+            repo.write(file, "CHANGED = 1\n")
+        stand_in = {"adds": file} if never_there else {"gone": repo.root / file}
+        before, starts = kept(repo), repo.starts()
+        with answering_git(repo, names_it, **stand_in) as answered:
+            if options is None:
+                got = repo.mark("done", "u1/green")
+            else:
+                got = repo.check_unit("u1", *options)
+        start = unread("")
+        if options is None:
+            start = "u1 cannot finish green: its change cannot be read: "
+        code, out, err = got
+        assert (code, out, len(err)) == (2, [], 1), (options, answered, got)
+        assert err[0].startswith(start), (options, err)
+        assert err[0][len(start) :].strip(), (options, "no reason follows")
+        assert (kept(repo), repo.starts()) == (before, starts), (options, "it wrote")
+
+
+@pytest.mark.parametrize("ignored", [False, True], ids=["listed", "ignored"])
+def test_sc2_1_a_warning_of_a_dropped_files_listing_leaves_the_change_unread(
+    repo, ignored
+):
+    warning = "warning: could not open directory 'pkg/': Permission denied"
+    repo.config(g3=asking())
+    repo.run_unit()
+    if ignored:
+        pass_over(repo, "pkg/mod.py")
+    repo.git("rm", "-q", "--cached", "pkg/mod.py")
+    repo.write("pkg/mod.py", "CHANGED = 1\n")
+
+    for options in (None, (), ("--record",)):  # None: the done of `green`
+        line = unread(warning)
+        if options is None:
+            line = f"u1 cannot finish green: its change cannot be read: {warning}"
+        before, starts = kept(repo), repo.starts()
+        says = warning + "\n"
+        with answering_git(repo, lists_the_dropped, warning=says) as answered:
+            if options is None:
+                got = repo.mark("done", "u1/green")
+            else:
+                got = repo.check_unit("u1", *options)
+        assert got == (2, [], [line]), (options, answered, got)
+        assert (kept(repo), repo.starts()) == (before, starts), (options, "it wrote")
+
+
+@pytest.mark.parametrize("ignored", [False, True], ids=["listed", "ignored"])
+def test_sc2_1_each_listing_of_a_dropped_file_is_asked_for_with_lc_all_c(repo, ignored):
+    repo.run_unit()
+    if ignored:
+        pass_over(repo, "pkg/mod.py")
+    repo.git("rm", "-q", "--cached", "pkg/mod.py")  # it keeps the base's text
+    trace = repo.tmp / "trace2"
+    repo.monkeypatch.setenv("LC_ALL", "fr_FR.UTF-8")
+    repo.monkeypatch.setenv("GIT_TRACE2_EVENT", str(trace))
+    repo.monkeypatch.setenv("GIT_TRACE2_ENV_VARS", "LC_ALL")
+
+    for read in (repo.green, repo.check_unit):
+        trace.unlink(missing_ok=True)
+        read()
+        locales = untracked_lists_locale(trace)  # the whole list, and the file's
+        assert len(locales) > 1 and set(locales) == {"C"}, locales
