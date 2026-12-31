@@ -48,16 +48,15 @@ The team's use of the commands (`gi4`), suppressions and pins (`gi5`), this repo
 - `README.md` is 193 bytes over its budget of 2,048 (`/cairn audit`). `gi7-tree-release` trims it.
 - SC3.1 of G2 is half met: the design review was one list, not one item at a time.
 
-## 11. Where session 294 stopped
-Steps 1 to 3 are done, in three commits, `9ab2900` to `e11745c`; the suite and CI are green, and PR #387 is a draft. Step 4 failed: the Dev verifier found one hole and four false sentences, and the QA verifier caught 139 of 154 broken lines. That was the third failed round of `write-tests`, so the run waits for the user. Both grades and the proposed rulings 27 to 30 are the last comment on issue #386. With fresh rounds allowed:
-1. `/sdlc execute g3-implementation gi3-green-holds` restarts at `write-tests`, with fresh rounds.
-2. QA adds a test for each of the 15 lines and for rulings 27 to 29. The list is proven red at `9ab2900`, and at `e11745c` the tests of rulings 27 and 28 alone fail.
-3. The Developer fixes the hole and the four sentences; then the suite and both verifiers.
-4. The scratch folder of session 294 holds the scripts, the drafts and the mutations: `~/AppData/Local/Temp/claude/s/644581906671/scratchpad`. The mutations took 111 minutes there, since the whole test file ran for each line: give each group a `-k` for its own tests.
+## 11. Where sessions 294 and 295 stopped
+Session 294 built the unit (`9ab2900` to `e11745c`) and both grades failed. In session 295 the user gave `write-tests` three fresh rounds and accepted rulings 27 to 30 (issue #388).
 
-## 12. Where session 295 stopped
-The user said yes to three fresh rounds and to rulings 27 to 30. QA's round 1 began and was stopped, since the user needed the machine: the draft is unchanged, and no round failed. The loop is off. Section 11's steps 2 and 3 stand. To go on:
-1. `/sdlc execute g3-implementation gi3-green-holds` restarts at `write-tests`.
-2. The scratch folder `~/AppData/Local/Temp/claude/s/922928344541/scratchpad` holds the scripts, ready for this round: `round4.py` bakes QA's brief, `take_qa.py` takes its result, `make_dev.py reasons-dev.json` and `make_verify.py` write the next briefs. If a new session has its own scratch folder, copy them there and change the folder's name in them.
-3. `prove_fast.py` runs the mutations: each with its own tests first, then each miss on the whole file. It gave session 294's result on three of them. It uses up to 14 workers; `--jobs 3` uses 6.
-4. The full suite uses 16 workers. Ask the user first whether the machine is free.
+## 12. Where session 296 stopped
+The code stands at `8999ef8`: suite green (5380), pushed, 82 tests (195 cases), rulings 27 to 32 closed. Both grades failed again, on small things; both are on issue #386 with rulings 33 and 34. Dev verifier: one hole (a path past 260 characters with `core.longpaths` unset) and two false docstring sentences. QA verifier: 199 of 202 mutations caught. The run stands at `write-tests`, round 3: one more failed list or mutation run stops it for the user. To go on, with `/sdlc execute g3-implementation gi3-green-holds`:
+1. The scripts are in `~/AppData/Local/Temp/claude/s/127948068350/scratchpad`. A new session copies them to its own scratch folder with `bring.py` (change its two folder names).
+2. QA's round 3: `reasons-round3-qa.json` and ruling 33 and 34. Write its brief as `round3.py` does, from `qa-args-6.json`. Two tests change: the folder that git cannot open is made by denying its listing, no longer by `core.longpaths=false`. `after_qa.py OUTPUT ROUND REASONS` then takes the result and starts the approval.
+3. After `prove-red`, `place.py` commits the tests (write its message anew). At `8999ef8` only the long-path cases may fail.
+4. The Developer: `reasons-round3-dev.json`, with a brief as in `dev_brief2.py`. Then `own_tests.py` (1 minute), `suite5.py ROUND` (6.5 minutes, 16 workers) and `to_grades.py ROUND`, which commits, pushes and bakes both graders' briefs.
+5. The graders run side by side. The mutation run took 43 minutes with up to 14 workers; `mutations.json` holds its 202 entries.
+6. The user said yes to the full suite and the mutation run at full speed in session 296 (issue #390). Ask again in a new session before either.
+7. At the close: the metrics row (this session's agent tokens: QA 621K, QA verifier 750K, Developer 229K, Dev verifier 180K), the PR text (`pr-body.md`), and one parked line for the backlog: a file name that holds U+0085 does not survive the record's YAML.
