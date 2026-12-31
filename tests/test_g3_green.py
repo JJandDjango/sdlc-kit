@@ -13,7 +13,9 @@ Only the command line is driven. `taskcontract.g3` is never imported.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
+import itertools
 import json
 import os
 import re
@@ -2006,3 +2008,718 @@ def test_sc2_1_an_unreadable_progress_file_leaves_the_change_unread(repo, conten
 
     repo.refused(unread(words), "--unit", f"{ID}/u1")
     repo.refused(unread(words), "--unit", f"{ID}/u1", "--record")
+
+
+# === more of what the change holds, and of a change that cannot be read ================
+
+
+def kept(repo: Repo) -> dict:
+    """The kit's own files, for a test whose tree holds what cannot be read."""
+    found = (repo.root / ".sdlc").rglob("*")
+    return {p.as_posix(): p.read_bytes() for p in found if p.is_file()}
+
+
+def unit_reasons(repo: Repo) -> list[str]:
+    """`g3-check --unit`, with and without `--record`, is refused before any
+    command: the reason of each."""
+    before, starts = kept(repo), repo.starts()
+    reasons = []
+    for options in ((), ("--record",)):
+        code, out, err = repo.check_unit("u1", *options)
+        assert (code, out, len(err)) == (2, [], 1), (options, code, out, err)
+        assert err[0].startswith(unread("")), err
+        reasons.append(err[0][len(unread("")) :])
+    assert (kept(repo), repo.starts()) == (before, starts), "it ran or it wrote"
+    return reasons
+
+
+def done_reason(repo: Repo) -> str:
+    """A done of `green` is refused because the change cannot be read."""
+    before = kept(repo)
+    code, out, err = repo.mark("done", "u1/green")
+    start = "u1 cannot finish green: its change cannot be read: "
+    assert (code, out, len(err)) == (2, [], 1), (code, out, err)
+    assert err[0].startswith(start), err
+    assert kept(repo) == before, "a refused done wrote something"
+    return err[0][len(start) :]
+
+
+@pytest.mark.parametrize("fault", ["no-git", "no-repository", "no-commit"])
+def test_sc2_1_with_no_record_of_the_unit_a_git_with_no_head_gives_the_reason(
+    repo, fault
+):
+    repo.config(g3=asking())  # no version command starts either
+    if fault == "no-git":
+        no_git_on_path(repo)
+    else:
+        (repo.root / ".git").rename(repo.tmp / "moved-git")
+    if fault == "no-commit":
+        repo.git("init", "-q", "--template=")
+
+    reasons = unit_reasons(repo)
+
+    for reason in reasons:
+        if fault != "no-commit":
+            assert "is no commit id" not in reason, reason
+        if fault == "no-git":
+            assert system_reason(repo) in reason, reason
+        elif fault == "no-repository":
+            said = run_git(repo.root, "rev-parse", "--short", "HEAD").stderr
+            assert reason == said.decode("utf-8", "replace").splitlines()[0].strip()
+        else:  # a repository with no commit: its words are not pinned
+            assert reason.strip(), reason
+
+
+@pytest.mark.parametrize("fault", ["not-utf8", "a-folder"])
+def test_sc2_1_a_progress_file_that_is_no_text_or_no_file_refuses_the_unit_run(
+    repo, fault
+):
+    repo.config(g3=asking())
+    if fault == "a-folder":
+        (repo.root / PROGRESS).mkdir(parents=True)
+    else:
+        repo.write(PROGRESS, b"records: \xff\xfe\n")
+
+    start = f"unreadable progress: {PROGRESS} ("
+    for reason in unit_reasons(repo):
+        assert reason.startswith(start) and reason.endswith(")"), reason
+        assert len(reason) > len(start) + 1, reason
+
+
+@pytest.mark.parametrize("abbrev", [None, "12"], ids=["gits-own", "core-abbrev-12"])
+def test_sc2_1_head_and_base_are_the_short_ids_that_git_prints(repo, abbrev):
+    if abbrev:
+        repo.git("config", "core.abbrev", abbrev)
+    full = repo.git("rev-parse", "HEAD")
+    base = repo.head()
+    repo.write("app.py", APP2)
+    repo.commit()
+    repo.seed(("u1/write-tests", "doing", full))  # the whole id, by hand
+
+    repo.run_unit()
+
+    record = repo.records()[-1]
+    assert (record["base"], record["head"]) == (base, repo.head())
+    assert len(record["base"]) == (int(abbrev) if abbrev else len(base)) < len(full)
+    repo.green()
+
+
+@pytest.mark.parametrize(
+    "shape", ["a-comment-first", "a-key-first", "a-comment-inside"]
+)
+def test_sc2_1_the_records_that_stand_keep_their_bytes(repo, shape):
+    """A file that ends on the kit's list is added to, not written again."""
+    repo.run_unit()
+    written = (repo.root / RECORD).read_bytes()
+    if shape == "a-comment-first":
+        standing = b"# kept by hand\n" + written
+    elif shape == "a-key-first":
+        standing = b"note:    kept by hand\n" + written
+    else:
+        standing = written.replace(b"records:\n", b"records:\n# kept by hand\n")
+        assert standing != written
+    repo.write(RECORD, standing)
+
+    repo.run_unit("u2")
+
+    assert (repo.root / RECORD).read_bytes().startswith(standing)
+    assert [r["unit"] for r in repo.records()] == ["u1", "u2"]
+
+
+@pytest.mark.parametrize("shape", ["a-list-in-brackets", "a-key-after-records"])
+def test_sc2_1_a_record_file_of_another_shape_is_written_whole_with_the_same_data(
+    repo, shape
+):
+    repo.run_unit()
+    first = repo.records()[-1]
+    if shape == "a-list-in-brackets":
+        repo.write(RECORD, f"records: [{json.dumps(first)}]\n")
+    else:
+        document = {"records": [first], "note": "kept by hand"}
+        repo.write(RECORD, yaml.safe_dump(document, sort_keys=False))
+
+    repo.run_unit("u2")
+
+    document = yaml.safe_load(repo.read(RECORD))
+    assert document["records"][0] == first
+    assert [r["unit"] for r in document["records"]] == ["u1", "u2"]
+    if shape == "a-key-after-records":
+        assert document["note"] == "kept by hand"
+    repo.green("u2")
+
+
+def test_sc2_2_a_users_fsmonitor_hook_does_not_change_the_list(repo):
+    hook = repo.root / ".git" / "fsmonitor.sh"
+    hook.write_bytes(b"#!/bin/sh\nprintf 'token\\000'\n")  # "nothing changed"
+    hook.chmod(0o755)
+    repo.git("config", "core.fsmonitor", ".git/fsmonitor.sh")
+    repo.git("config", "core.fsmonitorHookVersion", "2")
+
+    def hidden(file: str, text: str) -> None:
+        for _ in range(2):  # git now takes the hook's word
+            repo.git("status", "--porcelain")
+        repo.write(file, text)
+        assert file not in repo.git("diff", "--name-only", "HEAD"), "the hook is idle"
+
+    hidden("app.py", "VALUE = 2222\n")
+    repo.run_unit()
+    assert repo.records()[-1]["files"] == {"app.py": sha("VALUE = 2222\n")}
+    repo.green()
+
+    hidden("pkg/mod.py", "HIDDEN = 1\n")
+    repo.held(changed("pkg/mod.py"))
+
+
+def commit_in(folder: Path) -> str:
+    """An empty commit in a repository inside this one: its whole id."""
+    who = ("-c", "user.name=t", "-c", "user.email=t@example.com")
+    who += ("-c", "commit.gpgsign=false")
+    git_ok(folder, *who, "commit", "-q", "--allow-empty", "--no-verify", "-m", "more")
+    return git_ok(folder, "rev-parse", "HEAD")
+
+
+def test_sc2_2_a_users_ignore_submodules_setting_does_not_change_the_list(repo):
+    sub = repo.root / "sub"
+    sub.mkdir()
+    git_ok(sub, "init", "-q", "--template=")
+    link = f"160000,{commit_in(sub)},sub"
+    repo.git("update-index", "--add", "--cacheinfo", link)
+    repo.git("commit", "-q", "--no-verify", "-m", "a submodule")
+    repo.config(g3=block(code=["*.py", "sub"]))
+    repo.git("config", "diff.ignoreSubmodules", "all")
+    repo.start()
+    commit_in(sub)
+    assert repo.git("diff", "--name-only", "HEAD", "--", "sub") == ""
+
+    repo.run_unit()
+
+    assert repo.records()[-1]["files"] == {"sub": None}
+    repo.green()
+    commit_in(sub)  # a later change inside it gives no message 7
+    repo.green()
+
+
+def test_sc2_2_a_diff_order_file_that_is_absent_does_not_stop_the_read(repo):
+    absent = (repo.tmp / "no-such-order").as_posix()
+    repo.git("config", "diff.orderFile", absent)
+    repo.write("app.py", APP2)
+    assert run_git(repo.root, "diff", "--name-only", "HEAD").returncode != 0
+
+    repo.run_unit()
+
+    assert repo.records()[-1]["files"] == {"app.py": sha(APP2)}
+    repo.green()
+
+
+def test_sc2_2_an_untracked_repository_inside_this_one_is_left_out(repo):
+    repo.config(g3=block(code=None))  # no list: whatever git lists would count
+    repo.write("app.py", APP2)
+    repo.run_unit()
+
+    repo.git("worktree", "add", "-q", "--detach", "wt", "HEAD")
+    (repo.root / "inner").mkdir()
+    git_ok(repo.root / "inner", "init", "-q", "--template=")
+    repo.write("inner/y.py", "Y = 1\n")
+    listed = repo.git("ls-files", "--others", "--exclude-standard").splitlines()
+    assert {"inner/", "wt/"} <= set(listed), listed
+
+    repo.green()
+    repo.run_unit()
+    assert repo.records()[-1]["files"] == {"app.py": sha(APP2)}
+    repo.write("wt/pkg/mod.py", "IN_THE_WORKTREE = 1\n")
+    repo.green()
+
+
+def test_sc2_2_paths_are_from_the_kits_root_inside_a_larger_repository(repo):
+    outer = repo.tmp / "outer"
+    outer.mkdir()
+    shutil.move(repo.root, outer / "kit")
+    repo.root = outer / "kit"
+    shutil.move(repo.root / ".git", outer / ".git")
+    write(outer, "outer.py", "OUTER = 1\n")
+    git_ok(outer, "add", "-A")
+    git_ok(outer, "commit", "-q", "--no-verify", "-m", "nested")
+    repo.start()
+    repo.write("app.py", APP2)
+    repo.write("pkg/new.py", "NEW = 1\n")
+    (repo.root / "pkg/mod.py").unlink()
+    repo.git("rm", "-q", "--cached", "pkg/other.py")  # it keeps the base's text
+    write(outer, "outer.py", "OUTER = 2\n")
+    write(outer, "loose.py", "LOOSE = 1\n")
+
+    repo.run_unit()
+
+    assert repo.records()[-1]["files"] == {
+        "app.py": sha(APP2),
+        "pkg/mod.py": None,
+        "pkg/new.py": sha("NEW = 1\n"),
+    }
+    write(outer, "outer.py", "OUTER = 3\n")
+    write(outer, "loose_too.py", "LOOSE = 2\n")
+    repo.green()
+    repo.write("pkg/other.py", "OTHER = 2\n")
+    repo.held(changed("pkg/other.py"))
+
+
+def pass_over(repo: Repo, file: str) -> None:
+    """Put the file on git's ignore list of this clone."""
+    repo.write(".git/info/exclude", f"{file}\n")
+
+
+@pytest.mark.parametrize("ignored", [False, True], ids=["listed", "ignored"])
+def test_sc2_2_a_file_dropped_from_the_index_with_the_bases_text_is_no_change(
+    repo, ignored
+):
+    repo.run_unit()
+    if ignored:
+        pass_over(repo, "pkg/mod.py")
+    repo.git("rm", "-q", "--cached", "pkg/mod.py")
+
+    repo.green()
+    repo.run_unit()
+    assert repo.records()[-1]["files"] == {}
+    repo.write("pkg/mod.py", "NEW_TEXT = 1\n")
+    repo.held(changed("pkg/mod.py"))
+
+
+@pytest.mark.parametrize("ignored", [False, True], ids=["listed", "ignored"])
+def test_sc2_2_a_file_dropped_from_the_index_with_new_text_is_read_from_the_tree(
+    repo, ignored
+):
+    repo.write("pkg/mod.py", "NEW_TEXT = 1\n")
+    if ignored:
+        pass_over(repo, "pkg/mod.py")
+    repo.git("rm", "-q", "--cached", "pkg/mod.py")
+
+    repo.run_unit()
+
+    assert repo.records()[-1]["files"] == {"pkg/mod.py": sha("NEW_TEXT = 1\n")}
+    repo.green()
+    repo.write("pkg/mod.py", "NEWER_TEXT = 1\n")
+    repo.held(changed("pkg/mod.py"))
+
+
+@pytest.mark.parametrize(
+    "autocrlf, files",
+    [("true", {}), ("false", {"pkg/mod.py": sha(MOD)})],
+    ids=["autocrlf-true", "autocrlf-false"],
+)
+def test_sc2_2_git_says_whether_a_dropped_file_differs_from_the_base(
+    repo, autocrlf, files
+):
+    repo.git("config", "core.autocrlf", autocrlf)
+    repo.write("pkg/mod.py", MOD.replace("\n", "\r\n"))
+    repo.git("rm", "-q", "--cached", "-f", "pkg/mod.py")
+
+    repo.run_unit()
+
+    assert repo.records()[-1]["files"] == files
+    repo.green()
+
+
+@pytest.mark.parametrize(
+    "filemode, files",
+    [("true", {"pkg/mod.py": sha(MOD)}), ("false", {})],
+    ids=["filemode-true", "filemode-false"],
+)
+def test_sc2_2_core_filemode_stays_as_the_user_has_it(repo, filemode, files):
+    repo.git("update-index", "--chmod=+x", "pkg/mod.py")  # the file stays 644
+    repo.git("commit", "-q", "--no-verify", "-m", "a mode")
+    repo.git("config", "core.filemode", filemode)
+
+    repo.run_unit()
+
+    assert repo.records()[-1]["files"] == files
+    repo.green()
+
+
+@pytest.mark.parametrize("mark", ["--assume-unchanged", "--skip-worktree"])
+def test_sc2_2_a_file_that_git_is_told_to_pass_over_is_not_seen(repo, mark):
+    repo.git("update-index", mark, "pkg/mod.py")
+    repo.write("pkg/mod.py", "UNSEEN = 1\n")
+
+    repo.run_unit()
+
+    assert repo.records()[-1]["files"] == {}
+    repo.green()
+
+
+@pytest.mark.parametrize(
+    "code, also",
+    [
+        (["*"], [CONFIG]),
+        (["*.py", ".sdlc/"], [CONFIG]),
+        (["*.py", ".sdlc/g3/", RECORD], []),
+    ],
+    ids=["each-file", "the-sdlc-folder", "the-record-by-name"],
+)
+def test_sc2_2_files_under_sdlc_g3_never_count_whatever_the_code_list_holds(
+    repo, code, also
+):
+    repo.config(g3=block(code=code))  # the config differs from the base too
+    repo.write("app.py", APP2)
+    repo.write(f".sdlc/g3/{OTHER_ID}.yaml", "records: []\n")
+    repo.write(".sdlc/g3/deep/x.py", "X = 1\n")
+    repo.write(".sdlc/g3-notes.py", "NOT_UNDER_G3 = 1\n")
+
+    repo.run_unit()
+
+    counted = sorted([".sdlc/g3-notes.py", "app.py", *also])
+    assert sorted(repo.records()[-1]["files"]) == counted
+    repo.green()  # the record itself came after the files were read
+    repo.run_unit("u2")
+    repo.write(f".sdlc/g3/{OTHER_ID}.yaml", "records: [1]\n")
+    repo.green()
+
+
+NAMED_IN = ["the-index"]
+if sys.platform.startswith("linux"):  # no other system takes such a name on disk
+    NAMED_IN.append("the-disk")
+
+
+@pytest.mark.parametrize("where", NAMED_IN)
+def test_sc2_1_a_file_name_that_is_not_utf8_leaves_the_change_unread(repo, where):
+    ask = command("ask", "say=fmt 1.0")
+    one = entry(version="1.0", ask=ask)
+    repo.config(g3=block(code=["app.py"], one=one))  # no entry matches the name
+    repo.run_unit()
+    good = repo.records()[-1]
+
+    if where == "the-disk":
+        with open(os.fsencode(repo.root) + b"/z\xff.py", "wb") as out:
+            out.write(b"Z = 1\n")
+    else:
+        blob = repo.git("rev-parse", "HEAD:app.py").encode()
+        subprocess.run(
+            ["git", "update-index", "--add", "--index-info"],
+            cwd=repo.root,
+            input=b"100644 " + blob + b"\tz\xff.py\n",
+            check=True,
+            capture_output=True,
+            timeout=60,
+            creationflags=NO_WINDOW,
+        )
+        repo.git("commit", "-q", "--no-verify", "-m", "a raw name")
+        said = run_git(repo.root, "diff", "--name-only", "-z", "HEAD").stdout
+        assert b"\xff" in said, said
+        repo.put_records({**good, "base": repo.head()})
+
+    assert done_reason(repo).strip()
+    for reason in unit_reasons(repo):
+        assert reason.strip()
+
+
+@contextlib.contextmanager
+def unreadable(path: Path):
+    """A file that stands, and that no one else can read."""
+    if sys.platform == "win32":
+        import msvcrt
+
+        with open(path, "r+b") as held:
+            msvcrt.locking(held.fileno(), msvcrt.LK_NBLCK, 1)
+            try:
+                yield
+            finally:
+                held.seek(0)
+                msvcrt.locking(held.fileno(), msvcrt.LK_UNLCK, 1)
+    else:
+        if os.geteuid() == 0:
+            pytest.skip("root reads a file of mode 0")
+        path.chmod(0)
+        try:
+            yield
+        finally:
+            path.chmod(0o644)
+
+
+def test_sc2_1_a_file_of_the_change_that_cannot_be_read_is_not_taken_as_deleted(repo):
+    repo.config(g3=asking())
+    repo.run_unit()
+    repo.write("pkg/new.py", "NEW = 1\n")
+
+    with unreadable(repo.root / "pkg/new.py"):
+        with pytest.raises(OSError):
+            (repo.root / "pkg/new.py").read_bytes()
+        assert "pkg/new.py" in repo.git("ls-files", "--others", "--exclude-standard")
+
+        assert done_reason(repo).strip()
+        for reason in unit_reasons(repo):
+            assert reason.strip()
+
+
+@contextlib.contextmanager
+def closed_folder(repo: Repo):
+    """An untracked folder that git cannot open, so that it warns and goes on."""
+    if sys.platform == "win32":
+        # A path past 260 characters, which git cannot open with no longpaths.
+        repo.git("config", "core.longpaths", "false")
+        top = "\\\\?\\" + str(repo.root / ("d" * 60))
+        deep = os.path.join(top, *["d" * 60] * 4)
+        os.makedirs(deep)
+        Path(deep, "x.py").write_bytes(b"X = 1\n")
+        try:
+            yield
+        finally:
+            shutil.rmtree(top)
+    else:
+        if os.geteuid() == 0:
+            pytest.skip("root opens a folder of mode 0")
+        folder = repo.root / "closed"
+        folder.mkdir()
+        (folder / "x.py").write_bytes(b"X = 1\n")
+        folder.chmod(0)
+        try:
+            yield
+        finally:
+            folder.chmod(0o755)
+
+
+def test_sc2_1_a_warning_of_the_untracked_list_leaves_the_change_unread(repo):
+    repo.config(g3=asking())
+    repo.run_unit()
+
+    with closed_folder(repo):
+        listed = run_git(
+            repo.root,
+            "ls-files",
+            "--others",
+            "--exclude-standard",
+            env={**os.environ, "LC_ALL": "C"},
+        )
+        said = listed.stderr.decode("utf-8", "replace").splitlines()
+        warnings = [x.strip() for x in said if x.startswith("warning:")]
+        assert listed.returncode == 0 and warnings, (listed.returncode, said)
+
+        assert done_reason(repo) == warnings[0]
+        assert unit_reasons(repo) == [warnings[0]] * 2
+
+
+def untracked_lists_locale(trace: Path) -> list[str | None]:
+    """The LC_ALL of each start of git that lists the untracked files."""
+    text = trace.read_text("utf-8", errors="replace")
+    events = [json.loads(line) for line in text.splitlines()]
+    lists = [
+        e["sid"] for e in events if e["event"] == "start" and "--others" in e["argv"]
+    ]
+    said = {
+        e["sid"]: e["value"]
+        for e in events
+        if e["event"] == "def_param" and e["param"] == "LC_ALL"
+    }
+    return [said.get(sid) for sid in lists]
+
+
+def test_sc2_1_the_untracked_list_is_asked_for_with_lc_all_c(repo):
+    """So that a warning starts with `warning:` whatever the user's locale."""
+    repo.run_unit()
+    trace = repo.tmp / "trace2"
+    repo.monkeypatch.setenv("LC_ALL", "fr_FR.UTF-8")
+    repo.monkeypatch.setenv("GIT_TRACE2_EVENT", str(trace))
+    repo.monkeypatch.setenv("GIT_TRACE2_ENV_VARS", "LC_ALL")
+
+    for read in (repo.green, repo.check_unit):
+        trace.unlink(missing_ok=True)
+        read()
+        locales = untracked_lists_locale(trace)
+        assert locales and set(locales) == {"C"}, locales
+
+
+@pytest.mark.parametrize("source", ["a-warning-of-git-diff", "gits-own-trace"])
+def test_sc2_2_other_words_of_git_on_stderr_are_no_failure(repo, source):
+    repo.write("app.py", APP2)
+    if source == "a-warning-of-git-diff":
+        repo.git("config", "core.autocrlf", "true")  # git warns of LF in app.py
+        done = run_git(repo.root, "diff", "--name-only", "HEAD")
+        assert done.returncode == 0 and b"warning:" in done.stderr, done.stderr
+    else:
+        repo.monkeypatch.setenv("GIT_TRACE", "1")  # lines that are no warning
+
+    repo.run_unit()
+
+    assert repo.records()[-1]["files"] == {"app.py": sha(APP2)}
+    repo.green()
+
+
+# === each git call of the read, failing alone ========================================
+
+INJECTED = "fatal: injected: this one call of git fails"
+SAY_AND_END = f"import sys; sys.stderr.write({INJECTED + chr(10)!r}); sys.exit(128)"
+EACH_FORM = ["done", "unit", "record"]
+
+
+@contextlib.contextmanager
+def failing_git(repo: Repo, fails):
+    """Each call of git whose words `fails` takes ends with exit 128 and the line
+    INJECTED on stderr, and each other program starts as it is. Yields the words
+    of the calls that failed."""
+    failed: list[list[str]] = []
+
+    class Popen(subprocess.Popen):
+        def __init__(self, args, *rest, **options):
+            if isinstance(args, (list, tuple)):
+                words = [os.fsdecode(word) for word in args]
+                if Path(words[0]).stem.lower() == "git" and fails(words[1:]):
+                    failed.append(words[1:])
+                    args = [sys.executable, "-S", "-c", SAY_AND_END]
+            super().__init__(args, *rest, **options)
+
+    with repo.monkeypatch.context() as patch:
+        patch.setattr(subprocess, "Popen", Popen)
+        yield failed
+
+
+def names(rev: str):
+    """A `rev-parse` of the commit, and of no path in it."""
+
+    def fails(words: list[str]) -> bool:
+        named = any(w.startswith(rev) and ":" not in w for w in words)
+        return "rev-parse" in words and named
+
+    return fails
+
+
+def diffs(words: list[str]) -> bool:
+    return bool({"diff", "diff-index", "diff-tree", "diff-files"} & set(words))
+
+
+def lists_untracked(words: list[str]) -> bool:
+    return {"ls-files", "--others", "--exclude-standard"} <= set(words)
+
+
+def lists_a_path(words: list[str]) -> bool:
+    return "ls-files" in words and "--exclude-standard" not in words
+
+
+def hashes_a_file(words: list[str]) -> bool:
+    return "hash-object" in words
+
+
+def reads_the_bases_copy(words: list[str]) -> bool:
+    if "rev-parse" in words:
+        return any(":" in word for word in words)
+    return bool({"ls-tree", "cat-file", "show"} & set(words))
+
+
+def refused_for_that_call(repo: Repo, fails, made_by: list[str], file: str) -> None:
+    """The done of `green` and both forms of the unit run, each with the calls
+    that `fails` takes failing: refused with that call's line, no command started
+    and nothing written. A form that never makes the call ends as it does with
+    no fault, and the forms in `made_by` must make it."""
+    done = f"u1 cannot finish green: its change cannot be read: {INJECTED}"
+    passed = [f"g3-green: {ID}/u1", ALL_DONE]
+    recorded = [*passed, f"recorded: {RECORD}"]
+    forms = {
+        "done": ((), done, (2, [], [changed(file)])),
+        "unit": ((), unread(INJECTED), (0, passed, [])),
+        "record": (("--record",), unread(INJECTED), (0, recorded, [])),
+    }
+    for form, (options, line, without) in forms.items():
+        before, starts = kept(repo), repo.starts()
+        with failing_git(repo, fails) as failed:
+            if form == "done":
+                got = repo.mark("done", "u1/green")
+            else:
+                got = repo.check_unit("u1", *options)
+        if failed:
+            assert got == (2, [], [line]), (form, failed, got)
+            after = (kept(repo), repo.starts())
+            assert after == (before, starts), (form, "it ran or it wrote")
+        else:
+            assert form not in made_by, (form, "the call was not made", got)
+            assert got == without, (form, got)
+
+
+def test_sc2_1_a_diff_that_git_cannot_make_is_never_a_pass(repo):
+    """The loose object of the base's tree is gone: `git diff` fails, while
+    `rev-parse` and `ls-files --others` answer as they should."""
+    repo.config(g3=asking())  # no version command starts either
+    repo.start()
+    repo.run_unit()
+    repo.write("app.py", APP2)
+    tree = repo.git("rev-parse", "HEAD^{tree}")
+    lost = repo.root / ".git" / "objects" / tree[:2] / tree[2:]
+    lost.chmod(0o644)
+    lost.unlink()
+    for words, fails in (
+        (("rev-parse", "--short", "--verify", "HEAD^{commit}"), False),
+        (("ls-files", "--others", "--exclude-standard"), False),
+        (("diff", "--name-only", "HEAD"), True),
+    ):
+        assert bool(run_git(repo.root, *words).returncode) == fails, words
+
+    for reason in [done_reason(repo), *unit_reasons(repo)]:
+        assert reason.startswith(("error: ", "fatal: ")), reason  # git's own line
+
+
+def test_sc2_1_an_untracked_list_that_fails_is_never_a_pass(repo):
+    repo.config(g3=asking())
+    repo.start()
+    repo.run_unit()
+    repo.write("pkg/new.py", "NEW = 1\n")  # the untracked list alone shows it
+
+    refused_for_that_call(repo, lists_untracked, EACH_FORM, "pkg/new.py")
+
+
+CALLS = {  # the call: how its words are found, and the forms that must make it
+    "the-base-id": (None, ["record"]),
+    "head-for-the-record": (names("HEAD"), ["record"]),
+    "head-as-the-base": (names("HEAD"), ["unit", "record"]),
+    "the-diff": (diffs, EACH_FORM),
+    "a-dropped-files-listing": (lists_a_path, []),
+    "a-dropped-files-hash": (hashes_a_file, []),
+    "a-dropped-files-copy-in-the-base": (reads_the_bases_copy, []),
+}
+
+
+@pytest.mark.parametrize("call", CALLS)
+def test_sc2_1_a_git_call_of_the_read_that_fails_alone_gives_its_line(repo, call):
+    fails, made_by = CALLS[call]
+    repo.config(g3=asking())
+    if call != "head-as-the-base":
+        repo.start()
+    fails = fails or names(repo.head())  # the base
+    repo.run_unit()
+    repo.write("docs/page.md", "another page\n")
+    repo.commit()  # HEAD moves past the base
+    file = "app.py"
+    if call.startswith("a-dropped"):
+        file = "pkg/mod.py"
+        repo.git("rm", "-q", "--cached", file)
+    repo.write(file, "CHANGED = 1\n")
+
+    refused_for_that_call(repo, fails, made_by, file)
+
+
+def nth(n: int):
+    """The call of git that comes after `n` others."""
+    count = itertools.count()
+    return lambda words: next(count) == n
+
+
+def test_sc2_1_no_git_call_of_the_read_goes_unchecked(repo):
+    """Whatever the build starts: each call of git that a refused done, or a run
+    without `--record`, makes is failed in its turn."""
+    repo.config(g3=asking())
+    repo.start()
+    repo.run_unit()
+    repo.git("rm", "-q", "--cached", "pkg/mod.py")  # it takes calls of its own
+    repo.write("pkg/mod.py", "CHANGED = 1\n")
+    done = f"u1 cannot finish green: its change cannot be read: {INJECTED}"
+    refused = (2, [], [changed("pkg/mod.py")])
+    passed = (0, [f"g3-green: {ID}/u1", ALL_DONE], [])
+
+    for run, without, line in (
+        (lambda: repo.mark("done", "u1/green"), refused, done),
+        (repo.check_unit, passed, unread(INJECTED)),
+    ):
+        calls: list[list[str]] = []
+        with failing_git(repo, calls.append):  # it takes none: they are listed
+            assert run() == without
+        assert calls, "no call of git"
+        for n, words in enumerate(calls):
+            before, starts = kept(repo), repo.starts()
+            with failing_git(repo, nth(n)):
+                got = run()
+            assert got == (2, [], [line]), (words, got)
+            after = (kept(repo), repo.starts())
+            assert after == (before, starts), (words, "it ran or it wrote")
