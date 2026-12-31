@@ -14,15 +14,16 @@ by that reading.
 
 `g3-check` reads the block from the working directory and runs there the
 verify command of a condition that has one, the same argv once. A condition
-whose version command cannot start, or whose tool is at another version than
-its pin's, does not run its verify command. A condition reads `failed` when
-its command fails or cannot start, its tool is at another version, or a none
-or a left-out path has no reason; else `to do` when it has no command, and
-`done` when its command passes or it is declared none. With no option it needs
-no active G3, writes no file and starts no program but the `verify` and
-`version` commands that the block or the profile names. Exit 0 when all three
-read `done`, with `g3-green:` first; 1 when they do not; 2 when the call is
-refused or the record cannot be written.
+whose pin names a `version` runs its verify command only when its `version`
+command prints that version as its first dotted number. A condition reads
+`failed` when its verify command fails, a command that it starts cannot start,
+its tool is not at its pin's version, or a none or a left-out path has no
+reason; else `done` when its verify command passes or it is declared none, and
+`to do` when it has neither. With no option it needs no active G3, writes no
+file and starts no program but the `verify` and `version` commands that the
+block or the profile names. Exit 0 when all three read `done`, with
+`g3-green:` first; 1 when they do not; 2 when the call is refused or the record
+cannot be written.
 
 G3 is active for a feature when `active_gates` lists `G3` and no readable
 `g3.exempt` names it. The contract's origin changes nothing.
@@ -39,22 +40,29 @@ one. With `--record` the run, clean or failed, is appended to
 .sdlc/g3/<id>.yaml, a committed `records` list.
 
 A change that cannot be read is refused, never taken as empty: a git call of
-the read that fails, the read of `HEAD` among them, a warning from a listing
-of untracked files, a name that is not UTF-8, a path that git names as
-standing where Python finds no file, folder or link, and a file that cannot be
-read. A file that git reports deleted is deleted when no listing of untracked
-files names it; one that a listing names is compared with the base. Known
-limits: a file marked assume-unchanged or skip-worktree is not seen, an
-untracked repository inside this one is left out, with a file dropped from the
-index that stands in it, and a submodule or a symbolic link to a folder or to
-nothing stands with no hash. core.autocrlf and core.filemode stay as the user
-has them, since git decides what differs.
+the read that fails, the read of `HEAD` among them, a `warning:` line from a
+listing of untracked files, a name that git prints and that is not UTF-8, a
+path that git names as standing where Python finds no file, folder or link,
+and a code file that stands and cannot be read. Each git call of the read sets
+core.longpaths=true, whatever the user's setting, so git lists a path past
+Windows' limit of 260 characters. core.autocrlf and core.filemode stay as the
+user has them, since git decides what differs.
+
+A file that git reports deleted and that a listing of untracked files names is
+compared with the base, and is no change when it is as the base has it. Known
+limits: a file marked assume-unchanged or skip-worktree is not seen, and an
+untracked repository inside this one is left out. A path that git reports
+deleted and that no listing names stands with no hash, whatever stands there:
+a folder, the other spelling of a rename by case alone, or a file that the
+index has dropped in a folder that became its own git repository, whose later
+edits are not seen. A changed submodule stands with no hash too, as does a
+symbolic link to a folder or to nothing that the index has not dropped.
 
 While G3 is active for the feature, a `progress done` of a `green` task asks
-for the unit's clean run: its last G3 record, with the `result` `clean`. The
-run is current while the change, read again from the record's base, holds the
-same code files at the same hashes. `green_refusal` reads it, and refuses the
-done too when the block cannot be used.
+for the unit's clean run, as `clean_run` reads it. The run is current while the
+change, read again from the record's base, holds the same code files at the
+same hashes. `green_refusal` judges that, and refuses the done too when the
+block cannot be used.
 """
 
 from __future__ import annotations
@@ -252,14 +260,15 @@ def _code(config: dict) -> list[str]:
 
 
 def _git(root: Path, *args: str, listing: bool = False) -> bytes:
-    """What one git call at the root prints. g1.Unreadable with the reason when
-    git cannot start, the system's, or ends on another exit than 0, the first
-    line it wrote on stderr. A `listing` of untracked files runs in the C
-    locale, and a `warning:` line of it is a reason too: git leaves out what it
-    cannot open and still ends on 0."""
+    """What one git call of the read prints, at the root. g1.Unreadable with the
+    reason when git cannot start, the system's, or ends on another exit than 0,
+    the first line it wrote on stderr. A `listing` of untracked files runs in
+    the C locale, and a `warning:` line of it is a reason too: git leaves out
+    what it cannot open and still ends on 0."""
     try:
         result = subprocess.run(
-            ["git", *args],
+            # else git on Windows leaves out, or calls deleted, a long path
+            ["git", "-c", "core.longpaths=true", *args],
             cwd=root,
             env={**os.environ, "LC_ALL": "C"} if listing else None,
             stdin=subprocess.DEVNULL,
@@ -299,6 +308,21 @@ def _head(root: Path) -> str:
     return printed.decode("ascii", "replace").strip()
 
 
+def _batches(paths: list[str]) -> list[list[str]]:
+    """The paths in their order, cut into runs that one command line holds:
+    Windows ends one at 32,767 characters."""
+    batches: list[list[str]] = []
+    size = 0
+    for path in paths:
+        width = len(path) + 3  # its quotes and the space before it
+        if not batches or size + width > 16_000:  # half: a character can take two
+            batches.append([])
+            size = 0
+        batches[-1].append(path)
+        size += width
+    return batches
+
+
 def _changed(root: Path, commit: str) -> dict[str, bool]:
     """Each file of the change since the commit, as git reports it, by its path
     from the root, and whether it is deleted: git reports it so and no listing
@@ -315,8 +339,7 @@ def _changed(root: Path, commit: str) -> dict[str, bool]:
     # stand, and an ignore list keeps it out of the listing above
     dropped = [path for path, gone in changed.items() if gone]
     named = set(untracked)
-    for start in range(0, len(dropped), 100):  # a command line has a limit
-        paths = dropped[start : start + 100]
+    for paths in _batches(dropped):
         listed = _git(
             root, "--literal-pathspecs", *_UNTRACKED, "--", *paths, listing=True
         )
@@ -328,7 +351,7 @@ def _changed(root: Path, commit: str) -> dict[str, bool]:
         if not gone and not os.path.lexists(root / path):
             raise g1.Unreadable(f"git names {path}, and Python finds nothing there")
     for path in stand:  # one that is as the commit has it is no change
-        now = _git(root, "-c", "core.safecrlf=false", "hash-object", "--", path)
+        now = _git(root, "hash-object", "--", path)
         if now == _git(root, "rev-parse", "--verify", f"{commit}:./{path}"):
             del changed[path]
     return changed
@@ -356,9 +379,10 @@ def read_change(
     root: Path, base: str | None, code: list[str]
 ) -> tuple[str, dict[str, str | None]]:
     """The base's short id, and each code file of the change since the base by
-    its hash, None where no file stands: a deleted one, a submodule and a link
-    to a folder or to nothing. g1.Unreadable with the reason when the change
-    cannot be read."""
+    its hash. The hash is None for a path that git reports deleted and that no
+    listing of untracked files names, whatever stands there, for a changed
+    submodule, and for a link to a folder or to nothing that the index has not
+    dropped. g1.Unreadable with the reason when the change cannot be read."""
     if base is None or not _COMMIT.fullmatch(base):
         raise g1.Unreadable(f"its base '{base or ''}' is no commit id")
     commit = f"{base}^{{commit}}"
