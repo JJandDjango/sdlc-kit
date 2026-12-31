@@ -41,7 +41,7 @@ read counts only while `active_gates` lists `G2`. The `start` and `done` of a
 `green` task ask for its unit's red record only while G2 is active for the
 feature, and then need it current: `g2.green_refusal` reads it. The `done` of
 a `green` task asks for its unit's clean record only while G3 is active for
-the feature, and then need it current: `g3.green_refusal` reads it, and
+the feature, and then needs it current: `g3.green_refusal` reads it, and
 refuses too on a `g3` block that cannot be used.
 """
 

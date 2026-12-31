@@ -13,27 +13,42 @@ G1 reads in the file. The block's `exempt` and `code` are held to their form
 by that reading.
 
 `g3-check` reads the block from the working directory and runs there the
-verify command of each condition that has one, the same argv once; a condition
-whose tool is at another version than its pin's does not run its command. A
-condition reads `failed` when its command fails or cannot start, its tool is
-at another version, or a none or a left-out path has no reason; else `to do`
-when it has no command, and `done` when its command passes or it is declared
-none. With no option it needs no active G3, writes no file and starts no
-program but the `verify` and `version` commands that the block or the profile
-names. Exit 0 when all three read `done`, with `g3-green:` first; 1 when they
-do not; 2 when the call is refused or the record cannot be written.
+verify command of a condition that has one, the same argv once. A condition
+whose version command cannot start, or whose tool is at another version than
+its pin's, does not run its verify command. A condition reads `failed` when
+its command fails or cannot start, its tool is at another version, or a none
+or a left-out path has no reason; else `to do` when it has no command, and
+`done` when its command passes or it is declared none. With no option it needs
+no active G3, writes no file and starts no program but the `verify` and
+`version` commands that the block or the profile names. Exit 0 when all three
+read `done`, with `g3-green:` first; 1 when they do not; 2 when the call is
+refused or the record cannot be written.
 
 G3 is active for a feature when `active_gates` lists `G3` and no readable
 `g3.exempt` names it. The contract's origin changes nothing.
 
 `g3-check --unit CONTRACT/UNIT` needs G3 active. It also starts git, and
-reads the unit's change before the first declared command: each file that
-differs between the unit's base and the working tree, and each untracked file
-that git does not ignore. The base is the `head` of the unit's last start of
-`write-tests` in the progress file, else of its first record there, else
-`HEAD`. A code file of the change is one that `g3.code` matches, and with no
-entry there each one but those under .sdlc/. With `--record` the run, clean or
-failed, is appended to .sdlc/g3/<id>.yaml, a committed `records` list.
+reads the unit's change before the first declared command: the files that git
+reports as different between the unit's base and the working tree, and the
+untracked files that git does not ignore, by their paths from the root, which
+may be a folder of a larger repository. The base is the `head` of the unit's
+last start of `write-tests` in the progress file, else of its first record
+there, else `HEAD`. A code file of the change is one that `g3.code` matches,
+and with no entry there one outside .sdlc/; a file under .sdlc/g3/ is never
+one. With `--record` the run, clean or failed, is appended to
+.sdlc/g3/<id>.yaml, a committed `records` list.
+
+A change that cannot be read is refused, never taken as empty: a git call of
+the read that fails, the read of `HEAD` among them, a warning from a listing
+of untracked files, a name that is not UTF-8, a path that git names as
+standing where Python finds no file, folder or link, and a file that cannot be
+read. A file that git reports deleted is deleted when no listing of untracked
+files names it; one that a listing names is compared with the base. Known
+limits: a file marked assume-unchanged or skip-worktree is not seen, an
+untracked repository inside this one is left out, with a file dropped from the
+index that stands in it, and a submodule or a symbolic link to a folder or to
+nothing stands with no hash. core.autocrlf and core.filemode stay as the user
+has them, since git decides what differs.
 
 While G3 is active for the feature, a `progress done` of a `green` task asks
 for the unit's clean run: its last G3 record, with the `result` `clean`. The
@@ -54,7 +69,7 @@ from pathlib import Path
 import yaml
 
 from . import g1, g2
-from .progress import PROGRESS_DIR, Malformed, head_id, parse
+from .progress import PROGRESS_DIR, Malformed, parse
 from .scope_check import in_any
 
 G3_DIR = Path(".sdlc") / "g3"
@@ -98,7 +113,9 @@ _COMMIT = re.compile(r"[0-9a-f]{4,64}")
 _HASH = re.compile(r"[0-9a-f]{64}")
 
 # The files that differ between a commit and the working tree, as status and
-# path pairs, with each git setting that could change the list set aside.
+# path pairs. Renames, an external diff, colour, an ignored submodule, an order
+# file, fsmonitor and a stale index are set aside; core.autocrlf and
+# core.filemode stay as the user has them, since git decides what differs.
 _DIFF = (
     "--no-optional-locks",
     "-c",
@@ -234,28 +251,34 @@ def _code(config: dict) -> list[str]:
     return code if g1._text_list(code) else []
 
 
-def _git(root: Path, *args: str) -> bytes:
+def _git(root: Path, *args: str, listing: bool = False) -> bytes:
     """What one git call at the root prints. g1.Unreadable with the reason when
     git cannot start, the system's, or ends on another exit than 0, the first
-    line it wrote on stderr."""
+    line it wrote on stderr. A `listing` of untracked files runs in the C
+    locale, and a `warning:` line of it is a reason too: git leaves out what it
+    cannot open and still ends on 0."""
     try:
         result = subprocess.run(
             ["git", *args],
             cwd=root,
+            env={**os.environ, "LC_ALL": "C"} if listing else None,
             stdin=subprocess.DEVNULL,
             capture_output=True,
             creationflags=g1.NO_WINDOW,
         )
     except (OSError, ValueError) as exc:
         raise g1.Unreadable(g1._reason(exc)) from None
+    said = result.stderr.decode("utf-8", "replace").splitlines()
     if result.returncode != 0:
-        said = result.stderr.decode("utf-8", "replace").splitlines()
         raise g1.Unreadable(
             next(
                 (line.strip() for line in said if line.strip()),
                 f"git ended on exit {result.returncode}",
             )
         )
+    warned = [line for line in said if line.startswith("warning:")]
+    if listing and warned:
+        raise g1.Unreadable(warned[0])
     return result.stdout
 
 
@@ -269,29 +292,45 @@ def _fields(printed: bytes) -> list[str]:
         raise g1.Unreadable(f"a file name is not UTF-8: {name}") from None
 
 
+def _head(root: Path) -> str:
+    """The short id of `HEAD`. g1.Unreadable with the reason when git cannot
+    give it."""
+    printed = _git(root, "rev-parse", "--short", "HEAD")
+    return printed.decode("ascii", "replace").strip()
+
+
 def _changed(root: Path, commit: str) -> dict[str, bool]:
-    """Each file of the change since the commit, by its path from the root, and
-    whether it is deleted."""
+    """Each file of the change since the commit, as git reports it, by its path
+    from the root, and whether it is deleted: git reports it so and no listing
+    of untracked files names it. g1.Unreadable with the reason when a git call
+    fails, or when git names as standing a path where Python finds no file,
+    folder or link."""
     fields = _fields(_git(root, *_DIFF, commit, "--"))
     pairs = zip(fields[::2], fields[1::2], strict=True)
     changed = {path: status == "D" for status, path in pairs}
-    # git calls a file deleted when the index has dropped it, though it may stand
-    stand = [p for p, gone in changed.items() if gone and os.path.lexists(root / p)]
-    same = set()  # stand untracked, as the commit has them
-    for start in range(0, len(stand), 100):  # a command line has a limit
-        paths = stand[start : start + 100]
-        listed = _git(root, "--literal-pathspecs", *_UNTRACKED, "--", *paths)
-        for path in set(_fields(listed)).intersection(paths):  # a folder lists more
-            now = _git(root, "-c", "core.safecrlf=false", "hash-object", "--", path)
-            if now == _git(root, "rev-parse", "--verify", f"{commit}:./{path}"):
-                del changed[path]
-                same.add(path)
-            else:
-                changed[path] = False
-    for path in _fields(_git(root, *_UNTRACKED, "--exclude-standard")):
-        # a repository inside this one is listed as a folder, and is no file
-        if path not in same and not path.endswith("/"):
-            changed.setdefault(path, False)
+    listed = _git(root, *_UNTRACKED, "--exclude-standard", listing=True)
+    # a repository inside this one is listed as a folder, and is no file
+    untracked = {path for path in _fields(listed) if not path.endswith("/")}
+    # git calls a file deleted when the index has dropped it, though it may
+    # stand, and an ignore list keeps it out of the listing above
+    dropped = [path for path, gone in changed.items() if gone]
+    named = set(untracked)
+    for start in range(0, len(dropped), 100):  # a command line has a limit
+        paths = dropped[start : start + 100]
+        listed = _git(
+            root, "--literal-pathspecs", *_UNTRACKED, "--", *paths, listing=True
+        )
+        named.update(_fields(listed))
+    stand = sorted(named.intersection(dropped))  # a folder lists more than itself
+    changed.update(dict.fromkeys([*untracked, *stand], False))
+    for path, gone in sorted(changed.items()):
+        # as on Windows past the system's limit: no hash could follow the file
+        if not gone and not os.path.lexists(root / path):
+            raise g1.Unreadable(f"git names {path}, and Python finds nothing there")
+    for path in stand:  # one that is as the commit has it is no change
+        now = _git(root, "-c", "core.safecrlf=false", "hash-object", "--", path)
+        if now == _git(root, "rev-parse", "--verify", f"{commit}:./{path}"):
+            del changed[path]
     return changed
 
 
@@ -304,13 +343,22 @@ def _hash(root: Path, path: str) -> str | None:
     return digest
 
 
+def _is_code(path: str, code: list[str]) -> bool:
+    """Whether a file of the change is a code file: one an entry of `code`
+    matches, and with no entry one outside .sdlc/, but never one under
+    .sdlc/g3/."""
+    if path.startswith(f"{G3_DIR.as_posix()}/"):  # a record cannot hold its own hash
+        return False
+    return in_any(path, code) if code else not path.startswith(".sdlc/")
+
+
 def read_change(
     root: Path, base: str | None, code: list[str]
 ) -> tuple[str, dict[str, str | None]]:
     """The base's short id, and each code file of the change since the base by
-    its hash, None for a deleted one. A code file is one an entry of `code`
-    matches, and with no entry one outside .sdlc/. g1.Unreadable with the
-    reason when the change cannot be read."""
+    its hash, None where no file stands: a deleted one, a submodule and a link
+    to a folder or to nothing. g1.Unreadable with the reason when the change
+    cannot be read."""
     if base is None or not _COMMIT.fullmatch(base):
         raise g1.Unreadable(f"its base '{base or ''}' is no commit id")
     commit = f"{base}^{{commit}}"
@@ -318,7 +366,7 @@ def read_change(
     files = {
         path: None if gone else _hash(root, path)
         for path, gone in sorted(_changed(root, commit).items())
-        if (in_any(path, code) if code else not path.startswith(".sdlc/"))
+        if _is_code(path, code)
     }
     return short.decode("ascii").strip(), files
 
@@ -352,8 +400,7 @@ def _unit_base(root: Path, contract_id: str, unit: str) -> str | None:
     for record in records:
         if record.item == name or record.item.startswith(f"{name}/"):
             return record.head
-    _git(root, "rev-parse", "--git-dir")  # the reason with no git or no repository
-    return head_id(root)
+    return _head(root)
 
 
 def clean_run(root: Path, contract_id: str, unit: str) -> tuple[str, dict] | None:
@@ -494,7 +541,7 @@ def run_conditions(
     """Each condition's status, the lines of the conditions in their order,
     and each failure to show, once, in the order the commands first failed a
     condition. `started` gains the record's entry of each verify command that
-    started, in that order."""
+    started, in the order the commands started."""
     statuses: dict[str, str] = {}
     lines: list[str] = []
     ran: dict[tuple, bytes | str | None] = {}
@@ -649,13 +696,13 @@ def _check_unit(root: Path, name: str, record: bool) -> int:
     try:
         base = _unit_base(root, contract_id, unit)
         base, files = read_change(root, base, _code(config))
+        head = _head(root) if record else None
     except g1.Unreadable as exc:
         return _refuse(
             UNREADABLE_CHANGE.format(name=f"{contract_id}/{unit}", reason=exc)
         )
     path = root / G3_DIR / f"{contract_id}.yaml"
     shown = (G3_DIR / path.name).as_posix()
-    head = None
     if record:
         try:
             g1._existing(path)
@@ -663,7 +710,6 @@ def _check_unit(root: Path, name: str, record: bool) -> int:
             return _refuse(
                 UNREADABLE_RECORD.format(contract=contract_id, path=shown, why=exc)
             )
-        head = head_id(root)
 
     started: dict[tuple, dict] = {}
     statuses, lines, failures = run_conditions(root, entries, started)
