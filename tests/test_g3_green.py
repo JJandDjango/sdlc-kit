@@ -2447,29 +2447,52 @@ def test_sc2_1_a_file_of_the_change_that_cannot_be_read_is_not_taken_as_deleted(
             assert reason.strip()
 
 
+def git_warnings(repo: Repo) -> list[str]:
+    """The `warning:` lines of the untracked listing, which must end on exit 0."""
+    listed = run_git(
+        repo.root,
+        "ls-files",
+        "--others",
+        "--exclude-standard",
+        env={**os.environ, "LC_ALL": "C"},
+    )
+    said = listed.stderr.decode("utf-8", "replace").splitlines()
+    warnings = [x.strip() for x in said if x.startswith("warning:")]
+    assert listed.returncode == 0 and warnings, (listed.returncode, said)
+    return warnings
+
+
+def acl(path: Path, *words: str) -> None:
+    done = subprocess.run(
+        ["icacls", str(path), *words],
+        capture_output=True,
+        timeout=60,
+        creationflags=NO_WINDOW,
+    )
+    assert done.returncode == 0, (words, done.stdout, done.stderr)
+
+
 @contextlib.contextmanager
 def closed_folder(repo: Repo):
-    """An untracked folder that git cannot open, so that it warns and goes on."""
+    """An untracked folder that git cannot open, since its listing is denied, so
+    that git warns and goes on. Yields the warnings, once git is seen to end on
+    exit 0 with them."""
+    folder = repo.root / "closed"
+    folder.mkdir()
+    (folder / "x.py").write_bytes(b"X = 1\n")
     if sys.platform == "win32":
-        # A path past 260 characters, which git cannot open with no longpaths.
-        repo.git("config", "core.longpaths", "false")
-        top = "\\\\?\\" + str(repo.root / ("d" * 60))
-        deep = os.path.join(top, *["d" * 60] * 4)
-        os.makedirs(deep)
-        Path(deep, "x.py").write_bytes(b"X = 1\n")
+        user = f"{os.environ['USERDOMAIN']}\\{os.environ['USERNAME']}"
+        acl(folder, "/deny", f"{user}:(RD)")
         try:
-            yield
+            yield git_warnings(repo)
         finally:
-            shutil.rmtree(top)
+            acl(folder, "/remove:d", user)
     else:
         if os.geteuid() == 0:
             pytest.skip("root opens a folder of mode 0")
-        folder = repo.root / "closed"
-        folder.mkdir()
-        (folder / "x.py").write_bytes(b"X = 1\n")
         folder.chmod(0)
         try:
-            yield
+            yield git_warnings(repo)
         finally:
             folder.chmod(0o755)
 
@@ -2478,18 +2501,7 @@ def test_sc2_1_a_warning_of_the_untracked_list_leaves_the_change_unread(repo):
     repo.config(g3=asking())
     repo.run_unit()
 
-    with closed_folder(repo):
-        listed = run_git(
-            repo.root,
-            "ls-files",
-            "--others",
-            "--exclude-standard",
-            env={**os.environ, "LC_ALL": "C"},
-        )
-        said = listed.stderr.decode("utf-8", "replace").splitlines()
-        warnings = [x.strip() for x in said if x.startswith("warning:")]
-        assert listed.returncode == 0 and warnings, (listed.returncode, said)
-
+    with closed_folder(repo) as warnings:
         assert done_reason(repo) == warnings[0]
         assert unit_reasons(repo) == [warnings[0]] * 2
 
@@ -2859,3 +2871,270 @@ def test_sc2_1_each_listing_of_a_dropped_file_is_asked_for_with_lc_all_c(repo, i
         read()
         locales = untracked_lists_locale(trace)  # the whole list, and the file's
         assert len(locales) > 1 and set(locales) == {"C"}, locales
+
+
+# === a dropped file and a deleted one, each behavior alone ===========================
+
+
+@pytest.mark.parametrize("stands", ["heads-text", "the-bases-text"])
+def test_sc2_2_a_dropped_file_is_compared_with_the_bases_copy_not_heads(repo, stands):
+    """A commit after the base makes the two copies differ."""
+    committed = "COMMITTED = 1\n"
+    repo.start()
+    repo.write("pkg/mod.py", committed)
+    repo.commit()
+    if stands == "the-bases-text":
+        repo.write("pkg/mod.py", MOD)
+    repo.git("rm", "-q", "--cached", "pkg/mod.py")
+
+    repo.run_unit()
+
+    files = {"pkg/mod.py": sha(committed)} if stands == "heads-text" else {}
+    assert repo.records()[-1]["files"] == files
+    repo.green()
+
+
+@pytest.mark.parametrize("stands", ["the-bases-text", "new-text"])
+def test_sc2_2_each_dropped_file_is_listed_by_its_path_not_the_first_alone(
+    repo, stands
+):
+    """Git's ignore list holds all three, so the listing of its own path is all
+    that says that each one stands."""
+    texts = {"app.py": APP, "pkg/mod.py": MOD, "pkg/other.py": OTHER}
+    repo.write(".git/info/exclude", "".join(f"{file}\n" for file in texts))
+    if stands == "new-text":
+        texts = {file: f"NEW = '{file}'\n" for file in texts}
+        for file, text in texts.items():
+            repo.write(file, text)
+    repo.git("rm", "-q", "--cached", *texts)
+
+    repo.run_unit()
+
+    if stands == "new-text":
+        files = {file: sha(text) for file, text in texts.items()}
+        assert repo.records()[-1]["files"] == files
+        repo.green()
+        return
+    assert repo.records()[-1]["files"] == {}
+    repo.green()
+    for file, text in texts.items():
+        repo.write(file, "LATER = 1\n")
+        repo.held(changed(file))
+        repo.write(file, text)
+
+
+IN_ITS_PLACE = {  # what stands where git reports a file deleted: the other files
+    "a-folder-with-an-ignored-file": {},
+    "a-folder-with-an-untracked-file": {"pkg/mod.py/new.py": "NEW = 1\n"},
+    "the-other-case-of-its-name": {"pkg/Mod.py": MOD},
+    "a-file-of-a-repository-of-its-own": {},
+}
+
+
+@pytest.mark.parametrize("case", IN_ITS_PLACE)
+def test_sc2_2_a_deleted_path_is_null_whatever_stands_in_its_place(repo, case):
+    """Git reports the path deleted and no listing names it. On a system that
+    takes `Mod.py` for `mod.py`, and in a folder that became a repository, Python
+    still finds a file there."""
+    file = "pkg/mod.py"
+    if case == "a-file-of-a-repository-of-its-own":
+        file = "sub/mod.py"  # the one file of its folder that git tracks
+        repo.write(file, MOD)
+        repo.commit()
+    repo.start()
+    if case == "a-file-of-a-repository-of-its-own":
+        repo.git("rm", "-q", "--cached", file)
+        git_ok(repo.root / "sub", "init", "-q", "--template=")
+    elif case == "the-other-case-of-its-name":
+        repo.git("mv", file, "pkg/Mod.py")
+    else:
+        (repo.root / file).unlink()
+        inside = "ignored.py" if "ignored" in case else "new.py"
+        repo.write(f"{file}/{inside}", "NEW = 1\n")
+    said = repo.git("diff", "--name-status", "--no-renames", "HEAD", "--")
+    assert f"D\t{file}" in said.splitlines(), said
+
+    repo.run_unit()
+
+    others = {name: sha(text) for name, text in IN_ITS_PLACE[case].items()}
+    assert repo.records()[-1]["files"] == {file: None, **others}
+    repo.green()
+
+
+# === a path past 260 characters, on Windows ==========================================
+
+WINDOWS = pytest.mark.skipif(sys.platform != "win32", reason="Windows' path limit")
+# Past 260 characters from any root. The long name stands in a folder that git
+# opens, so git says nothing about it; the long folder is one that git cannot open.
+LONG = "x" * 240 + ".py"
+DEEP = "/".join(["d" * 60] * 5) + "/x.py"
+OLD_TEXT = "OLD = 1\n"
+NEW_TEXT = "NEW = 22\n"
+LATER_TEXT = "LATER = 333\n"
+
+
+def extended(path: Path) -> str:
+    """The form of a path that Windows takes at any length."""
+    return "\\\\?\\" + str(path)
+
+
+@pytest.fixture
+def long_repo(repo):
+    """core.longpaths is false here, whatever the user's own setting."""
+    repo.git("config", "core.longpaths", "false")
+    assert min(len(str(repo.root / rel)) for rel in (LONG, DEEP)) > 260
+    yield repo
+    shutil.rmtree(extended(repo.root / DEEP.split("/")[0]), ignore_errors=True)
+    with contextlib.suppress(OSError):
+        os.remove(extended(repo.root / LONG))
+
+
+def put_long(repo: Repo, text: str, rel: str = LONG) -> None:
+    path = Path(extended(repo.root / rel))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(text.encode("utf-8"))
+
+
+def long_git(repo: Repo, *args: str) -> None:
+    repo.git("-c", "core.longpaths=true", *args)
+
+
+def commit_long(repo: Repo, rel: str = LONG) -> None:
+    long_git(repo, "add", "--", rel)
+    long_git(repo, "commit", "-q", "--no-verify", "-m", "a long path")
+
+
+def python_opens(repo: Repo, rel: str) -> bool:
+    """Whether Python opens the long path by its plain name: a setting of
+    Windows."""
+    try:
+        (repo.root / rel).read_bytes()
+    except OSError:
+        return False
+    return True
+
+
+def held_by_the_long_file(repo: Repo, rel: str = LONG) -> None:
+    """The long file holds NEW_TEXT and is in the change. Where Python opens it,
+    a run records its hash and a later edit gives message 7. Where not, the
+    change cannot be read, before the edit and after it. `green` never ends on
+    the edit."""
+    if python_opens(repo, rel):
+        repo.run_unit()
+        assert repo.records()[-1]["files"] == {rel: sha(NEW_TEXT)}
+        repo.green()
+        put_long(repo, LATER_TEXT, rel)
+        repo.held(changed(rel))
+        return
+    for text in (NEW_TEXT, LATER_TEXT):
+        put_long(repo, text, rel)
+        assert done_reason(repo).strip()
+        for reason in unit_reasons(repo):
+            assert reason.strip()
+
+
+@WINDOWS
+@pytest.mark.parametrize(
+    "case, rel",
+    [
+        ("untracked", LONG),
+        ("added", LONG),
+        ("committed", LONG),
+        ("added", DEEP),
+    ],
+    ids=["untracked", "in-the-index", "committed", "in-a-long-folder"],
+)
+def test_sc2_2_a_new_code_file_past_260_characters_is_in_the_change(
+    long_repo, case, rel
+):
+    repo = long_repo
+    repo.start()
+    repo.run_unit()  # a clean run from before the file
+    put_long(repo, NEW_TEXT, rel)
+    if case == "added":
+        long_git(repo, "add", "--", rel)
+    elif case == "committed":
+        commit_long(repo, rel)
+
+    held_by_the_long_file(repo, rel)
+
+
+@WINDOWS
+def test_sc2_2_a_tracked_file_past_260_characters_is_not_deleted_while_it_stands(
+    long_repo,
+):
+    repo = long_repo
+    put_long(repo, OLD_TEXT)
+    commit_long(repo)  # it stands at the base
+    repo.start()
+
+    repo.run_unit()
+
+    assert repo.records()[-1]["files"] == {}
+    repo.green()
+    put_long(repo, NEW_TEXT)
+    held_by_the_long_file(repo)
+
+
+@WINDOWS
+@pytest.mark.parametrize("stands", ["the-bases-text", "new-text"])
+def test_sc2_2_a_dropped_file_past_260_characters_is_read_from_the_tree(
+    long_repo, stands
+):
+    repo = long_repo
+    put_long(repo, OLD_TEXT)
+    commit_long(repo)
+    repo.start()
+    repo.run_unit()
+    if stands == "new-text":
+        put_long(repo, NEW_TEXT)
+    long_git(repo, "rm", "-q", "--cached", "--", LONG)
+
+    if stands == "new-text":
+        held_by_the_long_file(repo)
+    elif python_opens(repo, LONG):
+        repo.run_unit()
+        assert repo.records()[-1]["files"] == {}
+        repo.green()
+        put_long(repo, LATER_TEXT)
+        repo.held(changed(LONG))
+    else:
+        assert done_reason(repo).strip()
+        for reason in unit_reasons(repo):
+            assert reason.strip()
+
+
+def long_paths_settings(trace: Path) -> list[tuple[list[str], str | None]]:
+    """Each start of git: its words and the core.longpaths it ended up with."""
+    text = trace.read_text("utf-8", errors="replace")
+    events = [json.loads(line) for line in text.splitlines()]
+    said = {
+        e["sid"]: e["value"]
+        for e in events
+        if e["event"] == "def_param" and e["param"].lower() == "core.longpaths"
+    }  # the last value that git read is the one in force
+    return [(e["argv"], said.get(e["sid"])) for e in events if e["event"] == "start"]
+
+
+@WINDOWS
+def test_sc2_2_each_git_call_of_the_read_sets_core_longpaths(long_repo):
+    repo = long_repo
+    repo.start()
+    repo.run_unit()
+    repo.git("rm", "-q", "--cached", "pkg/mod.py")  # it takes calls of its own
+    repo.write("pkg/mod.py", "CHANGED = 1\n")
+    trace = repo.tmp / "trace2"
+    repo.monkeypatch.setenv("GIT_TRACE2_EVENT", str(trace))
+    repo.monkeypatch.setenv("GIT_TRACE2_CONFIG_PARAMS", "core.longpaths")
+
+    for read in (
+        lambda: repo.held(changed("pkg/mod.py")),
+        repo.check_unit,
+        repo.run_unit,
+    ):
+        trace.unlink(missing_ok=True)
+        read()
+        calls = long_paths_settings(trace)
+        assert calls, "no call of git"
+        unset = [words for words, value in calls if value != "true"]
+        assert not unset, unset
