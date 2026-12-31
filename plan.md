@@ -52,11 +52,15 @@ The team's use of the commands (`gi4`), suppressions and pins (`gi5`), this repo
 Session 294 built the unit (`9ab2900` to `e11745c`) and both grades failed. In session 295 the user gave `write-tests` three fresh rounds and accepted rulings 27 to 30 (issue #388).
 
 ## 12. Where session 296 stopped
-The code stands at `8999ef8`: suite green (5380), pushed, 82 tests (195 cases), rulings 27 to 32 closed. Both grades failed again, on small things; both are on issue #386 with rulings 33 and 34. Dev verifier: one hole (a path past 260 characters with `core.longpaths` unset) and two false docstring sentences. QA verifier: 199 of 202 mutations caught. The run stands at `write-tests`, round 3: one more failed list or mutation run stops it for the user. To go on, with `/sdlc execute g3-implementation gi3-green-holds`:
-1. The scripts are in `~/AppData/Local/Temp/claude/s/127948068350/scratchpad`. A new session copies them to its own scratch folder with `bring.py` (change its two folder names).
-2. QA's round 3: `reasons-round3-qa.json` and ruling 33 and 34. Write its brief as `round3.py` does, from `qa-args-6.json`. Two tests change: the folder that git cannot open is made by denying its listing, no longer by `core.longpaths=false`. `after_qa.py OUTPUT ROUND REASONS` then takes the result and starts the approval.
-3. After `prove-red`, `place.py` commits the tests (write its message anew). At `8999ef8` only the long-path cases may fail.
-4. The Developer: `reasons-round3-dev.json`, with a brief as in `dev_brief2.py`. Then `own_tests.py` (1 minute), `suite5.py ROUND` (6.5 minutes, 16 workers) and `to_grades.py ROUND`, which commits, pushes and bakes both graders' briefs.
-5. The graders run side by side. The mutation run took 43 minutes with up to 14 workers; `mutations.json` holds its 202 entries.
-6. The user said yes to the full suite and the mutation run at full speed in session 296 (issue #390). Ask again in a new session before either.
-7. At the close: the metrics row (this session's agent tokens: QA 621K, QA verifier 750K, Developer 229K, Dev verifier 180K), the PR text (`pr-body.md`), and one parked line for the backlog: a file name that holds U+0085 does not survive the record's YAML.
+Both grades of `8999ef8` failed on small things (issue #386): git's own path limit, two false docstrings and 3 of 202 mutations. Rulings 33 and 34 answer them.
+
+## 13. Where session 297 stopped
+No reply came on issue #391 (is the machine free for the full suite and the mutation run?), so the session wrapped. The tests for rulings 33 and 34 are committed with their red record (`c6e6046`). The Developer built both and mended the docstrings; that code is committed too, and it passes the 211 cases of `c6e6046` and the 183 of the files beside it. **Not run on it: the full suite and both grades.** Two new behaviors then came up, so the run went back to `write-tests` with no failed round (still round 3 of 3): rulings 35 to 38 on issue #386. Rulings 37 and 38 need code: a unit that removes a nested folder cannot finish `green` today.
+To go on, with `/sdlc execute g3-implementation gi3-green-holds`:
+1. The scripts are in `~/AppData/Local/Temp/claude/s/786486588178/scratchpad`. Copy them to the new scratch folder with `bring.py` (change its two folder names, and let it copy `qa-args-10.json`). QA's draft (95 tests, 221 cases) is there under `draft/`, and in the run folder.
+2. QA: `bake.py qa qa-baked-10.js qa-args-10.json`, then run that file. It adds one case, for ruling 38 (a file in the place of a removed folder). `after_qa.py OUTPUT 3 reasons-round3d.json` takes the result and starts the approval.
+3. After `prove-red`, `place.py` commits the tests; its message is ready.
+4. The Developer: rulings 37 and 38 alone, on top of the committed code. Write its reasons and mend the section WHAT STANDS of `make_dev.py`. Then `own_tests.py`, `suite5.py 1` and `to_grades.py 1` (write `commit-code.txt` anew first).
+5. The graders run side by side. `make_verify.py` names rulings 33 and 34 for new mutations: add 36 to 38.
+6. Ask about the machine again before the full suite (16 workers, 6 minutes) and the mutation run (14 workers, 45 minutes).
+7. At the close: the metrics row (agent tokens of session 296: QA 621K, QA verifier 750K, Developer 229K, Dev verifier 180K; of session 297: QA 599K, QA verifier 218K, Developer 105K), the PR text (`pr-body.md`), and one parked line for the backlog: a file name that holds U+0085 does not survive the record's YAML.
