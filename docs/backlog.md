@@ -878,10 +878,12 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     loop (G3.1 formatter, G3.2 analyzer battery, G3.3 strict compile), its
     third unit `gi3-green-holds`, built in session 294 on the branch
     `session-294-g3-gi3` (draft PR #387, `e11745c`) and failed by both
-    verifiers. It waits for the user on issue #388: three fresh rounds for
-    its tests. On a yes, `/sdlc execute g3-implementation gi3-green-holds`
-    restarts, and section 11 of the branch's `plan.md` holds the steps; its
-    26 rulings, both grades and four proposed rulings are on issue #386.
+    verifiers. The user gave its tests three fresh rounds and accepted
+    rulings 27 to 30 (session 295, issue #388). Round 1 was stopped before
+    QA changed the draft, since the user needed the machine. Run `/sdlc
+    execute g3-implementation gi3-green-holds`: it restarts at
+    `write-tests`, and section 12 of the branch's `plan.md` holds the
+    steps; its 30 rulings and both grades are on issue #386.
     `gi2-format` is built (session 292): `ruff.toml` pins ruff 0.15.17, each
     Python file has its layout and passes its rules, and `git blame` skips
     the layout commit `0076c35`; both verifiers PASS, its 14 rulings on

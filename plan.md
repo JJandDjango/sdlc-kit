@@ -54,3 +54,10 @@ Steps 1 to 3 are done, in three commits, `9ab2900` to `e11745c`; the suite and C
 2. QA adds a test for each of the 15 lines and for rulings 27 to 29. The list is proven red at `9ab2900`, and at `e11745c` the tests of rulings 27 and 28 alone fail.
 3. The Developer fixes the hole and the four sentences; then the suite and both verifiers.
 4. The scratch folder of session 294 holds the scripts, the drafts and the mutations: `~/AppData/Local/Temp/claude/s/644581906671/scratchpad`. The mutations took 111 minutes there, since the whole test file ran for each line: give each group a `-k` for its own tests.
+
+## 12. Where session 295 stopped
+The user said yes to three fresh rounds and to rulings 27 to 30. QA's round 1 began and was stopped, since the user needed the machine: the draft is unchanged, and no round failed. The loop is off. Section 11's steps 2 and 3 stand. To go on:
+1. `/sdlc execute g3-implementation gi3-green-holds` restarts at `write-tests`.
+2. The scratch folder `~/AppData/Local/Temp/claude/s/922928344541/scratchpad` holds the scripts, ready for this round: `round4.py` bakes QA's brief, `take_qa.py` takes its result, `make_dev.py reasons-dev.json` and `make_verify.py` write the next briefs. If a new session has its own scratch folder, copy them there and change the folder's name in them.
+3. `prove_fast.py` runs the mutations: each with its own tests first, then each miss on the whole file. It gave session 294's result on three of them. It uses up to 14 workers; `--jobs 3` uses 6.
+4. The full suite uses 16 workers. Ask the user first whether the machine is free.
