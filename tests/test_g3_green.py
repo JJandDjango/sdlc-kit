@@ -3138,3 +3138,237 @@ def test_sc2_2_each_git_call_of_the_read_sets_core_longpaths(long_repo):
         assert calls, "no call of git"
         unset = [words for words, value in calls if value != "true"]
         assert not unset, unset
+
+
+# === more dropped paths than one command line holds ==================================
+
+# 200 paths of 337 characters, no part of one past 255. All of them together, and any
+# 100 of them, pass the 32,767 characters of a command line on Windows.
+FOLDER = "m" * 100
+MANY = [f"{FOLDER}/{n:03}{'f' * 230}.py" for n in range(200)]
+
+
+def test_sc2_2_dropped_paths_past_a_command_line_are_each_asked_about(repo):
+    """Two files stand, the first and the last dropped path in git's order. Git
+    ignores both, so the listing of its own path is all that says that each one
+    stands. The 200 between them never stand on the disk, and their folder
+    stands."""
+    first, last = f"{FOLDER}/a.py", f"{FOLDER}/z.py"
+    paths = [first, *MANY, last]
+    blob = repo.git("rev-parse", "HEAD:app.py")
+    subprocess.run(
+        ["git", "-c", "core.longpaths=true", "update-index", "--add", "--index-info"],
+        cwd=repo.root,
+        input="".join(f"100644 {blob}\t{path}\n" for path in paths).encode(),
+        check=True,
+        capture_output=True,
+        timeout=60,
+        creationflags=NO_WINDOW,
+    )
+    long_git(repo, "commit", "-q", "--no-verify", "-m", "many long paths")
+    repo.start()
+    long_git(repo, "rm", "-r", "-q", "--cached", FOLDER)
+    texts = {first: "NEW = 'first'\n", last: "NEW = 'last'\n"}
+    for file, text in texts.items():
+        repo.write(file, text)
+    repo.write(".git/info/exclude", f"{first}\n{last}\n")
+    trace = repo.tmp / "trace2"
+    repo.monkeypatch.setenv("GIT_TRACE2_EVENT", str(trace))
+
+    repo.run_unit()
+
+    repo.monkeypatch.delenv("GIT_TRACE2_EVENT")
+    hashes = {file: sha(text) for file, text in texts.items()}
+    assert repo.records()[-1]["files"] == {**dict.fromkeys(MANY), **hashes}
+    events = map(json.loads, trace.read_text("utf-8", errors="replace").splitlines())
+    asked = [
+        word
+        for e in events
+        if e["event"] == "start" and "--others" in e["argv"]
+        for word in e["argv"]
+    ]
+    unasked = [path for path in paths if not any(w.endswith(path) for w in asked)]
+    assert not unasked, (len(unasked), unasked[:2])
+    repo.green()
+    repo.write(last, "LATER = 1\n")
+    repo.held(changed(last))
+
+
+# === a folder that is gone from under a standing one ==================================
+
+# Git's words, under LC_ALL=C, for a path it is asked about in such a folder.
+GONE_FOLDER = "warning: could not open directory '{}/': No such file or directory"
+
+
+def remove_folder(repo: Repo, folder: str) -> None:
+    """A folder under `pkg/`, which stands, is removed with its files. Git, asked
+    about one of them, warns that the folder is gone and ends on exit 0."""
+    shutil.rmtree(repo.root / folder)
+    listed = run_git(
+        repo.root,
+        "ls-files",
+        "--others",
+        "--",
+        f"{folder}/x.py",
+        env={**os.environ, "LC_ALL": "C"},
+    )
+    said = listed.stderr.decode("utf-8", "replace").splitlines()
+    assert (listed.returncode, said) == (0, [GONE_FOLDER.format(folder)]), said
+
+
+@pytest.mark.parametrize(
+    "folder, committed",
+    [("pkg/o'neil é", False), ("pkg/sub", True)],
+    ids=["in-the-tree-with-a-quote-in-its-name", "committed"],
+)
+def test_sc2_1_a_unit_that_removes_a_folder_under_a_standing_one_ends_green(
+    repo, folder, committed
+):
+    files = [f"{folder}/x.py", f"{folder}/y.py"]
+    for file in files:
+        repo.write(file, "X = 1\n")
+    repo.commit()
+    repo.start()
+    remove_folder(repo, folder)
+    if committed:
+        repo.commit()
+
+    repo.run_unit()
+
+    assert repo.records()[-1]["result"] == "clean"
+    assert repo.records()[-1]["files"] == dict.fromkeys(files)
+    repo.green()
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        "warning: could not open directory 'pkg/': Permission denied",
+        "warning: could not stat 'pkg/sub/x.py': No such file or directory",
+    ],
+    ids=["permission-denied", "another-text"],
+)
+def test_sc2_1_another_warning_after_a_gone_folders_line_still_refuses(repo, other):
+    """Git's own line for the gone folder comes first in the call's stderr."""
+    repo.config(g3=asking())  # no version command starts either
+    repo.write("pkg/sub/x.py", "X = 1\n")
+    repo.commit()
+    repo.start()
+    remove_folder(repo, "pkg/sub")
+    repo.run_unit()
+    says = f"{other}\nwarning: and one more\n"
+
+    def lists_the_gone(words: list[str]) -> bool:
+        asks = {"ls-files", "--others"} <= set(words)
+        return asks and any(word.endswith("pkg/sub/x.py") for word in words)
+
+    for options in (None, (), ("--record",)):  # None: the done of `green`
+        line = unread(other)
+        if options is None:
+            line = f"u1 cannot finish green: its change cannot be read: {other}"
+        before, starts = kept(repo), repo.starts()
+        with answering_git(repo, lists_the_gone, warning=says) as answered:
+            if options is None:
+                got = repo.mark("done", "u1/green")
+            else:
+                got = repo.check_unit("u1", *options)
+        assert got == (2, [], [line]), (options, answered, got)
+        assert (kept(repo), repo.starts()) == (before, starts), (options, "it wrote")
+
+
+def test_sc2_1_a_gone_folder_in_the_list_of_all_untracked_files_still_refuses(repo):
+    """The one exception is for the listing of the dropped paths."""
+    repo.config(g3=asking())
+    repo.write("pkg/sub/x.py", "X = 1\n")
+    repo.commit()
+    repo.start()
+    remove_folder(repo, "pkg/sub")
+    repo.run_unit()
+    warning = GONE_FOLDER.format("pkg/sub")
+
+    for options in (None, (), ("--record",)):  # None: the done of `green`
+        line = unread(warning)
+        if options is None:
+            line = f"u1 cannot finish green: its change cannot be read: {warning}"
+        before, starts = kept(repo), repo.starts()
+        says = warning + "\n"
+        with answering_git(repo, lists_untracked, warning=says) as answered:
+            if options is None:
+                got = repo.mark("done", "u1/green")
+            else:
+                got = repo.check_unit("u1", *options)
+        assert got == (2, [], [line]), (options, answered, got)
+        assert (kept(repo), repo.starts()) == (before, starts), (options, "it wrote")
+
+
+def test_sc2_2_with_a_folder_gone_a_dropped_file_that_stands_is_still_read(repo):
+    """One dropped file before the gone folder in git's order and one after it,
+    both ignored, so the listing of its own path is all that says it stands."""
+    repo.write("pkg/a_sub/x.py", "X = 1\n")
+    repo.commit()
+    repo.start()
+    texts = {"app.py": "NEW = 'app'\n", "pkg/mod.py": "NEW = 'mod'\n"}
+    repo.write(".git/info/exclude", "".join(f"{file}\n" for file in texts))
+    repo.git("rm", "-q", "--cached", *texts)
+    for file, text in texts.items():
+        repo.write(file, text)
+    remove_folder(repo, "pkg/a_sub")
+
+    repo.run_unit()
+
+    hashes = {file: sha(text) for file, text in texts.items()}
+    assert repo.records()[-1]["files"] == {**hashes, "pkg/a_sub/x.py": None}
+    repo.green()
+    repo.write("pkg/mod.py", "LATER = 1\n")
+    repo.held(changed("pkg/mod.py"))
+
+
+SUB = "SUB = 1\n"  # the text of pkg/sub/x.py at the base
+
+
+def folder_renamed(repo: Repo) -> dict:
+    os.rename(repo.root / "pkg/sub", repo.root / "pkg/sub2")
+    return {"pkg/sub/x.py": None, "pkg/sub2/x.py": sha(SUB)}
+
+
+def file_replaced_by_a_folder(repo: Repo) -> dict:
+    (repo.root / "pkg/sub/x.py").unlink()
+    repo.write("pkg/sub/x.py/new.py", "NEW = 1\n")
+    return {"pkg/sub/x.py": None, "pkg/sub/x.py/new.py": sha("NEW = 1\n")}
+
+
+def outer_folder_removed(repo: Repo) -> dict:
+    shutil.rmtree(repo.root / "pkg")
+    return {"pkg/mod.py": None, "pkg/other.py": None, "pkg/sub/x.py": None}
+
+
+def folder_replaced_by_a_file(repo: Repo) -> dict:
+    """Git, asked about a file of the folder, says `Not a directory`."""
+    shutil.rmtree(repo.root / "pkg/sub")
+    repo.write("pkg/sub", "a file where a folder stood\n")
+    listed = run_git(
+        repo.root,
+        *("ls-files", "--others", "--", "pkg/sub/x.py"),
+        env={**os.environ, "LC_ALL": "C"},
+    )
+    said = listed.stderr.decode("utf-8", "replace").splitlines()
+    line = "warning: could not open directory 'pkg/sub/': Not a directory"
+    assert (listed.returncode, said) == (0, [line]), said
+    return {"pkg/sub/x.py": None}
+
+
+MOVES = [folder_renamed, file_replaced_by_a_folder, outer_folder_removed]
+MOVES += [folder_replaced_by_a_file]
+
+
+@pytest.mark.parametrize("move", MOVES, ids=lambda move: move.__name__)
+def test_sc2_1_a_unit_that_moves_or_replaces_a_folder_or_a_file_ends_green(repo, move):
+    repo.write("pkg/sub/x.py", SUB)
+    repo.commit()
+    repo.start()
+    files = move(repo)
+
+    repo.run_unit()
+
+    assert repo.records()[-1]["files"] == files
+    repo.green()
