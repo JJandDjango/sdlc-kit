@@ -43,10 +43,13 @@ A change that cannot be read is refused, never taken as empty: a git call of
 the read that fails, the read of `HEAD` among them, a `warning:` line from a
 listing of untracked files, a name that git prints and that is not UTF-8, a
 path that git names as standing where Python finds no file, folder or link,
-and a code file that stands and cannot be read. Each git call of the read sets
-core.longpaths=true, whatever the user's setting, so git lists a path past
-Windows' limit of 260 characters. core.autocrlf and core.filemode stay as the
-user has them, since git decides what differs.
+and a code file that stands and cannot be read. The listing of the dropped
+paths passes over the `warning:` line that says git could not open a directory
+for `No such file or directory` or `Not a directory`, since nothing stands
+under it; the listing of all untracked files does not. Each git call of the
+read sets core.longpaths=true, whatever the user's setting, so git lists a
+path past Windows' limit of 260 characters. core.autocrlf and core.filemode
+stay as the user has them, since git decides what differs.
 
 A file that git reports deleted and that a listing of untracked files names is
 compared with the base, and is no change when it is as the base has it. Known
@@ -141,6 +144,11 @@ _DIFF = (
     "-O/dev/null",  # an order file that is absent stops git
 )
 _UNTRACKED = ("-c", "core.fsmonitor=false", "ls-files", "--others", "-z")
+# git's whole line for a folder that is gone, or that a file has replaced
+_GONE_FOLDER = re.compile(
+    r"warning: could not open directory '.*/': "
+    r"(No such file or directory|Not a directory)"
+)
 
 
 def _named(value) -> bool:
@@ -259,12 +267,14 @@ def _code(config: dict) -> list[str]:
     return code if g1._text_list(code) else []
 
 
-def _git(root: Path, *args: str, listing: bool = False) -> bytes:
+def _git(root: Path, *args: str, listing: bool = False, dropped: bool = False) -> bytes:
     """What one git call of the read prints, at the root. g1.Unreadable with the
     reason when git cannot start, the system's, or ends on another exit than 0,
-    the first line it wrote on stderr. A `listing` of untracked files runs in
-    the C locale, and a `warning:` line of it is a reason too: git leaves out
-    what it cannot open and still ends on 0."""
+    the first line it wrote on stderr, or the exit when it wrote none. A
+    `listing` of untracked files runs in the C locale, and a `warning:` line of
+    it is a reason too: git leaves out what it cannot open and still ends on 0.
+    In the listing of the `dropped` paths, the line for a folder that is gone or
+    is no directory is no reason."""
     try:
         result = subprocess.run(
             # else git on Windows leaves out, or calls deleted, a long path
@@ -277,7 +287,9 @@ def _git(root: Path, *args: str, listing: bool = False) -> bytes:
         )
     except (OSError, ValueError) as exc:
         raise g1.Unreadable(g1._reason(exc)) from None
-    said = result.stderr.decode("utf-8", "replace").splitlines()
+    # by line feeds alone: a folder's name may hold another line break
+    printed = result.stderr.decode("utf-8", "replace")
+    said = [line.removesuffix("\r") for line in printed.split("\n")]
     if result.returncode != 0:
         raise g1.Unreadable(
             next(
@@ -285,7 +297,12 @@ def _git(root: Path, *args: str, listing: bool = False) -> bytes:
                 f"git ended on exit {result.returncode}",
             )
         )
-    warned = [line for line in said if line.startswith("warning:")]
+    warned = [
+        line
+        for line in said
+        if line.startswith("warning:")
+        and not (dropped and _GONE_FOLDER.fullmatch(line))
+    ]
     if listing and warned:
         raise g1.Unreadable(warned[0])
     return result.stdout
@@ -326,9 +343,8 @@ def _batches(paths: list[str]) -> list[list[str]]:
 def _changed(root: Path, commit: str) -> dict[str, bool]:
     """Each file of the change since the commit, as git reports it, by its path
     from the root, and whether it is deleted: git reports it so and no listing
-    of untracked files names it. g1.Unreadable with the reason when a git call
-    fails, or when git names as standing a path where Python finds no file,
-    folder or link."""
+    of untracked files names it. g1.Unreadable with the reason when the change
+    cannot be read."""
     fields = _fields(_git(root, *_DIFF, commit, "--"))
     pairs = zip(fields[::2], fields[1::2], strict=True)
     changed = {path: status == "D" for status, path in pairs}
@@ -340,9 +356,8 @@ def _changed(root: Path, commit: str) -> dict[str, bool]:
     dropped = [path for path, gone in changed.items() if gone]
     named = set(untracked)
     for paths in _batches(dropped):
-        listed = _git(
-            root, "--literal-pathspecs", *_UNTRACKED, "--", *paths, listing=True
-        )
+        args = ("--literal-pathspecs", *_UNTRACKED, "--", *paths)
+        listed = _git(root, *args, listing=True, dropped=True)
         named.update(_fields(listed))
     stand = sorted(named.intersection(dropped))  # a folder lists more than itself
     changed.update(dict.fromkeys([*untracked, *stand], False))
