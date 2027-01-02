@@ -58,9 +58,10 @@ Both grades of `8999ef8` failed on small things (issue #386): git's own path lim
 The tests and the fixes for rulings 33 and 34 were committed (`c6e6046`, `5157d86`). Two new behaviors came up (rulings 35 to 38, issue #386), so the run went back to `write-tests`, still round 3 of 3.
 
 ## 14. Where session 298 stopped
-Rulings 37 and 38 have their test, its approval and red record (`a2c93c3`) and their code (`1a0d841`): a unit that removes a folder, or puts a file in its place, can finish `green`. That code passes the unit's 222 cases and the 183 of the files beside it. **Not run on it: the full suite on this machine and both grades.** They wait for the user's word on issue #391 (is the machine free?). The run stands at `approve-commit`.
-To go on, with `/sdlc execute g3-implementation gi3-green-holds`:
-1. The scripts are in `~/AppData/Local/Temp/claude/s/928513449429/scratchpad`. In a new session, copy them with `bring.py` (change its two folder names, and let it copy `*-baked-*`-free files as it does).
-2. `suite5.py 1` (16 workers, 6 minutes), then `to_grades.py 1`: it keeps the receipts, grades `1a0d841` and bakes both briefs. It commits nothing, since the code is committed.
-3. The graders run side by side: `grade-baked-1.js` and `mutate-baked-1.js` (14 workers, 45 minutes).
-4. At the close: the metrics row (agent tokens of session 296: QA 621K, QA verifier 750K, Developer 229K, Dev verifier 180K; of session 297: QA 599K, QA verifier 218K, Developer 105K; of session 298: QA 133K, QA verifier 191K, Developer 94K), the PR text (`pr-body.md`: its commits and counts are old), and two parked lines for the backlog: a file name that holds U+0085 does not survive the record's YAML; `task.py start` and `end` take about 19 seconds each.
+Rulings 37 and 38 are built and tested (`a2c93c3`, `1a0d841`). The user freed the machine, and the full suite is green (5407). The Dev verifier gave PASS at `1a0d841`. The QA verifier gave **FAIL**: 231 of 233 mutations caught, so two tests are missing while the code is right (issue #386, last comment). That was the third failed round of `write-tests`: the run waits for the user's word on fresh rounds.
+To go on, with `/sdlc execute g3-implementation gi3-green-holds` and that word:
+1. The scripts are in `~/AppData/Local/Temp/claude/s/928513449429/scratchpad`. In a new session, copy them with `bring.py` (change its two folder names).
+2. QA: `bake.py qa qa-baked-11.js qa-args-11.json`, then run that file: two new cases. `after_qa.py OUTPUT 1 reasons-round4.json` starts the approval; `place.py` commits the tests after `prove-red` (write its message anew).
+3. No code changes, so the Developer has nothing to build. Then `own_tests.py`, `suite5.py 2` and `to_grades.py 2` (change the commit it grades to the tests' own).
+4. Both graders. `mutations.json` holds the 233 entries.
+5. `finish.py CAUGHT TOTAL QA_TOKENS` closes the unit: the run, the metrics row, the backlog and the PR text. Add this round to its words and numbers first (agent tokens of session 298 so far: QA 133K, QA verifier 391K, Developer 94K, Dev verifier 186K). Then merge PR #387 on green checks.
