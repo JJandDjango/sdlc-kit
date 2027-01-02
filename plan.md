@@ -55,12 +55,12 @@ Session 294 built the unit (`9ab2900` to `e11745c`) and both grades failed. In s
 Both grades of `8999ef8` failed on small things (issue #386): git's own path limit, two false docstrings and 3 of 202 mutations. Rulings 33 and 34 answer them.
 
 ## 13. Where session 297 stopped
-No reply came on issue #391 (is the machine free for the full suite and the mutation run?), so the session wrapped. The tests for rulings 33 and 34 are committed with their red record (`c6e6046`). The Developer built both and mended the docstrings; that code is committed too, and it passes the 211 cases of `c6e6046` and the 183 of the files beside it. **Not run on it: the full suite and both grades.** Two new behaviors then came up, so the run went back to `write-tests` with no failed round (still round 3 of 3): rulings 35 to 38 on issue #386. Rulings 37 and 38 need code: a unit that removes a nested folder cannot finish `green` today.
+The tests and the fixes for rulings 33 and 34 were committed (`c6e6046`, `5157d86`). Two new behaviors came up (rulings 35 to 38, issue #386), so the run went back to `write-tests`, still round 3 of 3.
+
+## 14. Where session 298 stopped
+Rulings 37 and 38 have their test, its approval and red record (`a2c93c3`) and their code (`1a0d841`): a unit that removes a folder, or puts a file in its place, can finish `green`. That code passes the unit's 222 cases and the 183 of the files beside it. **Not run on it: the full suite on this machine and both grades.** They wait for the user's word on issue #391 (is the machine free?). The run stands at `approve-commit`.
 To go on, with `/sdlc execute g3-implementation gi3-green-holds`:
-1. The scripts are in `~/AppData/Local/Temp/claude/s/786486588178/scratchpad`. Copy them to the new scratch folder with `bring.py` (change its two folder names, and let it copy `qa-args-10.json`). QA's draft (95 tests, 221 cases) is there under `draft/`, and in the run folder.
-2. QA: `bake.py qa qa-baked-10.js qa-args-10.json`, then run that file. It adds one case, for ruling 38 (a file in the place of a removed folder). `after_qa.py OUTPUT 3 reasons-round3d.json` takes the result and starts the approval.
-3. After `prove-red`, `place.py` commits the tests; its message is ready.
-4. The Developer: rulings 37 and 38 alone, on top of the committed code. Write its reasons and mend the section WHAT STANDS of `make_dev.py`. Then `own_tests.py`, `suite5.py 1` and `to_grades.py 1` (write `commit-code.txt` anew first).
-5. The graders run side by side. `make_verify.py` names rulings 33 and 34 for new mutations: add 36 to 38.
-6. Ask about the machine again before the full suite (16 workers, 6 minutes) and the mutation run (14 workers, 45 minutes).
-7. At the close: the metrics row (agent tokens of session 296: QA 621K, QA verifier 750K, Developer 229K, Dev verifier 180K; of session 297: QA 599K, QA verifier 218K, Developer 105K), the PR text (`pr-body.md`), and one parked line for the backlog: a file name that holds U+0085 does not survive the record's YAML.
+1. The scripts are in `~/AppData/Local/Temp/claude/s/928513449429/scratchpad`. In a new session, copy them with `bring.py` (change its two folder names, and let it copy `*-baked-*`-free files as it does).
+2. `suite5.py 1` (16 workers, 6 minutes), then `to_grades.py 1`: it keeps the receipts, grades `1a0d841` and bakes both briefs. It commits nothing, since the code is committed.
+3. The graders run side by side: `grade-baked-1.js` and `mutate-baked-1.js` (14 workers, 45 minutes).
+4. At the close: the metrics row (agent tokens of session 296: QA 621K, QA verifier 750K, Developer 229K, Dev verifier 180K; of session 297: QA 599K, QA verifier 218K, Developer 105K; of session 298: QA 133K, QA verifier 191K, Developer 94K), the PR text (`pr-body.md`: its commits and counts are old), and two parked lines for the backlog: a file name that holds U+0085 does not survive the record's YAML; `task.py start` and `end` take about 19 seconds each.
