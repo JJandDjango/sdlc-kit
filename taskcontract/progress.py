@@ -5,20 +5,21 @@ contract, the place ADR 0024 ruled for it. ADR 0031 gives it its writers
 (`taskcontract progress`); this module fixes the format they write, reads it
 for the tree, and holds the four writers: `progress run` for a check, and
 `progress start`, `done` and `block` for a task step, where a `done` on a
-unit or a contract is a close. Of the gates, checks, audits and hooks, only
-the G2.5 line of `g2-check` reads it, to learn which units are done, as the
-tree's G2.5 does. The folder holds a `.gitignore` of `*`, so none of it is
-committed.
+unit or a contract is a close. Of the gates, checks, audits and hooks, the
+G2.5 line of `g2-check` reads it, to learn which units are done, as the
+tree's G2.5 does, and `g3-check --unit` reads it for the unit's base. The
+folder holds a `.gitignore` of `*`, so none of it is committed.
 
 A file holds `records`, a list applied in file order. Each record names an
 `item` by the full id the tree prints and carries its time in `at`, plus
 exactly one of `state` (a task step, or a close of a unit or contract) and
-`run` (a check run, judged beside its `expect`). The other keys are display
+`run` (a check run, judged beside its `expect`). The other keys are
 evidence: `head` (the short `HEAD` id, or `no commit`), `by` (the seat an
 approval names), `reason` (why a step is blocked), `command` (a run's argv,
 joined) and `dirty` (a tracked file differed from `HEAD`; absent outside
-git). The reader carries them all for the tree and checks none of them: a
-record without them still reads.
+git). The reader carries them all and checks none of them: a record without
+them still reads. The tree prints them, and `g3-check --unit` takes a
+`head` as the unit's base.
 
 A malformed file is dropped whole, its good records too, with one line
 naming it: its contract then reads as having no progress. A writer never
@@ -26,18 +27,22 @@ touches a malformed file: it refuses before it writes, and before `run`
 starts the command. Every check a writer makes comes first, so a refused
 call writes nothing. A task writer checks the id, its kind, the feature's
 G1, its G2, a `green` task's red record, the options and the progress file,
-in that order: while G1 is an active gate for the feature and its verdict in
-the tree does not read `done`, `start` and `done` refuse with `<unit> cannot
-start: G1 has not passed for <feature>`, and `block` and `run` stay open.
-While G2 is active for the feature and one of G2.1 to G2.4 does not read
-`done` in the tree, they refuse with `<unit> cannot start: <condition> has
-not passed for <feature>`, the first such condition; G2.5 never refuses. A
-config that stands and cannot be read refuses `start` and `done` before any
-gate does, with `<unit> cannot start: .sdlc/config.yaml cannot be read:
-<reason>`, whatever gate is active; a `g2` that cannot be read counts only
-while `active_gates` lists `G2`. The `start` and `done` of a `green` task ask
-for its unit's red record only while G2 is active for the feature, and then
-need it current: `g2.green_refusal` reads it.
+in that order, and for a `done` of `green` then the clean record, the last
+check before the write. While G1 is an active gate for the feature and its
+verdict in the tree does not read `done`, `start` and `done` refuse with
+`<unit> cannot start: G1 has not passed for <feature>`, and `block` and `run`
+stay open. While G2 is active for the feature and one of G2.1 to G2.4 does
+not read `done` in the tree, they refuse with `<unit> cannot start:
+<condition> has not passed for <feature>`, the first such condition; G2.5
+never refuses. A config that stands and cannot be read refuses `start` and
+`done` before any gate does, with `<unit> cannot start: .sdlc/config.yaml
+cannot be read: <reason>`, whatever gate is active; a `g2` that cannot be
+read counts only while `active_gates` lists `G2`. The `start` and `done` of a
+`green` task ask for its unit's red record only while G2 is active for the
+feature, and then need it current: `g2.green_refusal` reads it. The `done` of
+a `green` task asks for its unit's clean record only while G3 is active for
+the feature, and then needs it current: `g3.green_refusal` reads it, and
+refuses too on a `g3` block that cannot be used.
 """
 
 from __future__ import annotations
@@ -63,7 +68,7 @@ KINDS = {"none": "gate"}
 # The state each task writer records.
 ACTIONS = {"start": "doing", "done": "done", "block": "blocked"}
 CLOSES = ("unit", "contract")  # the levels a `done` closes
-GREEN = "green"  # the task whose `start` and `done` wait on a red record
+GREEN = "green"  # the task that waits on a red record and a clean record
 G1 = "G1"  # the gate whose verdict a `start` and a `done` wait on
 
 # A time of day must follow the date: a bare date is no instant.
@@ -258,12 +263,14 @@ def record_state(
     `start` and `block` take a task; `done` takes a task, or closes a unit
     or a contract with one record naming it. An approval's `done` names its
     seat in `by`, and a `block` its `reason`. The id, its kind, the
-    feature's G1, its G2, a `green` task's red record, the options and the
-    contract's progress file are checked in that order before anything is
-    written, so a refused call writes nothing. G1, G2 and the red record
-    refuse a `start` and a `done` only, as does a config that cannot be read,
-    whose line comes after the id's and its kind's and before G1's. G1 and G2
-    are read from the one tree built here, the build that answers the id.
+    feature's G1, its G2, a `green` task's red record, the options, the
+    contract's progress file and, for a `done` of `green`, the clean record
+    are checked in that order before anything is written, so a refused call
+    writes nothing. G1, G2 and the red record refuse a `start` and a `done`
+    only, as does a config that cannot be read, whose line comes after the
+    id's and its kind's and before G1's. The clean record refuses a `done` of
+    `green` alone. G1 and G2 are read from the one tree built here, the build
+    that answers the id.
     """
     from .tree import APPROVALS, build  # tree imports this module
 
@@ -320,6 +327,13 @@ def record_state(
         doc = _existing(path)
     except Malformed as exc:
         return _refuse(_unreadable(path, root, exc))
+    if action == "done" and target.level == "task":
+        if item_id.rsplit("/", 1)[-1] == GREEN:
+            from . import g3  # g3 imports this module
+
+            line = g3.green_refusal(root, feature, unit)
+            if line is not None:
+                return _refuse(line)
     record = {"item": item_id, "state": ACTIONS[action]}
     if action == "done" and approval:
         record["by"] = by

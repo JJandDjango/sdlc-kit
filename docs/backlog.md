@@ -876,8 +876,15 @@ Cairn 2.0 migration (2026-10-16). Session history stays in git:
     merges green PRs, takes its own recommended answers and signs in the
     user's name, and stops only for a real concern. Next step: G3, the inner
     loop (G3.1 formatter, G3.2 analyzer battery, G3.3 strict compile), its
-    third unit by `/sdlc execute g3-implementation gi3-green-holds`, after
-    one ruling: what a failed `git` call says (Next actions 50).
+    third unit `gi3-green-holds`, on the branch `session-294-g3-gi3`
+    (draft PR #387).
+    Session 298 built the last two behaviors; the suite is green and the
+    Dev verifier gave PASS, but the QA verifier gave FAIL (231 of 233
+    mutations caught): two tests are missing and the code is right. That
+    was the third failed round, so the run waits for the user's word on
+    fresh rounds. Section 14 of the branch's `plan.md` holds the steps for
+    `/sdlc execute g3-implementation gi3-green-holds`; its 38 rulings and
+    the grades are on issue #386.
     `gi2-format` is built (session 292): `ruff.toml` pins ruff 0.15.17, each
     Python file has its layout and passes its rules, and `git blame` skips
     the layout commit `0076c35`; both verifiers PASS, its 14 rulings on
@@ -1660,7 +1667,8 @@ alone. `s10-words-and-folds` folded `g1.py`'s `Ready:` row reader and
     cannot start gives message 1 with the system's reason, and `python -m`
     with no such module gives message 2 with `unknown`, so the version is
     read from stdout alone (the error on stderr can hold Python's own number
-    in a path). A failed `git` call is stated nowhere: rule it at `gi3`.
+    in a path). A failed `git` call
+    refuses and never passes (session 294, rulings 2 and 3 of issue #386).
     G1.3 item 9: no property spec. At `gi5`'s approve-tests: for any text, a
     construct inside a string is no suppression, and a line moved between two
     files of the change is no new one. At `gi4`'s: `g3-check --fix` changes
